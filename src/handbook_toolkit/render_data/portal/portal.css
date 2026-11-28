@@ -72,10 +72,16 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .star-count { display: inline-block; text-decoration: none; font-family: var(--font-mono); font-size: var(--web-tag-px); padding: 0 {{tag-inset-x}}; border: {{rule}} solid var(--border); border-radius: var(--tag-px); color: var(--text); background: var(--canvas); }
 
 /* Guide pages: lead, feature grid, pipeline, ownership cards, editions strip, file tree. */
-.guide-lead { font-size: {{lead}}; color: var(--muted); max-width: var(--web-hero-measure-ch); margin-block: 0 {{rhythm}}; }
+/* Guide and design pages use the home page's full column. Running prose keeps the body measure
+   from the design tokens; grids, cards, tables, notes and action rows fill the column. */
+.portal-guide #quarto-document-content > p { max-width: var(--measure); }
+.portal-guide #quarto-document-content > p.actions,
+.portal-guide #quarto-document-content > p:has(> .btn) { max-width: none; }
+.guide-lead { font-size: {{lead}}; color: var(--muted); max-width: var(--measure); margin-block: 0 {{rhythm}}; }
 .section-kicker { font-size: var(--web-format-px); text-transform: uppercase; letter-spacing: {{eyebrow-tracking}}; font-weight: 700; color: var(--accent); margin: {{guide-space}} 0 {{inset}}; }
 .feature-grid, .owner-grid, .edition-strip { display: grid; gap: {{link-gap}}; margin-block: {{toolbar-space}} {{guide-space}}; padding: 0; list-style: none; }
-.feature-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, {{feature-min}}), 1fr)); }
+.feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: {{wide}}) { .feature-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .owner-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, {{owner-min}}), 1fr)); }
 .edition-strip { grid-template-columns: repeat(auto-fit, minmax(min(100%, {{edition-min}}), 1fr)); }
 .feature, .owner, .edition { margin: 0; padding: {{card-padding}}; background: var(--surface); border: {{rule}} solid var(--border); border-radius: var(--card-radius); }
@@ -84,6 +90,12 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .feature-title, .owner-title, .edition-title { display: block; font-family: var(--font-display); font-weight: 700; color: var(--heading); font-size: var(--web-card-title-px); line-height: 1.3; margin-block-end: {{chip-gap}}; }
 .feature-text, .owner-text, .edition-text { display: block; color: var(--muted); font-size: var(--web-button-px); }
 .pipeline { list-style: none; margin: {{toolbar-space}} 0 {{guide-space}}; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, {{step-min}}), 1fr)); gap: {{link-gap}}; counter-reset: step; }
+/* Tablet widths: a five-card strip in three columns and four owner cards in two keep the last row
+   populated; a four-step pipeline already fits four columns. */
+@media (min-width: {{phone}}) and (max-width: {{navbar-collapse}}) {
+  .edition-strip, .pipeline:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .owner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .pipeline > li { counter-increment: step; position: relative; margin: 0; padding: {{card-padding}}; background: var(--surface); border: {{rule}} solid var(--border); border-radius: var(--card-radius); }
 .pipeline > li::before { content: counter(step); display: inline-grid; place-items: center; width: {{mark}}; height: {{mark}}; border-radius: 50%; background: var(--accent-solid); color: var(--on-solid); font-weight: 700; font-size: var(--web-small-px); margin-block-end: {{inset}}; }
 .step-title { display: block; font-family: var(--font-display); font-weight: 700; color: var(--heading); font-size: var(--web-card-title-px); margin-block-end: {{chip-gap}}; }
@@ -106,3 +118,9 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .feature-mark .icon, .star .icon { display: block; }
 .star .icon { width: {{star-icon}}; height: {{star-icon}}; }
 .home-features-title { margin-block-start: {{guide-space}}; }
+
+/* FAQ: two balanced reading columns on a wide screen, one on a tablet or a phone. Every item keeps
+   the same top padding because a column fragment drops the first margin; only the padding matches. */
+.faq-item { break-inside: avoid-column; padding-block-start: {{guide-space}}; }
+#quarto-document-content .faq-item > h2 { margin-block-start: 0; }
+@media (min-width: {{wide}}) { .faq-grid { column-count: 2; column-gap: {{guide-space}}; } }

@@ -1,5 +1,8 @@
 ---
 title: Design contract
+page-layout: full
+body-classes: portal-guide
+toc: false
 description: The living style guide generated from the packaged design tokens.
 ---
 

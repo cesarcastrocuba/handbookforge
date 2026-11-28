@@ -7,6 +7,12 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- The portal guide pages (`how-it-works`, `create`, `publishing`, `contribute`, `faq`) and the
+  Design page use the library's full column like the home page: `main` is 1135 px at 1280 and
+  1600 px and 947 px at 992 px, level with the library content. Running prose keeps the body
+  measure (68ch), while cards, grids, tables, callouts and action rows fill the column; the FAQ
+  is a balanced two-column flow from 992 px. The FAQ and Design pages lose their per-page contents
+  sidebar to reach the library width (change `0094`).
 - The star link in the reading-site and portal navbars is a 44 × 44 px touch target from 992 px
   up, up from 36 px, and the expanded navbar keeps its previous height (portal 56 px, reading site
   58.125 px). Below 992 px the collapsed menu keeps its full-width row at least 44 px high. The

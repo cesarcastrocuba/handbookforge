@@ -1,5 +1,7 @@
 ---
 title: How the platform works
+page-layout: full
+body-classes: portal-guide
 subtitle: "One manuscript · every edition · verified"
 ---
 

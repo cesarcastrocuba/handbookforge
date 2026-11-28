@@ -124,7 +124,8 @@ fetched from a third-party host. The web subsets keep the OFL text and URL in th
 are published together with their `OFL.txt` files.
 
 The web designs target a 60 to 75 character measure. Quarto renders the book content column and the
-tools page applies `--measure`; the portal keeps its responsive card grid.
+tools page applies `--measure`; the portal guide and design pages use the library's full column and
+apply the same `--measure` to running prose, while cards, grids, tables and action rows fill it.
 
 ## Surface mapping
 

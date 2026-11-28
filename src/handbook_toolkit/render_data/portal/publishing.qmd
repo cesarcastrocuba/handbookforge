@@ -1,5 +1,7 @@
 ---
 title: Publishing and withdrawal
+page-layout: full
+body-classes: portal-guide
 subtitle: "A person approves every step that matters"
 ---
 

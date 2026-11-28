@@ -525,6 +525,37 @@ class QuartoPortalTests(unittest.TestCase):
         create=(self.site/'create.html').read_text()
         self.assertIn('https://github.com/cesarcastrocuba/handbooks-template',create)
 
+    def test_guide_pages_share_the_home_width_without_overflow(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        from handbook_toolkit.portal_quarto import PAGES
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                for width in (1280, 390, 320):
+                    context = browser.new_context(viewport={'width': width, 'height': 1000},
+                                                  reduced_motion='reduce')
+                    try:
+                        page = context.new_page()
+                        page.goto((self.site / 'index.html').as_uri())
+                        page.evaluate('document.fonts.ready')
+                        home = page.locator('main').bounding_box()['width']
+                        for name in PAGES:
+                            with self.subTest(width=width, page=name):
+                                page.goto((self.site / f'{name}.html').as_uri())
+                                page.evaluate('document.fonts.ready')
+                                if width == 1280:
+                                    self.assertAlmostEqual(
+                                        page.locator('main').bounding_box()['width'], home, delta=1)
+                                self.assertLessEqual(
+                                    page.evaluate('document.documentElement.scrollWidth'), width)
+                    finally:
+                        context.close()
+            finally:
+                browser.close()
+
     def test_buttons_never_touch_and_the_cover_navigates_in_the_browser(self):
         try:
             from playwright.sync_api import sync_playwright
