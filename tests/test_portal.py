@@ -556,6 +556,126 @@ class QuartoPortalTests(unittest.TestCase):
             finally:
                 browser.close()
 
+    def test_home_and_every_guide_page_share_the_pinned_library_width(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        from handbook_toolkit.portal_quarto import PAGES
+        # The measured library column on base f61c31d: 1135 px at both desktop widths.
+        narrow=(('index','design')+PAGES)
+        with sync_playwright() as playwright:
+            browser=playwright.chromium.launch()
+            try:
+                for width in (1280,1600):
+                    context=browser.new_context(viewport={'width':width,'height':1000},
+                                                reduced_motion='reduce')
+                    try:
+                        page=context.new_page()
+                        for name in narrow:
+                            with self.subTest(width=width,page=name):
+                                page.goto((self.site/f'{name}.html').as_uri())
+                                page.evaluate('document.fonts.ready')
+                                self.assertAlmostEqual(
+                                    page.locator('main').bounding_box()['width'],1135,delta=1)
+                    finally:
+                        context.close()
+            finally:
+                browser.close()
+
+    def test_faq_answers_keep_the_body_measure_at_every_width(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        resolve=("()=>{const p=document.createElement('p');p.style.cssText='position:absolute;"
+                 "visibility:hidden;width:var(--measure);margin:0;padding:0;border:0';"
+                 "document.querySelector('#quarto-document-content').append(p);"
+                 "const w=p.getBoundingClientRect().width;p.remove();return w}")
+        answers=("()=>[...document.querySelectorAll('.faq-grid > section.level2 > p')]"
+                 ".map(p=>p.getBoundingClientRect().width)")
+        with sync_playwright() as playwright:
+            browser=playwright.chromium.launch()
+            try:
+                for width in (600,768,900,991,1280):
+                    context=browser.new_context(viewport={'width':width,'height':1000},
+                                                reduced_motion='reduce')
+                    try:
+                        page=context.new_page()
+                        page.goto((self.site/'faq.html').as_uri())
+                        page.evaluate('document.fonts.ready')
+                        measure=page.evaluate(resolve)
+                        measured=page.evaluate(answers)
+                        with self.subTest(width=width):
+                            self.assertTrue(measured)
+                            self.assertGreater(measure,0)
+                            self.assertLessEqual(max(measured),measure+0.5)
+                    finally:
+                        context.close()
+            finally:
+                browser.close()
+
+    def test_design_guide_nav_links_resolve_and_scroll_into_view(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        with sync_playwright() as playwright:
+            browser=playwright.chromium.launch()
+            try:
+                context=browser.new_context(viewport={'width':1280,'height':900},
+                                            reduced_motion='reduce')
+                page=context.new_page()
+                page.goto((self.site/'design.html').as_uri())
+                page.evaluate('document.fonts.ready')
+                chips=page.locator('.guide-nav a')
+                self.assertEqual(chips.count(),8)
+                targets=[]
+                for chip in chips.all():
+                    href=chip.get_attribute('href')
+                    self.assertTrue(href.startswith('#'),href)
+                    target=href[1:]
+                    with self.subTest(anchor=target):
+                        self.assertTrue(page.evaluate('(id)=>!!document.getElementById(id)',target))
+                    targets.append(target)
+                page.locator('.guide-nav a').last.click()
+                page.wait_for_function(
+                    '(id)=>{const r=document.getElementById(id).getBoundingClientRect();'
+                    'return r.top>=-1&&r.top<innerHeight}',arg=targets[-1])
+                self.assertGreater(page.evaluate('scrollY'),0)
+                context.close()
+            finally:
+                browser.close()
+
+    def test_every_design_guide_nav_chip_is_a_44_pixel_target(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        with sync_playwright() as playwright:
+            browser=playwright.chromium.launch()
+            try:
+                for width in (320,390,1280):
+                    context=browser.new_context(viewport={'width':width,'height':1000},
+                                                reduced_motion='reduce')
+                    try:
+                        page=context.new_page()
+                        page.goto((self.site/'design.html').as_uri())
+                        page.evaluate('document.fonts.ready')
+                        chips=page.locator('.guide-nav a').all()
+                        self.assertTrue(chips)
+                        for chip in chips:
+                            box=chip.bounding_box()
+                            with self.subTest(width=width,label=chip.inner_text()):
+                                self.assertGreaterEqual(box['width'],44)
+                                self.assertGreaterEqual(box['height'],44)
+                        self.assertLessEqual(
+                            page.evaluate('document.documentElement.scrollWidth'),width)
+                    finally:
+                        context.close()
+            finally:
+                browser.close()
+
     def test_home_feature_grid_keeps_the_base_columns(self):
         try:
             from playwright.sync_api import sync_playwright
