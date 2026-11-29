@@ -295,6 +295,7 @@
         "tag_px",
         "format_px",
         "small_px",
+        "table_phone_px",
         "root_px",
         "hero_min_rem",
         "hero_max_rem",
@@ -361,6 +362,11 @@
           "type": "number",
           "minimum": 1,
           "maximum": 96
+        },
+        "table_phone_px": {
+          "type": "number",
+          "minimum": 12.5,
+          "maximum": 24
         },
         "root_px": {
           "type": "number",

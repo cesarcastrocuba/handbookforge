@@ -1,7 +1,8 @@
 """Prepare cover, navigation and edition metadata for the native Quarto reading site."""
 from __future__ import annotations
 
-from html import escape
+import re
+from html import escape, unescape
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote, urlsplit
@@ -200,3 +201,52 @@ def _add_star_link(bc: dict[str, Any]) -> None:
     if not isinstance(right, list):
         return
     right.append({"text": stars.navbar_markup(count), "href": f"https://github.com/{repository}"})
+
+
+_TABLE_CAPTION = re.compile(
+    r'<figcaption\b[^>]*\bid="([^"]+)"[^>]*>(.*?)</figcaption>', re.S | re.I)
+_TABLE_WRAPPER = re.compile(
+    r'<div (?P<attrs>[^>]*\baria-describedby="(?P<id>[^"]+)"[^>]*)>'
+    r'(?P<lead>\s*)<table\b', re.I)
+
+
+def _caption_label(markup: str) -> str:
+    """The caption's text without tags, entities or repeated whitespace."""
+    text = unescape(re.sub(r'<[^>]+>', '', markup))
+    return " ".join(text.split())
+
+
+def mark_table_scrollers_html(html: str) -> tuple[str, int]:
+    """Give every captioned table's scroll wrapper a keyboard-reachable region role.
+
+    Quarto wraps a float table in ``<div aria-describedby="..."><table>``. The phone stylesheet
+    makes that div the horizontal scroller; ``tabindex`` and ``role="region"`` make it reachable
+    in WebKit too, and the caption names the region for assistive technology.
+    """
+    captions = {match.group(1): _caption_label(match.group(2))
+                for match in _TABLE_CAPTION.finditer(html)}
+    marked = 0
+
+    def mark(match: re.Match[str]) -> str:
+        nonlocal marked
+        attrs = match.group('attrs')
+        if 'tabindex=' in attrs:
+            return match.group(0)
+        marked += 1
+        label = captions.get(match.group('id')) or 'Table'
+        return (f'<div {attrs} tabindex="0" role="region" '
+                f'aria-label="{escape(label, quote=True)}">{match.group("lead")}<table')
+
+    return _TABLE_WRAPPER.sub(mark, html), marked
+
+
+def mark_table_scrollers(directory: Path) -> int:
+    """Mark every captioned table wrapper in the rendered HTML site; returns the count."""
+    marked = 0
+    for path in sorted(directory.rglob("*.html")):
+        html = path.read_text(encoding="utf-8")
+        updated, count = mark_table_scrollers_html(html)
+        if count:
+            path.write_text(updated, encoding="utf-8")
+            marked += count
+    return marked
