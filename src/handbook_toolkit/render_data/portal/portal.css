@@ -131,5 +131,5 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 
 /* Design page: compact in-page navigation, since the full column has no contents sidebar. */
 .guide-nav { display: flex; flex-wrap: wrap; gap: {{chip-gap}}; margin-block: {{rhythm}} {{guide-space}}; }
-.guide-nav a { display: inline-flex; align-items: center; min-height: {{target}}; padding: {{control-inset}} {{title-top}}; border: {{rule}} solid var(--border); border-radius: var(--control-radius); background: var(--canvas); color: var(--text); font-size: var(--web-format-px); text-decoration: none; }
+.guide-nav a { display: inline-flex; align-items: center; justify-content: center; min-height: {{action-height}}; min-width: {{action-height}}; padding: {{control-inset}} {{title-top}}; border: {{rule}} solid var(--border); border-radius: var(--control-radius); background: var(--canvas); color: var(--text); font-size: var(--web-format-px); text-decoration: none; }
 .guide-nav a:hover, .guide-nav a:focus-visible { color: var(--accent); border-color: var(--accent); }
