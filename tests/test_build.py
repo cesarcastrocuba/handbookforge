@@ -624,6 +624,8 @@ class BuildTests(unittest.TestCase):
                 source = script.attrs.get("src")
                 if source:
                     self.assertTrue(source.lstrip("./").startswith("site_libs/"), source)
+                elif script.attrs.get("type") == "application/ld+json":
+                    continue
                 elif script.attrs.get("id"):
                     self.assertIn(script.attrs["id"], {"quarto-search-options", "quarto-html-before-body", "quarto-html-after-body"})
                 else:

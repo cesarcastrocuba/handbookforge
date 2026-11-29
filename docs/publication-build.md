@@ -5,7 +5,8 @@ book commit. It does **not** publish, upload, deploy, tag or release anything.
 
 ## Requirements
 
-- Git and a clean book repository at the exact full commit.
+- Git and a clean book repository at the exact full commit, with history for the reading-site sitemap
+  `lastmod` (a shallow clone dates every page with the fetched commit).
 - Quarto `1.11.9`.
 - Poppler `pdfinfo` for PDF inspection.
 - qpdf 11 or later for lossless PDF compaction. It is on by default; a release build fails

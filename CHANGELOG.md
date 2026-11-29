@@ -5,6 +5,16 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- Every book reading site generates its own search and social metadata at build time: a distinct
+  `description`, `og:description` and `twitter:description` per page (an explicit page
+  `description:` wins, otherwise the first prose paragraph, trimmed to 160 characters), a stable
+  1200 × 630 per-book social card with image dimensions and alt text, `og:type` `book`/`article`,
+  `og:site_name`, `og:locale`, Schema.org `Book`, `Chapter`/`WebPage` and `BreadcrumbList` JSON-LD,
+  and a deterministic `<lastmod>` in `sitemap.xml` from each source file's last git commit. The
+  visible page body and the PDF, Word and Markdown editions are unchanged (change `0099`).
+
 ### Changed
 
 - The Design page's in-page navigation chips are 44 × 44 px touch targets at every width, built
