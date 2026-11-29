@@ -1,5 +1,7 @@
 ---
 title: Create your handbook
+page-layout: full
+body-classes: portal-guide
 subtitle: "From an empty repository to a published book"
 ---
 

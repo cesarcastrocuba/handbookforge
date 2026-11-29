@@ -1,10 +1,26 @@
 ---
 title: Design contract
+page-layout: full
+body-classes: portal-guide
+toc: false
 description: The living style guide generated from the packaged design tokens.
 ---
 
 This page is generated from the same packaged contract as the book theme. Use Quarto's light/dark
 toggle to inspect the components in both schemes. Values are not a separate palette.
+
+```{=html}
+<nav class="guide-nav" aria-label="On this page">
+<a href="#colour-roles">Colour roles</a>
+<a href="#contrast">Contrast</a>
+<a href="#type-scale">Type scale</a>
+<a href="#callouts">Callouts</a>
+<a href="#tables">Tables</a>
+<a href="#code">Code</a>
+<a href="#buttons">Buttons</a>
+<a href="#cards">Cards</a>
+</nav>
+```
 
 ## Colour roles
 

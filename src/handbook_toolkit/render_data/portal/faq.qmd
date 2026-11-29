@@ -1,6 +1,13 @@
 ---
 title: Questions and answers
+page-layout: full
+body-classes: portal-guide
+toc: false
 ---
+
+<p class="guide-lead">Short answers to the questions readers ask most often.</p>
+
+::: {.faq-grid}
 
 ## Which formats does a handbook have?
 
@@ -33,3 +40,5 @@ No. Your repository holds the manuscript and releases; the hub stores the approv
 ## What does it cost?
 
 Nothing. The platform uses public repositories, their release pages and static sites.
+
+:::

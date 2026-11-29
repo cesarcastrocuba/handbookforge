@@ -1,5 +1,7 @@
 ---
 title: Contribute to a handbook
+page-layout: full
+body-classes: portal-guide
 subtitle: "Corrections and proposals, in the book's own repository"
 ---
 
