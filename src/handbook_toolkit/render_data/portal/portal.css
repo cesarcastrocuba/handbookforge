@@ -80,8 +80,10 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .guide-lead { font-size: {{lead}}; color: var(--muted); max-width: var(--measure); margin-block: 0 {{rhythm}}; }
 .section-kicker { font-size: var(--web-format-px); text-transform: uppercase; letter-spacing: {{eyebrow-tracking}}; font-weight: 700; color: var(--accent); margin: {{guide-space}} 0 {{inset}}; }
 .feature-grid, .owner-grid, .edition-strip { display: grid; gap: {{link-gap}}; margin-block: {{toolbar-space}} {{guide-space}}; padding: 0; list-style: none; }
-.feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: {{wide}}) { .feature-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.feature-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, {{feature-min}}), 1fr)); }
+/* Guide pages only: the home "What the platform does" grid keeps the base auto-fit above. */
+.portal-guide .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: {{wide}}) { .portal-guide .feature-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .owner-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, {{owner-min}}), 1fr)); }
 .edition-strip { grid-template-columns: repeat(auto-fit, minmax(min(100%, {{edition-min}}), 1fr)); }
 .feature, .owner, .edition { margin: 0; padding: {{card-padding}}; background: var(--surface); border: {{rule}} solid var(--border); border-radius: var(--card-radius); }
@@ -93,8 +95,8 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 /* Tablet widths: a five-card strip in three columns and four owner cards in two keep the last row
    populated; a four-step pipeline already fits four columns. */
 @media (min-width: {{phone}}) and (max-width: {{navbar-collapse}}) {
-  .edition-strip, .pipeline:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .owner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .portal-guide .edition-strip, .portal-guide .pipeline:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .portal-guide .owner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .pipeline > li { counter-increment: step; position: relative; margin: 0; padding: {{card-padding}}; background: var(--surface); border: {{rule}} solid var(--border); border-radius: var(--card-radius); }
 .pipeline > li::before { content: counter(step); display: inline-grid; place-items: center; width: {{mark}}; height: {{mark}}; border-radius: 50%; background: var(--accent-solid); color: var(--on-solid); font-weight: 700; font-size: var(--web-small-px); margin-block-end: {{inset}}; }
@@ -119,8 +121,15 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .star .icon { width: {{star-icon}}; height: {{star-icon}}; }
 .home-features-title { margin-block-start: {{guide-space}}; }
 
-/* FAQ: two balanced reading columns on a wide screen, one on a tablet or a phone. Every item keeps
-   the same top padding because a column fragment drops the first margin; only the padding matches. */
-.faq-item { break-inside: avoid-column; padding-block-start: {{guide-space}}; }
-#quarto-document-content .faq-item > h2 { margin-block-start: 0; }
-@media (min-width: {{wide}}) { .faq-grid { column-count: 2; column-gap: {{guide-space}}; } }
+/* FAQ: two balanced reading columns on a wide screen, one on a tablet or a phone. Each question is
+   a level-2 section, so Quarto keeps one search entry per question; the section stays whole and
+   every question takes the same top padding (a column fragment drops a leading margin). */
+.portal-guide .faq-grid > section.level2 { break-inside: avoid-column; padding-block-start: {{guide-space}}; }
+#quarto-document-content .faq-grid > section.level2 > h2 { margin-block-start: 0; }
+#quarto-document-content .faq-grid > section.level2 > p { max-width: var(--measure); }
+@media (min-width: {{wide}}) { .portal-guide .faq-grid { column-count: 2; column-gap: {{guide-space}}; } }
+
+/* Design page: compact in-page navigation, since the full column has no contents sidebar. */
+.guide-nav { display: flex; flex-wrap: wrap; gap: {{chip-gap}}; margin-block: {{rhythm}} {{guide-space}}; }
+.guide-nav a { display: inline-flex; align-items: center; min-height: {{target}}; padding: {{control-inset}} {{title-top}}; border: {{rule}} solid var(--border); border-radius: var(--control-radius); background: var(--canvas); color: var(--text); font-size: var(--web-format-px); text-decoration: none; }
+.guide-nav a:hover, .guide-nav a:focus-visible { color: var(--accent); border-color: var(--accent); }

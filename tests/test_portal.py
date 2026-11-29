@@ -556,6 +556,46 @@ class QuartoPortalTests(unittest.TestCase):
             finally:
                 browser.close()
 
+    def test_home_feature_grid_keeps_the_base_columns(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        # Base f61c31d, auto-fit at 10.5rem: one column on a phone, 3 + 1 at 768, 4 from 900.
+        expected = {600: 1, 768: 3, 900: 4, 991: 4, 1280: 4}
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                for width, columns in expected.items():
+                    context = browser.new_context(viewport={'width': width, 'height': 1000},
+                                                  reduced_motion='reduce')
+                    try:
+                        page = context.new_page()
+                        page.goto((self.site / 'index.html').as_uri())
+                        page.evaluate('document.fonts.ready')
+                        with self.subTest(width=width):
+                            first_row = page.evaluate(
+                                '() => { const items = [...document.querySelector(".feature-grid").children]'
+                                '.map(e => Math.round(e.getBoundingClientRect().top));'
+                                'const top = Math.min(...items);'
+                                'return items.filter(t => t === top).length }')
+                            self.assertEqual(first_row, columns)
+                    finally:
+                        context.close()
+            finally:
+                browser.close()
+
+    def test_faq_search_index_keeps_one_titled_entry_per_question(self):
+        rows = json.loads((self.site / 'search.json').read_text())
+        questions = ['Which formats does a handbook have?', 'Can an AI tool read a handbook?',
+                     'What does verified release mean?', 'Who decides what is listed?',
+                     'Under which license are books published?', 'Does the hub host my manuscript?',
+                     'What does it cost?']
+        entries = [row for row in rows if row['href'].startswith('faq.html#')]
+        self.assertEqual([row['section'] for row in entries], questions)
+        for row, question in zip(entries, questions):
+            self.assertTrue(row['text'].startswith(question), row['text'])
+
     def test_buttons_never_touch_and_the_cover_navigates_in_the_browser(self):
         try:
             from playwright.sync_api import sync_playwright
