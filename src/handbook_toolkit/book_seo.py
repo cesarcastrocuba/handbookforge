@@ -449,7 +449,7 @@ def extract_page_description(
         return trim_description(item, limit=limit)
     if book_summary.strip():
         return trim_description(book_summary, limit=limit)
-    return trim_description(page_title, limit=limit)
+    return trim_description(book_title, limit=limit)
 
 
 
