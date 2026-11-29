@@ -31,6 +31,12 @@ semantic versioning once the toolkit is published.
 
 ### Fixed
 
+- The portal guide grids are one column at phone widths instead of keeping two. At 390 px each
+  guide card was 165 px wide with a 79 px text column beside the icon and grew to 477 px tall; at
+  320 px the text column was 45 px. Guide cards now put the icon above the title and let the text
+  span the card at 320 and 390 px, while the home page keeps its base card layout and the tablet
+  and desktop column counts are unchanged. A browser test pins one column, full-width text and a
+  sane card height at both phone widths (change `0096`).
 - The rollback-only legacy portal no longer overflows at 320 and 390 px: the card link row wraps
   instead of staying on one line (change `0093`, issue 148).
 

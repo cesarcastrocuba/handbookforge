@@ -81,8 +81,10 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .section-kicker { font-size: var(--web-format-px); text-transform: uppercase; letter-spacing: {{eyebrow-tracking}}; font-weight: 700; color: var(--accent); margin: {{guide-space}} 0 {{inset}}; }
 .feature-grid, .owner-grid, .edition-strip { display: grid; gap: {{link-gap}}; margin-block: {{toolbar-space}} {{guide-space}}; padding: 0; list-style: none; }
 .feature-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, {{feature-min}}), 1fr)); }
-/* Guide pages only: the home "What the platform does" grid keeps the base auto-fit above. */
-.portal-guide .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Guide pages only: the home "What the platform does" grid keeps the base auto-fit above. One
+   column on a phone, two on a tablet and four from the wide breakpoint. */
+.portal-guide .feature-grid { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: {{phone}}) and (max-width: {{navbar-collapse}}) { .portal-guide .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: {{wide}}) { .portal-guide .feature-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .owner-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, {{owner-min}}), 1fr)); }
 .edition-strip { grid-template-columns: repeat(auto-fit, minmax(min(100%, {{edition-min}}), 1fr)); }
@@ -114,6 +116,11 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
   .feature-mark, .edition-mark { grid-row: span 3; margin: 0; }
   .pipeline > li::before { grid-row: span 3; margin: 0; }
   .feature > :not(.feature-mark), .edition > :not(.edition-mark), .pipeline > li > * { grid-column: 2; }
+  /* Guide cards stack the mark above the title: at 320 and 390 px a mark column would leave the
+     text around 190 px wide. The home page keeps its base card layout. */
+  .portal-guide .feature, .portal-guide .edition, .portal-guide .pipeline > li { display: block; }
+  .portal-guide .feature-mark, .portal-guide .edition-mark { margin-block-end: {{inset}}; }
+  .portal-guide .pipeline > li::before { margin-block-end: {{inset}}; }
   .file-tree { grid-template-columns: 1fr; }
   .file-tree dd { margin-block-end: {{inset}}; }
 }
