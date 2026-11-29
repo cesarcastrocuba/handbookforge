@@ -5,6 +5,16 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- Every book reading site generates its own search and social metadata at build time: a distinct
+  `description`, `og:description` and `twitter:description` per page (an explicit page
+  `description:` wins, otherwise the first prose paragraph, trimmed to 160 characters), a stable
+  1200 × 630 per-book social card with image dimensions and alt text, `og:type` `book`/`article`,
+  `og:site_name`, `og:locale`, Schema.org `Book`, `Chapter`/`WebPage` and `BreadcrumbList` JSON-LD,
+  and a deterministic `<lastmod>` in `sitemap.xml` from each source file's last git commit. The
+  visible page body and the PDF, Word and Markdown editions are unchanged (change `0099`).
+
 ### Changed
 
 - Reading-site tables keep their words whole on a phone: below 600 px the table text is 13 px
@@ -39,6 +49,29 @@ semantic versioning once the toolkit is published.
 
 ### Fixed
 
+- The portal guide-grid breakpoints leave room for a 15 px classic scrollbar: `columns-three` moves
+  from 860 to 880 px and `columns-four` from 1120 to 1140 px, so the narrowest card text stays at
+  least 200 px in a real browser window (206 px at 880 and 203.5 px at 1140 with the scrollbar;
+  the old boundaries gave 199.33 and 198.5 px). Pipelines take their column count from a
+  `pipeline--<arity>` modifier instead of the number of cards, so 3 to 7 steps never leave a single
+  card in the last row, and an unlabelled pipeline falls back to one column. The guide-grid browser
+  test pins 860/880/1120/1140, reserves the scrollbar width and adds a parametrised 3–7 step
+  pipeline case. The home page is unchanged (change `0100`, issue 165).
+- The portal guide grids use an explicit column count per grid and breakpoint, so no multi-column
+  grid leaves a single card alone in its last row. Four-card grids (the four owner cards, the
+  `create` feature cards and the four-step pipelines) go 1 → 2 × 2 → 4, the five-card edition strip
+  and pipelines 1 → 3 + 2 from 860 px, and the eight-feature grid 1 → 2 → 4. At 600 and 768 px the
+  five-card grids use one full-width column, because two columns would strand the fifth card and
+  three columns would leave 134 to 190 px of text. Every guide card keeps at least 200 px of text
+  from 320 to 1600 px; the guide-grid browser test now asserts both the text floor and the last-row
+  rule at every width. The home page keeps its base layout (change `0098`).
+- The portal guide grids keep a readable text column at every width. On a phone they are one
+  column with the icon above the title (at 390 px the feature cards had 79 px of text and were
+  477 px tall; at 320 px 45 px); from 600 px they auto-fit cards no narrower than 240 px plus their
+  padding and borders, so the four-step pipelines no longer keep four columns at 768 px with 116 px
+  of text. The home page keeps its base layout. A browser test pins a text column of at least 200 px
+  for every guide grid from 320 to 1600 px, and one column, full-width text and a sane card height
+  at 320 and 390 px (change `0096`).
 - The rollback-only legacy portal no longer overflows at 320 and 390 px: the card link row wraps
   instead of staying on one line (change `0093`, issue 148).
 

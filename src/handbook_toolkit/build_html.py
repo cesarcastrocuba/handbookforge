@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 import shutil
 from . import design
+from .book_seo import BookSeoContext, apply_book_seo
 from .docx_post import (
     prepare_docx,
 )
@@ -20,7 +21,14 @@ def _one_file(directory: Path, suffix: str) -> Path:
         )
     return matches[0]
 
-def _payload_paths(workspace: Path, dist: Path, epoch: int, compresslevel: int | None = 9) -> dict[str, Path]:
+def _payload_paths(
+    workspace: Path,
+    dist: Path,
+    epoch: int,
+    compresslevel: int | None = 9,
+    *,
+    seo: BookSeoContext | None = None,
+) -> dict[str, Path]:
     output = workspace / "_output"
     if not (output / "index.html").is_file():
         raise BuildError("Quarto did not produce _output/index.html")
@@ -37,11 +45,14 @@ def _payload_paths(workspace: Path, dist: Path, epoch: int, compresslevel: int |
         target = site / RENDER_DIRECTORY / "fonts" / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
-    # Quarto stamps the sitemap with render times; without this the archive differs per build.
-    try:
-        omit_sitemap_times(site)
-    except ValueError as exc:
-        raise BuildError(str(exc)) from exc
+    if seo is not None:
+        apply_book_seo(site, seo)
+    else:
+        # Quarto stamps the sitemap with render times; without this the archive differs per build.
+        try:
+            omit_sitemap_times(site)
+        except ValueError as exc:
+            raise BuildError(str(exc)) from exc
     archive_tree(site, dist / PAYLOADS["html"], epoch, compresslevel=compresslevel)
     pdf = _one_file(output, ".pdf")
     docx = _one_file(output, ".docx")

@@ -43,7 +43,7 @@ subtitle: "One manuscript · every edition · verified"
 
 <p class="section-kicker">From manuscript to library</p>
 <h2>Five steps, three of them by people.</h2>
-<ol class="pipeline">
+<ol class="pipeline pipeline--five">
 <li><span class="step-title">Write</span><span class="step-text">Chapters in Quarto Markdown in the book repository.</span><span class="step-meta">Author</span></li>
 <li><span class="step-title">Check</span><span class="step-text">Automatic checks run on every push and pull request.</span><span class="step-meta">Automatic</span></li>
 <li><span class="step-title">Release</span><span class="step-text">One workflow builds, verifies and publishes every edition and the reading site.</span><span class="step-meta">Author starts, then automatic</span></li>

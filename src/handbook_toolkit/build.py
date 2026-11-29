@@ -57,7 +57,8 @@ from .build_staging import (
     _render_config,
     _extract_source,
 )
-from .reading_site import mark_table_scrollers, prepare_reading_site, restore_first_source
+from .reading_site import mark_table_scrollers, prepare_reading_site, restore_first_source, site_url
+from .book_seo import collect_book_seo_context
 from .artifact_optimize import optimize_pdf, optimize_staged_pngs
 from .web_lists import generate_list_pages
 from .build_html import (
@@ -180,6 +181,11 @@ def build_book(
         groups = _reading_groups(book, workspace)
         entries = [entry for group in ("front", "chapters", "back", "appendices", "references") for entry in groups[group]]
         _validate_manuscripts(workspace, book, profile_document, mode)
+        # SEO descriptions and sitemap timestamps read the canonical page text before the
+        # build injects document control, cross-reference links or glossary indexes.
+        canonical_sources = {
+            entry: (workspace / entry).read_text(encoding="utf-8") for entry in entries
+        }
         book_version = _book_version(workspace, version)
         _require_prerelease_version(book_version, mode, preview)
         resources = stage_render_resources(workspace / RENDER_DIRECTORY)
@@ -233,6 +239,7 @@ def build_book(
         # before the print editions inject the table into the front matter.
         navigation = None
         glossary_enabled = bool(book["manuscript"].get("glossary"))
+        index_entry: str | None = None
         original_texts = {e: (workspace/e).read_text() for e in entries} if glossary_enabled else {}
         if glossary_enabled or book.get("publication", {}).get("cross_reference_links", False):
             from .xref_links import stage_cross_references
@@ -333,6 +340,10 @@ def build_book(
         source_alias = restore_first_source(workspace, entries, groups)
         if source_alias:
             html_config["handbook-root-source-index"] = source_alias
+            for key in list(canonical_sources):
+                if (workspace / key).resolve() == (workspace / "index.qmd").resolve():
+                    canonical_sources[source_alias] = canonical_sources.pop(key)
+                    break
         if glossary_enabled:
             from .glossary_index import rewrite_glossary_links
             rewrite_glossary_links(workspace, entries, navigation, source_alias)
@@ -351,7 +362,30 @@ def build_book(
         mark_table_scrollers(workspace / "_output")
 
         compresslevel = 9 if optimize else None
-        payloads = _payload_paths(workspace, dist, source_epoch, compresslevel=compresslevel)
+        seo = collect_book_seo_context(
+            repo=repo,
+            commit=commit,
+            source_epoch=source_epoch,
+            quarto=quarto,
+            workspace=workspace,
+            book=book,
+            metadata=metadata,
+            config=config,
+            book_version=book_version,
+            author=author,
+            language=language,
+            site_url=site_url(book, metadata, config),
+            preview=preview,
+            optimize=optimize,
+            canonical_groups=groups,
+            canonical_sources=canonical_sources,
+            source_alias=source_alias,
+            lists=lists,
+            index_entry=index_entry,
+        )
+        payloads = _payload_paths(
+            workspace, dist, source_epoch, compresslevel=compresslevel, seo=seo
+        )
         if optimize:
             pdf_optimization = optimize_pdf(payloads["pdf"], required=not preview)
             if isinstance(pdf_optimization.get("version"), str):
