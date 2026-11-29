@@ -531,9 +531,11 @@ class QuartoPortalTests(unittest.TestCase):
         except ImportError:
             self.skipTest('Playwright is installed by the edition-preview job')
         # On 311df87 the guide grid kept two columns at 390 px (79 px text) and the four-step
-        # pipeline on contribute and publishing kept four columns at 768 px (116 px text). Every
-        # guide grid is one column on a phone, each card's text spans the card there, and no card
-        # leaves its text narrower than 200 px at any width.
+        # pipeline on contribute and publishing kept four columns at 768 px (116 px text). On
+        # eea37fc the text floor held but five-card grids left a lonely fifth card at 600/768
+        # (2 + 2 + 1) and four-card grids ended 3 + 1 at 900/991/992. Every guide grid now uses an
+        # explicit column count, keeps at least 200 px of text at every width, and no multi-column
+        # grid ends with one card.
         pages = ('how-it-works', 'create', 'publishing', 'contribute')
         widths = (320, 390, 600, 768, 900, 991, 992, 1280, 1600)
         measurement = ('''() => {
@@ -542,18 +544,26 @@ class QuartoPortalTests(unittest.TestCase):
             for (const node of document.querySelectorAll('.portal-guide ' + grid)) {
               const cards = [...node.children];
               const tops = cards.map(card => Math.round(card.getBoundingClientRect().top));
-              const firstRow = tops.filter(top => top === Math.min(...tops)).length;
-              for (const card of cards) {
-                const pad = parseFloat(getComputedStyle(card).paddingLeft);
-                const texts = [...card.querySelectorAll(
-                  '.feature-title, .feature-text, .edition-title, .edition-text, ' +
-                  '.owner-title, .owner-text, .step-title, .step-text')];
-                const left = Math.min(...texts.map(t => t.getBoundingClientRect().left));
-                out.push({grid, firstRow,
-                          height: card.getBoundingClientRect().height,
-                          text: Math.min(...texts.map(t => t.getBoundingClientRect().width)),
-                          offset: left - (card.getBoundingClientRect().left + card.clientLeft + pad)});
+              const rows = [];
+              for (const top of tops) {
+                const row = rows.find(item => item.top === top);
+                if (row) row.count += 1; else rows.push({top, count: 1});
               }
+              out.push({
+                grid,
+                columns: getComputedStyle(node).gridTemplateColumns.split(' ').length,
+                rows: rows.map(row => row.count),
+                cards: cards.map(card => {
+                  const pad = parseFloat(getComputedStyle(card).paddingLeft);
+                  const texts = [...card.querySelectorAll(
+                    '.feature-title, .feature-text, .edition-title, .edition-text, ' +
+                    '.owner-title, .owner-text, .step-title, .step-text')];
+                  return {height: card.getBoundingClientRect().height,
+                          text: Math.min(...texts.map(t => t.getBoundingClientRect().width)),
+                          offset: Math.min(...texts.map(t => t.getBoundingClientRect().left)) -
+                                  (card.getBoundingClientRect().left + card.clientLeft + pad)};
+                }),
+              });
             }
           }
           return out;
@@ -569,15 +579,25 @@ class QuartoPortalTests(unittest.TestCase):
                         for name in pages:
                             page.goto((self.site / f'{name}.html').as_uri())
                             page.evaluate('document.fonts.ready')
-                            cards = page.evaluate(measurement)
-                            self.assertTrue(cards)
-                            for card in cards:
-                                with self.subTest(width=width, page=name, grid=card['grid']):
-                                    self.assertGreaterEqual(card['text'], 200)
+                            grids = page.evaluate(measurement)
+                            self.assertTrue(grids)
+                            for grid in grids:
+                                with self.subTest(width=width, page=name, grid=grid['grid']):
+                                    self.assertGreaterEqual(
+                                        min(card['text'] for card in grid['cards']), 200)
+                                    if grid['columns'] > 1:
+                                        # No multi-column grid may leave one card alone in its
+                                        # last row.
+                                        self.assertGreater(
+                                            grid['rows'][-1], 1,
+                                            f"{grid['columns']} columns leave a single card in "
+                                            f"the last row: {grid['rows']}")
                                     if width in (320, 390):
-                                        self.assertEqual(card['firstRow'], 1)
-                                        self.assertAlmostEqual(card['offset'], 0, delta=1)
-                                        self.assertLessEqual(card['height'], 420)
+                                        self.assertEqual(grid['columns'], 1)
+                                        self.assertEqual(grid['rows'], [1] * len(grid['rows']))
+                                        for card in grid['cards']:
+                                            self.assertAlmostEqual(card['offset'], 0, delta=1)
+                                            self.assertLessEqual(card['height'], 420)
                             self.assertLessEqual(
                                 page.evaluate('document.documentElement.scrollWidth'), width)
                     finally:
