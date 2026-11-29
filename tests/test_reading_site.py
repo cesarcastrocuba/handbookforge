@@ -548,3 +548,93 @@ class NativeMotionBrowserTests(unittest.TestCase):
             self.assertAlmostEqual(before[0], after[0], delta=0.5)
             self.assertAlmostEqual(before[1], after[1], delta=0.5)
             browser.close()
+
+
+class PhoneTableBrowserTests(unittest.TestCase):
+    """The reading-site table policy on a phone and its unchanged desktop form."""
+
+    @staticmethod
+    def table(columns, caption):
+        head = ''.join(f'<th>Heading {index}</th>' for index in range(columns))
+        row = ''.join(
+            '<td>Source code or bytecode without running it, with configuration and '
+            'authentication context and implementation limits</td>'
+            for _ in range(columns)
+        )
+        return (
+            '<figure class="quarto-float quarto-float-tbl figure">'
+            f'<table class="table"><colgroup>'
+            + ''.join(f'<col style="width: {100 // columns}%">' for _ in range(columns))
+            + f'</colgroup><thead><tr>{head}</tr></thead>'
+            f'<tbody><tr>{row}</tr></tbody></table>'
+            f'<figcaption class="quarto-float-caption">{caption}</figcaption></figure>'
+        )
+
+    @staticmethod
+    def page_markup(*tables):
+        layout = (
+            'html{box-sizing:border-box}*,*::before,*::after{box-sizing:inherit}'
+            'body{margin:0;background:var(--canvas);color:var(--text);font-family:var(--font-sans)}'
+            '#quarto-document-content{max-width:1300px;margin:0 auto;padding-inline:22.5px}'
+        )
+        stylesheet = (
+            '<style>:root{' + design.css_variables('light') + '}'
+            + design.book_layout_css() + design.reading_css() + layout + '</style>'
+        )
+        return stylesheet + '<main id="quarto-document-content">' + ''.join(tables) + '</main>'
+
+    def test_a_five_column_text_table_fits_the_phone_column(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        token = design.load_tokens()['web']['table_phone_px']
+        self.assertGreaterEqual(token, 12.5)
+        markup = self.page_markup(self.table(5, 'Table 1: A five-column text table'))
+        wide = self.page_markup(self.table(9, 'Table 2: A nine-column matrix'))
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page(viewport={'width': 390, 'height': 844})
+            page.set_content(markup)
+            table = page.locator('table').first
+            self.assertEqual(
+                page.evaluate('document.documentElement.scrollWidth'), 390
+            )
+            self.assertLessEqual(
+                table.evaluate('e=>e.scrollWidth - e.clientWidth'), 0
+            )
+            self.assertGreaterEqual(float(table.evaluate('e=>getComputedStyle(e).fontSize').replace('px', '')), 12.5)
+            cell = page.locator('td').first
+            self.assertEqual(cell.evaluate('e=>getComputedStyle(e).overflowWrap'), 'anywhere')
+            self.assertIn('radial-gradient', table.evaluate('e=>getComputedStyle(e).backgroundImage'))
+            page.close()
+
+            # A genuinely wide table keeps scrolling, reveals the edge with the shadow and
+            # stays reachable from the keyboard.
+            page = browser.new_page(viewport={'width': 390, 'height': 844})
+            page.set_content(wide)
+            table = page.locator('table').first
+            self.assertGreater(table.evaluate('e=>e.scrollWidth - e.clientWidth'), 0)
+            page.keyboard.press('Tab')
+            self.assertEqual(page.evaluate('()=>document.activeElement.tagName'), 'TABLE')
+            page.close()
+
+            # At 1280 px neither the phone font, the transparent body cells nor the scroll
+            # container apply: the released desktop table styles are in force.
+            page = browser.new_page(viewport={'width': 1280, 'height': 844})
+            page.set_content(markup)
+            table = page.locator('table').first
+            self.assertEqual(table.evaluate('e=>getComputedStyle(e).fontSize'), '14px')
+            self.assertEqual(table.evaluate('e=>getComputedStyle(e).display'), 'table')
+            self.assertEqual(table.evaluate('e=>getComputedStyle(e).overflowX'), 'hidden')
+            self.assertEqual(table.evaluate('e=>getComputedStyle(e).backgroundImage'), 'none')
+            self.assertEqual(
+                page.locator('thead th').first.evaluate('e=>getComputedStyle(e).padding'),
+                '8.8px 12px',
+            )
+            self.assertEqual(
+                page.locator('tbody td').first.evaluate('e=>getComputedStyle(e).backgroundColor'),
+                'rgb(255, 253, 248)',
+            )
+            page.close()
+            browser.close()
