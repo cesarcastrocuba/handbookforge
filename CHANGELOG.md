@@ -31,6 +31,14 @@ semantic versioning once the toolkit is published.
 
 ### Fixed
 
+- The portal guide grids use an explicit column count per grid and breakpoint, so no multi-column
+  grid leaves a single card alone in its last row. Four-card grids (the four owner cards, the
+  `create` feature cards and the four-step pipelines) go 1 → 2 × 2 → 4, the five-card edition strip
+  and pipelines 1 → 3 + 2 from 860 px, and the eight-feature grid 1 → 2 → 4. At 600 and 768 px the
+  five-card grids use one full-width column, because two columns would strand the fifth card and
+  three columns would leave 134 to 190 px of text. Every guide card keeps at least 200 px of text
+  from 320 to 1600 px; the guide-grid browser test now asserts both the text floor and the last-row
+  rule at every width. The home page keeps its base layout (change `0098`).
 - The portal guide grids keep a readable text column at every width. On a phone they are one
   column with the icon above the title (at 390 px the feature cards had 79 px of text and were
   477 px tall; at 320 px 45 px); from 600 px they auto-fit cards no narrower than 240 px plus their
