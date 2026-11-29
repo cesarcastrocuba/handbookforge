@@ -7,6 +7,11 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- The Design page's in-page navigation chips are 44 × 44 px touch targets at every width, built
+  from the same `action-height` token as the portal action buttons instead of the 24 px card-link
+  target, and they wrap without horizontal overflow at 320 and 390 px. The home page and the other
+  guide pages are unchanged. The portal width, the FAQ measure, the Design page anchors and the chip
+  size are now pinned by browser tests instead of hand measurement (change `0095`).
 - The portal guide pages (`how-it-works`, `create`, `publishing`, `contribute`, `faq`) and the
   Design page use the library's full column like the home page: `main` is 1135 px at 1280 and
   1600 px and 947 px at 992 px, level with the library content. Running prose keeps the body
