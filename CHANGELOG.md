@@ -7,6 +7,12 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- Reading-site tables fit a phone: below 600 px the table text is 13 px from a new
+  `table_phone_px` token, cell padding is tighter, and long words wrap and hyphenate, so a
+  five-column text table fits the column at 360 and 390 px without horizontal scroll. A genuinely
+  wide table keeps the scroll, which now shows a scroll-position shadow at the edge that still has
+  content and stays keyboard focusable. Desktop and tablet widths, PDF and Word are unchanged, and
+  the portal guide pages keep their released table preview (change `0097`).
 - The Design page's in-page navigation chips are 44 × 44 px touch targets at every width, built
   from the same `action-height` token as the portal action buttons instead of the 24 px card-link
   target, and they wrap without horizontal overflow at 320 and 390 px. The home page and the other
