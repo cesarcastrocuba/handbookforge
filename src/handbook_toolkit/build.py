@@ -57,7 +57,7 @@ from .build_staging import (
     _render_config,
     _extract_source,
 )
-from .reading_site import prepare_reading_site, restore_first_source
+from .reading_site import mark_table_scrollers, prepare_reading_site, restore_first_source
 from .artifact_optimize import optimize_pdf, optimize_staged_pngs
 from .web_lists import generate_list_pages
 from .build_html import (
@@ -348,6 +348,7 @@ def build_book(
         (workspace / "_quarto.yml").write_text(yaml.safe_dump(html_config), encoding="utf-8")
         _run([quarto, "render", ".", "--to", "html", "--no-clean", "--no-execute"],
              cwd=workspace, env=environment)
+        mark_table_scrollers(workspace / "_output")
 
         compresslevel = 9 if optimize else None
         payloads = _payload_paths(workspace, dist, source_epoch, compresslevel=compresslevel)

@@ -16,8 +16,11 @@ import tinycss2
 import yaml
 import support
 from handbook_toolkit import design
+from handbook_toolkit.artifact_optimize import png_pixels
 from handbook_toolkit.build import BuildError
-from handbook_toolkit.reading_site import _add_star_link, prepare_reading_site, release_links, site_url
+from handbook_toolkit.reading_site import (
+    _add_star_link, mark_table_scrollers_html, prepare_reading_site, release_links, site_url,
+)
 
 
 def motion_violations(css):
@@ -211,6 +214,26 @@ class ReadingSiteTests(unittest.TestCase):
             for foreground,background in [('accent','canvas'),('accent','surface'),('on_solid','accent_solid'),('muted','canvas')]:
                 with self.subTest(scheme=scheme,foreground=foreground,background=background):
                     self.assertGreaterEqual(design.contrast_ratio(colors[foreground][scheme],colors[background][scheme]),4.5)
+
+
+    def test_captioned_table_wrappers_become_named_keyboard_regions(self):
+        markup = (
+            '<figure class="quarto-float quarto-float-tbl figure">'
+            '<div aria-describedby="cap-1"><table class="table"><tr><td>x</td></tr></table></div>'
+            '<figcaption id="cap-1">Table 1: <em>Owner &amp; scope</em></figcaption></figure>'
+            '<figure class="quarto-float quarto-float-fig figure">'
+            '<div aria-describedby="cap-2"><img src="x.png"></div>'
+            '<figcaption id="cap-2">Figure 1</figcaption></figure>'
+        )
+        marked, count = mark_table_scrollers_html(markup)
+        self.assertEqual(count, 1)
+        self.assertIn(
+            'aria-describedby="cap-1" tabindex="0" role="region" '
+            'aria-label="Table 1: Owner &amp; scope"', marked)
+        self.assertNotIn('aria-label="Figure 1"', marked)
+        again, count = mark_table_scrollers_html(marked)
+        self.assertEqual(count, 0)
+        self.assertEqual(again, marked)
 
 
 @unittest.skipUnless(shutil.which('quarto'), 'Quarto renders the reading-site navbar')
@@ -551,7 +574,9 @@ class NativeMotionBrowserTests(unittest.TestCase):
 
 
 class PhoneTableBrowserTests(unittest.TestCase):
-    """The reading-site table policy on phones: surface rows, whole words, then the scroll."""
+    """The reading-site table policy on phones in Chromium, Firefox and WebKit."""
+
+    ENGINES = ('chromium', 'firefox', 'webkit')
 
     SHORT = (
         '<table class="table"><thead><tr><th>Role</th><th>Owner</th><th>Status</th>'
@@ -591,17 +616,19 @@ class PhoneTableBrowserTests(unittest.TestCase):
             'html{box-sizing:border-box}*,*::before,*::after{box-sizing:inherit}'
             'body{margin:0;background:var(--canvas);color:var(--text);font-family:var(--font-sans)}'
             '#quarto-document-content{max-width:1300px;margin:0 auto;padding-inline:22.5px}'
+            'figure{margin:0}'
         )
         stylesheet = (
             '<style>:root{' + design.css_variables('light') + '}'
             + 'body.quarto-dark{' + design.css_variables('dark') + '}'
             + design.book_layout_css() + design.reading_css() + layout + '</style>'
         )
-        return (
-            stylesheet
-            + f'<body class="quarto-{scheme}">'
-            + '<main id="quarto-document-content">' + ''.join(tables) + '</main>'
+        body = (
+            f'<body class="quarto-{scheme}">'
+            + '<main id="quarto-document-content">' + ''.join(tables) + '</main></body>'
         )
+        marked, _ = mark_table_scrollers_html(body)
+        return stylesheet + marked
 
     @staticmethod
     def short_word_breaks(page, index):
@@ -637,6 +664,22 @@ class PhoneTableBrowserTests(unittest.TestCase):
             index,
         )
 
+    @staticmethod
+    def pixel(page, point):
+        """The RGB of one rendered pixel; headless screenshots still paint the backgrounds."""
+        data = page.screenshot(clip={'x': point[0], 'y': point[1], 'width': 1, 'height': 1})
+        return tuple(png_pixels(data)[:3])
+
+    def assert_surface(self, pixel, surface, message=''):
+        self.assertTrue(
+            all(abs(actual - expected) <= 4 for actual, expected in zip(pixel, surface)),
+            f'{message}: {pixel} is not the surface {surface}')
+
+    def assert_shadow(self, pixel, surface, message=''):
+        self.assertGreater(
+            max(abs(actual - expected) for actual, expected in zip(pixel, surface)), 8,
+            f'{message}: {pixel} carries no shadow over the surface {surface}')
+
     def test_phone_tables_keep_surface_rows_whole_words_and_the_scroll_shadow(self):
         try:
             from playwright.sync_api import sync_playwright
@@ -645,8 +688,8 @@ class PhoneTableBrowserTests(unittest.TestCase):
         tokens = design.load_tokens()
         self.assertGreaterEqual(tokens['web']['table_phone_px'], 12.5)
         surface = {
-            scheme: 'rgb(' + ', '.join(str(int(tokens['color']['surface'][scheme].lstrip('#')[i:i + 2], 16))
-                                       for i in (0, 2, 4)) + ')'
+            scheme: tuple(int(tokens['color']['surface'][scheme].lstrip('#')[index:index + 2], 16)
+                          for index in (0, 2, 4))
             for scheme in ('light', 'dark')
         }
         markup = self.page_markup(
@@ -654,99 +697,168 @@ class PhoneTableBrowserTests(unittest.TestCase):
             self.float_table(self.PROSE, '2'),
             self.float_table(self.WIDE, '3'),
         )
-        with sync_playwright() as p:
-            browser = p.chromium.launch()
-            for scheme in ('light', 'dark'):
-                for width in (390, 360):
-                    page = browser.new_page(viewport={'width': width, 'height': 900})
-                    page.set_content(markup.replace('class="quarto-light"', f'class="quarto-{scheme}"'))
-                    tables = page.locator('table')
-                    self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), width)
-                    for index in range(tables.count()):
-                        table = tables.nth(index)
-                        self.assertEqual(table.evaluate('e=>getComputedStyle(e).fontSize'), '13px')
-                        self.assertEqual(table.evaluate('e=>getComputedStyle(e).display'), 'table')
-                        self.assertEqual(
-                            table.locator('td').first.evaluate('e=>getComputedStyle(e).overflowWrap'),
-                            'break-word',
-                        )
-                        self.assertEqual(
-                            table.locator('th').first.evaluate('e=>getComputedStyle(e).overflowWrap'),
-                            'normal',
-                        )
-                        # HUB-DEC-042: body rows keep the surface fill on phones too.
-                        self.assertEqual(
-                            table.locator('td').first.evaluate(
-                                'e=>getComputedStyle(e).backgroundColor'),
-                            surface[scheme],
-                        )
-                        self.assertEqual(
-                            table.locator('th').first.evaluate(
-                                'e=>getComputedStyle(e).backgroundColor'),
-                            'rgb(11, 93, 95)' if scheme == 'light' else 'rgb(21, 120, 117)',
-                        )
-                        breaks = self.short_word_breaks(page, index)
-                        self.assertEqual(breaks['cells'], [])
-                        self.assertEqual(breaks['headers'], [])
-                    # A float table scrolls in its wrapper, so the shadow can sit above
-                    # the surface cells; the five-column normal-word table fits at 390.
-                    wrapper = page.locator('div[aria-describedby]').nth(1)
-                    self.assertEqual(wrapper.evaluate('e=>getComputedStyle(e).display'), 'grid')
-                    self.assertEqual(wrapper.evaluate('e=>getComputedStyle(e).overflowX'), 'auto')
-                    self.assertGreater(wrapper.evaluate('e=>e.scrollWidth - e.clientWidth'), 0)
-                    if width == 390:
-                        short = page.locator('div[aria-describedby]').first
-                        self.assertLessEqual(short.evaluate('e=>e.scrollWidth - e.clientWidth'), 0)
-                    page.close()
+        with sync_playwright() as playwright:
+            for engine in self.ENGINES:
+                with self.subTest(engine=engine):
+                    browser = getattr(playwright, engine).launch()
+                    try:
+                        # Text, words, transparent rows and the surface pixel.
+                        for scheme in ('light', 'dark'):
+                            for width in (390, 360):
+                                page = browser.new_page(viewport={'width': width, 'height': 1200})
+                                page.set_content(
+                                    self.page_markup(
+                                        self.float_table(self.SHORT, '1'),
+                                        self.float_table(self.PROSE, '2'),
+                                        self.float_table(self.WIDE, '3'),
+                                        scheme=scheme))
+                                tables = page.locator('table')
+                                self.assertEqual(
+                                    page.evaluate('document.documentElement.scrollWidth'), width)
+                                for index in range(tables.count()):
+                                    table = tables.nth(index)
+                                    self.assertEqual(
+                                        table.evaluate('e=>getComputedStyle(e).fontSize'), '13px')
+                                    self.assertEqual(
+                                        table.evaluate('e=>getComputedStyle(e).display'), 'table')
+                                    cell = table.locator('td').first
+                                    self.assertEqual(
+                                        cell.evaluate('e=>getComputedStyle(e).overflowWrap'),
+                                        'break-word')
+                                    self.assertEqual(
+                                        cell.evaluate('e=>getComputedStyle(e).hyphens'), 'manual')
+                                    header = table.locator('th').first
+                                    self.assertEqual(
+                                        header.evaluate('e=>getComputedStyle(e).overflowWrap'),
+                                        'normal')
+                                    self.assertEqual(
+                                        header.evaluate('e=>getComputedStyle(e).hyphens'), 'manual')
+                                    # HUB-DEC-042 reads through the transparent phone cells: the
+                                    # wrapper's surface shows in the body row.
+                                    self.assertEqual(
+                                        cell.evaluate('e=>getComputedStyle(e).backgroundColor'),
+                                        'rgba(0, 0, 0, 0)')
+                                    breaks = self.short_word_breaks(page, index)
+                                    self.assertEqual(breaks['cells'], [])
+                                    self.assertEqual(breaks['headers'], [])
+                                # Pixel sample: a body cell in the middle of the fitting table.
+                                box = tables.first.locator('td').nth(1).bounding_box()
+                                point = (round(box['x'] + box['width'] / 2),
+                                         round(box['y'] + box['height'] - 3))
+                                self.assert_surface(self.pixel(page, point), surface[scheme],
+                                                    f'{engine} {scheme} {width}')
+                                page.close()
 
-            # At the start only the right shadow shows, in the middle both, at the end
-            # only the left one; the shadow tracks the wrapper's scroll position.
-            for scheme in ('light', 'dark'):
-                page = browser.new_page(viewport={'width': 390, 'height': 900})
-                page.set_content(markup.replace('class="quarto-light"', f'class="quarto-{scheme}"'))
-                wrapper = page.locator('div[aria-describedby]').nth(2)
-                shadows = lambda: page.evaluate(
-                    """() => {
-                      const w = document.querySelectorAll('div[aria-describedby]')[2];
-                      return [getComputedStyle(w, '::before').opacity,
-                              getComputedStyle(w, '::after').opacity];
-                    }"""
-                )
-                page.wait_for_timeout(100)
-                self.assertEqual(shadows(), ['0', '1'])
-                wrapper.evaluate('e=>e.scrollLeft=60')
-                page.wait_for_timeout(100)
-                self.assertEqual(shadows(), ['1', '1'])
-                wrapper.evaluate('e=>e.scrollLeft=e.scrollWidth')
-                page.wait_for_timeout(100)
-                self.assertEqual(shadows(), ['1', '0'])
-                for _ in range(2):
-                    page.keyboard.press('Tab')
-                self.assertEqual(page.evaluate('()=>document.activeElement.getAttribute("aria-describedby")'), 'cap-3')
-                self.assertEqual(
-                    page.evaluate('()=>getComputedStyle(document.activeElement).outlineStyle'), 'solid')
-                page.close()
+                        # Scroll reach, fit, focus and ArrowRight in this engine.
+                        page = browser.new_page(viewport={'width': 390, 'height': 1200})
+                        page.set_content(markup)
+                        wrappers = page.locator('div[aria-describedby]')
+                        self.assertEqual(wrappers.count(), 3)
+                        self.assertEqual(wrappers.nth(2).get_attribute('tabindex'), '0')
+                        self.assertEqual(wrappers.nth(2).get_attribute('role'), 'region')
+                        self.assertEqual(wrappers.nth(2).get_attribute('aria-label'), 'Table 3')
+                        short, wide = wrappers.nth(0), wrappers.nth(2)
+                        self.assertLessEqual(
+                            short.evaluate('e=>e.scrollWidth - e.clientWidth'), 0)
+                        self.assertGreater(
+                            wide.evaluate('e=>e.scrollWidth - e.clientWidth'), 0)
+                        wide.evaluate('e=>e.scrollLeft = e.scrollWidth')
+                        last = page.locator('table').nth(2).locator('th').last
+                        wrapper_box, last_box = wide.bounding_box(), last.bounding_box()
+                        self.assertLessEqual(
+                            last_box['x'] + last_box['width'],
+                            wrapper_box['x'] + wrapper_box['width'] + 1)
+                        self.assertGreaterEqual(last_box['x'], wrapper_box['x'] - 1)
+                        wide.evaluate('e=>e.scrollLeft = 0')
+                        wide.focus()
+                        page.wait_for_timeout(100)
+                        self.assertTrue(wide.evaluate('e=>document.activeElement === e'))
+                        wide.press('ArrowRight')
+                        page.wait_for_timeout(100)
+                        self.assertGreater(wide.evaluate('e=>e.scrollLeft'), 0)
+                        self.assertEqual(
+                            wide.evaluate('e=>getComputedStyle(e).outlineStyle'), 'solid')
+                        page.close()
 
-            # At tablet and desktop widths the phone policy is off: the released values.
-            for width in (768, 1280):
-                page = browser.new_page(viewport={'width': width, 'height': 900})
-                page.set_content(markup)
-                table = page.locator('table').first
-                self.assertEqual(table.evaluate('e=>getComputedStyle(e).fontSize'), '14px')
-                self.assertEqual(table.evaluate('e=>getComputedStyle(e).display'), 'table')
-                self.assertEqual(table.evaluate('e=>getComputedStyle(e).overflowX'), 'hidden')
-                self.assertEqual(table.evaluate('e=>getComputedStyle(e).backgroundImage'), 'none')
-                self.assertEqual(
-                    page.locator('thead th').first.evaluate('e=>getComputedStyle(e).padding'),
-                    '8.8px 12px',
-                )
-                self.assertEqual(
-                    page.locator('tbody td').first.evaluate(
-                        'e=>getComputedStyle(e).backgroundColor'),
-                    'rgb(255, 253, 248)',
-                )
-                self.assertEqual(
-                    page.locator('div[aria-describedby]').first.evaluate(
-                        'e=>getComputedStyle(e).display'), 'block')
-                page.close()
-            browser.close()
+                        # Shadows: a fitting table shows none; a wide table shades only the
+                        # side with hidden content. The table is hidden so only the wrapper
+                        # background is sampled.
+                        for scheme in ('light', 'dark'):
+                            for width, fitting, edges in ((390, True, None),
+                                                          (390, False, ('start', 'mid', 'end'))):
+                                page = browser.new_page(viewport={'width': width,
+                                                                  'height': 1200})
+                                page.set_content(
+                                    self.page_markup(
+                                        self.float_table(self.SHORT, '1'),
+                                        self.float_table(self.PROSE, '2'),
+                                        self.float_table(self.WIDE, '3'),
+                                        scheme=scheme))
+                                page.add_style_tag(content='table{visibility:hidden}')
+                                if fitting:
+                                    wrapper = page.locator('div[aria-describedby]').first
+                                    states = ('start',)
+                                else:
+                                    wrapper = page.locator('div[aria-describedby]').nth(2)
+                                    states = edges
+                                box = wrapper.bounding_box()
+                                points = {
+                                    'left': (round(box['x'] + 3), round(box['y'] + 30)),
+                                    'right': (round(box['x'] + box['width'] - 4),
+                                              round(box['y'] + 30)),
+                                }
+                                for state in states:
+                                    if state == 'start':
+                                        wrapper.evaluate('e=>e.scrollLeft = 0')
+                                    elif state == 'mid':
+                                        wrapper.evaluate(
+                                            'e=>e.scrollLeft = (e.scrollWidth - e.clientWidth) / 2')
+                                    else:
+                                        wrapper.evaluate('e=>e.scrollLeft = e.scrollWidth')
+                                    page.wait_for_timeout(50)
+                                    left = self.pixel(page, points['left'])
+                                    right = self.pixel(page, points['right'])
+                                    label = f'{engine} {scheme} {width} {state}'
+                                    if fitting:
+                                        self.assert_surface(left, surface[scheme], label + ' left')
+                                        self.assert_surface(right, surface[scheme], label + ' right')
+                                    elif state == 'start':
+                                        self.assert_surface(left, surface[scheme], label + ' left')
+                                        self.assert_shadow(right, surface[scheme], label + ' right')
+                                    elif state == 'mid':
+                                        self.assert_shadow(left, surface[scheme], label + ' left')
+                                        self.assert_shadow(right, surface[scheme], label + ' right')
+                                    else:
+                                        self.assert_shadow(left, surface[scheme], label + ' left')
+                                        self.assert_surface(right, surface[scheme], label + ' right')
+                                page.close()
+
+                        # At tablet and desktop widths the phone policy is off: the released
+                        # values, and the wrapper is not a shadow surface.
+                        for width in (768, 1280):
+                            page = browser.new_page(viewport={'width': width, 'height': 900})
+                            page.set_content(markup)
+                            table = page.locator('table').first
+                            self.assertEqual(
+                                table.evaluate('e=>getComputedStyle(e).fontSize'), '14px')
+                            self.assertEqual(
+                                table.evaluate('e=>getComputedStyle(e).display'), 'table')
+                            self.assertEqual(
+                                table.evaluate('e=>getComputedStyle(e).overflowX'), 'hidden')
+                            self.assertEqual(
+                                table.evaluate('e=>getComputedStyle(e).backgroundImage'), 'none')
+                            self.assertEqual(
+                                page.locator('thead th').first.evaluate(
+                                    'e=>getComputedStyle(e).padding'), '8.8px 12px')
+                            self.assertEqual(
+                                page.locator('tbody td').first.evaluate(
+                                    'e=>getComputedStyle(e).backgroundColor'),
+                                'rgb(255, 253, 248)')
+                            wrapper = page.locator('div[aria-describedby]').first
+                            self.assertEqual(
+                                wrapper.evaluate('e=>getComputedStyle(e).display'), 'block')
+                            self.assertEqual(
+                                wrapper.evaluate('e=>getComputedStyle(e).backgroundImage'), 'none')
+                            page.close()
+                    finally:
+                        browser.close()
