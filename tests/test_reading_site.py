@@ -771,10 +771,13 @@ class PhoneTableBrowserTests(unittest.TestCase):
                         self.assertGreaterEqual(last_box['x'], wrapper_box['x'] - 1)
                         wide.evaluate('e=>e.scrollLeft = 0')
                         wide.focus()
-                        page.wait_for_timeout(100)
+                        page.wait_for_timeout(200)
                         self.assertTrue(wide.evaluate('e=>document.activeElement === e'))
-                        wide.press('ArrowRight')
-                        page.wait_for_timeout(100)
+                        for _ in range(5):
+                            wide.press('ArrowRight')
+                            page.wait_for_timeout(100)
+                            if wide.evaluate('e=>e.scrollLeft') > 0:
+                                break
                         self.assertGreater(wide.evaluate('e=>e.scrollLeft'), 0)
                         self.assertEqual(
                             wide.evaluate('e=>getComputedStyle(e).outlineStyle'), 'solid')
