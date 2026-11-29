@@ -24,7 +24,7 @@ without altering ``<body>`` markup, stylesheets, or print/Markdown/source payloa
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from html import escape, unescape
 from html.parser import HTMLParser
 import json
@@ -47,7 +47,7 @@ from .artifacts import SITEMAP_NAMESPACE
 from .books import _resolve_inside
 from .build_staging import _strip_heading_number
 from .build_types import BuildError, _run
-from .print_layout import edition_date, license_label
+from .print_layout import license_label
 from .render_resources import RENDER_DIRECTORY
 
 MAX_DESCRIPTION_CHARS = 160
@@ -363,15 +363,64 @@ def first_body_paragraph(qmd_text: str) -> str | None:
     return flush()
 
 
+def first_table_caption(qmd_text: str) -> str | None:
+    """Return the first Pandoc table caption as plain text, or None."""
+
+    _, body = _split_front_matter(qmd_text)
+    in_fence = ""
+    for line in body.splitlines():
+        fence = FENCE_RE.match(line)
+        if fence:
+            marker = fence.group(1)
+            if not in_fence:
+                in_fence = marker
+            elif marker[0] == in_fence[0] and len(marker) >= len(in_fence):
+                in_fence = ""
+            continue
+        if in_fence:
+            continue
+        match = CAPTION_LINE_RE.match(line)
+        if match:
+            caption = _plain_inline(re.sub(r"^\s*(?::|Table:)\s*", "", line))
+            if len(re.findall(r"[A-Za-z]", caption)) >= 3:
+                return caption
+    return None
+
+
+def first_list_item(qmd_text: str) -> str | None:
+    """Return the first list item's text as plain prose, or None."""
+
+    _, body = _split_front_matter(qmd_text)
+    in_fence = ""
+    for line in body.splitlines():
+        fence = FENCE_RE.match(line)
+        if fence:
+            marker = fence.group(1)
+            if not in_fence:
+                in_fence = marker
+            elif marker[0] == in_fence[0] and len(marker) >= len(in_fence):
+                in_fence = ""
+            continue
+        if in_fence:
+            continue
+        match = LIST_ITEM_RE.match(line)
+        if match:
+            item = _plain_inline(line[match.end():])
+            if len(re.findall(r"[A-Za-z]", item)) >= 3:
+                return item
+    return None
+
+
 def extract_page_description(
     qmd_text: str,
     *,
     page_title: str,
     book_title: str,
     generated_role: str | None = None,
+    book_summary: str = "",
     limit: int = MAX_DESCRIPTION_CHARS,
 ) -> str:
-    """Resolve a page's meta description (explicit front matter, first paragraph, or fallback)."""
+    """Resolve a page's meta description from real page text, never a title restatement."""
 
     front, _ = _split_front_matter(qmd_text)
     explicit = front.get("description")
@@ -391,7 +440,17 @@ def extract_page_description(
     }
     if generated_role in fallbacks:
         return trim_description(fallbacks[generated_role], limit=limit)
-    return trim_description(f"{page_title} in {book_title}.", limit=limit)
+
+    caption = first_table_caption(qmd_text)
+    if caption:
+        return trim_description(caption, limit=limit)
+    item = first_list_item(qmd_text)
+    if item:
+        return trim_description(item, limit=limit)
+    if book_summary.strip():
+        return trim_description(book_summary, limit=limit)
+    return trim_description(page_title, limit=limit)
+
 
 
 def _image_dimensions(data: bytes, suffix: str) -> tuple[int | None, int | None]:
@@ -626,13 +685,17 @@ def _publisher_jsonld(metadata: dict[str, Any]) -> dict[str, Any] | None:
     return None
 
 
-def _date_published(metadata: dict[str, Any], source_epoch: int | None) -> str | None:
+def _date_published(metadata: dict[str, Any]) -> str | None:
+    """Return only an explicit published/release date; never the build or commit clock."""
+
     for key in ("date_published", "published_at"):
         val = metadata.get(key)
         if isinstance(val, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", val.strip()):
             return val.strip()
-    if source_epoch is not None and source_epoch >= 0:
-        return edition_date(source_epoch).strftime("%Y-%m-%d")
+        if isinstance(val, datetime):
+            return val.date().isoformat()
+        if isinstance(val, date):
+            return val.isoformat()
     return None
 
 
@@ -658,7 +721,6 @@ def build_jsonld_blocks(
     author: str,
     language: str,
     site_url: str | None,
-    source_epoch: int | None,
     share_image_url: str | None,
 ) -> list[dict[str, Any]]:
     """Return Schema.org JSON-LD objects for the book home or a reading-site page."""
@@ -670,7 +732,7 @@ def build_jsonld_blocks(
     license_url = resolve_license_url(book, metadata)
     author_obj = _author_jsonld(metadata, author)
     publisher_obj = _publisher_jsonld(metadata)
-    published = _date_published(metadata, source_epoch)
+    published = _date_published(metadata)
 
     if page.kind == "home":
         entity: dict[str, Any] = {
@@ -962,11 +1024,11 @@ def collect_book_seo_context(
     appendix_idx = 0
     for group in ("front", "chapters", "back", "appendices", "references"):
         for canonical_entry in canonical_groups.get(group, []):
-            staged_entry = (
-                source_alias
-                if source_alias and posixpath.normpath(canonical_entry) == "index.qmd"
-                else canonical_entry
-            )
+            staged_entry = canonical_entry
+            source_path = canonical_entry
+            if source_alias and canonical_entry == source_alias:
+                # restore_first_source renamed the book's root index; git still knows it as index.qmd.
+                source_path = "index.qmd"
             rel_html = staged_entry.removesuffix(".qmd") + ".html"
             raw_qmd = canonical_sources[canonical_entry]
             if group == "chapters":
@@ -995,14 +1057,17 @@ def collect_book_seo_context(
                 pos = None
 
             desc = extract_page_description(
-                raw_qmd, page_title=title, book_title=book_title
+                raw_qmd,
+                page_title=title,
+                book_title=book_title,
+                book_summary=book_summary,
             )
             pages[rel_html] = PageSpec(
                 rel_html=rel_html,
                 kind=kind,
                 title=title,
                 description=desc,
-                source_paths=(canonical_entry,),
+                source_paths=(source_path,),
                 position=pos,
             )
 
@@ -1016,6 +1081,7 @@ def collect_book_seo_context(
                 qmd_text,
                 page_title="Document Control",
                 book_title=book_title,
+                book_summary=book_summary,
                 generated_role="document-control",
             ),
             source_paths=descriptor_paths or all_canonical_paths,
@@ -1038,6 +1104,7 @@ def collect_book_seo_context(
                 qmd_text,
                 page_title=default_title,
                 book_title=book_title,
+                book_summary=book_summary,
                 generated_role=role,
             ),
             source_paths=all_canonical_paths,
@@ -1064,6 +1131,7 @@ def collect_book_seo_context(
                 qmd_text,
                 page_title="Index",
                 book_title=book_title,
+                book_summary=book_summary,
                 generated_role="index",
             ),
             source_paths=tuple(index_sources),
@@ -1172,6 +1240,9 @@ def stamp_book_sitemap(
             continue
         loc_text = loc_elem.text.strip()
         rel = resolve_rel_path(loc_text)
+        if rel == "index.html" and base:
+            # The home canonical is the trailing-slash URL, not index.html.
+            loc_elem.text = base
         if rel:
             seen_rel_paths.add(rel)
         spec = pages.get(rel or "")
@@ -1264,7 +1335,6 @@ def apply_book_seo(site: Path, seo: BookSeoContext) -> None:
             author=seo.author,
             language=seo.language,
             site_url=seo.site_url,
-            source_epoch=seo.source_epoch,
             share_image_url=abs_share_url,
         )
         original = html_path.read_text(encoding="utf-8")
