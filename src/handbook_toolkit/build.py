@@ -340,8 +340,10 @@ def build_book(
         source_alias = restore_first_source(workspace, entries, groups)
         if source_alias:
             html_config["handbook-root-source-index"] = source_alias
-            if "index.qmd" in canonical_sources:
-                canonical_sources[source_alias] = canonical_sources.pop("index.qmd")
+            for key in list(canonical_sources):
+                if (workspace / key).resolve() == (workspace / "index.qmd").resolve():
+                    canonical_sources[source_alias] = canonical_sources.pop(key)
+                    break
         if glossary_enabled:
             from .glossary_index import rewrite_glossary_links
             rewrite_glossary_links(workspace, entries, navigation, source_alias)
