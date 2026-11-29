@@ -14,6 +14,13 @@ semantic versioning once the toolkit is published.
   `og:site_name`, `og:locale`, Schema.org `Book`, `Chapter`/`WebPage` and `BreadcrumbList` JSON-LD,
   and a deterministic `<lastmod>` in `sitemap.xml` from each source file's last git commit. The
   visible page body and the PDF, Word and Markdown editions are unchanged (change `0099`).
+- The portal publishes search metadata on every page: a distinct description of at most 160
+  characters, Open Graph title/description/url/type/site name, a 1200 × 630 `og:image` with alt
+  text, `twitter:card=summary_large_image`, Schema.org `WebSite` and `ItemList` JSON-LD on the home
+  page and `BreadcrumbList` on the inner pages, a sitemap whose lastmod dates come from each page's
+  last commit (the `portal-pages` checkout is no longer shallow) and a `robots.txt` that names the
+  sitemap. The image is generated from the packaged tokens and Inter typeface by
+  `tools/scripts/generate_portal_og_image.py` (change `0101`).
 
 ### Changed
 
