@@ -551,7 +551,7 @@ class NativeMotionBrowserTests(unittest.TestCase):
 
 
 class PhoneTableBrowserTests(unittest.TestCase):
-    """The reading-site table policy on phones: whole words first, then the scroll."""
+    """The reading-site table policy on phones: surface rows, whole words, then the scroll."""
 
     SHORT = (
         '<table class="table"><thead><tr><th>Role</th><th>Owner</th><th>Status</th>'
@@ -576,8 +576,17 @@ class PhoneTableBrowserTests(unittest.TestCase):
         + '</tr></tbody></table>'
     )
 
-    @staticmethod
-    def page_markup(*tables):
+    @classmethod
+    def float_table(cls, markup, name):
+        """The float wrapper the reading site emits around a captioned table."""
+        return (
+            f'<figure class="quarto-float quarto-float-tbl figure">'
+            f'<div aria-describedby="cap-{name}">{markup}</div>'
+            f'<figcaption id="cap-{name}">Table {name}</figcaption></figure>'
+        )
+
+    @classmethod
+    def page_markup(cls, *tables, scheme='light'):
         layout = (
             'html{box-sizing:border-box}*,*::before,*::after{box-sizing:inherit}'
             'body{margin:0;background:var(--canvas);color:var(--text);font-family:var(--font-sans)}'
@@ -585,15 +594,20 @@ class PhoneTableBrowserTests(unittest.TestCase):
         )
         stylesheet = (
             '<style>:root{' + design.css_variables('light') + '}'
+            + 'body.quarto-dark{' + design.css_variables('dark') + '}'
             + design.book_layout_css() + design.reading_css() + layout + '</style>'
         )
-        return stylesheet + '<main id="quarto-document-content">' + ''.join(tables) + '</main>'
+        return (
+            stylesheet
+            + f'<body class="quarto-{scheme}">'
+            + '<main id="quarto-document-content">' + ''.join(tables) + '</main>'
+        )
 
     @staticmethod
-    def short_word_breaks(page, selector):
+    def short_word_breaks(page, index):
         """Words of up to 12 letters whose range paints on more than one line box."""
         return page.evaluate(
-            """sel => {
+            """index => {
               const breaker = /[A-Za-z]+/g;
               const split = (root) => {
                 const found = [];
@@ -614,68 +628,104 @@ class PhoneTableBrowserTests(unittest.TestCase):
                 }
                 return found;
               };
-              const table = document.querySelector(sel);
+              const table = document.querySelectorAll('table')[index];
               return {
                 cells: [...table.querySelectorAll('td')].flatMap(split),
                 headers: [...table.querySelectorAll('th')].flatMap(split),
               };
             }""",
-            selector,
+            index,
         )
 
-    def test_phone_tables_keep_words_whole_and_a_short_table_fits(self):
+    def test_phone_tables_keep_surface_rows_whole_words_and_the_scroll_shadow(self):
         try:
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest('Playwright is installed by the edition-preview job')
-        token = design.load_tokens()['web']['table_phone_px']
-        self.assertGreaterEqual(token, 12.5)
-        markup = self.page_markup(self.SHORT, self.PROSE, self.WIDE)
+        tokens = design.load_tokens()
+        self.assertGreaterEqual(tokens['web']['table_phone_px'], 12.5)
+        surface = {
+            scheme: 'rgb(' + ', '.join(str(int(tokens['color']['surface'][scheme].lstrip('#')[i:i + 2], 16))
+                                       for i in (0, 2, 4)) + ')'
+            for scheme in ('light', 'dark')
+        }
+        markup = self.page_markup(
+            self.float_table(self.SHORT, '1'),
+            self.float_table(self.PROSE, '2'),
+            self.float_table(self.WIDE, '3'),
+        )
         with sync_playwright() as p:
             browser = p.chromium.launch()
-            for width in (390, 360):
-                page = browser.new_page(viewport={'width': width, 'height': 900})
-                page.set_content(markup)
-                tables = page.locator('table')
-                self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), width)
-                # Every phone table uses the token size, breaks a word only when it cannot
-                # fit a line and never breaks a header.
-                for index in range(tables.count()):
-                    table = tables.nth(index)
-                    self.assertEqual(table.evaluate('e=>getComputedStyle(e).fontSize'), '13px')
-                    self.assertEqual(table.locator('td').first.evaluate(
-                        'e=>getComputedStyle(e).overflowWrap'), 'break-word')
-                    self.assertEqual(table.locator('th').first.evaluate(
-                        'e=>getComputedStyle(e).overflowWrap'), 'normal')
-                    breaks = self.short_word_breaks(page, f'table:nth-of-type({index + 1})')
-                    self.assertEqual(breaks['cells'], [])
-                    self.assertEqual(breaks['headers'], [])
-                # The five-column table whose words are normal length fits at 390; at
-                # 360 the floor is wider than the column. The prose table cannot keep
-                # its short words whole in 345 px and scrolls at both widths.
-                if width == 390:
-                    self.assertLessEqual(
-                        tables.nth(0).evaluate('e=>e.scrollWidth - e.clientWidth'), 0)
-                self.assertGreater(tables.nth(1).evaluate('e=>e.scrollWidth - e.clientWidth'), 0)
-                page.close()
+            for scheme in ('light', 'dark'):
+                for width in (390, 360):
+                    page = browser.new_page(viewport={'width': width, 'height': 900})
+                    page.set_content(markup.replace('class="quarto-light"', f'class="quarto-{scheme}"'))
+                    tables = page.locator('table')
+                    self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                    for index in range(tables.count()):
+                        table = tables.nth(index)
+                        self.assertEqual(table.evaluate('e=>getComputedStyle(e).fontSize'), '13px')
+                        self.assertEqual(table.evaluate('e=>getComputedStyle(e).display'), 'table')
+                        self.assertEqual(
+                            table.locator('td').first.evaluate('e=>getComputedStyle(e).overflowWrap'),
+                            'break-word',
+                        )
+                        self.assertEqual(
+                            table.locator('th').first.evaluate('e=>getComputedStyle(e).overflowWrap'),
+                            'normal',
+                        )
+                        # HUB-DEC-042: body rows keep the surface fill on phones too.
+                        self.assertEqual(
+                            table.locator('td').first.evaluate(
+                                'e=>getComputedStyle(e).backgroundColor'),
+                            surface[scheme],
+                        )
+                        self.assertEqual(
+                            table.locator('th').first.evaluate(
+                                'e=>getComputedStyle(e).backgroundColor'),
+                            'rgb(11, 93, 95)' if scheme == 'light' else 'rgb(21, 120, 117)',
+                        )
+                        breaks = self.short_word_breaks(page, index)
+                        self.assertEqual(breaks['cells'], [])
+                        self.assertEqual(breaks['headers'], [])
+                    # A float table scrolls in its wrapper, so the shadow can sit above
+                    # the surface cells; the five-column normal-word table fits at 390.
+                    wrapper = page.locator('div[aria-describedby]').nth(1)
+                    self.assertEqual(wrapper.evaluate('e=>getComputedStyle(e).display'), 'grid')
+                    self.assertEqual(wrapper.evaluate('e=>getComputedStyle(e).overflowX'), 'auto')
+                    self.assertGreater(wrapper.evaluate('e=>e.scrollWidth - e.clientWidth'), 0)
+                    if width == 390:
+                        short = page.locator('div[aria-describedby]').first
+                        self.assertLessEqual(short.evaluate('e=>e.scrollWidth - e.clientWidth'), 0)
+                    page.close()
 
-            # A wide table keeps the scroll, its row labels a 7em first column, and the
-            # two scrolling cover layers over the two fixed edge shadows.
-            page = browser.new_page(viewport={'width': 390, 'height': 900})
-            page.set_content(markup)
-            table = page.locator('table').nth(2)
-            self.assertGreater(table.evaluate('e=>e.scrollWidth - e.clientWidth'), 0)
-            self.assertGreaterEqual(
-                table.locator('td').first.evaluate('e=>parseFloat(getComputedStyle(e).minWidth)'), 91)
-            self.assertEqual(
-                table.evaluate('e=>getComputedStyle(e).backgroundAttachment'),
-                'local, local, scroll, scroll',
-            )
-            table.evaluate('e=>e.scrollLeft=e.scrollWidth')
-            self.assertGreater(table.evaluate('e=>e.scrollLeft'), 0)
-            page.keyboard.press('Tab')
-            self.assertEqual(page.evaluate('()=>document.activeElement.tagName'), 'TABLE')
-            page.close()
+            # At the start only the right shadow shows, in the middle both, at the end
+            # only the left one; the shadow tracks the wrapper's scroll position.
+            for scheme in ('light', 'dark'):
+                page = browser.new_page(viewport={'width': 390, 'height': 900})
+                page.set_content(markup.replace('class="quarto-light"', f'class="quarto-{scheme}"'))
+                wrapper = page.locator('div[aria-describedby]').nth(2)
+                shadows = lambda: page.evaluate(
+                    """() => {
+                      const w = document.querySelectorAll('div[aria-describedby]')[2];
+                      return [getComputedStyle(w, '::before').opacity,
+                              getComputedStyle(w, '::after').opacity];
+                    }"""
+                )
+                page.wait_for_timeout(100)
+                self.assertEqual(shadows(), ['0', '1'])
+                wrapper.evaluate('e=>e.scrollLeft=60')
+                page.wait_for_timeout(100)
+                self.assertEqual(shadows(), ['1', '1'])
+                wrapper.evaluate('e=>e.scrollLeft=e.scrollWidth')
+                page.wait_for_timeout(100)
+                self.assertEqual(shadows(), ['1', '0'])
+                for _ in range(2):
+                    page.keyboard.press('Tab')
+                self.assertEqual(page.evaluate('()=>document.activeElement.getAttribute("aria-describedby")'), 'cap-3')
+                self.assertEqual(
+                    page.evaluate('()=>getComputedStyle(document.activeElement).outlineStyle'), 'solid')
+                page.close()
 
             # At tablet and desktop widths the phone policy is off: the released values.
             for width in (768, 1280):
@@ -695,5 +745,8 @@ class PhoneTableBrowserTests(unittest.TestCase):
                         'e=>getComputedStyle(e).backgroundColor'),
                     'rgb(255, 253, 248)',
                 )
+                self.assertEqual(
+                    page.locator('div[aria-describedby]').first.evaluate(
+                        'e=>getComputedStyle(e).display'), 'block')
                 page.close()
             browser.close()

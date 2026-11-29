@@ -1,5 +1,5 @@
 /* Native reading controls. Geometry and timing substitutions are supplied by design.py. */
-:root :is(a, button, input, select, textarea, summary, [tabindex], #quarto-document-content table):focus-visible {
+:root :is(a, button, input, select, textarea, summary, [tabindex], #quarto-document-content table, #quarto-document-content div[aria-describedby]:has(> table)):focus-visible {
   outline: {{focus-width}} solid var(--accent);
   outline-offset: {{focus-offset}};
 }

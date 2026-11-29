@@ -314,23 +314,73 @@ div.callout.review { border-left-color: var(--callout-review-accent); background
   html, body { max-width: 100%; overflow-x: hidden; }
   #quarto-document-content, main.content, .page-columns { min-width: 0; max-width: 100%; }
   /* Book reading site only; the portal guide pages keep their table preview as it is.
-     Phone tables: smaller type, tighter cells and wrapping long tokens so a normal table fits the
-     column. Body cells are transparent here, which lets the table show the scroll shadows painted
-     under them: a cover gradient scrolls with the content and hides the shadow at the edge that
-     has nothing more to reveal. */
+     Phone tables: smaller type, tighter cells and whole words. A table float's wrapper is the
+     scroll container and paints the edge shadows over the table, so the body rows keep the
+     surface fill of HUB-DEC-042. Tables outside a float wrapper keep the table as the scroller. */
   #quarto-document-content table { display: block; width: 100%; overflow-x: auto; }
   body:not(.portal-guide) #quarto-document-content table {
     font-size: var(--web-table-phone-px);
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
-    background:
-      linear-gradient(to right, var(--canvas), var(--canvas) 40%, transparent) left center / {{book-metric-35}} 100% no-repeat local,
-      linear-gradient(to left, var(--canvas), var(--canvas) 40%, transparent) right center / {{book-metric-35}} 100% no-repeat local,
-      radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--text) 25%, transparent), transparent) left center / {{book-metric-42}} 100% no-repeat scroll,
-      radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--text) 25%, transparent), transparent) right center / {{book-metric-42}} 100% no-repeat scroll;
+  }
+  body:not(.portal-guide) #quarto-document-content figure:has(> div[aria-describedby] > table) {
+    width: 100%;
+  }
+  body:not(.portal-guide) #quarto-document-content div[aria-describedby]:has(> table) {
+    display: grid;
+    width: 100%;
+    position: relative;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+  body:not(.portal-guide) #quarto-document-content div[aria-describedby]:has(> table) > table {
+    display: table;
+    grid-area: 1 / 1;
+    width: 100%;
+    overflow: hidden;
+  }
+  /* The shadow covers scroll with the content; the sticky strips stay on the visible edge. Their
+     scroll-driven opacity is 0 at the edge with nothing more to reveal. */
+  body:not(.portal-guide) #quarto-document-content div[aria-describedby]:has(> table)::before,
+  body:not(.portal-guide) #quarto-document-content div[aria-describedby]:has(> table)::after {
+    content: "";
+    grid-area: 1 / 1;
+    position: sticky;
+    width: {{book-metric-42}};
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+  body:not(.portal-guide) #quarto-document-content div[aria-describedby]:has(> table)::before {
+    justify-self: start;
+    left: 0;
+    background: linear-gradient(to right, color-mix(in srgb, var(--text) 25%, transparent), transparent);
+    opacity: 0;
+  }
+  body:not(.portal-guide) #quarto-document-content div[aria-describedby]:has(> table)::after {
+    justify-self: end;
+    right: 0;
+    background: linear-gradient(to left, color-mix(in srgb, var(--text) 25%, transparent), transparent);
+    opacity: 1;
+  }
+  /* The scroll-driven opacity is a state cue, but the project guards every animation. With reduced
+     motion the right strip stays visible and the left one hidden, so the cue degrades to static. */
+  @media (prefers-reduced-motion: no-preference) {
+    body:not(.portal-guide) #quarto-document-content div[aria-describedby]:has(> table)::before {
+      animation: handbook-table-shadow-left linear both;
+      animation-timeline: scroll(nearest inline);
+      animation-range: 0 {{book-metric-5}};
+    }
+    body:not(.portal-guide) #quarto-document-content div[aria-describedby]:has(> table)::after {
+      animation: handbook-table-shadow-right linear both;
+      animation-timeline: scroll(nearest inline);
+      animation-range: calc(100% - {{book-metric-5}}) 100%;
+    }
+    @keyframes handbook-table-shadow-left { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes handbook-table-shadow-right { from { opacity: 1; } to { opacity: 0; } }
   }
   body:not(.portal-guide) #quarto-document-content table tbody :is(td, th) {
-    background: transparent;
     padding: {{book-metric-10}} {{book-metric-15}};
   }
   body:not(.portal-guide) #quarto-document-content table thead th {
@@ -353,7 +403,8 @@ div.callout.review { border-left-color: var(--callout-review-accent); background
   body:not(.portal-guide) #quarto-document-content table:has(tr > :nth-child(6)) td:first-child {
     min-width: {{book-metric-43}};
   }
-  body:not(.portal-guide) #quarto-document-content table:focus-visible {
+  body:not(.portal-guide) #quarto-document-content table:focus-visible,
+  body:not(.portal-guide) #quarto-document-content div[aria-describedby]:has(> table):focus-visible {
     outline: {{book-metric-28}} solid var(--accent);
     outline-offset: {{book-metric-28}};
   }
