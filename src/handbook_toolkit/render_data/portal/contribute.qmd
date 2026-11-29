@@ -11,7 +11,7 @@ subtitle: "Corrections and proposals, in the book's own repository"
 
 <p class="section-kicker">Four steps</p>
 <h2>From a typo to the next edition.</h2>
-<ol class="pipeline">
+<ol class="pipeline pipeline--four">
 <li><span class="step-title">Find the page</span><span class="step-text">Open the handbook's reading site and follow its link to the source repository or to <em>Report an issue</em>.</span><span class="step-meta">Reader</span></li>
 <li><span class="step-title">Tell or propose</span><span class="step-text">Open an issue with the correction or proposal form, or send a pull request with the change.</span><span class="step-meta">You</span></li>
 <li><span class="step-title">Checks and review</span><span class="step-text">The book's checks run on your pull request, and a maintainer reviews it.</span><span class="step-meta">Automatic and maintainer</span></li>

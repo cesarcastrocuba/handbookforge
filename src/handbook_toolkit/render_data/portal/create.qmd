@@ -11,7 +11,7 @@ subtitle: "From an empty repository to a published book"
 
 <p class="section-kicker">Five steps</p>
 <h2>Everything runs in GitHub. Nothing to install to start.</h2>
-<ol class="pipeline">
+<ol class="pipeline pipeline--five">
 <li><span class="step-title">Use the template</span><span class="step-text">Open the template repository and choose <em>Use this template</em> to create your own book repository.</span><span class="step-meta">In the browser</span></li>
 <li><span class="step-title">Initialize</span><span class="step-text">Run the <em>Initialize book</em> workflow with your title, identifier, author, catalog summary and category. Review and merge the branch it prepares.</span><span class="step-meta">One workflow</span></li>
 <li><span class="step-title">Write</span><span class="step-text">Add chapters under <code>manuscript/</code>. Every push runs the checks and tells you exactly what to fix.</span><span class="step-meta">Markdown</span></li>

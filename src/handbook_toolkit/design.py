@@ -552,7 +552,7 @@ PORTAL_METRICS = {'rule': '1px', 'column': '1180px', 'gutter': '24px', 'gap': '2
                   'action-gap': '10px', 'action-height': '44px', 'rule-strong': '3px', 'star-gap': '6px',
                   'tag-inset-x': '6px', 'feature-min': '10.5rem', 'owner-min': '10rem', 'edition-min': '8rem',
                   'step-min': '8rem', 'mark': '32px', 'lead': '17px', 'star-icon': '14px', 'navbar-collapse': '991.98px',
-                  'columns-three': '860px', 'columns-four': '1120px',
+                  'columns-three': '880px', 'columns-four': '1140px',
                   'wide': '992px'}
 
 

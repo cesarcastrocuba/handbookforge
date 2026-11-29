@@ -82,11 +82,14 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .feature-grid, .owner-grid, .edition-strip { display: grid; gap: {{link-gap}}; margin-block: {{toolbar-space}} {{guide-space}}; padding: 0; list-style: none; }
 .feature-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, {{feature-min}}), 1fr)); }
 /* Guide grids use an explicit column count per grid and breakpoint: one column on a phone, two
-   from 600 px, three for a five-card grid from 860 px and four from 1120 px, where every card
-   still keeps at least 200 px of text. No multi-column grid ends with a single card: four cards
-   go 1 → 2 × 2 → 4, five cards 1 → 3 + 2 (five in one row would leave 174 px of text at the widest
-   column) and eight cards 1 → 2 → 4. The home "What the platform does" grid keeps the base
-   auto-fit above and is one column on a phone. */
+   from 600 px, three from 880 px and four from 1140 px, where every card still keeps at least
+   200 px of text with a 15 px classic scrollbar, not only without one. No multi-column grid ends
+   with a single card: four cards go 1 → 2 × 2 → 4, five cards 1 → 3 + 2 (five in one row would
+   leave 174 px of text at the widest column) and eight cards 1 → 2 → 4. A pipeline takes its
+   column count from a `pipeline--<arity>` modifier rather than from the number of children, and
+   an unlabelled pipeline falls back to one column, so no card count can leave a single card in
+   the last row. The home "What the platform does" grid keeps the base auto-fit above and is one
+   column on a phone. */
 .portal-guide .feature-grid,
 .portal-guide .owner-grid,
 .portal-guide .edition-strip,
@@ -94,16 +97,20 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 @media (min-width: {{phone}}) {
   .portal-guide .feature-grid,
   .portal-guide .owner-grid,
-  .portal-guide .pipeline:not(:has(> :nth-child(5))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .portal-guide .pipeline--four,
+  .portal-guide .pipeline--six { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: {{columns-three}}) {
   .portal-guide .edition-strip,
-  .portal-guide .pipeline:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .portal-guide .pipeline--three,
+  .portal-guide .pipeline--five,
+  .portal-guide .pipeline--six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: {{columns-four}}) {
   .portal-guide .feature-grid,
   .portal-guide .owner-grid,
-  .portal-guide .pipeline:not(:has(> :nth-child(5))) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .portal-guide .pipeline--four,
+  .portal-guide .pipeline--seven { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .owner-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, {{owner-min}}), 1fr)); }
 .edition-strip { grid-template-columns: repeat(auto-fit, minmax(min(100%, {{edition-min}}), 1fr)); }
