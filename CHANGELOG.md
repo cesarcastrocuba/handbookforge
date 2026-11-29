@@ -41,6 +41,14 @@ semantic versioning once the toolkit is published.
 
 ### Fixed
 
+- The portal guide-grid breakpoints leave room for a 15 px classic scrollbar: `columns-three` moves
+  from 860 to 880 px and `columns-four` from 1120 to 1140 px, so the narrowest card text stays at
+  least 200 px in a real browser window (206 px at 880 and 203.5 px at 1140 with the scrollbar;
+  the old boundaries gave 199.33 and 198.5 px). Pipelines take their column count from a
+  `pipeline--<arity>` modifier instead of the number of cards, so 3 to 7 steps never leave a single
+  card in the last row, and an unlabelled pipeline falls back to one column. The guide-grid browser
+  test pins 860/880/1120/1140, reserves the scrollbar width and adds a parametrised 3–7 step
+  pipeline case. The home page is unchanged (change `0100`, issue 165).
 - The portal guide grids use an explicit column count per grid and breakpoint, so no multi-column
   grid leaves a single card alone in its last row. Four-card grids (the four owner cards, the
   `create` feature cards and the four-step pipelines) go 1 → 2 × 2 → 4, the five-card edition strip
