@@ -337,8 +337,8 @@ div.callout.review { border-left-color: var(--callout-review-accent); background
     padding: {{book-metric-10}} {{book-metric-15}};
   }
   /* A word breaks only when it cannot fit any line, and a header never breaks: the table grows
-     and scrolls instead. The 5.25em border-box floor leaves about 62 px of text at 13 px, a normal
-     word; a table with six or more columns keeps its scroll and its row labels get 7em. */
+     and scrolls instead. The cell floor leaves a normal word of phone text in a short cell; a
+     table with six or more columns keeps its scroll and its row labels get the wider first column. */
   body:not(.portal-guide) #quarto-document-content table :is(th, td) {
     min-width: {{book-metric-41}};
   }
