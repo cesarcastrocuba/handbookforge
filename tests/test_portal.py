@@ -525,28 +525,34 @@ class QuartoPortalTests(unittest.TestCase):
         create=(self.site/'create.html').read_text()
         self.assertIn('https://github.com/cesarcastrocuba/handbooks-template',create)
 
-    def test_guide_cards_use_one_column_and_full_width_text_at_phone_widths(self):
+    def test_every_guide_grid_keeps_a_readable_text_column(self):
         try:
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest('Playwright is installed by the edition-preview job')
-        # On 311df87 the guide grid kept two columns at 390 px: each card was 165 px wide with a
-        # 79 px text column beside the mark and grew to 477 px tall. Every guide grid is one
-        # column on a phone and each card's text spans the card instead of sitting beside the mark.
+        # On 311df87 the guide grid kept two columns at 390 px (79 px text) and the four-step
+        # pipeline on contribute and publishing kept four columns at 768 px (116 px text). Every
+        # guide grid is one column on a phone, each card's text spans the card there, and no card
+        # leaves its text narrower than 200 px at any width.
         pages = ('how-it-works', 'create', 'publishing', 'contribute')
+        widths = (320, 390, 600, 768, 900, 991, 992, 1280, 1600)
         measurement = ('''() => {
           const out = [];
           for (const grid of ['.feature-grid', '.edition-strip', '.owner-grid', '.pipeline']) {
             for (const node of document.querySelectorAll('.portal-guide ' + grid)) {
-              const tracks = getComputedStyle(node).gridTemplateColumns.split(' ').length;
-              for (const card of node.children) {
+              const cards = [...node.children];
+              const tops = cards.map(card => Math.round(card.getBoundingClientRect().top));
+              const firstRow = tops.filter(top => top === Math.min(...tops)).length;
+              for (const card of cards) {
                 const pad = parseFloat(getComputedStyle(card).paddingLeft);
-                const text = card.querySelector(
-                  '.feature-title, .edition-title, .owner-title, .step-title');
-                out.push({grid, tracks,
+                const texts = [...card.querySelectorAll(
+                  '.feature-title, .feature-text, .edition-title, .edition-text, ' +
+                  '.owner-title, .owner-text, .step-title, .step-text')];
+                const left = Math.min(...texts.map(t => t.getBoundingClientRect().left));
+                out.push({grid, firstRow,
                           height: card.getBoundingClientRect().height,
-                          offset: text.getBoundingClientRect().left -
-                                  (card.getBoundingClientRect().left + card.clientLeft + pad)});
+                          text: Math.min(...texts.map(t => t.getBoundingClientRect().width)),
+                          offset: left - (card.getBoundingClientRect().left + card.clientLeft + pad)});
               }
             }
           }
@@ -555,7 +561,7 @@ class QuartoPortalTests(unittest.TestCase):
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
-                for width in (320, 390):
+                for width in widths:
                     context = browser.new_context(viewport={'width': width, 'height': 900},
                                                   reduced_motion='reduce')
                     try:
@@ -567,9 +573,11 @@ class QuartoPortalTests(unittest.TestCase):
                             self.assertTrue(cards)
                             for card in cards:
                                 with self.subTest(width=width, page=name, grid=card['grid']):
-                                    self.assertEqual(card['tracks'], 1)
-                                    self.assertAlmostEqual(card['offset'], 0, delta=1)
-                                    self.assertLessEqual(card['height'], 420)
+                                    self.assertGreaterEqual(card['text'], 200)
+                                    if width in (320, 390):
+                                        self.assertEqual(card['firstRow'], 1)
+                                        self.assertAlmostEqual(card['offset'], 0, delta=1)
+                                        self.assertLessEqual(card['height'], 420)
                             self.assertLessEqual(
                                 page.evaluate('document.documentElement.scrollWidth'), width)
                     finally:
