@@ -7,10 +7,11 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
-- Reading-site tables fit a phone: below 600 px the table text is 13 px from a new
-  `table_phone_px` token, cell padding is tighter, and long words wrap and hyphenate, so a
-  five-column text table fits the column at 360 and 390 px without horizontal scroll. A genuinely
-  wide table keeps the scroll, which now shows a scroll-position shadow at the edge that still has
+- Reading-site tables keep their words whole on a phone: below 600 px the table text is 13 px
+  from a new `table_phone_px` token, cells use tighter padding, and a word breaks only when it
+  cannot fit a line (headers never break). A cell floor of 5.25em holds a normal word, and a wide
+  table's first column gets 7em. Tables whose words cannot fit at 13 px, such as the 9-column RACI,
+  keep horizontal scroll, which now shows a scroll-position shadow at the edge that still has
   content and stays keyboard focusable. Desktop and tablet widths, PDF and Word are unchanged, and
   the portal guide pages keep their released table preview (change `0097`).
 - The Design page's in-page navigation chips are 44 × 44 px touch targets at every width, built

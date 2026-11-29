@@ -551,24 +551,30 @@ class NativeMotionBrowserTests(unittest.TestCase):
 
 
 class PhoneTableBrowserTests(unittest.TestCase):
-    """The reading-site table policy on a phone and its unchanged desktop form."""
+    """The reading-site table policy on phones: whole words first, then the scroll."""
 
-    @staticmethod
-    def table(columns, caption):
-        head = ''.join(f'<th>Heading {index}</th>' for index in range(columns))
-        row = ''.join(
-            '<td>Source code or bytecode without running it, with configuration and '
-            'authentication context and implementation limits</td>'
-            for _ in range(columns)
-        )
-        return (
-            '<figure class="quarto-float quarto-float-tbl figure">'
-            f'<table class="table"><colgroup>'
-            + ''.join(f'<col style="width: {100 // columns}%">' for _ in range(columns))
-            + f'</colgroup><thead><tr>{head}</tr></thead>'
-            f'<tbody><tr>{row}</tr></tbody></table>'
-            f'<figcaption class="quarto-float-caption">{caption}</figcaption></figure>'
-        )
+    SHORT = (
+        '<table class="table"><thead><tr><th>Role</th><th>Owner</th><th>Status</th>'
+        '<th>Due</th><th>Notes</th></tr></thead><tbody><tr><td>Product</td><td>Platform</td>'
+        '<td>Planned</td><td>Dec</td><td>Reviewed</td></tr></tbody></table>'
+    )
+    PROSE = (
+        '<table class="table"><colgroup><col style="width: 20%"><col style="width: 20%">'
+        '<col style="width: 20%"><col style="width: 20%"><col style="width: 20%"></colgroup>'
+        '<thead><tr><th>Technique</th><th>What it examines</th><th>Finds well</th>'
+        '<th>Limits</th><th>When</th></tr></thead><tbody><tr>'
+        '<td>SAST</td><td>Source code or bytecode without running it</td>'
+        '<td>Injection patterns, unsafe APIs, hard-coded secrets</td>'
+        '<td>False positives; no runtime or configuration context</td>'
+        '<td>On every change in CI</td></tr></tbody></table>'
+    )
+    WIDE = (
+        '<table class="table"><thead><tr><th>Activity</th>'
+        + ''.join(f'<th>Role {index}</th>' for index in range(8))
+        + '</tr></thead><tbody><tr><td>Business outcomes and priorities</td>'
+        + ''.join('<td>C</td>' for _ in range(8))
+        + '</tr></tbody></table>'
+    )
 
     @staticmethod
     def page_markup(*tables):
@@ -583,58 +589,111 @@ class PhoneTableBrowserTests(unittest.TestCase):
         )
         return stylesheet + '<main id="quarto-document-content">' + ''.join(tables) + '</main>'
 
-    def test_a_five_column_text_table_fits_the_phone_column(self):
+    @staticmethod
+    def short_word_breaks(page, selector):
+        """Words of up to 12 letters whose range paints on more than one line box."""
+        return page.evaluate(
+            """sel => {
+              const breaker = /[A-Za-z]+/g;
+              const split = (root) => {
+                const found = [];
+                const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+                let node;
+                while ((node = walker.nextNode())) {
+                  let match;
+                  while ((match = breaker.exec(node.nodeValue))) {
+                    if (match[0].length > 12) continue;
+                    const range = document.createRange();
+                    range.setStart(node, match.index);
+                    range.setEnd(node, match.index + match[0].length);
+                    const tops = new Set([...range.getClientRects()]
+                      .filter(r => r.width > 0 && r.height > 0).map(r => Math.round(r.top)));
+                    if (tops.size > 1) found.push(match[0]);
+                  }
+                  breaker.lastIndex = 0;
+                }
+                return found;
+              };
+              const table = document.querySelector(sel);
+              return {
+                cells: [...table.querySelectorAll('td')].flatMap(split),
+                headers: [...table.querySelectorAll('th')].flatMap(split),
+              };
+            }""",
+            selector,
+        )
+
+    def test_phone_tables_keep_words_whole_and_a_short_table_fits(self):
         try:
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest('Playwright is installed by the edition-preview job')
         token = design.load_tokens()['web']['table_phone_px']
         self.assertGreaterEqual(token, 12.5)
-        markup = self.page_markup(self.table(5, 'Table 1: A five-column text table'))
-        wide = self.page_markup(self.table(9, 'Table 2: A nine-column matrix'))
+        markup = self.page_markup(self.SHORT, self.PROSE, self.WIDE)
         with sync_playwright() as p:
             browser = p.chromium.launch()
-            page = browser.new_page(viewport={'width': 390, 'height': 844})
-            page.set_content(markup)
-            table = page.locator('table').first
-            self.assertEqual(
-                page.evaluate('document.documentElement.scrollWidth'), 390
-            )
-            self.assertLessEqual(
-                table.evaluate('e=>e.scrollWidth - e.clientWidth'), 0
-            )
-            self.assertGreaterEqual(float(table.evaluate('e=>getComputedStyle(e).fontSize').replace('px', '')), 12.5)
-            cell = page.locator('td').first
-            self.assertEqual(cell.evaluate('e=>getComputedStyle(e).overflowWrap'), 'anywhere')
-            self.assertIn('radial-gradient', table.evaluate('e=>getComputedStyle(e).backgroundImage'))
-            page.close()
+            for width in (390, 360):
+                page = browser.new_page(viewport={'width': width, 'height': 900})
+                page.set_content(markup)
+                tables = page.locator('table')
+                self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                # Every phone table uses the token size, breaks a word only when it cannot
+                # fit a line and never breaks a header.
+                for index in range(tables.count()):
+                    table = tables.nth(index)
+                    self.assertEqual(table.evaluate('e=>getComputedStyle(e).fontSize'), '13px')
+                    self.assertEqual(table.locator('td').first.evaluate(
+                        'e=>getComputedStyle(e).overflowWrap'), 'break-word')
+                    self.assertEqual(table.locator('th').first.evaluate(
+                        'e=>getComputedStyle(e).overflowWrap'), 'normal')
+                    breaks = self.short_word_breaks(page, f'table:nth-of-type({index + 1})')
+                    self.assertEqual(breaks['cells'], [])
+                    self.assertEqual(breaks['headers'], [])
+                # The five-column table whose words are normal length fits at 390; at
+                # 360 the floor is wider than the column. The prose table cannot keep
+                # its short words whole in 345 px and scrolls at both widths.
+                if width == 390:
+                    self.assertLessEqual(
+                        tables.nth(0).evaluate('e=>e.scrollWidth - e.clientWidth'), 0)
+                self.assertGreater(tables.nth(1).evaluate('e=>e.scrollWidth - e.clientWidth'), 0)
+                page.close()
 
-            # A genuinely wide table keeps scrolling, reveals the edge with the shadow and
-            # stays reachable from the keyboard.
-            page = browser.new_page(viewport={'width': 390, 'height': 844})
-            page.set_content(wide)
-            table = page.locator('table').first
+            # A wide table keeps the scroll, its row labels a 7em first column, and the
+            # two scrolling cover layers over the two fixed edge shadows.
+            page = browser.new_page(viewport={'width': 390, 'height': 900})
+            page.set_content(markup)
+            table = page.locator('table').nth(2)
             self.assertGreater(table.evaluate('e=>e.scrollWidth - e.clientWidth'), 0)
+            self.assertGreaterEqual(
+                table.locator('td').first.evaluate('e=>parseFloat(getComputedStyle(e).minWidth)'), 91)
+            self.assertEqual(
+                table.evaluate('e=>getComputedStyle(e).backgroundAttachment'),
+                'local, local, scroll, scroll',
+            )
+            table.evaluate('e=>e.scrollLeft=e.scrollWidth')
+            self.assertGreater(table.evaluate('e=>e.scrollLeft'), 0)
             page.keyboard.press('Tab')
             self.assertEqual(page.evaluate('()=>document.activeElement.tagName'), 'TABLE')
             page.close()
 
-            # At 1280 px neither the phone font, the transparent body cells nor the scroll
-            # container apply: the released desktop table styles are in force.
-            page = browser.new_page(viewport={'width': 1280, 'height': 844})
-            page.set_content(markup)
-            table = page.locator('table').first
-            self.assertEqual(table.evaluate('e=>getComputedStyle(e).fontSize'), '14px')
-            self.assertEqual(table.evaluate('e=>getComputedStyle(e).display'), 'table')
-            self.assertEqual(table.evaluate('e=>getComputedStyle(e).overflowX'), 'hidden')
-            self.assertEqual(table.evaluate('e=>getComputedStyle(e).backgroundImage'), 'none')
-            self.assertEqual(
-                page.locator('thead th').first.evaluate('e=>getComputedStyle(e).padding'),
-                '8.8px 12px',
-            )
-            self.assertEqual(
-                page.locator('tbody td').first.evaluate('e=>getComputedStyle(e).backgroundColor'),
-                'rgb(255, 253, 248)',
-            )
-            page.close()
+            # At tablet and desktop widths the phone policy is off: the released values.
+            for width in (768, 1280):
+                page = browser.new_page(viewport={'width': width, 'height': 900})
+                page.set_content(markup)
+                table = page.locator('table').first
+                self.assertEqual(table.evaluate('e=>getComputedStyle(e).fontSize'), '14px')
+                self.assertEqual(table.evaluate('e=>getComputedStyle(e).display'), 'table')
+                self.assertEqual(table.evaluate('e=>getComputedStyle(e).overflowX'), 'hidden')
+                self.assertEqual(table.evaluate('e=>getComputedStyle(e).backgroundImage'), 'none')
+                self.assertEqual(
+                    page.locator('thead th').first.evaluate('e=>getComputedStyle(e).padding'),
+                    '8.8px 12px',
+                )
+                self.assertEqual(
+                    page.locator('tbody td').first.evaluate(
+                        'e=>getComputedStyle(e).backgroundColor'),
+                    'rgb(255, 253, 248)',
+                )
+                page.close()
             browser.close()

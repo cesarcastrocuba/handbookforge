@@ -331,16 +331,27 @@ div.callout.review { border-left-color: var(--callout-review-accent); background
   }
   body:not(.portal-guide) #quarto-document-content table tbody :is(td, th) {
     background: transparent;
-    padding: {{book-metric-10}} {{book-metric-34}};
+    padding: {{book-metric-10}} {{book-metric-15}};
   }
   body:not(.portal-guide) #quarto-document-content table thead th {
-    padding: {{book-metric-10}} {{book-metric-34}};
+    padding: {{book-metric-10}} {{book-metric-15}};
   }
-  /* A cell floor keeps a genuinely wide table readable: up to five columns fit, more scroll. */
+  /* A word breaks only when it cannot fit any line, and a header never breaks: the table grows
+     and scrolls instead. The 5.25em border-box floor leaves about 62 px of text at 13 px, a normal
+     word; a table with six or more columns keeps its scroll and its row labels get 7em. */
   body:not(.portal-guide) #quarto-document-content table :is(th, td) {
-    overflow-wrap: anywhere;
-    hyphens: auto;
     min-width: {{book-metric-41}};
+  }
+  body:not(.portal-guide) #quarto-document-content table td {
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  body:not(.portal-guide) #quarto-document-content table th {
+    overflow-wrap: normal;
+    hyphens: auto;
+  }
+  body:not(.portal-guide) #quarto-document-content table:has(tr > :nth-child(6)) td:first-child {
+    min-width: {{book-metric-43}};
   }
   body:not(.portal-guide) #quarto-document-content table:focus-visible {
     outline: {{book-metric-28}} solid var(--accent);
