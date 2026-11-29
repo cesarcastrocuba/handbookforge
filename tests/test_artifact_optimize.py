@@ -202,7 +202,7 @@ class ArtifactOptimizeTests(unittest.TestCase):
             with zipfile.ZipFile(out1 / "book-html.zip") as archive:
                 sitemap = archive.read("sitemap.xml").decode("utf-8")
             self.assertIn("<loc>https://example.github.io/build-fixture/", sitemap)
-            self.assertNotIn("lastmod", sitemap)
+            self.assertIn("<lastmod>", sitemap)
 
             files1 = sorted([p.name for p in out1.iterdir()])
             files2 = sorted([p.name for p in out2.iterdir()])
