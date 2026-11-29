@@ -1,5 +1,6 @@
 ---
 title: Create your handbook
+description: "Create your own handbook from the template: write chapters in Markdown, let the checks run on every push, and release every edition from one commit."
 page-layout: full
 body-classes: portal-guide
 subtitle: "From an empty repository to a published book"

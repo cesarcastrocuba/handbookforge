@@ -1,6 +1,7 @@
 """Build the opt-in, offline Quarto portal in an isolated staging directory."""
 from __future__ import annotations
 
+from importlib.resources import files
 from pathlib import Path
 import os
 import shutil
@@ -9,7 +10,7 @@ import tempfile
 from typing import Any
 import yaml
 
-from . import design, stars
+from . import design, portal_seo, stars
 from .artifacts import omit_sitemap_times
 from .portal_catalog import read_catalog
 from .portal_design import design_page
@@ -19,6 +20,9 @@ from .build_types import QUARTO_VERSION
 from .render_resources import RENDER_DIRECTORY
 PAGES = ('how-it-works','create','publishing','contribute','faq')
 SITE_URL = 'https://cesarcastrocuba.github.io/handbooks-hub/'
+SITE_DESCRIPTION = 'Independent technical handbooks published as verified releases.'
+IMAGE_ALT = ('Handbook Hub: independent technical handbooks published as verified releases, '
+             'cesarcastrocuba.github.io/handbooks-hub.')
 
 
 def stage_theme(workspace: Path) -> dict[str, Any]:
@@ -85,9 +89,12 @@ def stage_site(workspace: Path, books: list[dict[str, Any]], *, design_only: boo
                     {'text':'Guides','menu':[{'href':name+'.qmd'} for name in PAGES]},
                     {'text':'Design','href':'design.qmd'}, hub_star_item()]
     (workspace/'llms.txt').write_text(llms_text(books),encoding='utf-8')
-    website={'title':'Handbook Hub','description':'Independent technical handbooks published as verified releases.',
+    (workspace/'og-image.png').write_bytes(
+        files('handbook_toolkit').joinpath('render_data/portal/og-image.png').read_bytes())
+    website={'title':'Handbook Hub','description':SITE_DESCRIPTION,
              'site-url':SITE_URL,'favicon':f'{RENDER_DIRECTORY}/html/favicon.svg','open-graph':True,
-             'twitter-card':{'card-style':'summary'},'navbar':{'right':navigation},
+             'image':'og-image.png','image-alt':IMAGE_ALT,
+             'twitter-card':{'card-style':'summary_large_image'},'navbar':{'right':navigation},
              'page-footer':{'center':resource('footer.html')}}
     config={'project':{'type':'website','output-dir':'_site','resources':['llms.txt','fonts/**',f'{RENDER_DIRECTORY}/fonts/**']},
             'website':website,'format':{'html':html},'execute':{'enabled':False}}
@@ -123,6 +130,12 @@ def build_quarto_portal(catalog: Path | None, output: Path, *, design_only: bool
         if not (site/'index.html').is_file():
             raise ValueError('Quarto did not produce the portal index')
         omit_sitemap_times(site)
+        if not design_only:
+            portal_seo.apply_page_metadata(
+                site, books=books, site_url=SITE_URL, site_description=SITE_DESCRIPTION)
+            portal_seo.write_robots(site, site_url=SITE_URL)
+            portal_seo.add_sitemap_lastmod(
+                site, site_url=SITE_URL, repo=portal_seo.repository_root(catalog))
         if output.exists() or output.is_symlink():
             raise FileExistsError(output)
         site.rename(output)
