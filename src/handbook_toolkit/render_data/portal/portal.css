@@ -69,6 +69,27 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .star { display: inline-flex; align-items: center; gap: {{star-gap}}; }
 #quarto-document-content .links a.star { min-height: {{action-height}}; }
 @media (max-width: {{navbar-collapse}}) { .navbar-nav .nav-link { min-height: {{action-height}}; display: flex; align-items: center; } }
+
+/* The GitHub tool sits in Quarto's top-bar tools, outside the collapsed menu, like the book
+   reading site. The 44 px box keeps it reachable on a phone without opening the menu. */
+#quarto-header .quarto-navbar-tools a.quarto-navigation-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: {{action-height}};
+  min-height: {{action-height}};
+  color: var(--text);
+}
+#quarto-header .quarto-navbar-tools a.quarto-navigation-tool:hover,
+#quarto-header .quarto-navbar-tools a.quarto-navigation-tool:focus {
+  color: var(--accent);
+}
+@media (min-width: {{navbar-collapse}}) {
+  /* Keep the 44 px target without adding 5 px to the desktop navbar height. */
+  #quarto-header .quarto-navbar-tools a.quarto-navigation-tool {
+    margin-block: -4px;
+  }
+}
 .star-count { display: inline-block; text-decoration: none; font-family: var(--font-mono); font-size: var(--web-tag-px); padding: 0 {{tag-inset-x}}; border: {{rule}} solid var(--border); border-radius: var(--tag-px); color: var(--text); background: var(--canvas); }
 
 /* Guide pages: lead, feature grid, pipeline, ownership cards, editions strip, file tree. */

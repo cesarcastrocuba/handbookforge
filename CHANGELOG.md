@@ -5,6 +5,13 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- The hub portal's collapsed navbar now shows the GitHub icon in the top bar at every width,
+  outside the hamburger menu, with a 44 px target and the same Quarto tool the book reading sites
+  use. The star item stays in the menu with its count, and desktop keeps the books' single top-bar
+  icon beside it (change `0106`).
+
 ## [1.10.2] - 2026-11-30
 
 Template release prepared by change `0103`. Template `1.10.2` pins toolkit `0.17.0`: hub commit
