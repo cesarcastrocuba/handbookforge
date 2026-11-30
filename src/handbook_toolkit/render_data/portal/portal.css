@@ -87,7 +87,7 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 @media (min-width: {{navbar-collapse}}) {
   /* Keep the 44 px target without adding 5 px to the desktop navbar height. */
   #quarto-header .quarto-navbar-tools a.quarto-navigation-tool {
-    margin-block: -4px;
+    margin-block: {{icon-shift}};
   }
 }
 .star-count { display: inline-block; text-decoration: none; font-family: var(--font-mono); font-size: var(--web-tag-px); padding: 0 {{tag-inset-x}}; border: {{rule}} solid var(--border); border-radius: var(--tag-px); color: var(--text); background: var(--canvas); }
