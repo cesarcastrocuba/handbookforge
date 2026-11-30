@@ -732,7 +732,8 @@ class PhoneTableBrowserTests(unittest.TestCase):
                 with self.subTest(engine=engine):
                     browser = getattr(playwright, engine).launch()
                     try:
-                        page = browser.new_page(viewport={'width': 1280, 'height': 1200})
+                        page = browser.new_page(viewport={'width': 1280, 'height': 1200},
+                                                reduced_motion='reduce')
                         page.set_content(markup)
                         page.wait_for_timeout(200)
                         states = self.table_states(page)
@@ -821,7 +822,8 @@ class PhoneTableBrowserTests(unittest.TestCase):
                         # Text, words, transparent rows and the surface pixel.
                         for scheme in ('light', 'dark'):
                             for width in (390, 360):
-                                page = browser.new_page(viewport={'width': width, 'height': 1200})
+                                page = browser.new_page(viewport={'width': width, 'height': 1200},
+                                                  reduced_motion='reduce')
                                 page.set_content(
                                     self.page_markup(
                                         self.float_table(self.SHORT, '1'),
@@ -866,7 +868,8 @@ class PhoneTableBrowserTests(unittest.TestCase):
                                 page.close()
 
                         # Scroll reach, fit, focus and ArrowRight in this engine.
-                        page = browser.new_page(viewport={'width': 390, 'height': 1200})
+                        page = browser.new_page(viewport={'width': 390, 'height': 1200},
+                                                reduced_motion='reduce')
                         page.set_content(markup)
                         wrappers = page.locator('div[aria-describedby]')
                         self.assertEqual(wrappers.count(), 3)
@@ -906,7 +909,8 @@ class PhoneTableBrowserTests(unittest.TestCase):
                             for width, fitting, edges in ((390, True, None),
                                                           (390, False, ('start', 'mid', 'end'))):
                                 page = browser.new_page(viewport={'width': width,
-                                                                  'height': 1200})
+                                                                  'height': 1200},
+                                                         reduced_motion='reduce')
                                 page.set_content(
                                     self.page_markup(
                                         self.float_table(self.SHORT, '1'),
@@ -955,7 +959,8 @@ class PhoneTableBrowserTests(unittest.TestCase):
                         # At tablet and desktop widths the phone policy is off: the released
                         # values, and the wrapper is not a shadow surface.
                         for width in (768, 1280):
-                            page = browser.new_page(viewport={'width': width, 'height': 900})
+                            page = browser.new_page(viewport={'width': width, 'height': 900},
+                                                  reduced_motion='reduce')
                             page.set_content(markup)
                             table = page.locator('table').first
                             self.assertEqual(
