@@ -11,6 +11,11 @@ semantic versioning once the toolkit is published.
   outside the hamburger menu, with a 44 px target and the same Quarto tool the book reading sites
   use. The star item stays in the menu with its count, and desktop keeps the books' single top-bar
   icon beside it (change `0106`).
+- `catalog-update` accepts several `slug=tag` pairs in one run: the `releases` input replaces the
+  single `slug` and `tag` inputs, each pair is applied with `update_catalog.py`, the combined
+  catalog is verified once and one `catalog/batch-<run-id>` branch lists every pair. This keeps the
+  "verify every listed release" guarantee when several books are redeployed at once (issue 175,
+  change `0105`).
 
 ## [1.10.2] - 2026-11-30
 
