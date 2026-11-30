@@ -7,6 +7,12 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- The portal's guide pages use six visual components instead of same-looking card grids: a transit
+  line for every step sequence, a manuscript-to-editions fan, a "You do" / "The platform does"
+  split, an annotated starter-repository tree, three home doors and a four-zone ownership strip.
+  The components reflow vertically at 360 and 390 px, keep semantic lists, use the design tokens
+  and inline icons in both themes, and preserve the existing facts. Browser tests cover overflow,
+  the vertical timeline, role colours, icon sizes and the doors (change `0107`).
 - `catalog-update` accepts several `slug=tag` pairs in one run: the `releases` input replaces the
   single `slug` and `tag` inputs, each pair is applied with `update_catalog.py`, the combined
   catalog is verified once and one `catalog/batch-<run-id>` branch lists every pair. This keeps the
