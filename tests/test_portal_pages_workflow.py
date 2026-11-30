@@ -36,10 +36,21 @@ class PortalPagesWorkflowTests(unittest.TestCase):
         for job in self.workflow["jobs"].values():
             yield from job["steps"]
 
-    def test_catalog_push_on_main_triggers_the_workflow(self) -> None:
+    def test_catalog_and_portal_push_on_main_triggers_the_workflow(self) -> None:
         push = self.triggers["push"]
         self.assertEqual(push["branches"], ["main"])
-        self.assertEqual(push["paths"], ["catalog/**"])
+        # A portal source change must deploy without waiting for the daily rebuild (change 0101).
+        self.assertEqual(push["paths"], [
+            "catalog/**",
+            "tools/src/handbook_toolkit/render_data/portal/**",
+            "tools/src/handbook_toolkit/render_data/html/**",
+            "tools/src/handbook_toolkit/render_data/fonts/**",
+            "tools/src/handbook_toolkit/design/**",
+            "tools/src/handbook_toolkit/design.py",
+            "tools/src/handbook_toolkit/portal*.py",
+            "tools/scripts/generate_portal_og_image.py",
+            ".github/workflows/portal-pages.yml",
+        ])
 
     def test_a_daily_rebuild_refreshes_the_star_counts(self) -> None:
         self.assertEqual(self.triggers["schedule"], [{"cron": "23 4 * * *"}])

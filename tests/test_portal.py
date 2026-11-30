@@ -1023,7 +1023,34 @@ class PortalSearchMetadataTests(unittest.TestCase):
         root = Path(cls.temp.name)
         cls.document = document_with_extras()
         cls.book = cls.document['books'][0]
-        cls.catalog = support.write_json(root / 'catalog.json', cls.document)
+        # A git-backed fixture gives every page a known lastmod; without history the sitemap
+        # dates would be absent and a vacuous assertion would pass.
+        repo = root / 'repo'
+        sources = [
+            'tools/src/handbook_toolkit/render_data/portal/index.qmd',
+            'tools/src/handbook_toolkit/render_data/portal/library.html',
+            'tools/src/handbook_toolkit/render_data/portal/design.qmd',
+            'tools/src/handbook_toolkit/portal_markup.py',
+            'tools/src/handbook_toolkit/portal_design.py',
+        ]
+        sources += [f'tools/src/handbook_toolkit/render_data/portal/{name}.qmd'
+                    for name in ('how-it-works', 'create', 'publishing', 'contribute', 'faq')]
+        for source in sources:
+            path = repo / source
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('fixture\n')
+        cls.catalog = support.write_json(repo / 'catalog/catalog.json', cls.document)
+        for arguments in (
+            ('init', '-q', '-b', 'main'),
+            ('add', '-A'),
+            ('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+             'commit', '-q', '-m', 'fixture'),
+        ):
+            subprocess.run(['git', '-C', str(repo), *arguments], check=True,
+                           capture_output=True,
+                           env={**os.environ,
+                                'GIT_AUTHOR_DATE': '2020-01-02T00:00:00+00:00',
+                                'GIT_COMMITTER_DATE': '2020-01-02T00:00:00+00:00'})
         cls.site = build_portal(cls.catalog, root / 'site', engine='quarto').parent
 
     def metadata(self, page):
@@ -1083,6 +1110,8 @@ class PortalSearchMetadataTests(unittest.TestCase):
         website, items = scripts
         self.assertEqual(website['@context'], 'https://schema.org')
         self.assertEqual(website['url'], SITE_URL)
+        for key in ('datePublished', 'dateModified', 'dateCreated', 'author'):
+            self.assertNotIn(key, website)
         self.assertEqual(items['@context'], 'https://schema.org')
         self.assertEqual(items['itemListElement'], [{
             '@type': 'ListItem',
@@ -1103,6 +1132,10 @@ class PortalSearchMetadataTests(unittest.TestCase):
                 self.assertEqual([item['name'] for item in crumbs['itemListElement']],
                                  ['Handbook Hub', meta['og:title'].split(' – Handbook Hub')[0]])
                 self.assertEqual(crumbs['itemListElement'][1]['item'], meta['canonical'])
+                for key in ('datePublished', 'dateModified', 'dateCreated', 'author'):
+                    self.assertNotIn(key, crumbs)
+                    for crumb in crumbs['itemListElement']:
+                        self.assertNotIn(key, crumb)
 
     def test_sitemap_covers_the_site_and_the_image_matches_the_card(self):
         names = {page.name for page in self.site.glob('*.html')}
@@ -1115,8 +1148,10 @@ class PortalSearchMetadataTests(unittest.TestCase):
         self.assertEqual(len(locs), len(set(locs)))
         self.assertEqual(set(locs), expected)
         self.assertNotIn(SITE_URL + 'index.html', locs)
-        for node in sitemap.iter('{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod'):
-            self.assertRegex(node.text, r'^\d{4}-\d{2}-\d{2}$')
+        lastmod = [node.text for node in sitemap.iter(
+            '{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod')]
+        self.assertEqual(len(lastmod), 7)
+        self.assertEqual(set(lastmod), {'2020-01-02'})
         robots = (self.site / 'robots.txt').read_text(encoding='utf-8')
         self.assertIn(f'Sitemap: {SITE_URL}sitemap.xml', robots)
         image = (self.site / 'og-image.png').read_bytes()

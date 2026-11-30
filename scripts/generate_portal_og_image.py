@@ -5,9 +5,13 @@ The image is committed at ``tools/src/handbook_toolkit/render_data/portal/og-ima
 copied into every portal build; this script is the source of truth for it. It uses only the
 packaged Inter typeface and the semantic colour tokens, so there is no third-party asset.
 
-Run from the repository root after ``pip install -e tools`` and with Pillow installed:
+Run from the repository root after ``pip install -e tools`` and
+``pip install -r tools/scripts/requirements-image.txt``:
 
     python tools/scripts/generate_portal_og_image.py
+
+Pillow 11.3.0 is pinned in ``tools/scripts/requirements-image.txt``; it is only needed to regenerate
+the committed image.
 """
 from __future__ import annotations
 
