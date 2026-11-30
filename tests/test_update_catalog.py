@@ -22,6 +22,7 @@ sys.path.insert(0, str(support.TOOLS_ROOT / "scripts"))
 import update_catalog  # noqa: E402
 from update_catalog import (  # noqa: E402
     CatalogUpdateError,
+    parse_releases,
     plan_update,
     published_date,
     release_extras,
@@ -246,6 +247,77 @@ class ReleaseExtrasTests(unittest.TestCase):
             release_extras(release, REPO, "v1.1.0")
 
 
+class ParseReleasesTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.document = support.catalog_document()
+        self.document["books"].append(second_book())
+
+    def pairs(self, raw: str) -> list[tuple[str, str]]:
+        return [(request.slug, request.tag) for request in parse_releases(raw, self.document)]
+
+    def rejected(self, pattern: str, raw: str) -> None:
+        with self.assertRaisesRegex(CatalogUpdateError, pattern):
+            parse_releases(raw, self.document)
+
+    def test_one_pair_is_accepted(self) -> None:
+        self.assertEqual(self.pairs("example-book=v1.1.0"), [("example-book", "v1.1.0")])
+
+    def test_several_pairs_keep_their_order(self) -> None:
+        self.assertEqual(
+            self.pairs("example-book=v1.1.0, zeta-book=v0.2.0"),
+            [("example-book", "v1.1.0"), ("zeta-book", "v0.2.0")],
+        )
+
+    def test_commas_whitespace_and_newlines_all_separate_pairs(self) -> None:
+        for raw in (
+            "example-book=v1.1.0,zeta-book=v0.2.0",
+            "example-book=v1.1.0 zeta-book=v0.2.0",
+            "  example-book=v1.1.0,\n\t zeta-book=v0.2.0\n",
+        ):
+            with self.subTest(raw=raw):
+                self.assertEqual(
+                    self.pairs(raw),
+                    [("example-book", "v1.1.0"), ("zeta-book", "v0.2.0")],
+                )
+
+    def test_the_same_tag_for_two_books_is_allowed(self) -> None:
+        self.assertEqual(
+            self.pairs("example-book=v1.1.0 zeta-book=v1.1.0"),
+            [("example-book", "v1.1.0"), ("zeta-book", "v1.1.0")],
+        )
+
+    def test_an_empty_request_is_rejected(self) -> None:
+        for raw in ("", "   ", ",", " , \n "):
+            with self.subTest(raw=raw):
+                self.rejected("no releases requested", raw)
+
+    def test_malformed_pairs_are_rejected(self) -> None:
+        for raw in (
+            "example-book",
+            "=v1.1.0",
+            "example-book=",
+            "example-book=v1.1.0=extra",
+            "example-book=v1.1.0 extra",
+        ):
+            with self.subTest(raw=raw):
+                self.rejected("malformed release", raw)
+
+    def test_every_tag_must_be_a_stable_semantic_version(self) -> None:
+        for tag in ("1.1.0", "v1.1", "v1.1.0-rc.1", "v01.1.0", "main", "v1.1.0;id"):
+            with self.subTest(tag=tag):
+                self.rejected("malformed tag", f"example-book={tag}")
+
+    def test_every_slug_must_be_listed(self) -> None:
+        self.rejected("unknown book", "example-book=v1.1.0 other-book=v1.0.0")
+
+    def test_a_slug_may_appear_only_once(self) -> None:
+        self.rejected("duplicate slug", "example-book=v1.1.0 example-book=v1.2.0")
+
+    def test_a_bad_pair_fails_the_whole_batch(self) -> None:
+        with self.assertRaisesRegex(CatalogUpdateError, "unknown book"):
+            parse_releases("example-book=v1.1.0 other-book=v1.0.0", self.document)
+
+
 class PublishedDateTests(unittest.TestCase):
     def release(self, **changes) -> dict:
         return {"tag_name": "v1.1.0", "draft": False, "prerelease": False, "published_at": "2026-12-15T22:42:34Z", **changes}
@@ -289,6 +361,20 @@ class CommandLineTests(unittest.TestCase):
     def test_source_repo_is_read_from_the_catalog(self) -> None:
         code, out, _ = self.run_main("source-repo", "--catalog", str(self.catalog), "--slug", SLUG, "--tag", "v1.1.0")
         self.assertEqual((code, out), (0, "example/example-book\n"))
+
+    def test_plan_prints_each_pair_and_its_source_repository(self) -> None:
+        code, out, err = self.run_main(
+            "plan", "--catalog", str(self.catalog), "--releases", "example-book=v1.1.0"
+        )
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(out, "example-book\tv1.1.0\texample/example-book\n")
+
+    def test_plan_rejects_an_invalid_batch(self) -> None:
+        code, out, err = self.run_main(
+            "plan", "--catalog", str(self.catalog), "--releases", "example-book=v1.1.0, other-book=v1.0.0"
+        )
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("unknown book", err)
 
     def test_source_repo_rejects_bad_requests(self) -> None:
         for slug, tag in ((SLUG, "main"), ("other-book", "v1.1.0")):
@@ -350,6 +436,18 @@ class WorkflowHardeningTests(unittest.TestCase):
     def steps(self):
         for job in self.workflow["jobs"].values():
             yield from job["steps"]
+
+    def test_the_batch_input_replaces_the_single_slug_and_tag(self) -> None:
+        inputs = self.workflow[True]["workflow_dispatch"]["inputs"]
+        self.assertEqual(set(inputs), {"releases", "dry_run"})
+        self.assertTrue(inputs["releases"]["required"])
+        self.assertEqual(inputs["dry_run"]["default"], True)
+
+    def test_the_prepare_job_validates_the_whole_batch_before_applying(self) -> None:
+        scripts = "\n".join(step.get("run", "") for step in self.workflow["jobs"]["prepare"]["steps"])
+        self.assertIn("update_catalog.py plan", scripts)
+        self.assertIn("update_catalog.py apply", scripts)
+        self.assertLess(scripts.index("update_catalog.py plan"), scripts.index("update_catalog.py apply"))
 
     def test_no_expression_reaches_a_shell_script(self) -> None:
         for step in self.steps():

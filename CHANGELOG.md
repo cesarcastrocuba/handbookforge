@@ -5,6 +5,14 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- `catalog-update` accepts several `slug=tag` pairs in one run: the `releases` input replaces the
+  single `slug` and `tag` inputs, each pair is applied with `update_catalog.py`, the combined
+  catalog is verified once and one `catalog/batch-<run-id>` branch lists every pair. This keeps the
+  "verify every listed release" guarantee when several books are redeployed at once (issue 175,
+  change `0105`).
+
 ### Fixed
 
 - Audited `README.md` and every document under `docs/` against toolkit `0.17.0`, template `1.10.2`,
