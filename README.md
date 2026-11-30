@@ -73,7 +73,7 @@ The hub and sample repositories exist on GitHub and their CI has passed. Books o
 their reading site and their release assets; publication runs in the book repository. This repository
 deploys the portal: `portal-pages` builds and deploys the generated site after a catalog change on
 `main`. `catalog-update` moves an already listed book to a newer release, verifies the published
-bytes, pushes a `catalog/<slug>-<tag>` branch and triggers `ci.yml` on it; it cannot open the pull
+bytes, pushes a `catalog/batch-<run-id>` branch and triggers `ci.yml` on it; it cannot open the pull
 request, so the Owner opens and merges it (see [`docs/catalog-automation.md`](docs/catalog-automation.md)).
 The hub does not edit the sample book repository or migrate the existing handbook. Pilot approval and
 any release remain owner-gated steps.
