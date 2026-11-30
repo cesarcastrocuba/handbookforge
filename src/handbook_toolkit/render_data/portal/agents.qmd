@@ -15,7 +15,7 @@ subtitle: "Optional help · the same rules"
 <ul class="feature-grid" aria-label="Your toolbox">
 <li class="feature"><span class="feature-mark" aria-hidden="true">GIT</span><span class="tag">Required</span><span class="feature-title">Git and GitHub</span><span class="feature-text">Version history, pull requests, checks and releases. Every change arrives through a branch and a pull request.</span></li>
 <li class="feature"><span class="feature-mark" aria-hidden="true">ED</span><span class="tag">Required</span><span class="feature-title">Any editor</span><span class="feature-text">Chapters are Quarto Markdown. Use your editor or the GitHub web editor; the checks do not depend on one.</span></li>
-<li class="feature"><span class="feature-mark" aria-hidden="true">TPL</span><span class="tag">Required to start</span><span class="feature-title">The template</span><span class="feature-text">A working repository with the reading site, the five editions, the checks and the release workflow.</span></li>
+<li class="feature"><span class="feature-mark" aria-hidden="true">TPL</span><span class="tag">Required</span><span class="feature-title">The template</span><span class="feature-text">A working repository with the reading site, the five editions, the checks and the release workflow.</span></li>
 <li class="feature"><span class="feature-mark" aria-hidden="true">Q</span><span class="tag">Local build</span><span class="feature-title">Quarto 1.11.9</span><span class="feature-text">Renders the reading site, PDF, Word and Markdown editions. GitHub Actions installs it for releases.</span></li>
 <li class="feature"><span class="feature-mark" aria-hidden="true">TK</span><span class="tag">Required</span><span class="feature-title">Pinned toolkit 0.17.0</span><span class="feature-text">Validates the manuscript and builds and verifies every edition. The book pins one exact version, never a range.</span></li>
 <li class="feature"><span class="feature-mark" aria-hidden="true">AI</span><span class="tag">Optional</span><span class="feature-title">An AI coding agent</span><span class="feature-text">Can prepare a chapter or a fix. The platform never requires one and the rules do not name any.</span></li>
@@ -37,7 +37,7 @@ subtitle: "Optional help · the same rules"
 <li><div><b>Evidence</b>The exact commit, commands, results, checks not run and review findings.</div></li>
 </ol>
 </div>
-<p class="tree-note">The folder fills in that order. It is closed only when the evidence names the reviewed commit. A typo, a formatting fix or a dependency bump needs no record: the commit and the pull request are enough (<a href="https://github.com/cesarcastrocuba/handbooks-hub/blob/main/sdd/README.md">sdd/README.md</a>).</p>
+<p class="tree-note">The folder fills in that order. It is closed when the owner merges it and the evidence names the reviewed commit. A typo, a formatting fix or a dependency bump needs no record: the commit and the pull request are enough (<a href="https://github.com/cesarcastrocuba/handbooks-hub/blob/main/sdd/README.md">sdd/README.md</a>).</p>
 
 <p class="section-kicker">Roles, not products</p>
 <h2>One relay, three checks.</h2>
@@ -48,12 +48,12 @@ subtitle: "Optional help · the same rules"
 <li class="role-owner"><span class="stop-dot" aria-hidden="true">{{icon:editions}}</span><span class="step-title">Merge and release</span><span class="step-text">The owner merges and authorizes any tag or release. Nobody merges or releases their own work.</span><span class="step-meta">Owner</span></li>
 </ol>
 <p class="split-note"><strong>Nobody reviews or merges their own work.</strong> The role is the constraint, not the product: a human or an agent can be the implementer, but a different one must review.</p>
-<div class="guide-note"><strong>AGENTS.md is the single tool-neutral instruction file.</strong> It defines the roles, the workflow and the checks for every contributor. An adapter is a thin pointer to it and carries no rules of its own (<a href="https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/adapter-contract.md">adapter contract</a>). Each book also has its own AGENTS.md with the book's brief and editorial rules (<a href="https://github.com/cesarcastrocuba/handbooks-hub/blob/main/template/book/AGENTS.md">book AGENTS.md</a>). Tools are examples only: for example Claude Code, Codex or OpenCode can read the same files; the repository does not depend on any of them.</div>
+<div class="guide-note"><strong>AGENTS.md is the single tool-neutral instruction file.</strong> It defines the roles, the workflow and the checks for every contributor. An adapter is a thin pointer to it and carries no rules of its own (<a href="https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/adapter-contract.md">adapter contract</a>). Each book also has its own AGENTS.md with the book's editorial rules and a pointer to its approved brief (<a href="https://github.com/cesarcastrocuba/handbooks-hub/blob/main/template/book/AGENTS.md">book AGENTS.md</a>). Tools are examples only: for example Claude Code, Codex or OpenCode. The repository does not depend on any of them; the adapter contract covers how a tool reads AGENTS.md.</div>
 
 <p class="section-kicker">Your first session</p>
 <h2>Ask for one chapter, then check it.</h2>
 <p>Start a branch and point the agent at the repository instructions. Keep the first change to one chapter, and ask for the check you can reproduce.</p>
-<pre aria-label="Copyable prompt for a first agent session"><code>Read AGENTS.md and the book's editorial profile first.
+<pre class="prompt-code" tabindex="0" role="region" aria-label="Copyable prompt for a first agent session"><code>Read AGENTS.md and the book's editorial profile first.
 Add one chapter to manuscript/chapters/ and list it once in manuscript/book.yml.
 Keep the standard profile: When to Use This Chapter, Key Takeaway, a worked
 example with Review Checklist, Further Reading, and a closing Example,

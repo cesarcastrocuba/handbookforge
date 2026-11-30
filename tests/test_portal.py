@@ -608,9 +608,9 @@ class QuartoPortalTests(unittest.TestCase):
                          ['Git and GitHub','Any editor','The template','Quarto 1.11.9',
                           'Pinned toolkit 0.17.0','An AI coding agent'])
         tags=[tag.text() for tag in page.find('span',**{'class':'tag'})]
+        self.assertEqual(len(tags),6)
         self.assertEqual(tags.count('Optional'),1)
-        self.assertEqual(tags.count('Required'),3)
-        self.assertIn('Required to start',tags)
+        self.assertEqual(tags.count('Required'),4)
         self.assertIn('Local build',tags)
 
         tree=page.find('pre',**{'class':'tree-files'})[0].text()
@@ -633,7 +633,11 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertIn('https://github.com/cesarcastrocuba/handbooks-hub/blob/main/template/book/AGENTS.md',links)
         self.assertIn('for example Claude Code, Codex or OpenCode',page.text())
 
-        prompt=page.find('pre',**{'aria-label':'Copyable prompt for a first agent session'})[0].text()
+        prompt_node=page.find('pre',**{'aria-label':'Copyable prompt for a first agent session'})[0]
+        self.assertEqual(prompt_node.attrs.get('class'),'prompt-code')
+        self.assertEqual(prompt_node.attrs.get('tabindex'),'0')
+        self.assertEqual(prompt_node.attrs.get('role'),'region')
+        prompt=prompt_node.text()
         self.assertIn('Read AGENTS.md',prompt)
         self.assertIn('one chapter',prompt)
         self.assertIn('make check',prompt)
@@ -651,6 +655,66 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertTrue(any((node.attrs.get('href') or '').endswith('agents.html')
                             for node in page.find('a')))
         self.assertNotIn('{{icon:',(self.site/'agents.html').read_text())
+
+    def test_agents_prompt_is_a_readable_code_block_and_focusable(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+
+        def channels(value):
+            return tuple(int(part) for part in value[value.index('(') + 1:value.index(')')].split(',')[:3])
+
+        def luminance(rgb):
+            values = [part / 255 for part in rgb]
+            values = [part / 12.92 if part <= 0.03928 else ((part + 0.055) / 1.055) ** 2.4
+                      for part in values]
+            return 0.2126 * values[0] + 0.7152 * values[1] + 0.0722 * values[2]
+
+        def contrast(first, second):
+            high, low = sorted((luminance(channels(first)), luminance(channels(second))), reverse=True)
+            return (high + 0.05) / (low + 0.05)
+
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                for scheme in ('light', 'dark'):
+                    for width in (390, 1280):
+                        context = browser.new_context(viewport={'width': width, 'height': 900},
+                                                      color_scheme=scheme, reduced_motion='reduce')
+                        try:
+                            page = context.new_page()
+                            page.goto((self.site / 'agents.html').as_uri())
+                            page.evaluate('document.fonts.ready')
+                            prompt = page.locator('pre.prompt-code')
+                            with self.subTest(width=width, scheme=scheme):
+                                self.assertEqual(prompt.count(), 1)
+                                style = prompt.evaluate(
+                                    'e=>{const s=getComputedStyle(e);return {color:s.color,'
+                                    'background:s.backgroundColor,border:s.borderTopWidth,'
+                                    'style:s.borderTopStyle,padding:s.padding,overflow:s.overflowX,'
+                                    'tabindex:e.tabIndex}}')
+                                self.assertGreaterEqual(contrast(style['color'], style['background']), 4.5)
+                                self.assertEqual(style['style'], 'solid')
+                                self.assertGreater(float(style['border'].removesuffix('px')), 0)
+                                self.assertNotEqual(style['padding'], '0px')
+                                self.assertEqual(style['overflow'], 'auto')
+                                self.assertEqual(style['tabindex'], 0)
+                                prompt.focus()
+                                self.assertEqual(
+                                    prompt.evaluate('e=>getComputedStyle(e).outlineStyle'), 'solid')
+                                self.assertEqual(
+                                    prompt.evaluate('e=>getComputedStyle(e).outlineWidth'), '3px')
+                                box = prompt.evaluate(
+                                    'e=>({scroll:e.scrollWidth, client:e.clientWidth})')
+                                if width == 390:
+                                    self.assertGreater(box['scroll'], box['client'])
+                                self.assertEqual(
+                                    page.evaluate('document.documentElement.scrollWidth'), width)
+                        finally:
+                            context.close()
+            finally:
+                browser.close()
 
     def test_guide_visuals_reflow_without_overflow_and_keep_timelines_vertical_on_phones(self):
         try:
@@ -994,8 +1058,8 @@ class QuartoPortalTests(unittest.TestCase):
         feature_titles = ['One manuscript, five editions', 'Checked on every push',
                           'Verified releases', 'Free and open']
         guide_names = ['How the platform works', 'Create your handbook',
-                       'Publishing and withdrawal', 'Contribute to a handbook',
-                       'Questions and answers']
+                       'Work with AI agents', 'Publishing and withdrawal',
+                       'Contribute to a handbook', 'Questions and answers']
         group_titles = ['Reading', 'Writing', 'Publishing', 'AI and formats', 'Licensing']
         questions = ['which-formats-does-a-handbook-have', 'does-the-hub-host-my-manuscript',
                      'what-does-verified-release-mean', 'who-decides-what-is-listed',
@@ -1038,11 +1102,11 @@ class QuartoPortalTests(unittest.TestCase):
                                 elif width == 1280:
                                     self.assertEqual(tracks, 4)
                                 cards = page.locator('nav.guide-grid .guide-card')
-                                self.assertEqual(cards.count(), 5)
+                                self.assertEqual(cards.count(), 6)
                                 self.assertEqual(
-                                    [cards.nth(i).locator('.guide-title').inner_text() for i in range(5)],
+                                    [cards.nth(i).locator('.guide-title').inner_text() for i in range(6)],
                                     guide_names)
-                                for index in range(5):
+                                for index in range(6):
                                     thumb = cards.nth(index).locator('.guide-thumb')
                                     self.assertEqual(thumb.count(), 1)
                                     self.assertEqual(thumb.locator('svg').count(), 1)

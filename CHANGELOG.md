@@ -9,8 +9,9 @@ semantic versioning once the toolkit is published.
 
 - Portal guide page "Work with AI agents" (`agents.html`): a six-card toolbox with the real
   versions, a four-step change record drawn as a folder that fills up, the
-  implementer–reviewer–owner relay and a copyable first-session prompt. It is linked from the home
-  guide cards, the Guides menu and "Create your handbook" (change `0108`).
+  implementer–reviewer–owner relay and a focusable code-block prompt for a first session. It is
+  linked from a sixth home guide card with the PR 181 thumbnail, the Guides menu and "Create your
+  handbook" (change `0108`).
 
 ### Changed
 

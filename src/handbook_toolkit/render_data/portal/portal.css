@@ -184,6 +184,11 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .tree-notes b { display: block; color: var(--heading); }
 .tree-note { color: var(--muted); font-size: var(--web-button-px); max-width: var(--measure); }
 
+/* Copyable guide prompt: a code surface that reads as something to copy, scrolls inside its own
+   box on a phone and takes focus so a keyboard reader can scroll it. */
+.prompt-code { margin: 0 0 {{guide-space}}; padding: {{rhythm}} {{link-gap}}; max-width: 100%; overflow-x: auto; background: var(--code); border: {{rule}} solid var(--border); border-radius: var(--control-radius); color: var(--text); font-family: var(--font-mono); font-size: var(--web-format-px); line-height: 1.7; }
+.prompt-code:focus-visible { outline: {{focus-width}} solid var(--accent); outline-offset: {{focus-offset}}; }
+
 /* Home doors: three illustrated links under the hero. */
 .doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: {{link-gap}}; margin-block: {{guide-space}}; }
 .door { display: block; overflow: hidden; color: inherit; text-decoration: none; background: var(--canvas); border: {{rule}} solid var(--border); border-radius: var(--card-radius); }
