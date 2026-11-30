@@ -13,8 +13,10 @@ published handbook needs no installation.
 | Independent book author | Python, venv, Git and the pinned `handbook-toolkit` | A hub checkout, copied toolkit code or schemas |
 
 The current validators check contracts, catalog/profile/book descriptors and repository files. The
-render toolchain (Quarto, Poppler `pdfinfo`, PDF/DOCX rendering) is the optional build described in
-section 7. It is not required for validator-only work. When Quarto is installed, `make full` also runs real renderer tests.
+render toolchain (Quarto, Typst for PDF, Pandoc for DOCX, Poppler `pdfinfo`, qpdf and LibreOffice
+Writer for the Word page-number probe) is the optional build described in section 7. It is not
+required for validator-only work. When Quarto is installed, the unit suite runs its real renderer
+tests instead of skipping them.
 
 ## 2. Tested platforms and prerequisites
 
@@ -79,7 +81,8 @@ make full
 ```
 
 `requirements-dev.txt` installs the editable local toolkit (`-e ./tools`) with its
-`jsonschema`/`PyYAML` dependencies, plus `fonttools` and `brotli` for the font tests.
+`jsonschema`/`PyYAML` dependencies, plus `fonttools`, `brotli` and `tinycss2` for the font, archive
+and reading-site CSS tests.
 
 - `make check` runs the unit tests and the fast validators.
 - `make full` runs the same checks plus documentation-link, documentation-currency and full
@@ -195,8 +198,8 @@ After the reading order and pilot exist, run the full descriptor/reading-order c
 handbook-toolkit --root . validate-book --full
 ```
 
-Structural manuscript validation requires an explicit reviewed profile until packaged profile
-resolution is implemented:
+Structural manuscript validation through the standalone `validate-manuscript` command requires an
+explicit reviewed profile path:
 
 ```bash
 handbook-toolkit --root . validate-manuscript manuscript/chapters/pilot.qmd --mode section-pilot --profile /path/to/standard-profile.yaml
@@ -209,33 +212,39 @@ placement, closing order, actual paragraph/callout forms, non-empty bodies, dupl
 unclosed callouts, and delimiter-length-aware fenced-code exclusion. In chapter mode it applies the
 section/unit rules to each ordinary content section; Worked Example and Further Reading are exempt. It
 does not judge meaning, factual accuracy, prose quality or visual usefulness, and it never requires a
-diagram or table. The explicit `--profile` path is a current limitation of profile distribution; an absolute path is
-simplest for an independent book. Do not silently substitute a different profile.
+diagram or table.
+
+The explicit `--profile` path is a limitation of the standalone command. `build-book` does resolve the
+exact `book.yaml` profile pin from the installed package (`profile_resources.load_profile`) and accepts
+`--profile` only as an explicit override; `validate-manuscript` does not use packaged resolution yet.
+For an independent book an absolute profile path is simplest. Do not silently substitute a different
+profile.
 
 The toolkit validates descriptor, catalog/profile/book schema, reading-order and structural
 manuscript form. Chapter mode applies the section/unit rules to each ordinary content section;
-Worked Example and Further Reading are special sections. The profile is referenced in `book.yaml`
-but is not yet resolved from the installed package; an explicit `--profile` is required, and prose
-quality, factual accuracy and visual usefulness remain review responsibilities.
+Worked Example and Further Reading are special sections. Prose quality, factual accuracy and visual
+usefulness remain review responsibilities.
 
 ### Optional publication build
 
 The separate `handbook-toolkit build-book` command renders HTML/Typst/DOCX, creates source and HTML
 ZIPs, inspects payloads, writes the manifest/checksums and atomically exposes a verified seven-file
-directory. It requires Quarto `1.11.9`, Poppler `pdfinfo` and a clean source commit; the profile resolves from
-the installed package by default, with `--profile` as an explicit override. None of that is installed
-by `requirements-dev.txt` or `requirements.txt` and none is required for the checks above. See [`publication-build.md`](publication-build.md). It does not
-publish, deploy or release anything.
+directory. It requires Quarto `1.11.9`, Poppler `pdfinfo`, qpdf 11 or later and, for
+`--require-page-numbers` release builds, LibreOffice Writer; the profile resolves from the installed
+package by default, with `--profile` as an explicit override. None of that is installed by
+`requirements-dev.txt` or `requirements.txt` and none is required for the checks above. See
+[`publication-build.md`](publication-build.md). It does not publish, deploy or release anything.
 
 ## 8. Portal and design preview
 
-The deployed single-page portal needs only the toolkit. Building the opt-in Quarto candidate or
-living Design page additionally requires Quarto **1.11.9**; no PDF or Word tool is needed for the
-portal itself. Use new output directories:
+The deployed portal is the Quarto website (`HUB-DEC-041`); the legacy single-page generator remains in
+the toolkit for rollback. Building either needs only the toolkit, and the Quarto website and the living
+Design page additionally require Quarto **1.11.9**. No PDF or Word tool is needed for the portal
+itself. Use new output directories:
 
 ```sh
-handbook-toolkit build-portal --catalog catalog/catalog.json --output /tmp/hub-portal
 handbook-toolkit build-portal --catalog catalog/catalog.json --output /tmp/hub-portal-quarto --engine quarto
+handbook-toolkit build-portal --catalog catalog/catalog.json --output /tmp/hub-portal-legacy --engine legacy
 handbook-toolkit design-preview --output /tmp/hub-design
 ```
 

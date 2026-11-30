@@ -5,7 +5,7 @@ contracts, the versioned Python toolkit, the standard editorial profile, the boo
 catalog and the static portal. Each book repository owns its canonical manuscript and publishes its
 own reading site and release downloads.
 
-Status: **Phases 1 to 5 complete; Phase 6 in progress, with toolkit `0.17.0`.** See
+Status: **Phases 1 to 6 complete, with toolkit `0.17.0`.** See
 [`STATUS.md`](STATUS.md) and the [implementation plan](docs/implementation-plan.md).
 
 ## Who this is for
@@ -18,10 +18,11 @@ Status: **Phases 1 to 5 complete; Phase 6 in progress, with toolkit `0.17.0`.** 
 | Author of an independent book | **Yes** — Python, venv and the pinned toolkit | [`template/book/README.md`](template/book/README.md) |
 
 The checks need **Python** and the packages in `requirements-dev.txt`: the toolkit with `jsonschema`
-and `PyYAML`, plus `fonttools` and `brotli` for the font tests. Rendering ships in the same toolkit:
-`handbook-toolkit build-book` builds the HTML site, the PDF, the DOCX edition, the Markdown edition
-and the source bundle, and needs Quarto `1.11.9`, Poppler `pdfinfo` and qpdf 11 or later. Those tools are **not**
-required to run the checks described here.
+and `PyYAML`, plus `fonttools`, `brotli` and `tinycss2` for the font, archive and CSS tests. Rendering
+ships in the same toolkit: `handbook-toolkit build-book` builds the HTML site, the PDF (Quarto's Typst
+writer), the DOCX edition, the Markdown edition and the source bundle. It needs Quarto `1.11.9`,
+Poppler `pdfinfo` and qpdf 11 or later; a release build with `--require-page-numbers` also needs
+LibreOffice Writer. None of those tools is required to run the checks described here.
 
 ## Quick start (hub contributors)
 
@@ -51,13 +52,14 @@ activation and troubleshooting, start with [`docs/setup.md`](docs/setup.md).
 | Path | Purpose |
 | --- | --- |
 | `docs/` | Architecture, contracts, decisions, assumptions, setup guide and phased plan |
+| `docs/architecture.md` | System context, components, build stack with pinned versions, CI, release, Pages and catalog delivery flow |
 | `docs/design.md` | Design contract: colour roles, contrast floors, the brand typeface and per-surface mapping |
 | `profiles/standard/` | Approved standard editorial profile `1.1.0` with per-rule validation classification |
 | `tools/` | Versioned `handbook-toolkit` package with deterministic validators and tests |
 | `tools/src/handbook_toolkit/schemas/` | JSON Schema contracts for books, profiles and the catalog, shipped inside the toolkit package |
 | `template/book/` | Book template `1.10.2` with publishing config, licenses, workflows, search/contribution actions and `make check`/`build`/`full` |
 | `catalog/` | Catalog of approved book releases |
-| `tools/src/handbook_toolkit/render_data/portal/` | Packaged Quarto guide pages, living Design page and library templates; opt-in candidate behind the page-weight parity gate |
+| `tools/src/handbook_toolkit/render_data/portal/` | Packaged Quarto guide pages, living Design page and library templates for the deployed portal (`HUB-DEC-041`); the legacy single-page generator remains for rollback |
 | `docs/publication-build.md` | Local seven-file build with staging, payload inspection and atomic finalization |
 | `docs/book-upgrade.md` | Supported toolkit/profile upgrade path for an independent book |
 | `docs/operations-runbook.md` | Upgrade, rollback, release withdrawal and incident procedures |
