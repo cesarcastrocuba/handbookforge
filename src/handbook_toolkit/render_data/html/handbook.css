@@ -313,7 +313,87 @@ div.callout.review { border-left-color: var(--callout-review-accent); background
 @media (max-width: {{book-metric-36}}) {
   html, body { max-width: 100%; overflow-x: hidden; }
   #quarto-document-content, main.content, .page-columns { min-width: 0; max-width: 100%; }
+  /* Book reading site only; the portal guide pages keep their table preview as it is.
+     Phone tables: smaller type, tighter cells and whole words. A captioned table's float wrapper
+     is the scroll container; the table may grow past it, so WebKit, Firefox and Chromium all
+     scroll the wrapper instead of clipping the table. The wrapper paints the classic edge shadows
+     with background layers: two surface covers scroll with the content, two radial shadows stay
+     on the edges. The body cells are transparent so the wrapper's surface shows through and a
+     shadow appears only where content is hidden; a table that fits shows none. Tables outside a
+     float wrapper keep the table as the scroller and keep their surface cells. */
   #quarto-document-content table { display: block; width: 100%; overflow-x: auto; }
+  body:not(.portal-guide) #quarto-document-content table {
+    font-size: var(--web-table-phone-px);
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+  body:not(.portal-guide) #quarto-document-content figure:has(> div[aria-describedby] > table) {
+    width: 100%;
+  }
+  body:not(.portal-guide) #quarto-document-content div[aria-describedby]:has(> table) {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    border-radius: var(--card-radius);
+    background-color: var(--surface);
+    background-image:
+      linear-gradient(to right, var(--surface) 50%, transparent),
+      linear-gradient(to left, var(--surface) 50%, transparent),
+      radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--text) 25%, transparent), transparent),
+      radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--text) 25%, transparent), transparent);
+    background-position: left center, right center, left center, right center;
+    background-repeat: no-repeat;
+    background-size:
+      calc({{book-metric-42}} * 3) 100%,
+      calc({{book-metric-42}} * 3) 100%,
+      {{book-metric-42}} 100%,
+      {{book-metric-42}} 100%;
+    background-attachment: local, local, scroll, scroll;
+  }
+  body:not(.portal-guide) #quarto-document-content div[aria-describedby]:has(> table) > table {
+    display: table;
+    width: 100%;
+    /* WebKit keeps a `display: table` box with hidden overflow at 100% and clips its columns;
+       visible overflow lets the table take its min-content width and the wrapper scroll. */
+    overflow: visible;
+    /* The wrapper is a formatting context, so the table's leading margin no longer collapses out
+       of the figure; drop it so the space above a captioned table matches the released site. */
+    margin-block-start: 0;
+    border-radius: 0;
+  }
+  body:not(.portal-guide) #quarto-document-content div[aria-describedby]:has(> table) tbody :is(td, th) {
+    background: transparent;
+  }
+  body:not(.portal-guide) #quarto-document-content table tbody :is(td, th) {
+    padding: {{book-metric-10}} {{book-metric-15}};
+  }
+  body:not(.portal-guide) #quarto-document-content table thead th {
+    padding: {{book-metric-10}} {{book-metric-15}};
+  }
+  /* A word breaks only when it cannot fit any line, and a header never breaks: the table grows
+     and scrolls instead. Hyphenation is manual, so no engine hyphenates a short word or a header.
+     The cell floor leaves a normal word of phone text in a short cell; a table with six or more
+     columns keeps its scroll and its row labels get the wider first column. */
+  body:not(.portal-guide) #quarto-document-content table :is(th, td) {
+    min-width: {{book-metric-41}};
+    hyphens: manual;
+  }
+  body:not(.portal-guide) #quarto-document-content table td {
+    overflow-wrap: break-word;
+  }
+  body:not(.portal-guide) #quarto-document-content table th {
+    overflow-wrap: normal;
+  }
+  body:not(.portal-guide) #quarto-document-content table:has(tr > :nth-child(6)) td:first-child {
+    min-width: {{book-metric-43}};
+  }
+  body:not(.portal-guide) #quarto-document-content table:focus-visible,
+  body:not(.portal-guide) #quarto-document-content div[aria-describedby]:has(> table):focus-visible {
+    outline: {{book-metric-28}} solid var(--accent);
+    outline-offset: {{book-metric-28}};
+  }
   #quarto-document-content pre { max-width: 100%; overflow-x: auto; }
 }
 
