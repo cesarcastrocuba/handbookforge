@@ -17,7 +17,7 @@ from html_support import Document
 from handbook_toolkit import design
 from handbook_toolkit.artifacts import hidden_site_paths
 from handbook_toolkit.catalog import ASSET_FILES
-from handbook_toolkit.portal import CATEGORIES, FORMATS, build_portal
+from handbook_toolkit.portal import CATEGORIES, FORMATS, HUB_URL, build_portal
 from handbook_toolkit.portal_catalog import read_catalog
 from handbook_toolkit import portal_seo
 from handbook_toolkit.portal_quarto import SITE_URL, stage_site
@@ -467,6 +467,61 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertEqual([node.attrs['href'] for node in navbar],['https://github.com/cesarcastrocuba/handbooks-hub'])
         for path in self.site.rglob('*.html'):
             self.assertNotIn('api.github.com',path.read_text(),path.name)
+
+    def test_navbar_github_icon_is_visible_on_a_phone_and_matches_the_books(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                for scheme in ('light', 'dark'):
+                    for width in (390, 1280):
+                        context = browser.new_context(
+                            viewport={'width': width, 'height': 900},
+                            reduced_motion='reduce', color_scheme=scheme)
+                        try:
+                            page = context.new_page()
+                            page.goto((self.site / 'index.html').as_uri())
+                            page.evaluate('document.fonts.ready')
+                            icon = page.locator(
+                                '#quarto-header .quarto-navbar-tools '
+                                f'a.quarto-navigation-tool[href="{HUB_URL}"]')
+                            star = page.locator(
+                                '#quarto-header .navbar-nav a.nav-link:has(.star-link)')
+                            with self.subTest(scheme=scheme, width=width):
+                                self.assertEqual(icon.count(), 1)
+                                self.assertTrue(icon.is_visible())
+                                box = icon.bounding_box()
+                                self.assertGreaterEqual(box['width'], 44)
+                                self.assertGreaterEqual(box['height'], 44)
+                                label = icon.get_attribute('aria-label') or ''
+                                self.assertIn('GitHub', label)
+                                self.assertFalse(icon.evaluate(
+                                    "e=>!!e.closest('#navbarCollapse')"))
+                                self.assertEqual(star.count(), 1)
+                                if width == 390:
+                                    # The star stays in the collapsed menu; the icon does not.
+                                    self.assertFalse(star.is_visible())
+                                    page.locator('.navbar-toggler').click()
+                                    page.wait_for_timeout(150)
+                                    self.assertTrue(star.is_visible())
+                                else:
+                                    # The books show the top-bar icon and the star menu item.
+                                    self.assertTrue(star.is_visible())
+                                self.assertEqual(
+                                    page.locator(
+                                        '#quarto-header .quarto-navbar-tools '
+                                        f'a[href="{HUB_URL}"]').count(), 1)
+                                self.assertEqual(
+                                    page.locator(
+                                        '#quarto-header .navbar-nav '
+                                        f'a[href="{HUB_URL}"]').count(), 1)
+                        finally:
+                            context.close()
+            finally:
+                browser.close()
 
     def test_navbar_star_is_a_44_pixel_target_without_overflow_or_shift(self):
         try:
