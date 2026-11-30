@@ -16,8 +16,8 @@ WebKit (change `0097`, PR 163); and per-page search and social metadata for book
 the portal (changes `0099`, PR 166, and `0101`, PR 170). A book that upgrades gets the new reading
 site: tables that keep words whole and scroll with an edge shadow, and a distinct description,
 social card, JSON-LD and sitemap `lastmod` on every page. The PDF, Word and Markdown payloads are
-unchanged, as the `0097` and `0099` reviews measured. The Owner approves the tag `toolkit-v0.17.0`
-and registers the deployed sites in Google Search Console.
+unchanged, as the `0097` and `0099` reviews measured. The tag `toolkit-v0.17.0` waits for the
+Owner's approval; registering the deployed sites in Google Search Console is an Owner action.
 
 ### Added
 
