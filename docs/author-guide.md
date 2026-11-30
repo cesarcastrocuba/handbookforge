@@ -102,11 +102,13 @@ currently produces seven files:
 | `SHA256SUMS.txt` | Checksums for every payload and the manifest |
 
 The release workflow publishes every file in the verified output directory, so a newer toolkit can
-add files without a workflow change. The manifest
-and the checksums are the audit trail: a withdrawn release keeps its tag, and the tag still points at
-the released commit.
+add files without a workflow change. A book may opt into the validated book-owned pair
+`book-extras.zip`/`EXTRAS-SHA256SUMS.txt` by defining a `release-assets` Makefile target (change
+`0057`); the workflow checks the files, packages them deterministically and records their checksum.
+The manifest and the checksums are the audit trail: a withdrawn release keeps its tag, and the tag
+still points at the released commit.
 
-Do not edit release assets by hand. Do not attach extra files. A release that must change is
+Do not edit release assets by hand and do not attach other files. A release that must change is
 withdrawn and replaced.
 
 ## How listing approval works

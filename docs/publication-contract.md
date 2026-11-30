@@ -43,8 +43,8 @@ does not produce a partial catalog entry.
 
 ## Reproducibility
 
-- Pin Quarto, Pandoc, Python, Graphviz and Python dependencies. Record the resolved versions in the
-  manifest.
+- Pin Quarto, Pandoc, Python and Python dependencies, and record the resolved versions in the
+  manifest. A book that generates figures with Graphviz pins that tool in its own repository.
 - Set a fixed `SOURCE_DATE_EPOCH` for reproducible builds where the toolchain supports it.
 - Record the source commit SHA, book version, profile version, toolkit version and build command.
 - Normalize archive timestamps and ordering where practical.

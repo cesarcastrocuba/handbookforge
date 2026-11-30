@@ -4,12 +4,17 @@ The visual language of the platform is data, not taste applied per pull request.
 document defines the colour roles, type roles, spacing and contrast floors that the portal, the book
 HTML, the Typst/PDF edition and the DOCX edition must share.
 
-**Status:** Phases 0 to 4 implemented, with the 0.9 design polish adding compact web chrome, cream Word pages, unified callout boxes; 0.11 aligns the preview scale and uses ruled surface tables. The portal, the book
-stylesheet, the Typst theme and the DOCX reference document take their values from this contract;
-the template exposes search, repository actions and a light/dark book theme. The design shipped in
-toolkit `0.9.1` and template `1.4.1`, and sample `v0.4.1` is published with it.
+**Status:** Implemented and current for toolkit `0.17.0`, template `1.10.2` and catalog schema `1.2`.
+The portal, the book stylesheet, the Typst theme and the DOCX reference document take their values
+from this contract; the template exposes search, repository actions and a light/dark book theme. The
+sections below keep the version history from `0.9` onward; the deployed surface is the Quarto portal
+accepted in `HUB-DEC-041`. Browser-only rules added later (star links, guide grids, phone tables,
+per-page metadata) are recorded in the change records named in `CHANGELOG.md`. Change `0107`
+replaced the guide grids with the transit line, edition fan, automation split, annotated starter
+tree, home doors and ownership strip; those components reuse this contract's colour tokens and
+`PORTAL_METRICS` geometry.
 
-**Date:** 2026-11-13
+**Date:** 2026-11-30
 
 ## Source of truth
 
@@ -131,7 +136,7 @@ apply the same `--measure` to running prose, while cards, grids, tables and acti
 
 | Surface | How it consumes the contract |
 | --- | --- |
-| Portal | Generated `:root` variables in the single HTML page plus the seven same-origin WOFF2 files |
+| Portal | Generated `:root` variables in the deployed Quarto website pages (and the legacy single-page generator) plus the seven same-origin WOFF2 files |
 | Book HTML | Generated `design-tokens.css` loaded before the layout stylesheet; dark values on `body.quarto-dark` and on the OS media query |
 | PDF | Generated `design-tokens.typ` constants read by the Typst theme and print layout |
 | DOCX | `generate_reference_docx.py` reads the tokens at generation time; Inter for body text and headings and JetBrains Mono for code |
@@ -230,16 +235,17 @@ checked against its packaged drawing and the tokens.
 ## Living design page and portal parity
 
 `handbook-toolkit design-preview --output DIR` renders the living contract with Quarto 1.11.9.
-The same page is `design.html` in the opt-in portal website. Colour swatches and measured ratios,
+The same page is `design.html` in the deployed portal website. Colour swatches and measured ratios,
 type scale and component specimens come from the packaged contract, with light/dark controls and
 no separate preview palette. Source is versioned under `render_data/portal/`, replacing a private,
 out-of-repository preview. The portal uses the existing book Sass/CSS factories and motion guard;
 only library layout is portal-specific. The shared Sass disables Cosmo's otherwise unused Google
 Fonts import so no browser request reaches a third-party font host.
 
-The current single-page portal remains deployed because the Quarto candidate is heavier. The
-[parity table](../sdd/changes/0033-portal-quarto/record.md) separates functional parity from page
-weight. Neither a working new renderer nor prettier screenshots bypass that gate.
+`HUB-DEC-041` deploys the Quarto website and keeps the single-page generator as `--engine legacy` for
+rollback. The [parity table](../sdd/changes/0033-portal-quarto/record.md) separates functional parity
+from page weight; the Owner accepted the larger page weight for the shared theme, navigation, search,
+guide pages and Design page, with the measured figures in the change `0033` evidence.
 
 ## Preview alignment (0.11.0)
 

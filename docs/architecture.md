@@ -1,97 +1,223 @@
 # Architecture
 
+**Date:** 2026-11-30. **Scope:** the platform as deployed with toolkit `0.17.0`, template `1.10.2`
+and the two books listed in `catalog/catalog.json`. Current status lives in
+[`STATUS.md`](../STATUS.md); decisions live in [`decisions.md`](decisions.md).
+
 ## Context
 
-The platform separates **content ownership** from **shared machinery**:
+The platform separates **content ownership** from **shared machinery**. The hub owns contracts,
+tooling, the template, the catalog and the portal; each book owns its manuscript, its release and its
+reading site.
 
 ```mermaid
 flowchart LR
   subgraph Hub[handbooks-hub]
-    T[handbook-toolkit]
-    S[schemas + profile]
-    TPL[book template]
-    CAT[catalog]
-    PORTAL[static portal]
+    TK[handbook-toolkit 0.17.0]
+    SCH[schemas + standard profile]
+    TPL[template/book]
+    CAT[catalog/catalog.json]
+    HCI[hub CI and catalog-update]
+    PORTAL[Quarto portal]
   end
-  subgraph B1[book repository A]
-    MS1[canonical manuscript]
-    PUB1[Pages + release assets]
+  subgraph Mirror[cesarcastrocuba/handbooks-template]
+    MIR[generated template mirror]
   end
-  subgraph B2[book repository B]
-    MS2[canonical manuscript]
-    PUB2[Pages + release assets]
+  subgraph Books[independent book repositories]
+    B1[handbook-sample-01]
+    B2[handbook-solutions-architecture]
   end
-  T -->|pinned install| B1
-  T -->|pinned install| B2
-  S -->|validated by| T
-  TPL -.->|copied once, then owned by book| B1
-  TPL -.->|copied once, then owned by book| B2
-  B1 -->|approved release metadata| CAT
-  B2 -->|approved release metadata| CAT
+  subgraph GH[GitHub]
+    REL[immutable Releases]
+    PAGES[GitHub Pages]
+  end
+  TPL -->|export_template.py| MIR
+  MIR -->|Use this template| Books
+  TK -->|pinned VCS install| Books
+  SCH -->|validated by| TK
+  Books -->|seven verified files| REL
+  Books -->|HTML edition| PAGES
   CAT --> PORTAL
+  PORTAL -->|deploy + site_check| PAGES
+  HCI -->|verifies and updates| CAT
+  REL -->|release metadata and bytes| HCI
+  READERS[(readers)] --> PAGES
+  READERS --> REL
 ```
 
-The hub does not read a book's working tree. It consumes the release metadata that a book publishes
-after owner approval. A book does not import hub source code; it installs the pinned toolkit package.
+The hub never reads a book's working tree. It consumes the release metadata and bytes that a book
+publishes after Owner approval. A book does not import hub source code; it installs the pinned
+toolkit package from a full hub commit.
+
+## Repositories
+
+| Repository | Role | Owns | Does not own |
+| --- | --- | --- | --- |
+| `cesarcastrocuba/handbooks-hub` | Hub | Contracts, toolkit, schemas, standard profile, template source, catalog, portal, hub CI, operations docs | Book manuscripts, book releases, book Pages sites |
+| `cesarcastrocuba/handbooks-template` | Generated mirror | The exact export of `template/book/`, tagged `template-vX.Y.Z` | Manually edited content; it is regenerated from the hub |
+| `cesarcastrocuba/handbook-sample-01` | Book | Its manuscript, `book.yaml`, pinned toolkit, release workflow, Pages site | Shared validators, hub source |
+| `cesarcastrocuba/handbook-solutions-architecture` | Book | Its manuscript, generators, release workflow, Pages site | Shared validators, hub source |
+| `solutions-architecture-handbook` (private) | Frozen reference | The original released handbook at `v3.0.0` | Any modification; it is read-only (`HUB-DEC-043`) |
+
+A book is created from the mirror, then owns its copy. Template changes reach it only through a
+deliberate upgrade pull request (`docs/template-distribution.md`, `docs/book-upgrade.md`).
 
 ## Components
 
 | Component | Responsibility | Must not do |
 | --- | --- | --- |
-| Book repository | Own canonical manuscript, book-specific tests, editorial history, release artifacts | Copy shared validators, depend on a parent checkout, publish unapproved content |
-| `handbook-toolkit` | Parse and validate book descriptors, profiles, catalog entries and manuscript structure; build the portal; verify artifacts | Contain book-specific prose or hidden network calls |
-| Profile | Declare required editorial elements, labels, placements and exceptions | Encode one book's topic or voice |
-| Template | Provide a minimal, working starting point for a new book repository | Become a second copy of the toolkit |
-| Catalog | List approved books and immutable release pointers | Link to branches, drafts or unverified builds |
-| Portal | Render a static, categorized discovery site from the catalog | Host canonical content or mutate release assets |
+| Book repository | Own canonical Quarto sources, book-specific tests, release workflow and reading site | Copy shared validators, depend on a parent checkout, publish unapproved content |
+| `handbook-toolkit` | Validate book descriptors, profiles, catalog entries, manuscripts and references; build and verify publications; build the portal and reading-site resources | Contain book prose, credentials or hidden network calls |
+| Standard profile `1.1.0` | Declare required editorial elements, labels, placements and exceptions | Encode one book's topic or voice |
+| Template `1.10.2` | Provide a working book repository with CI, release and initialize workflows | Become a second copy of the toolkit |
+| Catalog schema `1.2` | List approved books and immutable release pointers, with authors and optional download links | Link to branches, drafts or unverified builds |
+| Portal | Render a static Quarto discovery site from the catalog | Host canonical content or mutate release assets |
 
-## Dependency direction
+## Build stack
 
-```text
-book content ──> pinned handbook-toolkit ──> shared schemas/profile version
-      │
-      └──> release manifest + checksums ──> catalog ──> portal
+Exact versions below are the ones the hub and template workflows pin. A book inherits the toolkit
+pin through `requirements.txt` and the Quarto pin through its copied workflows.
+
+| Layer | Tool and version | Used for |
+| --- | --- | --- |
+| Language | Python `>=3.11`; CI runs **3.12** | Toolkit, validators, build orchestration |
+| Toolkit | `handbook-toolkit` **0.17.0** (`tools/pyproject.toml`) | Validators, `build-book`, catalog update, portal and release verification |
+| Toolkit dependencies | `jsonschema >=4.10,<5` (CI resolves 4.26.0), `PyYAML >=6.0,<7` (6.0.4) | Schema and YAML parsing |
+| Test dependencies | `fonttools 4.68.0`, `brotli 1.2.1`, `tinycss2 1.5.1` | Font, archive and CSS tests |
+| Browser tests | Playwright **1.60.0** with Chromium, plus Firefox and WebKit for the phone-table tests | Portal, reading-site and screenshot evidence |
+| Document renderer | Quarto **1.11.9**, which bundles **Pandoc 3.10** and **Typst 0.15.1** | HTML site, PDF (Typst), DOCX (Pandoc), Markdown edition |
+| PDF inspection | Poppler `pdfinfo` and `pdftotext` (`poppler-utils`) | Page count, format and text checks |
+| PDF compaction | qpdf **11 or later** (Ubuntu 24.04 ships 11.9.0); CI fails below 11 | Lossless PDF optimization, on by default |
+| Word post-processing | Python OOXML processing in `docx_post.py` (parsed XML, no Office automation) | Styles, callouts, table properties, bookmarks, fields, embedded fonts |
+| Word pagination probe | LibreOffice Writer (`libreoffice-writer`) | DOCX→PDF conversion for cached page numbers and edition previews |
+| Fonts | **Inter 4.1** (text and headings) and **JetBrains Mono** (code), both SIL OFL 1.1 | Seven self-hosted WOFF2 subsets on the web; embedded TTF subsets in DOCX and PDF |
+| Image tooling | Pillow **11.3.0** (`tools/scripts/requirements-image.txt`) | Committed Open Graph social card |
+| CI runner | `ubuntu-24.04`; clean-clone also `macos-15` | All workflows |
+
+Quarto owns the HTML and print rendering; the toolkit generates the configuration, authoring
+wrappers, filters and Tokens Sass/CSS, then verifies the outputs. The PDF is Quarto's Typst writer
+with the packaged `handbook-typst.typ` theme, not LaTeX. Word output is Pandoc's DOCX followed by
+deterministic OOXML post-processing and an optional LibreOffice page-number probe.
+
+A book may also use Graphviz for its own figures; Graphviz is a book-side build input, not a hub
+dependency. The validators themselves need only Python, `jsonschema` and `PyYAML`; Quarto, Poppler,
+qpdf and LibreOffice are needed only for a real publication build.
+
+## Delivery flow
+
+```mermaid
+flowchart TD
+  A[Author merges a change to the book main] --> B[Book Fast checks: make check]
+  B --> C{Owner dispatches release X.Y.Z or X.Y.Z-rc.N}
+  C -->|refuse: not default branch, existing tag, template id| X[Stop]
+  C --> D[Install pinned toolkit and Quarto 1.11.9]
+  D --> E[make check]
+  E --> F[build-book: one HTML, PDF, DOCX, Markdown and source build, plus manifest and checksums]
+  F --> G[Inspect formats, links, checksums, Word fields and page numbers]
+  G -->|any failure| X
+  G --> H[gh release create: seven files, immutable tag]
+  G --> I[Deploy the same HTML to GitHub Pages]
+  I --> J[site_check the deployed reading site]
+  H --> K[Owner or implementer runs catalog-update]
+  K --> L[Update latest_release for each pair, catalog_verification, make full]
+  L --> M[Push catalog branch, dispatch ci.yml, open PR]
+  M --> N[Independent review, Owner merge to main]
+  N --> O[portal-pages: catalog_verification, build Quarto portal, deploy]
+  O --> P[site_check the deployed portal]
 ```
 
-Rules:
+The catalog entry changes only after the release bytes verify. A failed Pages deployment leaves the
+previous approved site in place; a failed catalog verification blocks the listing, not the release.
 
-1. The hub never depends on a book repository at build time.
-2. A book depends on exactly one published toolkit version, recorded in its `book.yaml`.
-3. A profile version is referenced explicitly; a toolkit upgrade never silently changes a book's
-   editorial contract.
-4. The catalog schema is the only interface between books and the portal.
-5. The reference handbook is not a dependency. It was inspected read-only and is never imported.
-6. Shared schemas ship as package data inside the installed toolkit. A book does not vendor them and
-   does not read a hub checkout.
+## CI jobs
 
-## Repository layout
+The hub workflow `.github/workflows/ci.yml` runs on every pull request and on `main`:
 
-| Path | Owner | Notes |
-| --- | --- | --- |
-| `docs/` | Hub | Contracts, decisions, plan and assumptions |
-| `tools/src/handbook_toolkit/schemas/` | Hub | Versioned JSON Schema contracts, shipped as package data |
-| `profiles/` | Hub | Versioned editorial profiles |
-| `tools/` | Hub | Python package, tests and fixtures |
-| `template/` | Hub | Starting point; a book copies it once and then owns its copy |
-| `catalog/` | Hub | Approved release entries only |
-| `sdd/` | Hub | Change proposals, specs, tasks and evidence |
+| Job | What it proves |
+| --- | --- |
+| `checks` | `make check` and `make full` on Ubuntu 24.04 with Python 3.12, Poppler and qpdf |
+| `quickstart` | The documented in-repo `.venv` path and the no-`make` commands work from a clean checkout |
+| `template-install` | The pinned toolkit installs into an independent copy of `template/book/` and validates it with decoy schemas |
+| `publication-build` | A real seven-file build, render resources, table/raster layout, numbering, appendices, glossary, portal/SEO and phone-table browser tests |
+| `wheel-install` | The built wheel contains the schemas, loads packaged profiles and portal resources, and validates a book outside the checkout |
+| `edition-preview` | Non-required matrix that builds the template, sample and Solutions Architecture editions with the PR toolkit and uploads previews (`HUB-DEC-036`) |
 
-## Trust boundaries and failure modes
+Other workflows:
 
-- **Untrusted input:** book descriptors, catalog entries and reading-order paths are data. Validators
-  reject absolute paths, `..` traversal and paths outside the declared manuscript root.
-- **Supply chain:** the toolkit is installed from a tagged release; dependencies are constrained.
-  Books record the toolkit version they used.
-- **Publication:** a release tag and asset checksums are verified before catalog listing. A failed
-  verification blocks listing; it does not degrade to a warning.
-- **Agent separation:** an implementer cannot self-review. The reviewer checks the exact commit and
-  re-runs the commands rather than trusting the implementer's summary.
+- `clean-clone.yml` clones and verifies the hub and the public sample from anonymous `git clone` on
+  `ubuntu-24.04` and `macos-15`, weekly and on dispatch; it fails on any skipped test.
+- `catalog-update.yml` is the manual catalog update, for one book or a batch, described below.
+- `portal-pages.yml` builds, verifies and deploys the portal, and runs after a catalog or portal
+  source change on `main`, on a daily schedule and on manual dispatch.
 
-## What the scaffold deliberately does not contain
+A book repository carries its own `ci.yml` (`Fast checks`), a manual `release.yml` and an
+`initialize-book.yml` that writes the book identity and opens a branch for a human pull request.
 
-- A Quarto build pipeline or committed artifacts.
-- GitHub repository metadata, Pages configuration or release workflows.
-- Sample-book content or a migration of existing content.
-- Tool-specific agent adapters.
+## Release workflow
 
-These arrive in the phases described in [`implementation-plan.md`](implementation-plan.md).
+`release.yml` is manual only and must run from the repository's default branch. It:
+
+1. accepts `X.Y.Z` or `X.Y.Z-rc.N`, refuses an existing tag or release, and requires a clean exact
+   commit;
+2. installs the pinned toolkit from `requirements.txt` and Quarto 1.11.9;
+3. refuses an uninitialized template book, runs `make check`, and reads its own star count with
+   `gh api` before the build (the build step holds no token);
+4. calls `handbook-toolkit build-book` once with `--require-page-numbers`, producing exactly seven
+   files plus the optional book-owned extras pair;
+5. verifies `SHA256SUMS.txt`, the manifest commit/version, qpdf compaction and the HTML ZIP;
+6. publishes every verified file with `gh release create`, deploys the same HTML bytes to Pages, and
+   runs `site_check` on the deployed reading site.
+
+Pre-releases are published with `--prerelease --latest=false` and are never listed in the catalog.
+
+## Pages deployment and external verification
+
+- **Book reading site.** The release workflow uploads the verified HTML ZIP contents to Pages and
+  then verifies the live site with `handbook_toolkit.site_check`: every stylesheet, script and image
+  the pages load must answer 200.
+- **Portal.** `portal-pages` runs `catalog_verification` (online release gate) before building, then
+  renders `handbook_toolkit.portal --engine quarto` into `_site`, configures Pages, uploads the exact
+  site and deploys. A `verify` job re-checks the deployed portal from outside; the deployment gate is
+  `HUB-DEC-041`, and the legacy `--engine legacy` generator remains for rollback.
+- **Catalog verification.** `catalog_verification` reads the GitHub API (authenticated when
+  `GITHUB_TOKEN` is set), checks release status, tag-to-commit identity, manifest and checksum bytes,
+  every declared asset, and byte parity between the released HTML archive and the live reading site.
+- **Scheduled freshness.** The portal rebuilds daily so build-time star counts stay current.
+
+## Catalog update and portal build
+
+`catalog-update.yml` is manual because a cross-repository release event would need a stored personal
+access token. A dispatch from `main` takes a `releases` input with one or more `slug=tag` pairs. The
+workflow validates every pair, resolves each book's source repository from the catalog, fetches each
+release object and applies `tools/scripts/update_catalog.py apply` once per pair (it rewrites only
+`latest_release`, rejects downgrades, unknown books, moved repositories, drafts and prereleases, and
+records direct download links and optional extras). It then verifies the combined catalog online
+and with `make full` once, and a `publish` job pushes `catalog/batch-<run-id>` with one commit,
+dispatches `ci.yml` and prints a compare URL. The Owner opens and merges the pull request; a merge
+touching `catalog/**` triggers `portal-pages`.
+
+The portal build is offline from the catalog. It renders:
+
+- the library (covers, authors, categories, release version/date and one button per declared edition);
+- the packaged guide pages, the living Design page, site search, light/dark themes and `llms.txt`;
+- per-page description, Open Graph, Twitter Card, canonical and Schema.org JSON-LD metadata, a social
+  card, a sitemap whose `lastmod` is each page's last commit, and a `robots.txt`;
+- GitHub star links whose counts are read at build time (`HANDBOOK_STARS=fetch`) and never from the
+  reader's browser.
+
+The catalog does not carry licences; cards link to each book's own declaration.
+
+## Trust boundaries
+
+- **Untrusted data.** Book descriptors, catalog entries, reading-order paths, labels and manuscript
+  files are data. Validators reject absolute paths, `..` traversal, symlinked image paths and files
+  outside the declared manuscript root.
+- **Supply chain.** A book installs one toolkit version from a full hub commit, never a branch, tag
+  range or parent checkout. The wheel is tested in an isolated environment, and the template install
+  job uses decoy schemas to prove the packaged schemas are the ones used.
+- **Publication.** Release bytes are immutable; the manifest, checksums and online parity checks make
+  the claim verifiable. A failed verification blocks catalog listing and portal deployment.
+- **Credentials.** The hub stores no cross-repository token. Each workflow uses its own read-only or
+  narrowly scoped `GITHUB_TOKEN`; catalog and template updates are human dispatch and merge steps.
+- **Roles.** An implementer never reviews or merges their own work. Adapters are thin projections of
+  `AGENTS.md` and carry no policy of their own (`docs/adapter-contract.md`).

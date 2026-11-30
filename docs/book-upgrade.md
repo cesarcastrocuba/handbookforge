@@ -6,8 +6,8 @@ other contribution; nothing upgrades automatically.
 ## Example: toolkit 0.16.2 to 0.17.0
 
 1. Set `toolkit: "0.17.0"` in `book.yaml` and pin `8b946724ebf3b5631f9dfac1cb39bdae80d11e3f`
-   (`toolkit-v0.17.0`) in `requirements.txt`. The profile stays `1.1.0`, and the workflows of
-   template 1.10.1 need no change.
+   (`toolkit-v0.17.0`) in `requirements.txt`. The profile stays `1.1.0`. Template 1.10.2 only moves
+   that pin, so the workflows of template 1.10.1 need no change.
 2. The reading site gains phone tables that keep words and headers whole, fit when they can and
    scroll with an edge shadow, and per-page descriptions, a 1200 × 630 social card, Open Graph,
    JSON-LD and sitemap `lastmod`. A captioned table's wrapper is a keyboard-reachable region.

@@ -499,6 +499,12 @@ READING_METRICS = {"focus-width": "3px", "focus-offset": "3px", "progress-height
                    "favicon-viewbox": "0 0 64 64"}
 
 
+def table_scrollers_js() -> str:
+    """The reading-site script that keeps only overflowing table wrappers in the tab order."""
+    return resource_files("handbook_toolkit").joinpath(
+        "render_data/html/table-scrollers.js").read_text()
+
+
 def reading_css() -> str:
     """Expand the packaged reading controls from central geometry and motion tokens."""
     css = resource_files("handbook_toolkit").joinpath("render_data/html/reading.css").read_text()
@@ -555,7 +561,7 @@ PORTAL_METRICS = {'rule': '1px', 'column': '1180px', 'gutter': '24px', 'gap': '2
                   'action-gap': '10px', 'action-height': '44px', 'icon-shift': '-4px', 'rule-strong': '3px', 'star-gap': '6px',
                   'tag-inset-x': '6px', 'feature-min': '10.5rem', 'owner-min': '10rem', 'edition-min': '8rem',
                   'step-min': '8rem', 'mark': '32px', 'lead': '17px', 'star-icon': '14px', 'navbar-collapse': '991.98px',
-                  'columns-three': '880px', 'columns-four': '1140px',
+                  'columns-three': '880px', 'columns-four': '1140px', 'guide-thumb': '56px', 'guide-thumb-height': '44px', 'band-wide': '900px',
                   'wide': '992px', 'stack': '700px', 'tight': '4px', 'rule-thin': '2px',
                   'transit-track-top': '27px', 'transit-track': '6px', 'transit-track-radius': '3px',
                   'transit-dot': '60px', 'transit-dot-border': '5px', 'transit-dot-gap': '10px',

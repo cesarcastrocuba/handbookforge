@@ -23,7 +23,9 @@ The hub leg uses `HUB_COMMIT`, which is the pull-request head for a workflow-cha
 
 1. **Prepare the environment.** Select paths under `RUNNER_TEMP` for the hub clone, book clone, book
    virtual environment and logs. Install Python 3.12 and Quarto 1.11.9. Install Poppler
-   (`poppler-utils` with `apt-get` on Linux, `poppler` with Homebrew on macOS). Record the kernel,
+   (`poppler-utils` with `apt-get` on Linux, `poppler` with Homebrew on macOS), qpdf 11 or later, and
+   LibreOffice Writer (`libreoffice` cask on macOS) for the DOCX page-number probe; verify the qpdf
+   major version and that `pdfinfo`, `pdftotext`, `qpdf` and `soffice` resolve. Record the kernel,
    Python, Git, Make and Quarto versions, the `pdfinfo` and `pdftotext` paths, and the `pdfinfo`
    version.
 2. **Hub: clone the commit under test.** Clone the hub, fetch `HUB_COMMIT`, check it out detached,
@@ -73,6 +75,11 @@ exists to find.
 Post-merge run: <https://github.com/cesarcastrocuba/handbooks-hub/actions/runs/42612951277>, at
 `main` commit `ad1f5b89f03a28cd4921a1e7adb6c9b40720253e`. It succeeded on `ubuntu-24.04` and
 `macos-15`, which records the matrix on `main` after the Phase 5 merge.
+
+Later matrix: change `0079` fixed the macOS path tests and the no-skip gate, and run
+<https://github.com/cesarcastrocuba/handbooks-hub/actions/runs/44915766650> passed on
+`ubuntu-24.04` and `macos-15` with 594 tests in `make check` and `make full` and 0 skips. That run
+also installs the Playwright Chromium browser so the browser tests execute instead of skipping.
 
 ## Limits
 
