@@ -49,6 +49,10 @@ semantic versioning once the toolkit is published.
 
 ### Fixed
 
+- The phone table browser test waits for `table-scrollers.js` to finish marking the wrappers, using
+  `page.wait_for_function` on the expected `tabindex`/`role` state instead of fixed sleeps. This
+  removes the WebKit flake in `PhoneTableBrowserTests` without changing the reading-site behaviour
+  (change `0112`, issue 184).
 - Audited `README.md` and every document under `docs/` against toolkit `0.17.0`, template `1.10.2`,
   the workflows and the current catalog, and corrected stale claims about the portal engine, Phase 6,
   build dependencies, profile resolution, asset counts and command names. Rewrote
