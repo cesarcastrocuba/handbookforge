@@ -25,6 +25,7 @@ RESOURCE_NAMES = (
     "docx/reference.docx",
     "html/handbook.css",
     "html/reading.css",
+    "html/table-scrollers.js",
     "html/favicon.svg",
     "fonts/inter/Inter-Regular.ttf",
     "fonts/inter/Inter-Bold.ttf",

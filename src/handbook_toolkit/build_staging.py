@@ -636,6 +636,17 @@ def _render_config(
     if "html/reading.css" in resources:
         stylesheets.append(staged("html/reading.css"))
     html_format["css"] = [tokens_css] + [sheet for sheet in stylesheets if sheet != tokens_css]
+    if "html/table-scrollers.js" in resources:
+        script = resources["html/table-scrollers.js"].read_text(encoding="utf-8")
+        after = html_format.get("include-after-body")
+        if after is None:
+            after = []
+        elif isinstance(after, str):
+            after = [after]
+        else:
+            after = list(after)
+        after.append({"text": f'<script id="handbook-table-scrollers">{script}</script>'})
+        html_format["include-after-body"] = after
     execute = config.setdefault("execute", {})
     if not isinstance(execute, dict):
         raise BuildError("publishing/_quarto.yml execute section must be a mapping")

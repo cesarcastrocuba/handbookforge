@@ -208,6 +208,10 @@ _TABLE_CAPTION = re.compile(
 _TABLE_WRAPPER = re.compile(
     r'<div (?P<attrs>[^>]*\baria-describedby="(?P<id>[^"]+)"[^>]*)>'
     r'(?P<lead>\s*)<table\b', re.I)
+_TABLE_TOKEN = re.compile(r'<table\b|</table\s*>', re.I)
+_TABLE_CAPTION_TAG = re.compile(r'<caption\b[^>]*>(.*?)</caption>', re.S | re.I)
+_TABLE_FIRST_HEADER = re.compile(r'<th\b[^>]*>(.*?)</th>', re.S | re.I)
+_SCROLLER_CLASS = 'handbook-table-scroller'
 
 
 def _caption_label(markup: str) -> str:
@@ -216,12 +220,63 @@ def _caption_label(markup: str) -> str:
     return " ".join(text.split())
 
 
-def mark_table_scrollers_html(html: str) -> tuple[str, int]:
-    """Give every captioned table's scroll wrapper a keyboard-reachable region role.
+def _with_scroller_class(attrs: str) -> str:
+    """Add the scroll-wrapper class to a start tag's attributes without duplicating it."""
+    match = re.search(r'\bclass="([^"]*)"', attrs)
+    if match:
+        classes = match.group(1).split()
+        if _SCROLLER_CLASS in classes:
+            return attrs
+        classes.append(_SCROLLER_CLASS)
+        return attrs[:match.start()] + f'class="{" ".join(classes)}"' + attrs[match.end():]
+    return f'{attrs} class="{_SCROLLER_CLASS}"'
 
-    Quarto wraps a float table in ``<div aria-describedby="..."><table>``. The phone stylesheet
-    makes that div the horizontal scroller; ``tabindex`` and ``role="region"`` make it reachable
-    in WebKit too, and the caption names the region for assistive technology.
+
+def _table_spans(html: str) -> list[tuple[int, int]]:
+    """The spans of top-level tables; a table nested in a cell is inside its outer span."""
+    spans: list[tuple[int, int]] = []
+    depth = 0
+    start = 0
+    for match in _TABLE_TOKEN.finditer(html):
+        if match.group(0)[1] != '/':
+            if depth == 0:
+                start = match.start()
+            depth += 1
+        elif depth:
+            depth -= 1
+            if depth == 0:
+                spans.append((start, match.end()))
+    return spans
+
+
+def _table_label(table: str) -> str:
+    """The caption, else the first header cell, else a generic label."""
+    match = _TABLE_CAPTION_TAG.search(table) or _TABLE_FIRST_HEADER.search(table)
+    if match:
+        text = _caption_label(match.group(1))
+        if text:
+            return text
+    return 'Table'
+
+
+def _wrap_table(html: str, start: int, end: int, label: str) -> str:
+    # The new wrapper gets the label only: with JavaScript the script adds the stop when the
+    # wrapper overflows, and without it no invisible desktop stop appears for a table that had no
+    # wrapper before. Float wrappers keep the build-time attributes (today's no-JS behaviour).
+    opening = (f'<div class="{_SCROLLER_CLASS} {_SCROLLER_CLASS}--bare" '
+               f'aria-label="{escape(label, quote=True)}">')
+    return html[:start] + opening + html[start:end] + '</div>' + html[end:]
+
+
+def mark_table_scrollers_html(html: str) -> tuple[str, int]:
+    """Give every table a keyboard-reachable scroll wrapper and a region role.
+
+    Quarto wraps a captioned float table in ``<div aria-describedby="..."><table>``; other
+    tables (in callouts and bare prose) have no wrapper. The phone stylesheet makes the wrapper
+    the horizontal scroller, so both kinds get the ``handbook-table-scroller`` class, a caption
+    or first-header label, and the conservative ``tabindex``/``role`` defaults: a reader without
+    JavaScript keeps keyboard access, and ``table-scrollers.js`` removes the stop from wrappers
+    that do not overflow. A table nested in a cell stays inside its outer table's wrapper.
     """
     captions = {match.group(1): _caption_label(match.group(2))
                 for match in _TABLE_CAPTION.finditer(html)}
@@ -234,14 +289,23 @@ def mark_table_scrollers_html(html: str) -> tuple[str, int]:
             return match.group(0)
         marked += 1
         label = captions.get(match.group('id')) or 'Table'
-        return (f'<div {attrs} tabindex="0" role="region" '
+        return (f'<div {_with_scroller_class(attrs)} tabindex="0" role="region" '
                 f'aria-label="{escape(label, quote=True)}">{match.group("lead")}<table')
 
-    return _TABLE_WRAPPER.sub(mark, html), marked
+    html = _TABLE_WRAPPER.sub(mark, html)
+
+    prefix = re.compile(r'<div\b[^>]*\bclass="[^"]*' + _SCROLLER_CLASS + r'[^"]*"[^>]*>\s*$',
+                        re.I)
+    for start, end in reversed(_table_spans(html)):
+        if prefix.search(html[max(0, start - 1200):start]):
+            continue
+        html = _wrap_table(html, start, end, _table_label(html[start:end]))
+        marked += 1
+    return html, marked
 
 
 def mark_table_scrollers(directory: Path) -> int:
-    """Mark every captioned table wrapper in the rendered HTML site; returns the count."""
+    """Mark every table in the rendered HTML site; returns the count."""
     marked = 0
     for path in sorted(directory.rglob("*.html")):
         html = path.read_text(encoding="utf-8")
