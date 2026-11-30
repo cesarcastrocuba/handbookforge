@@ -627,7 +627,8 @@ class BuildTests(unittest.TestCase):
                 elif script.attrs.get("type") == "application/ld+json":
                     continue
                 elif script.attrs.get("id"):
-                    self.assertIn(script.attrs["id"], {"quarto-search-options", "quarto-html-before-body", "quarto-html-after-body"})
+                    self.assertIn(script.attrs["id"], {"quarto-search-options", "quarto-html-before-body", "quarto-html-after-body",
+                                        "handbook-table-scrollers"})
                 else:
                     self.assertTrue(script.text().strip().startswith("window.quartoScrollableRegionsLabels ="))
             footer = cover.find("footer")[0]

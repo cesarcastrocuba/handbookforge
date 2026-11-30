@@ -216,21 +216,37 @@ class ReadingSiteTests(unittest.TestCase):
                     self.assertGreaterEqual(design.contrast_ratio(colors[foreground][scheme],colors[background][scheme]),4.5)
 
 
-    def test_captioned_table_wrappers_become_named_keyboard_regions(self):
+    def test_every_table_wrapper_becomes_a_named_keyboard_region(self):
         markup = (
             '<figure class="quarto-float quarto-float-tbl figure">'
             '<div aria-describedby="cap-1"><table class="table"><tr><td>x</td></tr></table></div>'
             '<figcaption id="cap-1">Table 1: <em>Owner &amp; scope</em></figcaption></figure>'
+            '<div class="callout"><div class="callout-body">'
+            '<table class="table"><thead><tr><th>Callout role</th></tr></thead>'
+            '<tbody><tr><td>x</td></tr></tbody></table></div></div>'
+            '<table class="table"><caption>Bare table caption</caption>'
+            '<thead><tr><th>Bare role</th></tr></thead>'
+            '<tbody><tr><td>x</td></tr></tbody></table>'
+            '<table class="table"><thead><tr><th>Outer</th></tr></thead><tbody><tr><td>'
+            '<table class="table"><thead><tr><th>Nested</th></tr></thead></table>'
+            '</td></tr></tbody></table>'
             '<figure class="quarto-float quarto-float-fig figure">'
             '<div aria-describedby="cap-2"><img src="x.png"></div>'
             '<figcaption id="cap-2">Figure 1</figcaption></figure>'
         )
         marked, count = mark_table_scrollers_html(markup)
-        self.assertEqual(count, 1)
+        self.assertEqual(count, 4)
         self.assertIn(
-            'aria-describedby="cap-1" tabindex="0" role="region" '
-            'aria-label="Table 1: Owner &amp; scope"', marked)
+            'aria-describedby="cap-1" class="handbook-table-scroller" tabindex="0" '
+            'role="region" aria-label="Table 1: Owner &amp; scope"', marked)
+        self.assertIn(
+            'class="handbook-table-scroller handbook-table-scroller--bare" '
+            'aria-label="Callout role"', marked)
+        self.assertIn('aria-label="Bare table caption"', marked)
+        self.assertIn('aria-label="Outer"', marked)
+        self.assertNotIn('aria-label="Nested"', marked)
         self.assertNotIn('aria-label="Figure 1"', marked)
+        self.assertEqual(marked.count('handbook-table-scroller--bare'), 3)
         again, count = mark_table_scrollers_html(marked)
         self.assertEqual(count, 0)
         self.assertEqual(again, marked)
@@ -600,6 +616,14 @@ class PhoneTableBrowserTests(unittest.TestCase):
         + ''.join('<td>C</td>' for _ in range(8))
         + '</tr></tbody></table>'
     )
+    BARE = (
+        '<table class="table"><thead><tr><th>Bare role</th>'
+        + ''.join(f'<th>Bare {index}</th>' for index in range(5))
+        + '</tr></thead><tbody><tr><td>Bare content</td>'
+        + ''.join('<td>C</td>' for _ in range(5))
+        + '</tr></tbody></table>'
+    )
+    CALLOUT = '<div class="callout callout-note"><div class="callout-body">' + BARE + '</div></div>'
 
     @classmethod
     def float_table(cls, markup, name):
@@ -628,7 +652,18 @@ class PhoneTableBrowserTests(unittest.TestCase):
             + '<main id="quarto-document-content">' + ''.join(tables) + '</main></body>'
         )
         marked, _ = mark_table_scrollers_html(body)
-        return stylesheet + marked
+        script = f'<script>{design.table_scrollers_js()}</script>'
+        return stylesheet + marked.replace('</body>', script + '</body>', 1)
+
+    @staticmethod
+    def table_states(page):
+        return page.evaluate(
+            '''() => [...document.querySelectorAll('.handbook-table-scroller')].map(wrapper => ({
+              overflow: wrapper.scrollWidth - wrapper.clientWidth,
+              tabindex: wrapper.getAttribute('tabindex'),
+              role: wrapper.getAttribute('role'),
+              label: wrapper.getAttribute('aria-label'),
+            }))''')
 
     @staticmethod
     def short_word_breaks(page, index):
@@ -679,6 +714,87 @@ class PhoneTableBrowserTests(unittest.TestCase):
         self.assertGreater(
             max(abs(actual - expected) for actual, expected in zip(pixel, surface)), 8,
             f'{message}: {pixel} carries no shadow over the surface {surface}')
+
+    def test_only_overflowing_table_wrappers_are_tab_stops(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        markup = self.page_markup(
+            self.float_table(self.SHORT, '1'),
+            self.float_table(self.PROSE, '2'),
+            self.float_table(self.WIDE, '3'),
+            self.BARE,
+            self.CALLOUT,
+        )
+        with sync_playwright() as playwright:
+            for engine in self.ENGINES:
+                with self.subTest(engine=engine):
+                    browser = getattr(playwright, engine).launch()
+                    try:
+                        page = browser.new_page(viewport={'width': 1280, 'height': 1200})
+                        page.set_content(markup)
+                        page.wait_for_timeout(200)
+                        states = self.table_states(page)
+                        self.assertEqual(len(states), 5)
+                        for state in states:
+                            with self.subTest(engine=engine, width=1280,
+                                              label=state['label']):
+                                self.assertIsNone(state['tabindex'])
+                                self.assertIsNone(state['role'])
+                        page.set_viewport_size({'width': 390, 'height': 1200})
+                        page.wait_for_timeout(250)
+                        states = self.table_states(page)
+                        self.assertEqual(
+                            sum(1 for state in states if state['overflow'] > 1), 4)
+                        for state in states:
+                            with self.subTest(engine=engine, width=390,
+                                              label=state['label']):
+                                if state['overflow'] > 1:
+                                    self.assertEqual(state['tabindex'], '0')
+                                    self.assertEqual(state['role'], 'region')
+                                else:
+                                    self.assertIsNone(state['tabindex'])
+                                    self.assertIsNone(state['role'])
+                        labels = {state['label'] for state in states}
+                        self.assertIn('Table 3', labels)
+                        self.assertIn('Bare role', labels)
+                        self.assertEqual(
+                            sum(1 for state in states if state['label'] == 'Bare role'), 2)
+                        # The bare table's wrapper is a stop, scrolls with ArrowRight and
+                        # reaches its last header independently of the text policy.
+                        wrappers = page.locator('.handbook-table-scroller')
+                        bare = wrappers.nth(3)
+                        self.assertEqual(bare.get_attribute('aria-label'), 'Bare role')
+                        bare.focus()
+                        page.wait_for_timeout(150)
+                        self.assertTrue(bare.evaluate('e=>document.activeElement === e'))
+                        bare.evaluate('e=>e.scrollLeft = 0')
+                        for _ in range(5):
+                            bare.press('ArrowRight')
+                            page.wait_for_timeout(100)
+                            if bare.evaluate('e=>e.scrollLeft') > 0:
+                                break
+                        self.assertGreater(bare.evaluate('e=>e.scrollLeft'), 0)
+                        bare.evaluate('e=>e.scrollLeft = e.scrollWidth')
+                        last = page.locator('table').nth(3).locator('th').last
+                        wrapper_box, last_box = bare.bounding_box(), last.bounding_box()
+                        self.assertLessEqual(
+                            last_box['x'] + last_box['width'],
+                            wrapper_box['x'] + wrapper_box['width'] + 1)
+                        self.assertGreaterEqual(last_box['x'], wrapper_box['x'] - 1)
+                        # Back to desktop: the stops are removed again.
+                        page.set_viewport_size({'width': 1280, 'height': 1200})
+                        page.wait_for_timeout(250)
+                        states = self.table_states(page)
+                        for state in states:
+                            with self.subTest(engine=engine, width=1280,
+                                              label=state['label']):
+                                self.assertIsNone(state['tabindex'])
+                                self.assertIsNone(state['role'])
+                        page.close()
+                    finally:
+                        browser.close()
 
     def test_phone_tables_keep_surface_rows_whole_words_and_the_scroll_shadow(self):
         try:
@@ -862,6 +978,8 @@ class PhoneTableBrowserTests(unittest.TestCase):
                                 wrapper.evaluate('e=>getComputedStyle(e).display'), 'block')
                             self.assertEqual(
                                 wrapper.evaluate('e=>getComputedStyle(e).backgroundImage'), 'none')
+                            self.assertIsNone(wrapper.get_attribute('tabindex'))
+                            self.assertIsNone(wrapper.get_attribute('role'))
                             page.close()
                     finally:
                         browser.close()

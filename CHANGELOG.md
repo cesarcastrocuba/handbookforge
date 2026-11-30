@@ -5,6 +5,17 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- Table wrappers are a tab stop and a `region` landmark only while they actually overflow on a
+  phone: a reading-site script sets `tabindex`/`role` from `scrollWidth > clientWidth` and removes
+  them when the wrapper fits or the viewport grows (a `ResizeObserver` plus a resize fallback).
+  Callout and bare tables get the same scroll wrapper, classic edge shadow and caption-or-header
+  label as captioned float tables, so keyboard access and the hidden-content cue are consistent.
+  The float wrappers keep their build-time attributes for readers without JavaScript; the new
+  wrappers rely on the script. The PDF, Word and Markdown payloads are unchanged (change `0104`,
+  issue 169).
+
 ## [1.10.2] - 2026-11-30
 
 Template release prepared by change `0103`. Template `1.10.2` pins toolkit `0.17.0`: hub commit

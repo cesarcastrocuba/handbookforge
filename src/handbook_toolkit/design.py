@@ -499,6 +499,12 @@ READING_METRICS = {"focus-width": "3px", "focus-offset": "3px", "progress-height
                    "favicon-viewbox": "0 0 64 64"}
 
 
+def table_scrollers_js() -> str:
+    """The reading-site script that keeps only overflowing table wrappers in the tab order."""
+    return resource_files("handbook_toolkit").joinpath(
+        "render_data/html/table-scrollers.js").read_text()
+
+
 def reading_css() -> str:
     """Expand the packaged reading controls from central geometry and motion tokens."""
     css = resource_files("handbook_toolkit").joinpath("render_data/html/reading.css").read_text()
