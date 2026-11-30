@@ -310,6 +310,17 @@ div.callout.review { border-left-color: var(--callout-review-accent); background
   border-radius: {{book-metric-30}};
   padding: {{book-metric-32}} {{book-metric-0}};
 }
+/* A wrapper added for a table that has no Quarto float keeps the released desktop layout; the
+   phone block turns it into the scroll container. */
+.handbook-table-scroller--bare { display: contents; }
+/* Quarto gives the last child of a callout body a bottom padding and no margin. A wrapper that is
+   not the last child would still let that rule match the table, so restore the released table box
+   for those callouts; a wrapper that is the last child keeps the rule's values. */
+body:not(.portal-guide) #quarto-document-content .callout .handbook-table-scroller--bare:not(:last-child) > table {
+  padding-bottom: 0;
+  margin-bottom: {{book-metric-1}};
+}
+
 @media (max-width: {{book-metric-36}}) {
   html, body { max-width: 100%; overflow-x: hidden; }
   #quarto-document-content, main.content, .page-columns { min-width: 0; max-width: 100%; }
@@ -327,10 +338,10 @@ div.callout.review { border-left-color: var(--callout-review-accent); background
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
   }
-  body:not(.portal-guide) #quarto-document-content figure:has(> div[aria-describedby] > table) {
+  body:not(.portal-guide) #quarto-document-content figure:has(> .handbook-table-scroller > table) {
     width: 100%;
   }
-  body:not(.portal-guide) #quarto-document-content div[aria-describedby]:has(> table) {
+  body:not(.portal-guide) #quarto-document-content .handbook-table-scroller {
     display: block;
     width: 100%;
     overflow-x: auto;
@@ -352,7 +363,7 @@ div.callout.review { border-left-color: var(--callout-review-accent); background
       {{book-metric-42}} 100%;
     background-attachment: local, local, scroll, scroll;
   }
-  body:not(.portal-guide) #quarto-document-content div[aria-describedby]:has(> table) > table {
+  body:not(.portal-guide) #quarto-document-content .handbook-table-scroller > table {
     display: table;
     width: 100%;
     /* WebKit keeps a `display: table` box with hidden overflow at 100% and clips its columns;
@@ -363,7 +374,7 @@ div.callout.review { border-left-color: var(--callout-review-accent); background
     margin-block-start: 0;
     border-radius: 0;
   }
-  body:not(.portal-guide) #quarto-document-content div[aria-describedby]:has(> table) tbody :is(td, th) {
+  body:not(.portal-guide) #quarto-document-content .handbook-table-scroller tbody :is(td, th) {
     background: transparent;
   }
   body:not(.portal-guide) #quarto-document-content table tbody :is(td, th) {
@@ -390,7 +401,7 @@ div.callout.review { border-left-color: var(--callout-review-accent); background
     min-width: {{book-metric-43}};
   }
   body:not(.portal-guide) #quarto-document-content table:focus-visible,
-  body:not(.portal-guide) #quarto-document-content div[aria-describedby]:has(> table):focus-visible {
+  body:not(.portal-guide) #quarto-document-content .handbook-table-scroller:focus-visible {
     outline: {{book-metric-28}} solid var(--accent);
     outline-offset: {{book-metric-28}};
   }
