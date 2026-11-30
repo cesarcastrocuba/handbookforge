@@ -552,11 +552,22 @@ PORTAL_METRICS = {'rule': '1px', 'column': '1180px', 'gutter': '24px', 'gap': '2
                   'card-padding': '20px', 'card-min': '30rem', 'control': '28px',
                   'phone': '600px', 'cover-title': '14px',
                   'tracking': '.12em', 'eyebrow-tracking': '.14em', 'title-top': '10px', 'chip-gap': '6px', 'rhythm': '12px', 'link-gap': '14px', 'toolbar-space': '16px', 'inset': '8px', 'control-inset': '3px', 'target': '24px', 'tag-inset': '2px', 'guide-min': '18rem', 'guide-space': '28px',
-                  'action-gap': '10px', 'action-height': '44px', 'rule-strong': '3px', 'star-gap': '6px',
+                  'action-gap': '10px', 'action-height': '44px', 'icon-shift': '-4px', 'rule-strong': '3px', 'star-gap': '6px',
                   'tag-inset-x': '6px', 'feature-min': '10.5rem', 'owner-min': '10rem', 'edition-min': '8rem',
                   'step-min': '8rem', 'mark': '32px', 'lead': '17px', 'star-icon': '14px', 'navbar-collapse': '991.98px',
                   'columns-three': '880px', 'columns-four': '1140px',
-                  'wide': '992px'}
+                  'wide': '992px', 'stack': '700px', 'tight': '4px', 'rule-thin': '2px',
+                  'transit-track-top': '27px', 'transit-track': '6px', 'transit-track-radius': '3px',
+                  'transit-dot': '60px', 'transit-dot-border': '5px', 'transit-dot-gap': '10px',
+                  'transit-icon': '26px', 'transit-dot-phone': '40px', 'transit-line-phone': '17px',
+                  'transit-dot-border-phone': '4px', 'transit-icon-phone': '18px',
+                  'edition-source': '180px', 'edition-indent': '46px', 'edition-badge': '44px',
+                  'edition-badge-height': '52px', 'edition-badge-notch': '14px',
+                  'edition-line': '40px', 'check-column': '22px', 'check-box': '20px',
+                  'check-radius': '5px', 'check-tick': '9px', 'check-tick-short': '5px',
+                  'check-tick-stroke': '2.5px', 'tree-gap': '18px', 'tree-marker': '20px',
+                  'tree-marker-font': '11px', 'door-art': '120px',
+                  'focus-width': '3px', 'focus-offset': '3px'}
 
 
 def portal_layout_css() -> str:

@@ -12,31 +12,38 @@ subtitle: "From an empty repository to a published book"
 
 <p class="section-kicker">Five steps</p>
 <h2>Everything runs in GitHub. Nothing to install to start.</h2>
-<ol class="pipeline pipeline--five">
-<li><span class="step-title">Use the template</span><span class="step-text">Open the template repository and choose <em>Use this template</em> to create your own book repository.</span><span class="step-meta">In the browser</span></li>
-<li><span class="step-title">Initialize</span><span class="step-text">Run the <em>Initialize book</em> workflow with your title, identifier, author, catalog summary and category. Review and merge the branch it prepares.</span><span class="step-meta">One workflow</span></li>
-<li><span class="step-title">Write</span><span class="step-text">Add chapters under <code>manuscript/</code>. Every push runs the checks and tells you exactly what to fix.</span><span class="step-meta">Markdown</span></li>
-<li><span class="step-title">Release</span><span class="step-text">Run the release workflow on an approved commit. It builds, verifies and publishes every edition and your reading site.</span><span class="step-meta">One workflow</span></li>
-<li><span class="step-title">Request listing</span><span class="step-text">Open a <a href="https://github.com/cesarcastrocuba/handbooks-hub/issues/new?template=request-listing.yml">listing request</a>. After review and owner approval your book appears in the library.</span><span class="step-meta">One form</span></li>
+<ol class="pipeline pipeline--five transit" aria-label="Five steps to a published handbook">
+<li class="role-author"><span class="stop-dot" aria-hidden="true">{{icon:home}}</span><span class="step-title">Use the template</span><span class="step-text">Open the template repository and choose <em>Use this template</em> to create your own book repository.</span><span class="step-meta">In the browser</span></li>
+<li class="role-automatic"><span class="stop-dot" aria-hidden="true">{{icon:check}}</span><span class="step-title">Initialize</span><span class="step-text">Run the <em>Initialize book</em> workflow with your title, identifier, author, catalog summary and category. Review and merge the branch it prepares.</span><span class="step-meta">One workflow</span></li>
+<li class="role-author"><span class="stop-dot" aria-hidden="true">{{icon:pencil}}</span><span class="step-title">Write</span><span class="step-text">Add chapters under <code>manuscript/</code>. Every push runs the checks and tells you exactly what to fix.</span><span class="step-meta">Markdown</span></li>
+<li class="role-automatic"><span class="stop-dot" aria-hidden="true">{{icon:editions}}</span><span class="step-title">Release</span><span class="step-text">Run the release workflow on an approved commit. It builds, verifies and publishes every edition and your reading site.</span><span class="step-meta">One workflow</span></li>
+<li class="role-author"><span class="stop-dot" aria-hidden="true">{{icon:open}}</span><span class="step-title">Request listing</span><span class="step-text">Open a <a href="https://github.com/cesarcastrocuba/handbooks-hub/issues/new?template=request-listing.yml">listing request</a>. After review and owner approval your book appears in the library.</span><span class="step-meta">One form</span></li>
 </ol>
 
 <p class="section-kicker">What you get on day one</p>
 <h2>A working book, not a blank page.</h2>
-<ul class="feature-grid">
-<li class="feature"><span class="feature-mark" aria-hidden="true">{{icon:editions}}</span><span class="feature-title">Five editions</span><span class="feature-text">Reading site, PDF, Word, a single Markdown file and the sources, built from the same commit.</span></li>
-<li class="feature"><span class="feature-mark" aria-hidden="true">{{icon:check}}</span><span class="feature-title">Checks that explain</span><span class="feature-text">Every push and pull request runs the checks and tells you what to fix.</span></li>
-<li class="feature"><span class="feature-mark" aria-hidden="true">{{icon:home}}</span><span class="feature-title">Your reading site</span><span class="feature-text">Published on GitHub Pages with search, light and dark themes and a <em>Report an issue</em> link on every page.</span></li>
-<li class="feature"><span class="feature-mark" aria-hidden="true">{{icon:pencil}}</span><span class="feature-title">Reader feedback</span><span class="feature-text">A correction form asks for the page, the problem and the evidence; a proposal form for the reader's problem, the change and its sources.</span></li>
-</ul>
-
-<p class="section-kicker">Inside your repository</p>
-<h2>Four places to know.</h2>
-<dl class="file-tree" aria-label="Book repository layout">
-<dt>book.yaml</dt><dd>Title, identifier, licences (CC BY-SA 4.0 and MIT by default; change them here), catalog summary and the exact toolkit version.</dd>
-<dt>manuscript/</dt><dd>Your chapters in Quarto Markdown and <code>book.yml</code>, the reading order.</dd>
-<dt>publishing/</dt><dd>Reading-site and edition settings, and the edition version and status.</dd>
-<dt>.github/workflows/</dt><dd><code>ci.yml</code> checks, <code>release.yml</code> publishes, <code>initialize-book.yml</code> runs once.</dd>
-</dl>
+<div class="repo-tree">
+<pre class="tree-files" aria-label="Starter repository layout" tabindex="0"><code>my-handbook/
+├─ <span class="tree-highlight">book.yaml</span><span class="tree-marker" aria-hidden="true">1</span>
+├─ requirements.txt
+├─ Makefile
+├─ manuscript/
+│  ├─ book.yml
+│  ├─ chapters/
+│  │  └─ <span class="tree-highlight">01-example.qmd</span><span class="tree-marker" aria-hidden="true">2</span>
+│  └─ images/
+├─ publishing/
+│  ├─ _quarto.yml
+│  └─ <span class="tree-highlight">metadata.yaml</span><span class="tree-marker" aria-hidden="true">3</span>
+├─ docs/
+└─ .github/workflows/</code></pre>
+<ol class="tree-notes">
+<li><div><b>Name your book</b>Edit <code>book.yaml</code>: title, identifier, author, licences (CC BY-SA 4.0 and MIT by default; change them here), catalog summary and the exact toolkit version.</div></li>
+<li><div><b>Write the first chapter</b>Start from <code>manuscript/chapters/01-example.qmd</code>; it has a figure and a table to copy. <code>manuscript/book.yml</code> sets the reading order.</div></li>
+<li><div><b>Set the edition</b>Edit <code>publishing/metadata.yaml</code> for the subtitle, version, status and language; <code>publishing/_quarto.yml</code> holds the site settings.</div></li>
+</ol>
+</div>
+<p class="tree-note">The workflows are the machinery: <code>ci.yml</code> checks, <code>release.yml</code> publishes and <code>initialize-book.yml</code> runs once. The template also includes the five editions; a reading site on GitHub Pages with search, light and dark themes and a <em>Report an issue</em> link on every page; and the correction and proposal forms. The correction form asks for the page, the problem and the evidence; the proposal form for the reader's problem, the change and its sources.</p>
 
 <p class="section-kicker">Prefer your own computer?</p>
 <h2>The same checks and builds, locally.</h2>

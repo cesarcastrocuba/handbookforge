@@ -17,7 +17,7 @@ from html_support import Document
 from handbook_toolkit import design
 from handbook_toolkit.artifacts import hidden_site_paths
 from handbook_toolkit.catalog import ASSET_FILES
-from handbook_toolkit.portal import CATEGORIES, FORMATS, build_portal
+from handbook_toolkit.portal import CATEGORIES, FORMATS, HUB_URL, build_portal
 from handbook_toolkit.portal_catalog import read_catalog
 from handbook_toolkit import portal_seo
 from handbook_toolkit.portal_quarto import SITE_URL, stage_site
@@ -468,6 +468,61 @@ class QuartoPortalTests(unittest.TestCase):
         for path in self.site.rglob('*.html'):
             self.assertNotIn('api.github.com',path.read_text(),path.name)
 
+    def test_navbar_github_icon_is_visible_on_a_phone_and_matches_the_books(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                for scheme in ('light', 'dark'):
+                    for width in (390, 1280):
+                        context = browser.new_context(
+                            viewport={'width': width, 'height': 900},
+                            reduced_motion='reduce', color_scheme=scheme)
+                        try:
+                            page = context.new_page()
+                            page.goto((self.site / 'index.html').as_uri())
+                            page.evaluate('document.fonts.ready')
+                            icon = page.locator(
+                                '#quarto-header .quarto-navbar-tools '
+                                f'a.quarto-navigation-tool[href="{HUB_URL}"]')
+                            star = page.locator(
+                                '#quarto-header .navbar-nav a.nav-link:has(.star-link)')
+                            with self.subTest(scheme=scheme, width=width):
+                                self.assertEqual(icon.count(), 1)
+                                self.assertTrue(icon.is_visible())
+                                box = icon.bounding_box()
+                                self.assertGreaterEqual(box['width'], 44)
+                                self.assertGreaterEqual(box['height'], 44)
+                                label = icon.get_attribute('aria-label') or ''
+                                self.assertIn('GitHub', label)
+                                self.assertFalse(icon.evaluate(
+                                    "e=>!!e.closest('#navbarCollapse')"))
+                                self.assertEqual(star.count(), 1)
+                                if width == 390:
+                                    # The star stays in the collapsed menu; the icon does not.
+                                    self.assertFalse(star.is_visible())
+                                    page.locator('.navbar-toggler').click()
+                                    page.wait_for_timeout(150)
+                                    self.assertTrue(star.is_visible())
+                                else:
+                                    # The books show the top-bar icon and the star menu item.
+                                    self.assertTrue(star.is_visible())
+                                self.assertEqual(
+                                    page.locator(
+                                        '#quarto-header .quarto-navbar-tools '
+                                        f'a[href="{HUB_URL}"]').count(), 1)
+                                self.assertEqual(
+                                    page.locator(
+                                        '#quarto-header .navbar-nav '
+                                        f'a[href="{HUB_URL}"]').count(), 1)
+                        finally:
+                            context.close()
+            finally:
+                browser.close()
+
     def test_navbar_star_is_a_44_pixel_target_without_overflow_or_shift(self):
         try:
             from playwright.sync_api import sync_playwright
@@ -514,9 +569,9 @@ class QuartoPortalTests(unittest.TestCase):
                 browser.close()
 
     def test_guide_pages_show_actions_steps_and_features(self):
-        expected={'how-it-works':('edition-strip','feature-grid','owner-grid','pipeline'),
-                  'create':('pipeline','feature-grid','file-tree'),
-                  'publishing':('pipeline',),'contribute':('pipeline',)}
+        expected={'how-it-works':('edition-fan','automation-split','owner-strip','pipeline','transit'),
+                  'create':('pipeline','transit','repo-tree'),
+                  'publishing':('pipeline','transit'),'contribute':('pipeline','transit')}
         arities={3:'three',4:'four',5:'five',6:'six',7:'seven'}
         for name,classes in expected.items():
             with self.subTest(page=name):
@@ -543,161 +598,146 @@ class QuartoPortalTests(unittest.TestCase):
         create=(self.site/'create.html').read_text()
         self.assertIn('https://github.com/cesarcastrocuba/handbooks-template',create)
 
-    def test_every_guide_grid_keeps_a_readable_text_column(self):
+    def test_guide_visuals_reflow_without_overflow_and_keep_timelines_vertical_on_phones(self):
         try:
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest('Playwright is installed by the edition-preview job')
-        # On 311df87 the guide grid kept two columns at 390 px (79 px text) and the four-step
-        # pipeline on contribute and publishing kept four columns at 768 px (116 px text). On
-        # eea37fc the text floor held but five-card grids left a lonely fifth card at 600/768
-        # (2 + 2 + 1) and four-card grids ended 3 + 1 at 900/991/992. Every guide grid now uses an
-        # explicit column count, keeps at least 200 px of text at every width (also with the 15 px
-        # classic scrollbar the breakpoints leave room for), and no multi-column grid ends with one
-        # card. The 860/880 and 1120/1140 widths pin the two breakpoint boundaries.
-        pages = ('how-it-works', 'create', 'publishing', 'contribute')
-        widths = (320, 390, 600, 768, 860, 880, 900, 991, 992, 1120, 1140, 1280, 1600)
-        measurement = ('''() => {
-          const out = [];
-          for (const grid of ['.feature-grid', '.edition-strip', '.owner-grid', '.pipeline']) {
-            for (const node of document.querySelectorAll('.portal-guide ' + grid)) {
-              const cards = [...node.children];
-              const tops = cards.map(card => Math.round(card.getBoundingClientRect().top));
-              const rows = [];
-              for (const top of tops) {
-                const row = rows.find(item => item.top === top);
-                if (row) row.count += 1; else rows.push({top, count: 1});
-              }
-              out.push({
-                grid,
-                columns: getComputedStyle(node).gridTemplateColumns.split(' ').length,
-                rows: rows.map(row => row.count),
-                cards: cards.map(card => {
-                  const pad = parseFloat(getComputedStyle(card).paddingLeft);
-                  const texts = [...card.querySelectorAll(
-                    '.feature-title, .feature-text, .edition-title, .edition-text, ' +
-                    '.owner-title, .owner-text, .step-title, .step-text')];
-                  return {height: card.getBoundingClientRect().height,
-                          text: Math.min(...texts.map(t => t.getBoundingClientRect().width)),
-                          offset: Math.min(...texts.map(t => t.getBoundingClientRect().left)) -
-                                  (card.getBoundingClientRect().left + card.clientLeft + pad)};
-                }),
-              });
-            }
-          }
-          return out;
-        }''')
+        pages = ('index', 'how-it-works', 'create', 'publishing', 'contribute')
+        titles = {
+            'how-it-works': [['Write', 'Check', 'Release', 'Review', 'List']],
+            'create': [['Use the template', 'Initialize', 'Write', 'Release', 'Request listing']],
+            'publishing': [['Release', 'Request', 'Verify', 'Review', 'Merge'],
+                           ['Request', 'Remove the entry', 'Move forward', 'Approve']],
+            'contribute': [['Find the page', 'Tell or propose', 'Checks and review', 'Next release']],
+        }
+        tokens = design.load_tokens()
+
+        def rgb(value):
+            value = value.lstrip('#')
+            return 'rgb(' + ', '.join(str(int(value[index:index + 2], 16)) for index in (0, 2, 4)) + ')'
+
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
-                for width in widths:
-                    context = browser.new_context(viewport={'width': width, 'height': 900},
-                                                  reduced_motion='reduce')
-                    try:
-                        page = context.new_page()
-                        for name in pages:
-                            page.goto((self.site / f'{name}.html').as_uri())
-                            page.evaluate('document.fonts.ready')
-                            grids = page.evaluate(measurement)
-                            self.assertTrue(grids)
-                            for grid in grids:
-                                with self.subTest(width=width, page=name, grid=grid['grid']):
-                                    narrowest = min(card['text'] for card in grid['cards'])
-                                    self.assertGreaterEqual(narrowest, 200)
-                                    if grid['columns'] > 1:
-                                        # A classic 15 px scrollbar shrinks the layout width while
-                                        # the media query still matches on the viewport width, so
-                                        # each `1fr` column loses 15 / columns px. Emulate it here
-                                        # because headless Chromium hides the scrollbar.
-                                        self.assertGreaterEqual(
-                                            narrowest - 15 / grid['columns'], 200)
-                                        # No multi-column grid may leave one card alone in its
-                                        # last row.
-                                        self.assertGreater(
-                                            grid['rows'][-1], 1,
-                                            f"{grid['columns']} columns leave a single card in "
-                                            f"the last row: {grid['rows']}")
-                                    if width in (320, 390):
-                                        self.assertEqual(grid['columns'], 1)
-                                        self.assertEqual(grid['rows'], [1] * len(grid['rows']))
-                                        for card in grid['cards']:
-                                            self.assertAlmostEqual(card['offset'], 0, delta=1)
-                                            self.assertLessEqual(card['height'], 420)
-                            self.assertLessEqual(
-                                page.evaluate('document.documentElement.scrollWidth'), width)
-                    finally:
-                        context.close()
+                for scheme in ('light', 'dark'):
+                    role_colors = {
+                        'role-author': rgb(tokens['callout']['note']['accent'][scheme]),
+                        'role-automatic': rgb(tokens['callout']['tip']['accent'][scheme]),
+                        'role-reviewer': rgb(tokens['callout']['warning']['accent'][scheme]),
+                        'role-owner': rgb(tokens['color']['accent'][scheme]),
+                        'role-neutral': rgb(tokens['color']['muted'][scheme]),
+                    }
+                    for width in (360, 390, 768, 1280):
+                        context = browser.new_context(viewport={'width': width, 'height': 900},
+                                                      color_scheme=scheme, reduced_motion='reduce')
+                        try:
+                            page = context.new_page()
+                            for name in pages:
+                                page.goto((self.site / f'{name}.html').as_uri())
+                                page.evaluate('document.fonts.ready')
+                                with self.subTest(page=name, width=width, scheme=scheme):
+                                    self.assertEqual(
+                                        page.evaluate('document.documentElement.scrollWidth'), width)
+                                    self.assertEqual(
+                                        page.evaluate('getComputedStyle(document.body).backgroundColor'),
+                                        rgb(tokens['color']['canvas'][scheme]))
+                                    timelines = page.locator('.pipeline').all()
+                                    if name in titles:
+                                        self.assertEqual(len(timelines), len(titles[name]))
+                                    for index, timeline in enumerate(timelines):
+                                        stations = timeline.locator(':scope > li').all()
+                                        self.assertEqual(
+                                            [station.locator('.step-title').inner_text() for station in stations],
+                                            titles[name][index])
+                                        if width > 600:
+                                            continue
+                                        columns = timeline.evaluate(
+                                            'e=>getComputedStyle(e).gridTemplateColumns.split(" ").length')
+                                        self.assertEqual(columns, 1)
+                                        boxes = [station.bounding_box() for station in stations]
+                                        for current, following in zip(boxes, boxes[1:]):
+                                            self.assertLessEqual(current['y'] + current['height'],
+                                                                 following['y'] + 1)
+                                        for station in stations:
+                                            dot = station.locator('.stop-dot').bounding_box()
+                                            icon = station.locator('.stop-dot .icon').bounding_box()
+                                            self.assertLessEqual(dot['width'], 40)
+                                            self.assertLessEqual(dot['height'], 40)
+                                            self.assertLessEqual(icon['width'], 18)
+                                            self.assertLessEqual(icon['height'], 18)
+                                            for css in ('.step-title', '.step-text', '.step-meta'):
+                                                text = station.locator(css)
+                                                self.assertLessEqual(
+                                                    text.evaluate('e=>e.scrollWidth'),
+                                                    text.evaluate('e=>e.clientWidth') + 1)
+                                        role = station.get_attribute('class')
+                                        expected = next(color for name_, color in role_colors.items()
+                                                        if name_ in role.split())
+                                        self.assertEqual(
+                                            station.locator('.step-meta').evaluate(
+                                                'e=>getComputedStyle(e).color'), expected)
+                                    if name == 'how-it-works':
+                                        if width > 600:
+                                            self.assertLess(
+                                                page.locator('.split-you').bounding_box()['height'],
+                                                page.locator('.split-auto').bounding_box()['height'])
+                                        else:
+                                            for zone in page.locator('.owner-zone').all():
+                                                self.assertGreater(
+                                                    zone.evaluate(
+                                                        'e=>parseFloat(getComputedStyle(e).borderTopWidth)'),
+                                                    0)
+                        finally:
+                            context.close()
             finally:
                 browser.close()
 
-    def test_every_pipeline_card_count_keeps_its_last_row_populated(self):
+    def test_home_doors_lead_to_library_create_and_help(self):
         try:
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest('Playwright is installed by the edition-preview job')
-        # The pipeline column count follows the `pipeline--<arity>` modifier, so a 3, 4, 5, 6 or
-        # 7-step pipeline never leaves its last row with one card. The fixture clones real step
-        # cards into a real guide page, so it measures the production card geometry.
-        counts = {3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven'}
-        widths = (320, 390, 600, 768, 860, 880, 900, 991, 992, 1120, 1140, 1280, 1600)
-        inject = '''(count) => {
-          const words = {3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven'};
-          const source = document.querySelector('.portal-guide .pipeline');
-          const list = document.createElement('ol');
-          list.className = 'pipeline pipeline--' + words[count];
-          const cards = [...source.children];
-          for (let index = 0; index < count; index += 1) {
-            list.append(cards[index % cards.length].cloneNode(true));
-          }
-          document.querySelector('.portal-guide #quarto-document-content').append(list);
-          window.__pipelineFixture = list;
-          return list.children.length;
-        }'''
-        measurement = '''() => {
-          const node = window.__pipelineFixture;
-          const cards = [...node.children];
-          const tops = cards.map(card => Math.round(card.getBoundingClientRect().top));
-          const rows = [];
-          for (const top of tops) {
-            const row = rows.find(item => item.top === top);
-            if (row) row.count += 1; else rows.push({top, count: 1});
-          }
-          return {
-            columns: getComputedStyle(node).gridTemplateColumns.split(' ').length,
-            rows: rows.map(row => row.count),
-            text: Math.min(...cards.map(card => Math.min(...[...card.querySelectorAll(
-              '.step-title, .step-text, .step-meta')]
-              .map(text => text.getBoundingClientRect().width))))
-          };
-        }'''
+        tokens = design.load_tokens()
+
+        def rgb(value):
+            value = value.lstrip('#')
+            return 'rgb(' + ', '.join(str(int(value[index:index + 2], 16)) for index in (0, 2, 4)) + ')'
+
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
-                for width in widths:
-                    context = browser.new_context(viewport={'width': width, 'height': 900},
-                                                  reduced_motion='reduce')
-                    try:
-                        page = context.new_page()
-                        page.goto((self.site / 'how-it-works.html').as_uri())
-                        page.evaluate('document.fonts.ready')
-                        for count in counts:
-                            with self.subTest(width=width, count=count):
-                                self.assertEqual(page.evaluate(inject, count), count)
-                                grid = page.evaluate(measurement)
-                                self.assertGreaterEqual(grid['text'], 200)
-                                if grid['columns'] > 1:
-                                    # Reserve the 15 px classic scrollbar that headless hides.
-                                    self.assertGreaterEqual(
-                                        grid['text'] - 15 / grid['columns'], 200)
-                                    self.assertGreater(
-                                        grid['rows'][-1], 1,
-                                        f"{count} cards on {grid['columns']} columns leave a "
-                                        f"single card in the last row: {grid['rows']}")
-                                if width in (320, 390):
-                                    self.assertEqual(grid['columns'], 1)
-                                    self.assertEqual(grid['rows'], [1] * count)
-                    finally:
-                        context.close()
+                for scheme in ('light', 'dark'):
+                    for width in (360, 390, 768, 1280):
+                        context = browser.new_context(viewport={'width': width, 'height': 900},
+                                                      color_scheme=scheme, reduced_motion='reduce')
+                        try:
+                            page = context.new_page()
+                            page.goto((self.site / 'index.html').as_uri())
+                            page.evaluate('document.fonts.ready')
+                            with self.subTest(width=width, scheme=scheme):
+                                self.assertEqual(
+                                    page.evaluate('document.documentElement.scrollWidth'), width)
+                                self.assertEqual(
+                                    page.evaluate('getComputedStyle(document.body).backgroundColor'),
+                                    rgb(tokens['color']['canvas'][scheme]))
+                                doors = page.locator('.doors a')
+                                self.assertEqual(doors.count(), 3)
+                                self.assertEqual(
+                                    [doors.nth(index).get_attribute('href') for index in range(3)],
+                                    ['#library', 'create.html', 'contribute.html'])
+                                for index in range(3):
+                                    door = doors.nth(index)
+                                    self.assertGreaterEqual(door.bounding_box()['height'], 44)
+                                    self.assertNotEqual(door.evaluate(
+                                        'e=>getComputedStyle(e).backgroundColor'), 'rgba(0, 0, 0, 0)')
+                                    self.assertEqual(door.locator('svg').get_attribute('aria-hidden'), 'true')
+                                    if width <= 600:
+                                        drawing = door.locator('svg').bounding_box()
+                                        self.assertAlmostEqual(
+                                            drawing['height'], drawing['width'] * 120 / 300, delta=1)
+                        finally:
+                            context.close()
             finally:
                 browser.close()
 
