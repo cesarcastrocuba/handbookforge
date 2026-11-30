@@ -1,6 +1,6 @@
 # Architecture
 
-**Date:** 2026-11-30. **Scope:** the platform as deployed with toolkit `0.17.0`, template `1.10.2`
+**Date:** 2026-11-30. **Scope:** the platform at the toolkit `0.17.1` release (tag pending), template `1.10.2`
 and the two books listed in `catalog/catalog.json`. Current status lives in
 [`STATUS.md`](../STATUS.md); decisions live in [`decisions.md`](decisions.md).
 
@@ -13,7 +13,7 @@ reading site.
 ```mermaid
 flowchart LR
   subgraph Hub[handbooks-hub]
-    TK[handbook-toolkit 0.17.0]
+    TK[handbook-toolkit 0.17.1]
     SCH[schemas + standard profile]
     TPL[template/book]
     CAT[catalog/catalog.json]
@@ -81,7 +81,7 @@ pin through `requirements.txt` and the Quarto pin through its copied workflows.
 | Layer | Tool and version | Used for |
 | --- | --- | --- |
 | Language | Python `>=3.11`; CI runs **3.12** | Toolkit, validators, build orchestration |
-| Toolkit | `handbook-toolkit` **0.17.0** (`tools/pyproject.toml`) | Validators, `build-book`, catalog update, portal and release verification |
+| Toolkit | `handbook-toolkit` **0.17.1** (`tools/pyproject.toml`) | Validators, `build-book`, catalog update, portal and release verification |
 | Toolkit dependencies | `jsonschema >=4.10,<5` (CI resolves 4.26.0), `PyYAML >=6.0,<7` (6.0.4) | Schema and YAML parsing |
 | Test dependencies | `fonttools 4.68.0`, `brotli 1.2.1`, `tinycss2 1.5.1` | Font, archive and CSS tests |
 | Browser tests | Playwright **1.60.0** with Chromium, plus Firefox and WebKit for the phone-table tests | Portal, reading-site and screenshot evidence |
