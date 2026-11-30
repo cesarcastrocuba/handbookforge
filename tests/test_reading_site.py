@@ -666,6 +666,24 @@ class PhoneTableBrowserTests(unittest.TestCase):
             }))''')
 
     @staticmethod
+    def wait_for_table_marks(page, timeout=10000):
+        """Wait until table-scrollers.js has marked every wrapper for the current layout."""
+        page.wait_for_function(
+            '''() => {
+              const wrappers = [...document.querySelectorAll('.handbook-table-scroller')];
+              if (!wrappers.length) return false;
+              return wrappers.every((wrapper) => {
+                const overflowing = wrapper.scrollWidth - wrapper.clientWidth > 1;
+                const tabindex = wrapper.getAttribute('tabindex');
+                const role = wrapper.getAttribute('role');
+                return overflowing
+                  ? tabindex === '0' && role === 'region'
+                  : tabindex === null && role === null;
+              });
+            }''',
+            timeout=timeout)
+
+    @staticmethod
     def short_word_breaks(page, index):
         """Words of up to 12 letters whose range paints on more than one line box."""
         return page.evaluate(
@@ -735,7 +753,7 @@ class PhoneTableBrowserTests(unittest.TestCase):
                         page = browser.new_page(viewport={'width': 1280, 'height': 1200},
                                                 reduced_motion='reduce')
                         page.set_content(markup)
-                        page.wait_for_timeout(200)
+                        self.wait_for_table_marks(page)
                         states = self.table_states(page)
                         self.assertEqual(len(states), 5)
                         for state in states:
@@ -744,7 +762,7 @@ class PhoneTableBrowserTests(unittest.TestCase):
                                 self.assertIsNone(state['tabindex'])
                                 self.assertIsNone(state['role'])
                         page.set_viewport_size({'width': 390, 'height': 1200})
-                        page.wait_for_timeout(250)
+                        self.wait_for_table_marks(page)
                         states = self.table_states(page)
                         self.assertEqual(
                             sum(1 for state in states if state['overflow'] > 1), 4)
@@ -788,7 +806,7 @@ class PhoneTableBrowserTests(unittest.TestCase):
                         short = page.locator('.handbook-table-scroller').first
                         short.evaluate(
                             "e => { e.querySelector('td').style.minWidth = '600px'; }")
-                        page.wait_for_timeout(300)
+                        self.wait_for_table_marks(page)
                         state = short.evaluate(
                             '''e => ({overflow: e.scrollWidth - e.clientWidth,
                                       tabindex: e.getAttribute('tabindex'),
@@ -801,7 +819,7 @@ class PhoneTableBrowserTests(unittest.TestCase):
                         self.assertIsNone(short.locator('table').get_attribute('role'))
                         # Back to desktop: the stops are removed again.
                         page.set_viewport_size({'width': 1280, 'height': 1200})
-                        page.wait_for_timeout(250)
+                        self.wait_for_table_marks(page)
                         states = self.table_states(page)
                         for state in states:
                             with self.subTest(engine=engine, width=1280,
