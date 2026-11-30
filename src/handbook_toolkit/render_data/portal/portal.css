@@ -182,6 +182,7 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .journey .stop-dot { width: {{transit-dot-phone}}; height: {{transit-dot-phone}}; margin: 0; border-width: {{transit-dot-border-phone}}; grid-row: 1 / span 3; align-self: start; }
 .journey .stop-dot .icon { width: {{transit-icon-phone}}; height: {{transit-icon-phone}}; }
 .journey .step-title, .journey .step-text, .journey .step-meta { grid-column: 2; }
+.journey .step-text code, .stack-what code { white-space: normal; overflow-wrap: anywhere; }
 .journey-note { max-width: var(--measure); color: var(--muted); font-size: var(--web-button-px); }
 @media (min-width: {{journey-wide}}) {
   .journey { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: {{link-gap}}; }
@@ -203,6 +204,7 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .stack-version { color: var(--accent); }
 .stack-tag { color: var(--muted); }
 .stack-what { grid-column: 1 / -1; color: var(--muted); font-size: var(--web-small-px); }
+.stack-note { max-width: var(--measure); color: var(--muted); font-size: var(--web-button-px); }
 @media (min-width: {{columns-three}}) { .stack-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 .trust-grid { list-style: none; margin: {{toolbar-space}} 0 {{guide-space}}; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: {{link-gap}}; }

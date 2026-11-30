@@ -756,6 +756,20 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertEqual(
             [group.find('h3')[0].text() for group in groups],
             ['Writing', 'Building', 'Checking', 'Publishing', 'Design'])
+        writing = [node.text() for node in groups[0].find('b')]
+        design = [node.text() for node in groups[4].find('b')]
+        self.assertIn('Quarto', writing)
+        self.assertIn('Pandoc', writing)
+        self.assertNotIn('Inter', writing)
+        self.assertNotIn('JetBrains Mono', writing)
+        self.assertIn('Inter', design)
+        self.assertIn('JetBrains Mono', design)
+        self.assertNotIn('opens a catalog pull request', markup)
+        self.assertIn('a person opens the pull request', markup)
+        self.assertIn('Seven verified files, including the manifest and SHA-256 checksums',
+                      markup)
+        self.assertIn('validates the descriptor, reading order, labels, cross-references '
+                      'and local images', markup)
         links = {node.attrs.get('href') for node in page.find('a')}
         for document in ('architecture.md', 'publication-contract.md',
                          'book-upgrade.md', 'template-distribution.md'):
@@ -791,6 +805,10 @@ class QuartoPortalTests(unittest.TestCase):
                                         "() => getComputedStyle(document.querySelector('.journey'),"
                                         " '::before').display"),
                                     'none' if width < 1100 else 'block')
+                                clipped = page.evaluate(
+                                    "() => [...document.querySelectorAll('.journey .step-text')]"
+                                    ".filter(text => text.scrollWidth > text.clientWidth + 1).length")
+                                self.assertEqual(clipped, 0)
                         finally:
                             context.close()
             finally:
