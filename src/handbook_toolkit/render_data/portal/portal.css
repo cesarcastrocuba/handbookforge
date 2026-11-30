@@ -229,15 +229,15 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .star .icon { width: {{star-icon}}; height: {{star-icon}}; }
 .home-features-title { margin-block-start: {{guide-space}}; }
 
-/* FAQ: five topic groups, one column below the wide breakpoint and two balanced CSS columns above
-   it, with the three-question Publishing group spanning both. The answer is a native details
-   element; the hidden question heading keeps the old anchors and one search entry per question
-   while the summary stays the visible control. */
+/* FAQ: five topic groups in one column below the wide breakpoint and a two-column grid above it,
+   with the three-question Publishing group spanning both columns. One gap value separates every
+   pair of groups, horizontally and vertically. The answer is a native details element; the hidden
+   question heading keeps the old anchors and one search entry per question while the summary stays
+   the visible control. */
 .portal-guide .faq-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: {{guide-space}}; margin-block: {{guide-space}}; }
 @media (min-width: {{wide}}) {
-  .portal-guide .faq-grid { display: block; columns: 2; column-gap: {{guide-space}}; }
-  .portal-guide .faq-grid .faq-topic { break-inside: avoid; margin-block-end: {{guide-space}}; }
-  .portal-guide .faq-grid .faq-topic-wide { column-span: all; }
+  .portal-guide .faq-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .portal-guide .faq-grid .faq-topic-wide { grid-column: 1 / -1; }
 }
 .faq-topic { break-inside: avoid; padding: {{card-padding}}; border: {{rule}} solid var(--border); border-radius: var(--card-radius); background: var(--surface); }
 #quarto-document-content .faq-topic .faq-topic-title { display: flex; align-items: center; gap: {{rhythm}}; margin: 0 0 {{rhythm}}; padding: 0; border: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--web-card-title-px); color: var(--heading); }

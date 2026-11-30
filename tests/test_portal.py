@@ -999,13 +999,32 @@ class QuartoPortalTests(unittest.TestCase):
                                     page.evaluate('document.documentElement.scrollWidth'), width)
                                 topics = page.locator('.faq-topic')
                                 self.assertEqual(topics.count(), 5)
+                                layout = page.evaluate(
+                                    "() => { const g = getComputedStyle(document.querySelector('.faq-grid'));"
+                                    " const w = getComputedStyle(document.querySelector('.faq-topic-wide'));"
+                                    " return { display: g.display,"
+                                    " columns: g.gridTemplateColumns.split(' ').length,"
+                                    " rowGap: parseFloat(g.rowGap),"
+                                    " columnGap: parseFloat(g.columnGap),"
+                                    " wideStart: w.gridColumnStart, wideEnd: w.gridColumnEnd }; }")
+                                first = topics.nth(0).bounding_box()
+                                second = topics.nth(1).bounding_box()
                                 if width == 1280:
-                                    self.assertEqual(page.evaluate(
-                                        "() => getComputedStyle(document.querySelector('.faq-grid'))"
-                                        ".columnCount"), "2")
-                                    self.assertEqual(page.evaluate(
-                                        "() => getComputedStyle(document.querySelector('.faq-topic-wide'))"
-                                        ".columnSpan"), "all")
+                                    self.assertEqual(layout['display'], 'grid')
+                                    self.assertEqual(layout['columns'], 2)
+                                    self.assertEqual(layout['wideStart'], '1')
+                                    self.assertEqual(layout['wideEnd'], '-1')
+                                    self.assertAlmostEqual(
+                                        second['x'] - (first['x'] + first['width']),
+                                        layout['columnGap'], delta=1)
+                                    third = topics.nth(2).bounding_box()
+                                    self.assertAlmostEqual(
+                                        third['y'] - (first['y'] + first['height']),
+                                        layout['rowGap'], delta=1)
+                                else:
+                                    self.assertAlmostEqual(
+                                        second['y'] - (first['y'] + first['height']),
+                                        layout['rowGap'], delta=1)
                                 self.assertEqual(
                                     [topics.nth(i).locator('.faq-topic-title').inner_text().strip()
                                      for i in range(5)], group_titles)
