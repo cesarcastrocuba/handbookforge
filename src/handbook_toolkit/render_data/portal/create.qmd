@@ -52,5 +52,5 @@ make build   # every edition into ../dist, from a clean commit</code></pre>
 <p>The build needs Quarto, Poppler and qpdf; the <a href="https://github.com/cesarcastrocuba/handbooks-template#check-and-build">template README</a> lists the exact versions.</p>
 
 <div class="guide-note"><strong>Your book stays yours.</strong> The manuscript, reviews and releases live in your repository. The hub only lists an approved release and links to its files.</div>
-<p class="actions"><a class="btn btn-primary" href="https://github.com/cesarcastrocuba/handbooks-template">Use the template</a><a class="btn btn-outline-primary" href="how-it-works.html">How the platform works</a></p>
+<p class="actions"><a class="btn btn-primary" href="https://github.com/cesarcastrocuba/handbooks-template">Use the template</a><a class="btn btn-outline-primary" href="how-it-works.html">How the platform works</a><a class="btn btn-outline-primary" href="agents.html">Work with AI agents</a></p>
 ```
