@@ -7,6 +7,10 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- The hub portal's collapsed navbar now shows the GitHub icon in the top bar at every width,
+  outside the hamburger menu, with a 44 px target and the same Quarto tool the book reading sites
+  use. The star item stays in the menu with its count, and desktop keeps the books' single top-bar
+  icon beside it (change `0106`).
 - The portal's guide pages use six visual components instead of same-looking card grids: a transit
   line for every step sequence, a manuscript-to-editions fan, a "You do" / "The platform does"
   split, an annotated starter-repository tree, three home doors and a four-zone ownership strip.
