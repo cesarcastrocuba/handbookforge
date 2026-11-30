@@ -556,7 +556,18 @@ PORTAL_METRICS = {'rule': '1px', 'column': '1180px', 'gutter': '24px', 'gap': '2
                   'tag-inset-x': '6px', 'feature-min': '10.5rem', 'owner-min': '10rem', 'edition-min': '8rem',
                   'step-min': '8rem', 'mark': '32px', 'lead': '17px', 'star-icon': '14px', 'navbar-collapse': '991.98px',
                   'columns-three': '880px', 'columns-four': '1140px',
-                  'wide': '992px'}
+                  'wide': '992px', 'stack': '700px', 'tight': '4px', 'rule-thin': '2px',
+                  'transit-track-top': '27px', 'transit-track': '6px', 'transit-track-radius': '3px',
+                  'transit-dot': '60px', 'transit-dot-border': '5px', 'transit-dot-gap': '10px',
+                  'transit-icon': '26px', 'transit-dot-phone': '40px', 'transit-line-phone': '17px',
+                  'transit-dot-border-phone': '4px', 'transit-icon-phone': '18px',
+                  'edition-source': '180px', 'edition-indent': '46px', 'edition-badge': '44px',
+                  'edition-badge-height': '52px', 'edition-badge-notch': '14px',
+                  'edition-line': '40px', 'check-column': '22px', 'check-box': '20px',
+                  'check-radius': '5px', 'check-tick': '9px', 'check-tick-short': '5px',
+                  'check-tick-stroke': '2.5px', 'tree-gap': '18px', 'tree-marker': '20px',
+                  'tree-marker-font': '11px', 'door-art': '120px', 'door-art-phone': '90px',
+                  'focus-width': '3px', 'focus-offset': '3px'}
 
 
 def portal_layout_css() -> str:
