@@ -13,6 +13,13 @@ next one.
 [Browse the library](#library){.btn .btn-primary}
 [Create your handbook](create.html){.btn .btn-outline-primary}
 
+```{=html}
+<nav class="doors" aria-label="Choose a path">
+<a class="door" href="#library"><svg viewBox="0 0 300 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><rect width="300" height="120" fill="var(--callout-note-tint)"/><rect x="95" y="28" width="52" height="70" rx="4" fill="var(--accent-solid)"/><rect x="153" y="28" width="52" height="70" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="3"/><path d="M162 46h34M162 58h34M162 70h22" stroke="var(--accent)" stroke-width="3"/></svg><b>I want to read</b><span>Open a handbook in the browser or download it</span></a>
+<a class="door" href="create.html"><svg viewBox="0 0 300 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><rect width="300" height="120" fill="color-mix(in srgb, var(--callout-note-accent) 14%, var(--surface))"/><rect x="105" y="22" width="80" height="80" rx="6" fill="var(--surface)" stroke="var(--callout-note-accent)" stroke-width="3"/><path d="M118 44h44M118 58h54M118 72h30" stroke="var(--callout-note-accent)" stroke-width="3"/><path d="M170 92l34-34 10 10-34 34-14 4z" fill="var(--callout-note-accent)"/></svg><b>I want to write one</b><span>Start from the template, then write, review and release</span></a>
+<a class="door" href="contribute.html"><svg viewBox="0 0 300 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><rect width="300" height="120" fill="color-mix(in srgb, var(--callout-warning-accent) 14%, var(--surface))"/><circle cx="125" cy="56" r="18" fill="var(--callout-warning-accent)"/><circle cx="175" cy="56" r="18" fill="var(--surface)" stroke="var(--callout-warning-accent)" stroke-width="3"/><path d="M95 104c4-18 18-26 30-26s26 8 30 26M145 104c4-18 18-26 30-26s26 8 30 26" fill="none" stroke="var(--callout-warning-accent)" stroke-width="3"/></svg><b>I want to help</b><span>Fix a typo or review a chapter</span></a>
+</nav>
+```
 
 ::: {#library}
 ## Explore the library
