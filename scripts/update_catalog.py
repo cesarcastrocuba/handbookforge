@@ -7,6 +7,7 @@ access. The caller fetches the GitHub release object and passes it in as a file.
 
 Usage:
   python3 tools/scripts/update_catalog.py source-repo --catalog FILE --slug SLUG --tag TAG
+  python3 tools/scripts/update_catalog.py plan --catalog FILE --releases "SLUG=TAG, ..."
   python3 tools/scripts/update_catalog.py apply --catalog FILE --slug SLUG --tag TAG \
       --source-repo OWNER/REPO --release-json FILE
 """
@@ -34,6 +35,7 @@ from handbook_toolkit.publication import CHECKSUMS, MANIFEST
 from handbook_toolkit.validation import load_packaged_schema
 
 TAG_PATTERN = re.compile(r"v(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})")
+RELEASE_SEPARATOR = re.compile(r"[,\s]+")
 DATE_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 TIMESTAMP_PATTERN = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2})T[0-9:.]+(?:Z|[+-][0-9:]+)")
 REPO_PART = re.compile(r"[A-Za-z0-9_.-]+")
@@ -52,6 +54,14 @@ class UpdatePlan:
     message: str
 
 
+@dataclass(frozen=True)
+class ReleaseRequest:
+    """One validated ``slug=tag`` pair of a catalog batch."""
+
+    slug: str
+    tag: str
+
+
 def parse_tag(tag: str) -> tuple[int, int, int]:
     """Return the numeric version of an exact ``vMAJOR.MINOR.PATCH`` tag."""
 
@@ -60,6 +70,31 @@ def parse_tag(tag: str) -> tuple[int, int, int]:
         raise CatalogUpdateError(f"malformed tag {tag!r}: expected exact vMAJOR.MINOR.PATCH")
     major, minor, patch = (int(part) for part in match.groups())
     return major, minor, patch
+
+
+def parse_releases(raw: str, document: dict[str, Any]) -> tuple[ReleaseRequest, ...]:
+    """Parse one or more ``slug=tag`` pairs, separated by commas or whitespace.
+
+    Every pair is validated before anything is applied: the slug must be a book already listed in
+    ``document``, the tag must be an exact ``vMAJOR.MINOR.PATCH``, and no slug may appear twice.
+    """
+
+    items = [item for item in RELEASE_SEPARATOR.split(raw.strip()) if item]
+    if not items:
+        raise CatalogUpdateError("no releases requested: expected at least one slug=tag pair")
+    requests: list[ReleaseRequest] = []
+    seen: set[str] = set()
+    for item in items:
+        slug, separator, tag = item.partition("=")
+        if not separator or not slug or not tag or "=" in tag:
+            raise CatalogUpdateError(f"malformed release {item!r}: expected slug=tag")
+        if slug in seen:
+            raise CatalogUpdateError(f"duplicate slug {slug!r}: list each book at most once")
+        seen.add(slug)
+        parse_tag(tag)
+        _find_book(document, slug)
+        requests.append(ReleaseRequest(slug, tag))
+    return tuple(requests)
 
 
 def _check_source_repo(source_repo: str) -> None:
@@ -288,6 +323,15 @@ def _source_repo_command(args: argparse.Namespace) -> None:
     print(source_repo_of(_find_book(document, args.slug)))
 
 
+def _plan_command(args: argparse.Namespace) -> None:
+    """Print one ``slug<TAB>tag<TAB>source-repo`` line per validated pair."""
+
+    document = _read_json(args.catalog)
+    _check_catalog(document, "input")
+    for request in parse_releases(args.releases, document):
+        print(f"{request.slug}\t{request.tag}\t{source_repo_of(_find_book(document, request.slug))}")
+
+
 def _apply_command(args: argparse.Namespace) -> None:
     release = _read_json(args.release_json)
     published_at = published_date(release, args.tag)
@@ -306,7 +350,10 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
 
     source_repo = commands.add_parser("source-repo", help="validate the request and print the book's OWNER/REPO")
+    plan = commands.add_parser("plan", help="validate one or more slug=tag pairs and print slug, tag and OWNER/REPO")
     apply = commands.add_parser("apply", help="list the release in the catalog")
+    plan.add_argument("--catalog", type=Path, required=True)
+    plan.add_argument("--releases", required=True, help="one or more slug=tag pairs, comma or whitespace separated")
     for command in (source_repo, apply):
         command.add_argument("--catalog", type=Path, required=True)
         command.add_argument("--slug", required=True)
@@ -314,6 +361,7 @@ def build_parser() -> argparse.ArgumentParser:
     apply.add_argument("--source-repo", required=True)
     apply.add_argument("--release-json", type=Path, required=True, help="GitHub release object for the tag")
     source_repo.set_defaults(handler=_source_repo_command)
+    plan.set_defaults(handler=_plan_command)
     apply.set_defaults(handler=_apply_command)
     return parser
 
