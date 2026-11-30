@@ -18,7 +18,7 @@ from .portal_markup import library_page, resource
 
 from .build_types import QUARTO_VERSION
 from .render_resources import RENDER_DIRECTORY
-PAGES = ('how-it-works','create','publishing','contribute','faq')
+PAGES = ('how-it-works','create','publishing','contribute','stack','faq')
 SITE_URL = 'https://cesarcastrocuba.github.io/handbooks-hub/'
 SITE_DESCRIPTION = 'Independent technical handbooks published as verified releases.'
 IMAGE_ALT = ('Handbook Hub: independent technical handbooks published as verified releases, '

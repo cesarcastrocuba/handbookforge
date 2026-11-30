@@ -335,9 +335,9 @@ class QuartoPortalTests(unittest.TestCase):
         page = Document((self.site / 'index.html').read_text()).root
         guides = page.find('nav', **{'aria-label': 'Platform guides'})[0]
         cards = guides.find('a', **{'class': 'guide-card'})
-        self.assertEqual(len(cards), 5)
+        self.assertEqual(len(cards), 6)
         self.assertEqual({card.attrs['href'] for card in cards},
-                         {name + '.html' for name in ('how-it-works', 'create', 'publishing', 'contribute', 'faq')})
+                         {name + '.html' for name in ('how-it-works', 'create', 'publishing', 'contribute', 'stack', 'faq')})
         for card in cards:
             self.assertEqual(len(card.find('a')), 1)  # the card itself; no nested links
             self.assertTrue(card.find('span', **{'class': 'guide-title'})[0].text())
@@ -741,6 +741,61 @@ class QuartoPortalTests(unittest.TestCase):
             finally:
                 browser.close()
 
+    def test_stack_page_is_mobile_first_and_links_the_docs(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        markup = (self.site / 'stack.html').read_text()
+        page = Document(markup).root
+        self.assertIn('Under the hood', markup)
+        journey = page.find('ol', **{'class': 'journey'})[0]
+        self.assertEqual(len(journey.find('li')), 8)
+        groups = page.find('div', **{'class': 'stack-groups'})[0].find('article')
+        self.assertEqual(len(groups), 5)
+        self.assertEqual(
+            [group.find('h3')[0].text() for group in groups],
+            ['Writing', 'Building', 'Checking', 'Publishing', 'Design'])
+        links = {node.attrs.get('href') for node in page.find('a')}
+        for document in ('architecture.md', 'publication-contract.md',
+                         'book-upgrade.md', 'template-distribution.md'):
+            with self.subTest(document=document):
+                self.assertTrue(any(document in (href or '') for href in links))
+        self.assertRegex(markup, r'<meta name="description" content="[^"]{20,160}"')
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                for scheme in ('light', 'dark'):
+                    for width in (320, 390, 768, 1280):
+                        context = browser.new_context(
+                            viewport={'width': width, 'height': 1000},
+                            color_scheme=scheme, reduced_motion='reduce')
+                        try:
+                            page = context.new_page()
+                            page.goto((self.site / 'stack.html').as_uri())
+                            page.evaluate('document.fonts.ready')
+                            with self.subTest(scheme=scheme, width=width):
+                                self.assertLessEqual(
+                                    page.evaluate('document.documentElement.scrollWidth'),
+                                    width)
+                                journey_columns = page.evaluate(
+                                    "() => getComputedStyle(document.querySelector('.journey'))"
+                                    ".gridTemplateColumns.split(' ').length")
+                                stack_columns = page.evaluate(
+                                    "() => getComputedStyle(document.querySelector('.stack-groups'))"
+                                    ".gridTemplateColumns.split(' ').length")
+                                self.assertEqual(journey_columns, 1 if width < 1100 else 8)
+                                self.assertEqual(stack_columns, 1 if width < 880 else 3)
+                                self.assertEqual(
+                                    page.evaluate(
+                                        "() => getComputedStyle(document.querySelector('.journey'),"
+                                        " '::before').display"),
+                                    'none' if width < 1100 else 'block')
+                        finally:
+                            context.close()
+            finally:
+                browser.close()
+
     def test_guide_pages_share_the_home_width_without_overflow(self):
         try:
             from playwright.sync_api import sync_playwright
@@ -1074,7 +1129,7 @@ class PortalSearchMetadataTests(unittest.TestCase):
             'tools/src/handbook_toolkit/portal_design.py',
         ]
         sources += [f'tools/src/handbook_toolkit/render_data/portal/{name}.qmd'
-                    for name in ('how-it-works', 'create', 'publishing', 'contribute', 'faq')]
+                    for name in ('how-it-works', 'create', 'publishing', 'contribute', 'stack', 'faq')]
         for source in sources:
             path = repo / source
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -1121,7 +1176,7 @@ class PortalSearchMetadataTests(unittest.TestCase):
 
     def test_every_page_has_a_unique_description_and_social_card(self):
         pages = sorted(self.site.glob('*.html'))
-        self.assertEqual(len(pages), 7)
+        self.assertEqual(len(pages), 8)
         descriptions = set()
         for page in pages:
             with self.subTest(page=page.name):
@@ -1180,7 +1235,7 @@ class PortalSearchMetadataTests(unittest.TestCase):
     def test_sitemap_covers_the_site_and_the_image_matches_the_card(self):
         names = {page.name for page in self.site.glob('*.html')}
         self.assertEqual(names, {'index.html', 'how-it-works.html', 'create.html',
-                                 'publishing.html', 'contribute.html', 'faq.html', 'design.html'})
+                                 'publishing.html', 'contribute.html', 'stack.html', 'faq.html', 'design.html'})
         sitemap = ElementTree.parse(self.site / 'sitemap.xml')
         locs = [node.text for node in sitemap.iter(
             '{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
@@ -1190,7 +1245,7 @@ class PortalSearchMetadataTests(unittest.TestCase):
         self.assertNotIn(SITE_URL + 'index.html', locs)
         lastmod = [node.text for node in sitemap.iter(
             '{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod')]
-        self.assertEqual(len(lastmod), 7)
+        self.assertEqual(len(lastmod), 8)
         self.assertEqual(set(lastmod), {'2020-01-02'})
         robots = (self.site / 'robots.txt').read_text(encoding='utf-8')
         self.assertIn(f'Sitemap: {SITE_URL}sitemap.xml', robots)

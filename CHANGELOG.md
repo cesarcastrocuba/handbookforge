@@ -5,6 +5,15 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- The portal has an "Under the hood" guide page: the real toolkit, Quarto, Python and browser pins
+  in five stack groups, an eight-station journey from the book repository to the portal that is
+  vertical below 1100 px, the four ownership zones, the trust boundaries and links to the
+  architecture and contract docs on GitHub. The page has its own description, sitemap entry, navbar
+  entry and home guide card; no page overflows at 320, 390, 768 or 1280 px in light or dark
+  (change `0109`).
+
 ### Changed
 
 - Table wrappers are a tab stop and a `region` landmark only while they actually overflow on a

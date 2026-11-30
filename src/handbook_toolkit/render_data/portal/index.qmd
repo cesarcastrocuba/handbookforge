@@ -45,6 +45,7 @@ next one.
 <a id="create" class="guide-card" href="create.html"><span class="guide-title">Create your handbook</span><span class="guide-description">Start with the template, write, review and release.</span><span class="guide-arrow" aria-hidden="true">→</span></a>
 <a id="publishing" class="guide-card" href="publishing.html"><span class="guide-title">Publishing and withdrawal</span><span class="guide-description">A person approves each release and withdrawal.</span><span class="guide-arrow" aria-hidden="true">→</span></a>
 <a id="contribute" class="guide-card" href="contribute.html"><span class="guide-title">Contribute to a handbook</span><span class="guide-description">Send corrections and proposals to the book’s repository.</span><span class="guide-arrow" aria-hidden="true">→</span></a>
+<a id="stack" class="guide-card" href="stack.html"><span class="guide-title">Under the hood</span><span class="guide-description">The pinned toolkit, the release journey and the trust boundaries.</span><span class="guide-arrow" aria-hidden="true">→</span></a>
 <a id="faq" class="guide-card" href="faq.html"><span class="guide-title">Questions and answers</span><span class="guide-description">Understand formats, verification, ownership and licensing.</span><span class="guide-arrow" aria-hidden="true">→</span></a>
 </nav>
 ```

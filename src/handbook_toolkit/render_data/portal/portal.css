@@ -168,6 +168,50 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .zone-release { --c: var(--accent); }
 .zone-library { --c: var(--callout-warning-accent); }
 
+/* Under the hood: the journey, the stack groups, the trust boundaries and the docs links. */
+.journey { list-style: none; margin: {{toolbar-space}} 0 {{guide-space}}; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: {{toolbar-space}}; position: relative; }
+.journey::before { display: none; }
+.journey > li { position: relative; margin: 0; padding: 0; display: grid; grid-template-columns: {{transit-dot-phone}} minmax(0, 1fr); gap: {{link-gap}}; align-items: start; text-align: left; }
+.journey > li::after { content: ""; position: absolute; left: {{transit-line-phone}}; top: {{transit-dot-phone}}; width: {{transit-track}}; height: calc(100% - {{transit-dot-phone}} + {{toolbar-space}}); background: var(--c, var(--accent)); opacity: .55; }
+.journey > li:last-child::after { display: none; }
+.journey .stop-dot { width: {{transit-dot-phone}}; height: {{transit-dot-phone}}; margin: 0; border-width: {{transit-dot-border-phone}}; grid-row: 1 / span 3; align-self: start; }
+.journey .stop-dot .icon { width: {{transit-icon-phone}}; height: {{transit-icon-phone}}; }
+.journey .step-title, .journey .step-text, .journey .step-meta { grid-column: 2; }
+.journey-note { max-width: var(--measure); color: var(--muted); font-size: var(--web-button-px); }
+@media (min-width: {{journey-wide}}) {
+  .journey { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: {{link-gap}}; }
+  .journey::before { content: ""; display: block; position: absolute; left: 6%; right: 6%; top: {{transit-track-top}}; height: {{transit-track}}; border-radius: {{transit-track-radius}}; background: linear-gradient(90deg, var(--callout-note-accent) 0 22%, var(--callout-tip-accent) 22% 70%, var(--callout-warning-accent) 70% 85%, var(--accent) 85%); z-index: 0; }
+  .journey > li { display: block; padding: 0 {{chip-gap}}; text-align: center; }
+  .journey > li::after { display: none; }
+  .journey .stop-dot { width: {{transit-dot}}; height: {{transit-dot}}; margin: 0 auto {{transit-dot-gap}}; border-width: {{transit-dot-border}}; }
+  .journey .stop-dot .icon { width: {{transit-icon}}; height: {{transit-icon}}; }
+}
+
+.stack-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: {{link-gap}}; margin-block: {{toolbar-space}} {{guide-space}}; }
+.stack-group { padding: {{card-padding}}; background: var(--surface); border: {{rule}} solid var(--border); border-radius: var(--card-radius); }
+.stack-group h3 { margin: 0 0 {{rhythm}}; color: var(--heading); font-family: var(--font-display); font-size: var(--web-card-title-px); }
+.stack-tools { list-style: none; margin: 0; padding: 0; }
+.stack-tool { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: {{rule}} {{inset}}; padding-block: {{chip-gap}}; border-top: {{rule}} solid var(--border); font-size: var(--web-button-px); }
+.stack-tool:first-child { border-top: 0; }
+.stack-tool b { color: var(--heading); }
+.stack-version, .stack-tag { font-family: var(--font-mono); font-size: var(--web-format-px); text-align: right; white-space: nowrap; }
+.stack-version { color: var(--accent); }
+.stack-tag { color: var(--muted); }
+.stack-what { grid-column: 1 / -1; color: var(--muted); font-size: var(--web-small-px); }
+@media (min-width: {{columns-three}}) { .stack-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.trust-grid { list-style: none; margin: {{toolbar-space}} 0 {{guide-space}}; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: {{link-gap}}; }
+.trust-card { padding: {{link-gap}}; background: var(--surface); border: {{rule}} solid var(--border); border-top: {{transit-track}} solid var(--accent); border-radius: var(--card-radius); }
+.trust-card b { display: block; color: var(--heading); margin-block-end: {{rule}}; }
+.trust-card span { color: var(--muted); font-size: var(--web-button-px); }
+@media (min-width: {{columns-three}}) { .trust-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.docs-links { list-style: none; margin: {{toolbar-space}} 0 {{guide-space}}; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: {{link-gap}}; }
+.docs-links li { padding: {{link-gap}}; background: var(--surface); border: {{rule}} solid var(--border); border-radius: var(--card-radius); }
+.docs-links a { display: block; color: var(--accent); font-family: var(--font-display); font-weight: 700; }
+.docs-links span { display: block; margin-block-start: {{rule}}; color: var(--muted); font-size: var(--web-button-px); }
+@media (min-width: {{phone}}) { .docs-links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 /* Starter repository tree with numbered first edits. */
 .repo-tree { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: {{tree-gap}}; align-items: start; margin-block: {{toolbar-space}} {{guide-space}}; }
 .tree-files { margin: 0; padding: {{rhythm}} {{link-gap}}; overflow-x: auto; background: var(--canvas); border: {{rule}} solid var(--border); border-radius: var(--control-radius); font-family: var(--font-mono); font-size: var(--web-format-px); line-height: 1.9; color: var(--text); }
