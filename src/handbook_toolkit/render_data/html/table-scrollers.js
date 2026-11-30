@@ -22,7 +22,10 @@
   const observe = () => {
     if (!window.ResizeObserver) return;
     const observer = new ResizeObserver((entries) => {
-      entries.forEach((entry) => mark(entry.target));
+      entries.forEach((entry) => {
+        const wrapper = entry.target.closest('.handbook-table-scroller');
+        if (wrapper) mark(wrapper);
+      });
     });
     wrappers().forEach((wrapper) => {
       observer.observe(wrapper);

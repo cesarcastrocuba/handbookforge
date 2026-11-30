@@ -784,6 +784,21 @@ class PhoneTableBrowserTests(unittest.TestCase):
                             last_box['x'] + last_box['width'],
                             wrapper_box['x'] + wrapper_box['width'] + 1)
                         self.assertGreaterEqual(last_box['x'], wrapper_box['x'] - 1)
+                        # A table resize re-marks its wrapper, never the table itself.
+                        short = page.locator('.handbook-table-scroller').first
+                        short.evaluate(
+                            "e => { e.querySelector('td').style.minWidth = '600px'; }")
+                        page.wait_for_timeout(300)
+                        state = short.evaluate(
+                            '''e => ({overflow: e.scrollWidth - e.clientWidth,
+                                      tabindex: e.getAttribute('tabindex'),
+                                      role: e.getAttribute('role')})''')
+                        self.assertGreater(state['overflow'], 1)
+                        self.assertEqual(state['tabindex'], '0')
+                        self.assertEqual(state['role'], 'region')
+                        self.assertIsNone(
+                            short.locator('table').get_attribute('tabindex'))
+                        self.assertIsNone(short.locator('table').get_attribute('role'))
                         # Back to desktop: the stops are removed again.
                         page.set_viewport_size({'width': 1280, 'height': 1200})
                         page.wait_for_timeout(250)
