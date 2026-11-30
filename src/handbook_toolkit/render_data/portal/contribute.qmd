@@ -1,5 +1,6 @@
 ---
 title: Contribute to a handbook
+description: "Contribute corrections and proposals to a handbook in its own repository, with an issue form or a pull request reviewed by its maintainer."
 page-layout: full
 body-classes: portal-guide
 subtitle: "Corrections and proposals, in the book's own repository"

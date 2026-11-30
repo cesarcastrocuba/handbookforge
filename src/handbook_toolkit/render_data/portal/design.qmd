@@ -3,7 +3,7 @@ title: Design contract
 page-layout: full
 body-classes: portal-guide
 toc: false
-description: The living style guide generated from the packaged design tokens.
+description: "The living style guide generated from the packaged design tokens."
 ---
 
 This page is generated from the same packaged contract as the book theme. Use Quarto's light/dark

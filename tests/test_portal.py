@@ -1,10 +1,15 @@
 """Portal contracts checked through parsed structure and real, deterministic Quarto output."""
 import json
+import os
 from pathlib import Path
 import posixpath
+import re
 import shutil
+import struct
+import subprocess
 import tempfile
 import unittest
+from xml.etree import ElementTree
 from unittest.mock import patch
 
 import support
@@ -14,7 +19,8 @@ from handbook_toolkit.artifacts import hidden_site_paths
 from handbook_toolkit.catalog import ASSET_FILES
 from handbook_toolkit.portal import CATEGORIES, FORMATS, build_portal
 from handbook_toolkit.portal_catalog import read_catalog
-from handbook_toolkit.portal_quarto import stage_site
+from handbook_toolkit import portal_seo
+from handbook_toolkit.portal_quarto import SITE_URL, stage_site
 from handbook_toolkit.validation import load_packaged_schema
 
 
@@ -957,3 +963,198 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertEqual(len(tree.find('span',**{'class':'style-swatch'})),len(roles)*3)
         self.assertTrue(any('Note' in node.text() for node in tree.find('div')))
         self.assertFalse(list(self.root.glob('.portal-*')))
+
+
+class PortalSearchMetadataUnitTests(unittest.TestCase):
+    def test_sitemap_gains_the_last_commit_date_of_each_page(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp) / "repo"
+            source = repo / "tools/src/handbook_toolkit/render_data/portal/page.qmd"
+            source.parent.mkdir(parents=True)
+            source.write_text("page\n")
+            for arguments in (
+                ("init", "-q", "-b", "main"),
+                ("add", "-A"),
+                ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                 "commit", "-q", "-m", "page"),
+            ):
+                subprocess.run(["git", "-C", str(repo), *arguments], check=True,
+                               capture_output=True,
+                               env={**os.environ,
+                                    "GIT_AUTHOR_DATE": "2020-01-02T00:00:00+00:00",
+                                    "GIT_COMMITTER_DATE": "2020-01-02T00:00:00+00:00"})
+            site = Path(temp) / "site"
+            site.mkdir()
+            (site / "page.html").write_text("<html></html>")
+            (site / "sitemap.xml").write_text(
+                '<?xml version="1.0" encoding="utf-8"?>'
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                '<url><loc>https://example.test/page.html</loc></url></urlset>')
+            portal_seo.add_sitemap_lastmod(
+                site, site_url="https://example.test/", repo=repo)
+            lastmod = ElementTree.parse(site / "sitemap.xml").findall(
+                ".//{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod")
+            self.assertEqual([node.text for node in lastmod], ["2020-01-02"])
+
+    def test_sitemap_lists_every_page_once_with_the_canonical_home(self):
+        with tempfile.TemporaryDirectory() as temp:
+            site = Path(temp)
+            (site / "index.html").write_text("")
+            (site / "faq.html").write_text("")
+            (site / "sitemap.xml").write_text(
+                '<?xml version="1.0" encoding="utf-8"?>'
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                '<url><loc>https://example.test/index.html</loc></url></urlset>')
+            portal_seo.add_sitemap_lastmod(site, site_url="https://example.test/", repo=None)
+            locs = [node.text for node in ElementTree.parse(site / "sitemap.xml").iter(
+                "{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
+            self.assertEqual(sorted(locs),
+                             ["https://example.test/", "https://example.test/faq.html"])
+
+
+@unittest.skipUnless(shutil.which('quarto'), 'Quarto is required for portal rendering')
+class PortalSearchMetadataTests(unittest.TestCase):
+    """The generated portal's descriptions, social cards, JSON-LD, sitemap and robots file."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.temp.cleanup)
+        root = Path(cls.temp.name)
+        cls.document = document_with_extras()
+        cls.book = cls.document['books'][0]
+        # A git-backed fixture gives every page a known lastmod; without history the sitemap
+        # dates would be absent and a vacuous assertion would pass.
+        repo = root / 'repo'
+        sources = [
+            'tools/src/handbook_toolkit/render_data/portal/index.qmd',
+            'tools/src/handbook_toolkit/render_data/portal/library.html',
+            'tools/src/handbook_toolkit/render_data/portal/design.qmd',
+            'tools/src/handbook_toolkit/portal_markup.py',
+            'tools/src/handbook_toolkit/portal_design.py',
+        ]
+        sources += [f'tools/src/handbook_toolkit/render_data/portal/{name}.qmd'
+                    for name in ('how-it-works', 'create', 'publishing', 'contribute', 'faq')]
+        for source in sources:
+            path = repo / source
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('fixture\n')
+        cls.catalog = support.write_json(repo / 'catalog/catalog.json', cls.document)
+        for arguments in (
+            ('init', '-q', '-b', 'main'),
+            ('add', '-A'),
+            ('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+             'commit', '-q', '-m', 'fixture'),
+        ):
+            subprocess.run(['git', '-C', str(repo), *arguments], check=True,
+                           capture_output=True,
+                           env={**os.environ,
+                                'GIT_AUTHOR_DATE': '2020-01-02T00:00:00+00:00',
+                                'GIT_COMMITTER_DATE': '2020-01-02T00:00:00+00:00'})
+        cls.site = build_portal(cls.catalog, root / 'site', engine='quarto').parent
+
+    def metadata(self, page):
+        markup = page.read_text(encoding='utf-8')
+        def meta(pattern):
+            match = re.search(pattern, markup)
+            return match.group(1) if match else None
+        return {
+            'markup': markup,
+            'description': meta(r'<meta name="description" content="([^"]*)"'),
+            'canonical': meta(r'<link rel="canonical" href="([^"]*)"'),
+            'og:title': meta(r'<meta property="og:title" content="([^"]*)"'),
+            'og:description': meta(r'<meta property="og:description" content="([^"]*)"'),
+            'og:url': meta(r'<meta property="og:url" content="([^"]*)"'),
+            'og:type': meta(r'<meta property="og:type" content="([^"]*)"'),
+            'og:site_name': meta(r'<meta property="og:site_name" content="([^"]*)"'),
+            'og:image': meta(r'<meta property="og:image" content="([^"]*)"'),
+            'og:image:alt': meta(r'<meta property="og:image:alt" content="([^"]*)"'),
+            'og:image:width': meta(r'<meta property="og:image:width" content="([^"]*)"'),
+            'og:image:height': meta(r'<meta property="og:image:height" content="([^"]*)"'),
+            'twitter:card': meta(r'<meta name="twitter:card" content="([^"]*)"'),
+            'twitter:image': meta(r'<meta name="twitter:image" content="([^"]*)"'),
+        }
+
+    def json_ld(self, markup):
+        return [json.loads(block) for block in re.findall(
+            r'<script type="application/ld\+json">(.*?)</script>', markup, re.S)]
+
+    def test_every_page_has_a_unique_description_and_social_card(self):
+        pages = sorted(self.site.glob('*.html'))
+        self.assertEqual(len(pages), 7)
+        descriptions = set()
+        for page in pages:
+            with self.subTest(page=page.name):
+                meta = self.metadata(page)
+                description = meta['description']
+                self.assertTrue(description)
+                self.assertLessEqual(len(description), 160)
+                self.assertNotIn(description, descriptions)
+                descriptions.add(description)
+                self.assertEqual(meta['og:description'], description)
+                self.assertEqual(meta['og:url'], meta['canonical'])
+                self.assertEqual(meta['og:type'], 'website')
+                self.assertTrue(meta['og:title'])
+                self.assertEqual(meta['og:site_name'], 'Handbook Hub')
+                self.assertEqual(meta['og:image'], SITE_URL + 'og-image.png')
+                self.assertEqual(meta['og:image:width'], '1200')
+                self.assertEqual(meta['og:image:height'], '630')
+                self.assertTrue(meta['og:image:alt'])
+                self.assertEqual(meta['twitter:card'], 'summary_large_image')
+                self.assertEqual(meta['twitter:image'], meta['og:image'])
+
+    def test_json_ld_uses_the_catalog_and_the_page_breadcrumb(self):
+        home = self.metadata(self.site / 'index.html')
+        scripts = self.json_ld(home['markup'])
+        self.assertEqual([item['@type'] for item in scripts], ['WebSite', 'ItemList'])
+        website, items = scripts
+        self.assertEqual(website['@context'], 'https://schema.org')
+        self.assertEqual(website['url'], SITE_URL)
+        for key in ('datePublished', 'dateModified', 'dateCreated', 'author'):
+            self.assertNotIn(key, website)
+        self.assertEqual(items['@context'], 'https://schema.org')
+        self.assertEqual(items['itemListElement'], [{
+            '@type': 'ListItem',
+            'position': 1,
+            'name': self.book['title'],
+            'url': self.book['reading_url'],
+            'description': self.book['summary'],
+        }])
+        for page in sorted(self.site.glob('*.html')):
+            if page.name == 'index.html':
+                continue
+            with self.subTest(page=page.name):
+                meta = self.metadata(page)
+                scripts = self.json_ld(meta['markup'])
+                self.assertEqual([item['@type'] for item in scripts], ['BreadcrumbList'])
+                crumbs = scripts[0]
+                self.assertEqual(crumbs['@context'], 'https://schema.org')
+                self.assertEqual([item['name'] for item in crumbs['itemListElement']],
+                                 ['Handbook Hub', meta['og:title'].split(' – Handbook Hub')[0]])
+                self.assertEqual(crumbs['itemListElement'][1]['item'], meta['canonical'])
+                for key in ('datePublished', 'dateModified', 'dateCreated', 'author'):
+                    self.assertNotIn(key, crumbs)
+                    for crumb in crumbs['itemListElement']:
+                        self.assertNotIn(key, crumb)
+
+    def test_sitemap_covers_the_site_and_the_image_matches_the_card(self):
+        names = {page.name for page in self.site.glob('*.html')}
+        self.assertEqual(names, {'index.html', 'how-it-works.html', 'create.html',
+                                 'publishing.html', 'contribute.html', 'faq.html', 'design.html'})
+        sitemap = ElementTree.parse(self.site / 'sitemap.xml')
+        locs = [node.text for node in sitemap.iter(
+            '{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
+        expected = {SITE_URL} | {SITE_URL + name for name in names - {'index.html'}}
+        self.assertEqual(len(locs), len(set(locs)))
+        self.assertEqual(set(locs), expected)
+        self.assertNotIn(SITE_URL + 'index.html', locs)
+        lastmod = [node.text for node in sitemap.iter(
+            '{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod')]
+        self.assertEqual(len(lastmod), 7)
+        self.assertEqual(set(lastmod), {'2020-01-02'})
+        robots = (self.site / 'robots.txt').read_text(encoding='utf-8')
+        self.assertIn(f'Sitemap: {SITE_URL}sitemap.xml', robots)
+        image = (self.site / 'og-image.png').read_bytes()
+        self.assertTrue(image.startswith(b'\x89PNG\r\n\x1a\n'))
+        width, height = struct.unpack('>II', image[16:24])
+        self.assertEqual((width, height), (1200, 630))

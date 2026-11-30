@@ -1,5 +1,6 @@
 ---
 title: "Knowledge worth keeping. Handbooks worth sharing."
+description: "An open library of practical technical handbooks. Read online, download a PDF, Word, HTML or Markdown edition, or write the next one."
 toc: false
 page-layout: full
 body-classes: portal-home

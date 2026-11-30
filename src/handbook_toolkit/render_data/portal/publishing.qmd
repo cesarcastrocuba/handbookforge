@@ -1,5 +1,6 @@
 ---
 title: Publishing and withdrawal
+description: "How a handbook release is approved and listed in the library, verified against its manifest and checksums, and withdrawn if defective or infringing."
 page-layout: full
 body-classes: portal-guide
 subtitle: "A person approves every step that matters"

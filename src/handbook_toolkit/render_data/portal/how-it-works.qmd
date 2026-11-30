@@ -1,5 +1,6 @@
 ---
 title: How the platform works
+description: "How one Markdown manuscript becomes a checked reading site, PDF, Word, HTML and Markdown edition, and how the hub lists a released handbook."
 page-layout: full
 body-classes: portal-guide
 subtitle: "One manuscript · every edition · verified"

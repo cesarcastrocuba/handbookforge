@@ -1,5 +1,6 @@
 ---
 title: Questions and answers
+description: "Answers about handbook formats, AI access, release verification, licensing, hosting and how a handbook is listed in the library."
 page-layout: full
 body-classes: portal-guide
 toc: false
