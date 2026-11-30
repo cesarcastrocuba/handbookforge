@@ -3,6 +3,20 @@
 Books pin exact toolkit and profile versions. Upgrades are deliberate changes reviewed like any
 other contribution; nothing upgrades automatically.
 
+## Example: toolkit 0.16.2 to 0.17.0
+
+1. Set `toolkit: "0.17.0"` in `book.yaml` and pin `8b946724ebf3b5631f9dfac1cb39bdae80d11e3f`
+   (`toolkit-v0.17.0`) in `requirements.txt`. The profile stays `1.1.0`, and the workflows of
+   template 1.10.1 need no change.
+2. The reading site gains phone tables that keep words and headers whole, fit when they can and
+   scroll with an edge shadow, and per-page descriptions, a 1200 × 630 social card, Open Graph,
+   JSON-LD and sitemap `lastmod`. A captioned table's wrapper is a keyboard-reachable region.
+3. The PDF, Word, Markdown and source payloads are unchanged by these features (the `0097` and
+   `0099` reviews measured the same bytes at the same book version), so this upgrade needs no
+   desktop Word check; rebuild once and check a phone table and a shared link preview.
+4. The new wrapper attributes are additive; no manuscript, table cell content or print rule
+   changes.
+
 ## Example: toolkit 0.16.1 to 0.16.2
 
 1. Set `toolkit: "0.16.2"` in `book.yaml` and pin `25fb8010970f95e1d00afbff87f5657d1ce102ba`

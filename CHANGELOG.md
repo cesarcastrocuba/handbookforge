@@ -5,6 +5,16 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [1.10.2] - 2026-11-30
+
+Template release prepared by change `0103`. Template `1.10.2` pins toolkit `0.17.0`: hub commit
+`8b946724ebf3b5631f9dfac1cb39bdae80d11e3f`, the merge of PR 171. The standard profile stays `1.1.0`
+and the template files are otherwise unchanged. A book copied from 1.10.2 gets the reading-site
+tables that keep words whole and fit, scroll and shade on a phone, and the per-page search and
+social metadata; the PDF, Word and Markdown payloads are unchanged, as the `0097` and `0099`
+reviews measured. The upgrade guide gains the example "toolkit 0.16.2 to 0.17.0". The tag
+`template-v1.10.2` waits for the Owner's approval.
+
 ## [0.17.0] - 2026-11-30
 
 Toolkit minor release prepared by change `0102`. It carries the changes merged since
