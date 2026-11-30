@@ -8,38 +8,87 @@ toc: false
 
 <p class="guide-lead">Short answers to the questions readers ask most often.</p>
 
-::: {.faq-grid}
+<div class="faq-grid">
 
-## Which formats does a handbook have?
+::: {.faq-topic role="group" aria-labelledby="faq-reading"}
+<h2 class="faq-topic-title" id="faq-reading"><span class="faq-topic-icon" aria-hidden="true">{{icon:editions}}</span>Reading</h2>
 
-A reading site and downloadable PDF, DOCX, HTML, Markdown and sources. Older releases may offer
-fewer formats; each card shows what its release provides.
+## Which formats does a handbook have? {.faq-anchor}
 
-## Can an AI tool read a handbook?
+<details class="faq-item"><summary>Which formats does a handbook have?</summary>
 
-Current-toolkit releases include one Markdown file with the whole book. [llms.txt](llms.txt) lists
-every handbook and its Markdown edition.
+A reading site and downloadable PDF, DOCX, HTML, Markdown and sources. Older releases may offer fewer formats; each card shows what its release provides.
 
-## What does verified release mean?
+</details>
 
-Published files are downloaded and compared with the manifest and checksums. The reading site is
-compared with the released HTML before a book is listed.
+:::
 
-## Who decides what is listed?
+::: {.faq-topic role="group" aria-labelledby="faq-writing"}
+<h2 class="faq-topic-title" id="faq-writing"><span class="faq-topic-icon" aria-hidden="true">{{icon:pencil}}</span>Writing</h2>
 
-The owner approves every catalog change after independent review. Authors keep control of their
-repositories.
+## Does the hub host my manuscript? {.faq-anchor}
 
-## Under which license are books published?
-
-Content defaults to CC BY-SA 4.0 and code to MIT. Each book states its license and third-party notices.
-
-## Does the hub host my manuscript?
+<details class="faq-item"><summary>Does the hub host my manuscript?</summary>
 
 No. Your repository holds the manuscript and releases; the hub stores the approved-release entry.
 
-## What does it cost?
+</details>
+
+:::
+
+::: {.faq-topic .faq-topic-wide role="group" aria-labelledby="faq-publishing"}
+<h2 class="faq-topic-title" id="faq-publishing"><span class="faq-topic-icon" aria-hidden="true">{{icon:check}}</span>Publishing</h2>
+
+## What does verified release mean? {.faq-anchor}
+
+<details class="faq-item"><summary>What does verified release mean?</summary>
+
+Published files are downloaded and compared with the manifest and checksums. The reading site is compared with the released HTML before a book is listed.
+
+</details>
+
+## Who decides what is listed? {.faq-anchor}
+
+<details class="faq-item"><summary>Who decides what is listed?</summary>
+
+The owner approves every catalog change after independent review. Authors keep control of their repositories.
+
+</details>
+
+## What does it cost? {.faq-anchor}
+
+<details class="faq-item"><summary>What does it cost?</summary>
 
 Nothing. The platform uses public repositories, their release pages and static sites.
 
+</details>
+
 :::
+
+::: {.faq-topic role="group" aria-labelledby="faq-ai"}
+<h2 class="faq-topic-title" id="faq-ai"><span class="faq-topic-icon" aria-hidden="true">{{icon:spark}}</span>AI and formats</h2>
+
+## Can an AI tool read a handbook? {.faq-anchor}
+
+<details class="faq-item"><summary>Can an AI tool read a handbook?</summary>
+
+Current-toolkit releases include one Markdown file with the whole book. [llms.txt](llms.txt) lists every handbook and its Markdown edition.
+
+</details>
+
+:::
+
+::: {.faq-topic role="group" aria-labelledby="faq-licensing"}
+<h2 class="faq-topic-title" id="faq-licensing"><span class="faq-topic-icon" aria-hidden="true">{{icon:shield}}</span>Licensing</h2>
+
+## Under which license are books published? {.faq-anchor}
+
+<details class="faq-item"><summary>Under which license are books published?</summary>
+
+Content defaults to CC BY-SA 4.0 and code to MIT. Each book states its license and third-party notices.
+
+</details>
+
+:::
+
+</div>
