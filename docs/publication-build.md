@@ -12,6 +12,9 @@ book commit. It does **not** publish, upload, deploy, tag or release anything.
 - qpdf 11 or later for lossless PDF compaction. It is on by default; a release build fails
   without it, an explicit `--preview` build records `skipped` in the manifest, and
   `--no-optimize` turns it off together with the PNG and ZIP optimization.
+- LibreOffice Writer when `--require-page-numbers` is used, as the release workflow does: the
+  build converts the DOCX to PDF to cache and verify Word index page numbers. Optional local
+  builds without it warn and keep title-only caches.
 - No profile argument by default: the toolkit resolves the exact `book.yaml` profile pin from its
   installed `profile_data/`. `--profile PATH` remains an explicit reviewed override; there is no
   parent-checkout fallback.
@@ -237,7 +240,7 @@ generated from staged source labels. Print renders use the canonical reading ord
 render adds the lists, using Quarto --no-clean to retain print outputs. Generated list pages never
 enter the source archive or Markdown source. Caption numbering and links are resolved by Quarto.
 
-## Opt-in prose cross-reference links (unreleased, change 0052)
+## Opt-in prose cross-reference links (shipped in toolkit 0.14.0, change 0052)
 
 Set `publication.cross_reference_links: true` in `book.yaml` to link resolved prose references
 in the private render workspace. The default is off; the canonical sources and source archive
@@ -267,7 +270,7 @@ Only generated links carry the `handbook-xref` class and receive this rewrite. A
 numbers or duplicate navigation IDs fail the opted-in build rather than selecting a target.
 This feature does not repair displayed numbering; change 0051 owns that separate contract.
 
-## Opt-in glossary pointers and analytic Index (unreleased, change 0053)
+## Opt-in glossary pointers and analytic Index (shipped in toolkit 0.14.0, change 0053)
 
 Set `manuscript.glossary` to a glossary QMD path relative to `manuscript.root`. It must be in
 the canonical reading order and contain a `Term | Meaning | Defined in` pipe table. This enables

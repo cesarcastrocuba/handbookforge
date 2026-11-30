@@ -137,6 +137,20 @@ help the reader is not an exception; an exception is only for a required element
 
 ## Mechanical enforcement
 
-Phase 2 turns the profile into deterministic validators for the chapter skeleton, section closure,
-unit labels, figure constraints and table captions. Until those validators exist, reviewers enforce
-this contract manually and must not claim automated conformance.
+The profile is enforced by the toolkit, and each rule declares its own enforcement classification
+(`automated`, `assisted` or `manual`):
+
+- `handbook-toolkit validate-manuscript` applies the chapter, section and unit rules (skeleton,
+  closure, labels, callout forms, appendix shape) for a section pilot, chapter or appendix against an
+  explicit profile.
+- `handbook-toolkit validate-book --full` checks the descriptor and that every manuscript file is
+  listed exactly once in the reading order.
+- `handbook-toolkit validate-references` checks explicit labels, cross-references and local image
+  paths across the reading order.
+- `handbook-toolkit build-book` runs those gates on the staged commit before rendering and inspects
+  the resulting payloads.
+
+Figure and table rules are only partly automated: a table caption and the required unit labels are
+checked, while figure readability, table widths, licensing and exceptions remain `manual` or
+`assisted` review. The profile file is authoritative over this document, and the classification is
+what the reviewer may claim as automated conformance.

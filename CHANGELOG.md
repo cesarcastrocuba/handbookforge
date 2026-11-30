@@ -32,6 +32,14 @@ semantic versioning once the toolkit is published.
   "verify every listed release" guarantee when several books are redeployed at once (issue 175,
   change `0105`).
 
+### Fixed
+
+- Audited `README.md` and every document under `docs/` against toolkit `0.17.0`, template `1.10.2`,
+  the workflows and the current catalog, and corrected stale claims about the portal engine, Phase 6,
+  build dependencies, profile resolution, asset counts and command names. Rewrote
+  `docs/architecture.md` with the real repositories, build stack, CI jobs, release and delivery flow
+  and trust boundaries (change `0110`).
+
 ## [1.10.2] - 2026-11-30
 
 Template release prepared by change `0103`. Template `1.10.2` pins toolkit `0.17.0`: hub commit

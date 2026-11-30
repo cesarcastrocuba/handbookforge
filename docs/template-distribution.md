@@ -20,9 +20,9 @@ and produces the same file list every time.
 python3 tools/scripts/export_template.py --output /tmp/handbooks-template
 ```
 
-The output contains `book.yaml`, `Makefile`, `README.md`, the licenses, `manuscript/`,
-`publishing/`, `docs/AUTHOR_QUICKSTART.md`, `.gitignore`, `.github/workflows/` and
-`.github/scripts/initialize_book.py`.
+The output contains `book.yaml`, `AGENTS.md`, `Makefile`, `README.md`, `LICENSE`, `LICENSE-CODE`,
+`NOTICE.md`, `requirements.txt`, `manuscript/`, `publishing/`, `docs/AUTHOR_QUICKSTART.md`,
+`docs/figures.md`, `.gitignore`, `.github/workflows/` and `.github/scripts/initialize_book.py`.
 
 ## Publish the mirror
 
