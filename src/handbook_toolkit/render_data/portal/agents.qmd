@@ -1,0 +1,70 @@
+---
+title: Work with AI agents
+description: "Use an optional AI coding agent on a handbook: the toolbox, a four-step change record, the implementer-reviewer-owner relay and a first prompt."
+page-layout: full
+body-classes: portal-guide
+subtitle: "Optional help · the same rules"
+---
+
+```{=html}
+<p class="guide-lead">An AI coding agent can draft a chapter, fix a reference or prepare a change. It does not get its own rules: it reads the same repository instructions, changes one scoped piece and leaves the checks and the review to people. This page shows what it needs and how a first session works.</p>
+<p class="actions"><a class="btn btn-primary" href="create.html">Create your handbook</a><a class="btn btn-outline-primary" href="https://github.com/cesarcastrocuba/handbooks-hub/blob/main/AGENTS.md">Read AGENTS.md</a></p>
+
+<p class="section-kicker">Your toolbox</p>
+<h2>Six tools, one agent optional.</h2>
+<ul class="feature-grid" aria-label="Your toolbox">
+<li class="feature"><span class="feature-mark" aria-hidden="true">GIT</span><span class="tag">Required</span><span class="feature-title">Git and GitHub</span><span class="feature-text">Version history, pull requests, checks and releases. Every change arrives through a branch and a pull request.</span></li>
+<li class="feature"><span class="feature-mark" aria-hidden="true">ED</span><span class="tag">Required</span><span class="feature-title">Any editor</span><span class="feature-text">Chapters are Quarto Markdown. Use your editor or the GitHub web editor; the checks do not depend on one.</span></li>
+<li class="feature"><span class="feature-mark" aria-hidden="true">TPL</span><span class="tag">Required to start</span><span class="feature-title">The template</span><span class="feature-text">A working repository with the reading site, the five editions, the checks and the release workflow.</span></li>
+<li class="feature"><span class="feature-mark" aria-hidden="true">Q</span><span class="tag">Local build</span><span class="feature-title">Quarto 1.11.9</span><span class="feature-text">Renders the reading site, PDF, Word and Markdown editions. GitHub Actions installs it for releases.</span></li>
+<li class="feature"><span class="feature-mark" aria-hidden="true">TK</span><span class="tag">Required</span><span class="feature-title">Pinned toolkit 0.17.0</span><span class="feature-text">Validates the manuscript and builds and verifies every edition. The book pins one exact version, never a range.</span></li>
+<li class="feature"><span class="feature-mark" aria-hidden="true">AI</span><span class="tag">Optional</span><span class="feature-title">An AI coding agent</span><span class="feature-text">Can prepare a chapter or a fix. The platform never requires one and the rules do not name any.</span></li>
+</ul>
+<p class="split-note">Versions are the real pins: Quarto <code>1.11.9</code> and toolkit <code>0.17.0</code> with standard profile <code>1.1.0</code>. See the template README and the hub setup guide for the tested environment.</p>
+
+<p class="section-kicker">A small change record</p>
+<h2>Write the change down in four steps.</h2>
+<div class="repo-tree">
+<pre class="tree-files" aria-label="A change record folder" tabindex="0"><code>sdd/changes/0108-agents-page/
+├─ <span class="tree-highlight">proposal.md</span><span class="tree-marker" aria-hidden="true">1</span>
+├─ <span class="tree-highlight">spec.md</span><span class="tree-marker" aria-hidden="true">2</span>
+├─ <span class="tree-highlight">tasks.md</span><span class="tree-marker" aria-hidden="true">3</span>
+└─ <span class="tree-highlight">evidence.md</span><span class="tree-marker" aria-hidden="true">4</span></code></pre>
+<ol class="tree-notes">
+<li><div><b>Proposal</b>Problem, goals, non-goals, constraints, alternatives and the owner decisions needed.</div></li>
+<li><div><b>Spec</b>Deliverables, interfaces, acceptance criteria, invariants and what is out of scope.</div></li>
+<li><div><b>Tasks</b>Work packages with exclusive write sets, dependencies and status.</div></li>
+<li><div><b>Evidence</b>The exact commit, commands, results, checks not run and review findings.</div></li>
+</ol>
+</div>
+<p class="tree-note">The folder fills in that order. It is closed only when the evidence names the reviewed commit. A typo, a formatting fix or a dependency bump needs no record: the commit and the pull request are enough (<a href="https://github.com/cesarcastrocuba/handbooks-hub/blob/main/sdd/README.md">sdd/README.md</a>).</p>
+
+<p class="section-kicker">Roles, not products</p>
+<h2>One relay, three checks.</h2>
+<ol class="pipeline pipeline--four transit" aria-label="How a change moves from an implementer to a release">
+<li class="role-author"><span class="stop-dot" aria-hidden="true">{{icon:pencil}}</span><span class="step-title">Implementer</span><span class="step-text">Prepares one scoped change, runs the relevant checks and records the exact commands and results.</span><span class="step-meta">Any person or agent</span></li>
+<li class="role-reviewer"><span class="stop-dot" aria-hidden="true">{{icon:people}}</span><span class="step-title">Reviewer</span><span class="step-text">A different person or agent reviews the exact commit and re-runs the checks instead of trusting the summary.</span><span class="step-meta">Never the implementer</span></li>
+<li class="role-owner"><span class="stop-dot" aria-hidden="true">{{icon:check}}</span><span class="step-title">Approve</span><span class="step-text">The owner accepts the editorial gate, the licenses, the profile and the change.</span><span class="step-meta">Owner</span></li>
+<li class="role-owner"><span class="stop-dot" aria-hidden="true">{{icon:editions}}</span><span class="step-title">Merge and release</span><span class="step-text">The owner merges and authorizes any tag or release. Nobody merges or releases their own work.</span><span class="step-meta">Owner</span></li>
+</ol>
+<p class="split-note"><strong>Nobody reviews or merges their own work.</strong> The role is the constraint, not the product: a human or an agent can be the implementer, but a different one must review.</p>
+<div class="guide-note"><strong>AGENTS.md is the single tool-neutral instruction file.</strong> It defines the roles, the workflow and the checks for every contributor. An adapter is a thin pointer to it and carries no rules of its own (<a href="https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/adapter-contract.md">adapter contract</a>). Each book also has its own AGENTS.md with the book's brief and editorial rules (<a href="https://github.com/cesarcastrocuba/handbooks-hub/blob/main/template/book/AGENTS.md">book AGENTS.md</a>). Tools are examples only: for example Claude Code, Codex or OpenCode can read the same files; the repository does not depend on any of them.</div>
+
+<p class="section-kicker">Your first session</p>
+<h2>Ask for one chapter, then check it.</h2>
+<p>Start a branch and point the agent at the repository instructions. Keep the first change to one chapter, and ask for the check you can reproduce.</p>
+<pre aria-label="Copyable prompt for a first agent session"><code>Read AGENTS.md and the book's editorial profile first.
+Add one chapter to manuscript/chapters/ and list it once in manuscript/book.yml.
+Keep the standard profile: When to Use This Chapter, Key Takeaway, a worked
+example with Review Checklist, Further Reading, and a closing Example,
+Common Pitfall and Decision &amp; Trade-off.
+Run `make check` and report the exact command and result.
+Do not change other chapters or the toolkit pin.</code></pre>
+<ul class="checklist">
+<li><span class="check-box" aria-hidden="true"></span><span>One chapter or one small change in the diff.</span></li>
+<li><span class="check-box" aria-hidden="true"></span><span><code>make check</code> passes, with the command and result in the change.</span></li>
+<li><span class="check-box" aria-hidden="true"></span><span>A different person or agent reviews the exact commit.</span></li>
+<li><span class="check-box" aria-hidden="true"></span><span>The owner approves before anything is merged or released.</span></li>
+</ul>
+<p class="actions"><a class="btn btn-primary" href="create.html">Start from the template</a><a class="btn btn-outline-primary" href="contribute.html">Contribute to a handbook</a></p>
+```

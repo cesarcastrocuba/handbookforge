@@ -335,9 +335,9 @@ class QuartoPortalTests(unittest.TestCase):
         page = Document((self.site / 'index.html').read_text()).root
         guides = page.find('nav', **{'aria-label': 'Platform guides'})[0]
         cards = guides.find('a', **{'class': 'guide-card'})
-        self.assertEqual(len(cards), 5)
+        self.assertEqual(len(cards), 6)
         self.assertEqual({card.attrs['href'] for card in cards},
-                         {name + '.html' for name in ('how-it-works', 'create', 'publishing', 'contribute', 'faq')})
+                         {name + '.html' for name in ('how-it-works', 'create', 'agents', 'publishing', 'contribute', 'faq')})
         for card in cards:
             self.assertEqual(len(card.find('a')), 1)  # the card itself; no nested links
             self.assertTrue(card.find('span', **{'class': 'guide-title'})[0].text())
@@ -516,6 +516,7 @@ class QuartoPortalTests(unittest.TestCase):
     def test_guide_pages_show_actions_steps_and_features(self):
         expected={'how-it-works':('edition-fan','automation-split','owner-strip','pipeline','transit'),
                   'create':('pipeline','transit','repo-tree'),
+                  'agents':('feature-grid','pipeline','transit','repo-tree','checklist'),
                   'publishing':('pipeline','transit'),'contribute':('pipeline','transit')}
         arities={3:'three',4:'four',5:'five',6:'six',7:'seven'}
         for name,classes in expected.items():
@@ -543,15 +544,69 @@ class QuartoPortalTests(unittest.TestCase):
         create=(self.site/'create.html').read_text()
         self.assertIn('https://github.com/cesarcastrocuba/handbooks-template',create)
 
+    def test_agents_page_covers_the_toolbox_record_relay_and_first_prompt(self):
+        page=Document((self.site/'agents.html').read_text()).root
+        features=page.find('li',**{'class':'feature'})
+        self.assertEqual(len(features),6)
+        self.assertEqual([feature.find('span',**{'class':'feature-title'})[0].text()
+                          for feature in features],
+                         ['Git and GitHub','Any editor','The template','Quarto 1.11.9',
+                          'Pinned toolkit 0.17.0','An AI coding agent'])
+        tags=[tag.text() for tag in page.find('span',**{'class':'tag'})]
+        self.assertEqual(tags.count('Optional'),1)
+        self.assertEqual(tags.count('Required'),3)
+        self.assertIn('Required to start',tags)
+        self.assertIn('Local build',tags)
+
+        tree=page.find('pre',**{'class':'tree-files'})[0].text()
+        positions=[tree.index(name) for name in ('proposal.md','spec.md','tasks.md','evidence.md')]
+        self.assertEqual(positions,sorted(positions))
+        self.assertEqual([note.find('b')[0].text() for note in page.find('ol',**{'class':'tree-notes'})[0].find('li')],
+                         ['Proposal','Spec','Tasks','Evidence'])
+        self.assertIn('needs no record',page.text())
+
+        pipeline=next(node for node in page.walk() if node.tag=='ol'
+                      and 'pipeline' in (node.attrs.get('class') or '').split())
+        self.assertEqual([station.find('span',**{'class':'step-title'})[0].text()
+                          for station in pipeline.find('li')],
+                         ['Implementer','Reviewer','Approve','Merge and release'])
+        self.assertIn('Nobody reviews or merges their own work',page.text())
+        self.assertIn('AGENTS.md is the single tool-neutral instruction file',page.text())
+        links={node.attrs.get('href') for node in page.find('a')}
+        self.assertIn('https://github.com/cesarcastrocuba/handbooks-hub/blob/main/AGENTS.md',links)
+        self.assertIn('https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/adapter-contract.md',links)
+        self.assertIn('https://github.com/cesarcastrocuba/handbooks-hub/blob/main/template/book/AGENTS.md',links)
+        self.assertIn('for example Claude Code, Codex or OpenCode',page.text())
+
+        prompt=page.find('pre',**{'aria-label':'Copyable prompt for a first agent session'})[0].text()
+        self.assertIn('Read AGENTS.md',prompt)
+        self.assertIn('one chapter',prompt)
+        self.assertIn('make check',prompt)
+        self.assertIn('Do not change other chapters',prompt)
+
+        checklist=page.find('ul',**{'class':'checklist'})[0]
+        self.assertEqual(len(checklist.find('li')),4)
+        for item in checklist.find('li'):
+            self.assertEqual(len(item.find('span',**{'class':'check-box'})),1)
+            self.assertEqual(len(item.find('span')),2)
+
+        self.assertIn('agents.html',(self.site/'create.html').read_text())
+        home=Document((self.site/'index.html').read_text()).root
+        self.assertIn('agents.html',{node.attrs.get('href') for node in home.find('a')})
+        self.assertTrue(any((node.attrs.get('href') or '').endswith('agents.html')
+                            for node in page.find('a')))
+        self.assertNotIn('{{icon:',(self.site/'agents.html').read_text())
+
     def test_guide_visuals_reflow_without_overflow_and_keep_timelines_vertical_on_phones(self):
         try:
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest('Playwright is installed by the edition-preview job')
-        pages = ('index', 'how-it-works', 'create', 'publishing', 'contribute')
+        pages = ('index', 'how-it-works', 'create', 'agents', 'publishing', 'contribute')
         titles = {
             'how-it-works': [['Write', 'Check', 'Release', 'Review', 'List']],
             'create': [['Use the template', 'Initialize', 'Write', 'Release', 'Request listing']],
+            'agents': [['Implementer', 'Reviewer', 'Approve', 'Merge and release']],
             'publishing': [['Release', 'Request', 'Verify', 'Review', 'Merge'],
                            ['Request', 'Remove the entry', 'Move forward', 'Approve']],
             'contribute': [['Find the page', 'Tell or propose', 'Checks and review', 'Next release']],
@@ -900,7 +955,7 @@ class QuartoPortalTests(unittest.TestCase):
                 for width in (1280,390,320):
                     context=browser.new_context(viewport={'width':width,'height':900},reduced_motion='reduce')
                     page=context.new_page()
-                    for name in ('index','how-it-works','create','publishing','contribute'):
+                    for name in ('index','how-it-works','create','agents','publishing','contribute'):
                         with self.subTest(width=width,page=name):
                             page.goto((self.site/f'{name}.html').as_uri())
                             gaps=page.evaluate(gaps_script)
@@ -1019,7 +1074,7 @@ class PortalSearchMetadataTests(unittest.TestCase):
             'tools/src/handbook_toolkit/portal_design.py',
         ]
         sources += [f'tools/src/handbook_toolkit/render_data/portal/{name}.qmd'
-                    for name in ('how-it-works', 'create', 'publishing', 'contribute', 'faq')]
+                    for name in ('how-it-works', 'create', 'agents', 'publishing', 'contribute', 'faq')]
         for source in sources:
             path = repo / source
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -1066,7 +1121,7 @@ class PortalSearchMetadataTests(unittest.TestCase):
 
     def test_every_page_has_a_unique_description_and_social_card(self):
         pages = sorted(self.site.glob('*.html'))
-        self.assertEqual(len(pages), 7)
+        self.assertEqual(len(pages), 8)
         descriptions = set()
         for page in pages:
             with self.subTest(page=page.name):
@@ -1124,7 +1179,7 @@ class PortalSearchMetadataTests(unittest.TestCase):
 
     def test_sitemap_covers_the_site_and_the_image_matches_the_card(self):
         names = {page.name for page in self.site.glob('*.html')}
-        self.assertEqual(names, {'index.html', 'how-it-works.html', 'create.html',
+        self.assertEqual(names, {'index.html', 'how-it-works.html', 'create.html', 'agents.html',
                                  'publishing.html', 'contribute.html', 'faq.html', 'design.html'})
         sitemap = ElementTree.parse(self.site / 'sitemap.xml')
         locs = [node.text for node in sitemap.iter(
@@ -1135,7 +1190,7 @@ class PortalSearchMetadataTests(unittest.TestCase):
         self.assertNotIn(SITE_URL + 'index.html', locs)
         lastmod = [node.text for node in sitemap.iter(
             '{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod')]
-        self.assertEqual(len(lastmod), 7)
+        self.assertEqual(len(lastmod), 8)
         self.assertEqual(set(lastmod), {'2020-01-02'})
         robots = (self.site / 'robots.txt').read_text(encoding='utf-8')
         self.assertIn(f'Sitemap: {SITE_URL}sitemap.xml', robots)
