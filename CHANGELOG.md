@@ -7,6 +7,13 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- The portal home page presents the four platform facts in one illustrated feature band, with a
+  chapter, a check, a shield and an open door, and each guide card carries a small inline drawing of
+  the page it opens. The FAQ groups its seven questions under Reading, Writing, Publishing, AI and
+  formats, and Licensing, each group with an icon, and every answer is a native
+  `<details>`/`<summary>` accordion with no JavaScript. The existing anchors and question search
+  entries keep working, and the icons stay at most 18 px at 360 and 390 px in both themes
+  (change `0111`).
 - The hub portal's collapsed navbar now shows the GitHub icon in the top bar at every width,
   outside the hamburger menu, with a 44 px target and the same Quarto tool the book reading sites
   use. The star item stays in the menu with its count, and desktop keeps the books' single top-bar

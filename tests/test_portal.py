@@ -810,8 +810,9 @@ class QuartoPortalTests(unittest.TestCase):
                  "visibility:hidden;width:var(--measure);margin:0;padding:0;border:0';"
                  "document.querySelector('#quarto-document-content').append(p);"
                  "const w=p.getBoundingClientRect().width;p.remove();return w}")
-        answers=("()=>[...document.querySelectorAll('.faq-grid > section.level2 > p')]"
-                 ".map(p=>p.getBoundingClientRect().width)")
+        answers=("()=>{document.querySelectorAll('.faq-item').forEach(d=>d.open=true);"
+                 "return [...document.querySelectorAll('.faq-grid .faq-item p')]"
+                 ".map(p=>p.getBoundingClientRect().width)}")
         with sync_playwright() as playwright:
             browser=playwright.chromium.launch()
             try:
@@ -929,12 +930,90 @@ class QuartoPortalTests(unittest.TestCase):
             finally:
                 browser.close()
 
+    def test_home_feature_band_guide_thumbnails_and_faq_groups(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        feature_titles = ['One manuscript, five editions', 'Checked on every push',
+                          'Verified releases', 'Free and open']
+        guide_names = ['How the platform works', 'Create your handbook',
+                       'Publishing and withdrawal', 'Contribute to a handbook',
+                       'Questions and answers']
+        group_titles = ['Reading', 'Writing', 'Publishing', 'AI and formats', 'Licensing']
+        questions = ['which-formats-does-a-handbook-have', 'does-the-hub-host-my-manuscript',
+                     'what-does-verified-release-mean', 'who-decides-what-is-listed',
+                     'what-does-it-cost', 'can-an-ai-tool-read-a-handbook',
+                     'under-which-license-are-books-published']
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                for scheme in ('light', 'dark'):
+                    for width in (360, 390, 1280):
+                        context = browser.new_context(
+                            viewport={'width': width, 'height': 1000},
+                            reduced_motion='reduce', color_scheme=scheme)
+                        try:
+                            page = context.new_page()
+                            page.goto((self.site / 'index.html').as_uri())
+                            page.evaluate('document.fonts.ready')
+                            with self.subTest(page='index', width=width, scheme=scheme):
+                                self.assertEqual(
+                                    page.evaluate('document.documentElement.scrollWidth'), width)
+                                features = page.locator('.feature-band .feature')
+                                self.assertEqual(features.count(), 4)
+                                self.assertEqual(
+                                    [features.nth(i).locator('.feature-title').inner_text() for i in range(4)],
+                                    feature_titles)
+                                for index in range(4):
+                                    icon = features.nth(index).locator('.feature-mark .icon').bounding_box()
+                                    self.assertLessEqual(icon['width'], 18)
+                                    self.assertLessEqual(icon['height'], 18)
+                                cards = page.locator('nav.guide-grid .guide-card')
+                                self.assertEqual(cards.count(), 5)
+                                self.assertEqual(
+                                    [cards.nth(i).locator('.guide-title').inner_text() for i in range(5)],
+                                    guide_names)
+                                for index in range(5):
+                                    thumb = cards.nth(index).locator('.guide-thumb')
+                                    self.assertEqual(thumb.count(), 1)
+                                    self.assertEqual(thumb.locator('svg').count(), 1)
+                                    self.assertEqual(thumb.get_attribute('aria-hidden'), 'true')
+                            page.goto((self.site / 'faq.html').as_uri())
+                            page.evaluate('document.fonts.ready')
+                            with self.subTest(page='faq', width=width, scheme=scheme):
+                                self.assertEqual(
+                                    page.evaluate('document.documentElement.scrollWidth'), width)
+                                topics = page.locator('.faq-topic')
+                                self.assertEqual(topics.count(), 5)
+                                self.assertEqual(
+                                    [topics.nth(i).locator('.faq-topic-title').inner_text().strip()
+                                     for i in range(5)], group_titles)
+                                for index in range(5):
+                                    icon = topics.nth(index).locator('.faq-topic-icon .icon').bounding_box()
+                                    self.assertLessEqual(icon['width'], 18)
+                                    self.assertLessEqual(icon['height'], 18)
+                                items = page.locator('details.faq-item')
+                                self.assertEqual(items.count(), 7)
+                                for index in range(7):
+                                    self.assertFalse(items.nth(index).evaluate('e=>e.open'))
+                                    self.assertTrue(items.nth(index).locator('summary').inner_text())
+                                    self.assertTrue(items.nth(index).locator('p').text_content())
+                                    self.assertEqual(page.locator(f'#{questions[index]}').count(), 1)
+                                page.locator('details.faq-item').first.locator('summary').click()
+                                self.assertTrue(page.locator('details.faq-item').first.evaluate('e=>e.open'))
+                                self.assertTrue(page.locator('details.faq-item').first.locator('p').is_visible())
+                        finally:
+                            context.close()
+            finally:
+                browser.close()
+
     def test_faq_search_index_keeps_one_titled_entry_per_question(self):
         rows = json.loads((self.site / 'search.json').read_text())
-        questions = ['Which formats does a handbook have?', 'Can an AI tool read a handbook?',
+        questions = ['Which formats does a handbook have?', 'Does the hub host my manuscript?',
                      'What does verified release mean?', 'Who decides what is listed?',
-                     'Under which license are books published?', 'Does the hub host my manuscript?',
-                     'What does it cost?']
+                     'What does it cost?', 'Can an AI tool read a handbook?',
+                     'Under which license are books published?']
         entries = [row for row in rows if row['href'].startswith('faq.html#')]
         self.assertEqual([row['section'] for row in entries], questions)
         for row, question in zip(entries, questions):

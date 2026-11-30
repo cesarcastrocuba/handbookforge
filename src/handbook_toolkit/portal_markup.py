@@ -20,6 +20,8 @@ ICONS = {
     'people': '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.4 5 2.8 5 5.8"/>',
     'open': '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.7-1.5"/>',
     'editions': '<rect x="3" y="5" width="11" height="14" rx="1.5"/><path d="M17 7h2.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5H17M7 9h3M7 13h3"/>',
+    'chapter': '<path d="M6 4h9a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2z"/><path d="M9 8h5M9 12h5M9 16h3"/>',
+    'door': '<path d="M5 21V4a1 1 0 0 1 1-1h8v18"/><path d="M14 3l5 2v16l-5 1"/><circle cx="11" cy="12" r="1"/><path d="M3 21h17"/>',
     'home': '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
     'pencil': '<path d="M4 20h4L20 8l-4-4L4 16z"/>',
     'star': '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',

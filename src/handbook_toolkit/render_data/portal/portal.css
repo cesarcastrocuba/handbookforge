@@ -33,10 +33,12 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .archived { color: var(--muted); font-weight: 700; }
 #title-block-header .subtitle { font-size: var(--web-format-px); text-transform: uppercase; letter-spacing: {{eyebrow-tracking}}; font-weight: 700; color: var(--accent); margin: 0 0 {{inset}}; }
 .guide-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,{{guide-min}}),1fr)); gap: {{link-gap}}; margin-block: {{guide-space}}; }
-#quarto-document-content .guide-card { display: grid; grid-template-columns: 1fr auto; gap: {{inset}} {{toolbar-space}}; padding: {{card-padding}}; border: {{rule}} solid var(--border); border-radius: var(--card-radius); background: var(--surface); text-decoration: none; }
-.guide-title { font-family: var(--font-display); font-size: var(--web-card-title-px); font-weight: 700; color: var(--heading); }
-.guide-description { grid-column: 1; font-size: var(--web-button-px); color: var(--muted); }
-.guide-arrow { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+#quarto-document-content .guide-card { display: grid; grid-template-columns: {{guide-thumb}} minmax(0,1fr) auto; align-items: center; gap: {{rhythm}} {{toolbar-space}}; padding: {{card-padding}}; border: {{rule}} solid var(--border); border-radius: var(--card-radius); background: var(--surface); text-decoration: none; }
+.guide-thumb { grid-column: 1; grid-row: 1 / 3; width: {{guide-thumb}}; height: {{guide-thumb-height}}; display: grid; place-items: center; overflow: hidden; border: {{rule}} solid var(--border); border-radius: var(--control-radius); background: var(--canvas); }
+.guide-thumb svg { display: block; width: 100%; height: 100%; }
+.guide-title { grid-column: 2; font-family: var(--font-display); font-size: var(--web-card-title-px); font-weight: 700; color: var(--heading); }
+.guide-description { grid-column: 2; font-size: var(--web-button-px); color: var(--muted); }
+.guide-arrow { grid-column: 3; grid-row: 1 / 3; align-self: center; }
 @media (max-width: {{phone}}) {
   #quarto-document-content { padding-inline: 0; }
   .book { grid-template-columns: {{cover-small}} minmax(0,1fr); gap: {{rhythm}}; padding: {{link-gap}}; }
@@ -105,6 +107,8 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .feature-mark { display: inline-grid; place-items: center; width: {{mark}}; height: {{mark}}; border-radius: var(--control-radius); background: var(--accent-solid); color: var(--on-solid); font-weight: 700; font-size: var(--web-small-px); margin-block-end: {{inset}}; }
 .feature-title { display: block; font-family: var(--font-display); font-weight: 700; color: var(--heading); font-size: var(--web-card-title-px); line-height: 1.3; margin-block-end: {{chip-gap}}; }
 .feature-text { display: block; color: var(--muted); font-size: var(--web-button-px); }
+.feature-band { gap: {{rule}}; padding: 0; background: var(--border); border: {{rule}} solid var(--border); border-radius: var(--card-radius); overflow: hidden; }
+.feature-band .feature { border: 0; border-radius: 0; background: var(--surface); }
 .home-features-title { margin-block-start: {{guide-space}}; }
 
 /* Transit line: the five- and four-step sequences on the guide pages. The line uses the role palette;
@@ -224,13 +228,22 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .star .icon { width: {{star-icon}}; height: {{star-icon}}; }
 .home-features-title { margin-block-start: {{guide-space}}; }
 
-/* FAQ: two balanced reading columns on a wide screen, one on a tablet or a phone. Each question is
-   a level-2 section, so Quarto keeps one search entry per question; the section stays whole and
-   every question takes the same top padding (a column fragment drops a leading margin). */
-.portal-guide .faq-grid > section.level2 { break-inside: avoid-column; padding-block-start: {{guide-space}}; }
-#quarto-document-content .faq-grid > section.level2 > h2 { margin-block-start: 0; }
-#quarto-document-content .faq-grid > section.level2 > p { max-width: var(--measure); }
-@media (min-width: {{wide}}) { .portal-guide .faq-grid { column-count: 2; column-gap: {{guide-space}}; } }
+/* FAQ: five topic groups, two columns on a wide screen and one on a tablet or phone. The answer is
+   a native details element; the hidden question heading keeps the old anchors and one search entry
+   per question while the summary stays the visible control. */
+.portal-guide .faq-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: {{guide-space}}; margin-block: {{guide-space}}; }
+@media (min-width: {{wide}}) { .portal-guide .faq-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+.faq-topic { break-inside: avoid; padding: {{card-padding}}; border: {{rule}} solid var(--border); border-radius: var(--card-radius); background: var(--surface); }
+#quarto-document-content .faq-topic .faq-topic-title { display: flex; align-items: center; gap: {{rhythm}}; margin: 0 0 {{rhythm}}; padding: 0; border: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--web-card-title-px); color: var(--heading); }
+.faq-topic-icon { display: grid; place-items: center; width: {{mark}}; height: {{mark}}; border-radius: var(--control-radius); background: var(--callout-note-tint); color: var(--accent); }
+.faq-topic-icon .icon { width: {{transit-icon-phone}}; height: {{transit-icon-phone}}; }
+#quarto-document-content h2.faq-anchor, #quarto-document-content h3.faq-anchor { position: absolute; width: {{rule}}; height: {{rule}}; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.faq-topic section.level2 + section.level2 { border-top: {{rule}} solid var(--border); }
+.faq-item summary { display: flex; align-items: center; justify-content: space-between; gap: {{rhythm}}; min-height: {{action-height}}; padding-block: {{rhythm}}; cursor: pointer; font-weight: 700; color: var(--heading); font-size: var(--web-button-px); list-style: none; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: "+"; color: var(--accent); font-size: var(--web-card-title-px); }
+.faq-item[open] summary::after { content: "−"; }
+#quarto-document-content .faq-item p { max-width: var(--measure); margin: 0 0 {{rhythm}}; color: var(--muted); font-size: var(--web-button-px); line-height: 1.5; }
 
 /* Design page: compact in-page navigation, since the full column has no contents sidebar. */
 .guide-nav { display: flex; flex-wrap: wrap; gap: {{chip-gap}}; margin-block: {{rhythm}} {{guide-space}}; }
