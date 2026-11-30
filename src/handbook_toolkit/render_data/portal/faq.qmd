@@ -36,7 +36,7 @@ No. Your repository holds the manuscript and releases; the hub stores the approv
 
 :::
 
-::: {.faq-topic role="group" aria-labelledby="faq-publishing"}
+::: {.faq-topic .faq-topic-wide role="group" aria-labelledby="faq-publishing"}
 <h2 class="faq-topic-title" id="faq-publishing"><span class="faq-topic-icon" aria-hidden="true">{{icon:check}}</span>Publishing</h2>
 
 ## What does verified release mean? {.faq-anchor}
@@ -66,7 +66,7 @@ Nothing. The platform uses public repositories, their release pages and static s
 :::
 
 ::: {.faq-topic role="group" aria-labelledby="faq-ai"}
-<h2 class="faq-topic-title" id="faq-ai"><span class="faq-topic-icon" aria-hidden="true">{{icon:hash}}</span>AI and formats</h2>
+<h2 class="faq-topic-title" id="faq-ai"><span class="faq-topic-icon" aria-hidden="true">{{icon:spark}}</span>AI and formats</h2>
 
 ## Can an AI tool read a handbook? {.faq-anchor}
 

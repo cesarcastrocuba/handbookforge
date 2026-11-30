@@ -901,13 +901,14 @@ class QuartoPortalTests(unittest.TestCase):
             finally:
                 browser.close()
 
-    def test_home_feature_grid_keeps_the_base_columns(self):
+    def test_home_feature_band_columns(self):
         try:
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest('Playwright is installed by the edition-preview job')
-        # Base f61c31d, auto-fit at 10.5rem: one column on a phone, 3 + 1 at 768, 4 from 900.
-        expected = {600: 1, 768: 3, 900: 4, 991: 4, 1280: 4}
+        # Base f61c31d auto-fit at 10.5rem gave 3 + 1 at 768, leaving a painted empty track. The
+        # band now uses a 2 x 2 tablet layout and four tracks from 900 px (change 0111).
+        expected = {600: 1, 768: 2, 900: 4, 991: 4, 1280: 4}
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
@@ -949,7 +950,7 @@ class QuartoPortalTests(unittest.TestCase):
             browser = playwright.chromium.launch()
             try:
                 for scheme in ('light', 'dark'):
-                    for width in (360, 390, 1280):
+                    for width in (360, 390, 768, 1280):
                         context = browser.new_context(
                             viewport={'width': width, 'height': 1000},
                             reduced_motion='reduce', color_scheme=scheme)
@@ -969,6 +970,18 @@ class QuartoPortalTests(unittest.TestCase):
                                     icon = features.nth(index).locator('.feature-mark .icon').bounding_box()
                                     self.assertLessEqual(icon['width'], 18)
                                     self.assertLessEqual(icon['height'], 18)
+                                tracks = page.evaluate(
+                                    "() => getComputedStyle(document.querySelector('.feature-band'))"
+                                    ".gridTemplateColumns.split(' ').length")
+                                if width == 768:
+                                    self.assertEqual(tracks, 2)
+                                    first = features.nth(0).bounding_box()
+                                    last = features.nth(3).bounding_box()
+                                    self.assertAlmostEqual(last['width'], first['width'], delta=1)
+                                    self.assertGreater(last['x'], first['x'])
+                                    self.assertGreater(last['y'], first['y'])
+                                elif width == 1280:
+                                    self.assertEqual(tracks, 4)
                                 cards = page.locator('nav.guide-grid .guide-card')
                                 self.assertEqual(cards.count(), 5)
                                 self.assertEqual(
@@ -986,6 +999,13 @@ class QuartoPortalTests(unittest.TestCase):
                                     page.evaluate('document.documentElement.scrollWidth'), width)
                                 topics = page.locator('.faq-topic')
                                 self.assertEqual(topics.count(), 5)
+                                if width == 1280:
+                                    self.assertEqual(page.evaluate(
+                                        "() => getComputedStyle(document.querySelector('.faq-grid'))"
+                                        ".columnCount"), "2")
+                                    self.assertEqual(page.evaluate(
+                                        "() => getComputedStyle(document.querySelector('.faq-topic-wide'))"
+                                        ".columnSpan"), "all")
                                 self.assertEqual(
                                     [topics.nth(i).locator('.faq-topic-title').inner_text().strip()
                                      for i in range(5)], group_titles)
