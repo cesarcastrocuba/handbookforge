@@ -5,6 +5,20 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-30
+
+Toolkit minor release prepared by change `0102`. It carries the changes merged since
+`toolkit-v0.16.2`: 44 px star links and the required Quarto-test CI step (change `0093`, PR 159);
+the portal guide pages at the library width and 44 px navigation chips (changes `0094`, PR 160, and
+`0095`, PR 161); the guide-card text, last-row and scrollbar rules (changes `0096`, PR 162, `0098`,
+PR 164, and `0100`, PR 167); reading-site tables that fit, scroll and shade in Chromium, Firefox and
+WebKit (change `0097`, PR 163); and per-page search and social metadata for book reading sites and
+the portal (changes `0099`, PR 166, and `0101`, PR 170). A book that upgrades gets the new reading
+site: tables that keep words whole and scroll with an edge shadow, and a distinct description,
+social card, JSON-LD and sitemap `lastmod` on every page. The PDF, Word and Markdown payloads are
+unchanged, as the `0097` and `0099` reviews measured. The Owner approves the tag `toolkit-v0.17.0`
+and registers the deployed sites in Google Search Console.
+
 ### Added
 
 - Every book reading site generates its own search and social metadata at build time: a distinct
