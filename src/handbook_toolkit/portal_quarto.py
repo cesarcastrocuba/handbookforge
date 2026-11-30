@@ -94,7 +94,7 @@ def stage_site(workspace: Path, books: list[dict[str, Any]], *, design_only: boo
     website={'title':'Handbook Hub','description':SITE_DESCRIPTION,
              'site-url':SITE_URL,'favicon':f'{RENDER_DIRECTORY}/html/favicon.svg','open-graph':True,
              'image':'og-image.png','image-alt':IMAGE_ALT,
-             'twitter-card':{'card-style':'summary_large_image'},'navbar':{'right':navigation},
+             'twitter-card':{'card-style':'summary_large_image'},'navbar':{'right':navigation,'tools':[{'icon':'github','text':'Handbook Hub on GitHub','href':HUB_URL,'aria-label':'Handbook Hub source code on GitHub'}]},
              'page-footer':{'center':resource('footer.html')}}
     config={'project':{'type':'website','output-dir':'_site','resources':['llms.txt','fonts/**',f'{RENDER_DIRECTORY}/fonts/**']},
             'website':website,'format':{'html':html},'execute':{'enabled':False}}
