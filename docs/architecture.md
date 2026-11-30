@@ -119,7 +119,7 @@ flowchart TD
   G --> I[Deploy the same HTML to GitHub Pages]
   I --> J[site_check the deployed reading site]
   H --> K[Owner or implementer runs catalog-update]
-  K --> L[Update latest_release, catalog_verification, make full]
+  K --> L[Update latest_release for each pair, catalog_verification, make full]
   L --> M[Push catalog branch, dispatch ci.yml, open PR]
   M --> N[Independent review, Owner merge to main]
   N --> O[portal-pages: catalog_verification, build Quarto portal, deploy]
@@ -146,7 +146,7 @@ Other workflows:
 
 - `clean-clone.yml` clones and verifies the hub and the public sample from anonymous `git clone` on
   `ubuntu-24.04` and `macos-15`, weekly and on dispatch; it fails on any skipped test.
-- `catalog-update.yml` is the manual, single-book catalog update described below.
+- `catalog-update.yml` is the manual catalog update, for one book or a batch, described below.
 - `portal-pages.yml` builds, verifies and deploys the portal, and runs after a catalog or portal
   source change on `main`, on a daily schedule and on manual dispatch.
 
@@ -187,13 +187,14 @@ Pre-releases are published with `--prerelease --latest=false` and are never list
 ## Catalog update and portal build
 
 `catalog-update.yml` is manual because a cross-repository release event would need a stored personal
-access token. A dispatch from `main` names one listed `slug` and a stable `tag`. The workflow resolves
-the source repository from the catalog, fetches the release object, applies
-`tools/scripts/update_catalog.py apply` (which rewrites only `latest_release`, rejects downgrades,
-unknown books, moved repositories, drafts and prereleases, and records direct download links and
-optional extras), verifies the combined catalog online and with `make full`, then a `publish` job
-pushes `catalog/<slug>-<tag>`, dispatches `ci.yml` and prints a compare URL. The Owner opens and
-merges the pull request; a merge touching `catalog/**` triggers `portal-pages`.
+access token. A dispatch from `main` takes a `releases` input with one or more `slug=tag` pairs. The
+workflow validates every pair, resolves each book's source repository from the catalog, fetches each
+release object and applies `tools/scripts/update_catalog.py apply` once per pair (it rewrites only
+`latest_release`, rejects downgrades, unknown books, moved repositories, drafts and prereleases, and
+records direct download links and optional extras). It then verifies the combined catalog online
+and with `make full` once, and a `publish` job pushes `catalog/batch-<run-id>` with one commit,
+dispatches `ci.yml` and prints a compare URL. The Owner opens and merges the pull request; a merge
+touching `catalog/**` triggers `portal-pages`.
 
 The portal build is offline from the catalog. It renders:
 

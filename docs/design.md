@@ -9,7 +9,10 @@ The portal, the book stylesheet, the Typst theme and the DOCX reference document
 from this contract; the template exposes search, repository actions and a light/dark book theme. The
 sections below keep the version history from `0.9` onward; the deployed surface is the Quarto portal
 accepted in `HUB-DEC-041`. Browser-only rules added later (star links, guide grids, phone tables,
-per-page metadata) are recorded in the change records named in `CHANGELOG.md`.
+per-page metadata) are recorded in the change records named in `CHANGELOG.md`. Change `0107`
+replaced the guide grids with the transit line, edition fan, automation split, annotated starter
+tree, home doors and ownership strip; those components reuse this contract's colour tokens and
+`PORTAL_METRICS` geometry.
 
 **Date:** 2026-11-30
 
@@ -241,8 +244,8 @@ Fonts import so no browser request reaches a third-party font host.
 
 `HUB-DEC-041` deploys the Quarto website and keeps the single-page generator as `--engine legacy` for
 rollback. The [parity table](../sdd/changes/0033-portal-quarto/record.md) separates functional parity
-from page weight; the Owner accepted the 481,658 to 2,425,994 byte increase for the shared theme,
-navigation, search, guide pages and Design page.
+from page weight; the Owner accepted the larger page weight for the shared theme, navigation, search,
+guide pages and Design page, with the measured figures in the change `0033` evidence.
 
 ## Preview alignment (0.11.0)
 
