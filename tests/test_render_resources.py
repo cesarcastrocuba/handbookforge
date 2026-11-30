@@ -30,6 +30,21 @@ class RenderResourceTests(unittest.TestCase):
                     stage_render_resources(failed)
             self.assertFalse(failed.exists())
 
+    def test_package_data_globs_cover_every_render_resource(self):
+        import fnmatch
+        import tomllib
+
+        pyproject = tomllib.loads(
+            (support.REPO_ROOT / "tools/pyproject.toml").read_text(encoding="utf-8"))
+        patterns = pyproject["tool"]["setuptools"]["package-data"]["handbook_toolkit"]
+        package = support.SRC / "handbook_toolkit"
+        files = [path.relative_to(package).as_posix()
+                 for path in (package / "render_data").rglob("*") if path.is_file()]
+        missing = sorted(name for name in files
+                         if not any(fnmatch.fnmatch(name, pattern) for pattern in patterns))
+        self.assertEqual(missing, [])
+        self.assertIn("render_data/html/table-scrollers.js", files)
+
     def test_resources_load_from_zip_outside_checkout(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
