@@ -622,6 +622,17 @@ class QuartoPortalTests(unittest.TestCase):
                                         self.assertEqual(
                                             station.locator('.step-meta').evaluate(
                                                 'e=>getComputedStyle(e).color'), expected)
+                                    if name == 'how-it-works':
+                                        if width > 600:
+                                            self.assertLess(
+                                                page.locator('.split-you').bounding_box()['height'],
+                                                page.locator('.split-auto').bounding_box()['height'])
+                                        else:
+                                            for zone in page.locator('.owner-zone').all():
+                                                self.assertGreater(
+                                                    zone.evaluate(
+                                                        'e=>parseFloat(getComputedStyle(e).borderTopWidth)'),
+                                                    0)
                         finally:
                             context.close()
             finally:
@@ -666,6 +677,10 @@ class QuartoPortalTests(unittest.TestCase):
                                     self.assertNotEqual(door.evaluate(
                                         'e=>getComputedStyle(e).backgroundColor'), 'rgba(0, 0, 0, 0)')
                                     self.assertEqual(door.locator('svg').get_attribute('aria-hidden'), 'true')
+                                    if width <= 600:
+                                        drawing = door.locator('svg').bounding_box()
+                                        self.assertAlmostEqual(
+                                            drawing['height'], drawing['width'] * 120 / 300, delta=1)
                         finally:
                             context.close()
             finally:

@@ -123,7 +123,7 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .file-src { --file: var(--callout-tip-accent); --file-bg: var(--callout-tip-tint); }
 
 /* "You do" / "the platform does" split. */
-.automation-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: {{link-gap}}; margin-block: {{toolbar-space}} {{guide-space}}; }
+.automation-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; gap: {{link-gap}}; margin-block: {{toolbar-space}} {{guide-space}}; }
 .split-column { border-radius: var(--card-radius); padding: {{card-padding}}; border: {{rule}} solid var(--border); }
 .split-you { background: var(--callout-note-tint); }
 .split-auto { border: {{rule-thin}} solid var(--accent); background: var(--surface); }
@@ -195,9 +195,9 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
   .edition-files { padding-left: 0; }
   .edition-files > li::before { display: none; }
   .owner-strip { grid-template-columns: minmax(0, 1fr); }
-  .owner-zone + .owner-zone { border-left: 0; border-top: {{rule}} dashed var(--border); }
+  .owner-zone + .owner-zone { border-left: 0; }
   .doors { grid-template-columns: minmax(0, 1fr); }
-  .door svg { height: {{door-art-phone}}; }
+  .door svg { height: auto; }
 }
 .feature-mark .icon, .star .icon { display: block; }
 .star .icon { width: {{star-icon}}; height: {{star-icon}}; }

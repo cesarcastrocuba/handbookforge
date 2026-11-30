@@ -566,7 +566,7 @@ PORTAL_METRICS = {'rule': '1px', 'column': '1180px', 'gutter': '24px', 'gap': '2
                   'edition-line': '40px', 'check-column': '22px', 'check-box': '20px',
                   'check-radius': '5px', 'check-tick': '9px', 'check-tick-short': '5px',
                   'check-tick-stroke': '2.5px', 'tree-gap': '18px', 'tree-marker': '20px',
-                  'tree-marker-font': '11px', 'door-art': '120px', 'door-art-phone': '90px',
+                  'tree-marker-font': '11px', 'door-art': '120px',
                   'focus-width': '3px', 'focus-offset': '3px'}
 
 
