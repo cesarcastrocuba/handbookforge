@@ -25,6 +25,13 @@ footer.footer, footer.footer .nav-footer {
 }
 footer.footer .nav-footer a { color: var(--accent); }
 @media (prefers-reduced-motion: no-preference) {
+  /* The theme reveal is one root view transition. The two snapshots must not cross-fade or blend:
+     theme-transition.js animates a circle on the new snapshot, and the old snapshot stays beneath
+     it outside the circle. This is not a page transition. */
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
   /* A mode change is interaction feedback, not a first-paint palette animation. */
   :root:has(.quarto-color-scheme-toggle:is(:hover, :focus)) :is(
     body, #quarto-header, .navbar, .sidebar, #title-block-header, footer.footer, .nav-footer,

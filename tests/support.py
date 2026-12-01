@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import copy
+from contextlib import contextmanager
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import sys
+import threading
 
 import yaml
 
@@ -16,6 +20,25 @@ SCHEMAS = TOOLS_ROOT / "src" / "handbook_toolkit" / "schemas"
 
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
+
+
+@contextmanager
+def serve_directory(directory: Path):
+    """Serve a built site over HTTP for browser storage and URL semantics."""
+
+    class Quiet(SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(directory)))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f'http://127.0.0.1:{server.server_address[1]}'
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
 
 
 def write_json(path: Path, data: object) -> Path:

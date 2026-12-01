@@ -18,7 +18,9 @@
 
   const pagePath = (href) => {
     try {
-      return new URL(href, window.location.href).pathname;
+      let path = new URL(href, window.location.href).pathname;
+      if (path.endsWith('/')) path += 'index.html';
+      return path;
     } catch (error) {
       return href;
     }
@@ -221,7 +223,9 @@
   };
 
   const linkTitle = (link) => {
-    const text = link.textContent.replace(/\s+/g, ' ').trim();
+    const clone = link.cloneNode(true);
+    clone.querySelectorAll('.chapter-number').forEach((number) => number.remove());
+    const text = clone.textContent.replace(/\s+/g, ' ').trim();
     return text || link.getAttribute('aria-label') || 'page';
   };
 
@@ -301,9 +305,20 @@
     line.style.transform = `scaleX(${ratio})`;
     const y = window.scrollY;
     const end = y + window.innerHeight >= element.scrollHeight - 2;
-    if (end || y <= 0 || y < lastY - 4) nav.classList.remove('handbook-phone-nav-hidden');
-    else if (y > lastY + 4) nav.classList.add('handbook-phone-nav-hidden');
+    if (end || y <= 0 || y < lastY - 4) setNavHidden(false);
+    else if (y > lastY + 4) setNavHidden(true);
     lastY = y;
+  };
+
+  const setNavHidden = (hidden) => {
+    nav.classList.toggle('handbook-phone-nav-hidden', hidden);
+    if (hidden) {
+      nav.setAttribute('inert', '');
+      nav.setAttribute('aria-hidden', 'true');
+    } else {
+      nav.removeAttribute('inert');
+      nav.removeAttribute('aria-hidden');
+    }
   };
 
   const syncPhone = () => {
@@ -312,6 +327,10 @@
   };
 
   sidebar.classList.add('handbook-nav');
+  sidebar.querySelectorAll('.chapter-number').forEach((number) => {
+    const text = number.textContent.trim();
+    if (/^\d+$/.test(text) && text.length < 2) number.textContent = text.padStart(2, '0');
+  });
   sidebar.querySelectorAll('.sidebar-link.active').forEach((link) => {
     if (!link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'page');
   });
@@ -320,6 +339,7 @@
   buildProgress();
   loadRead();
   refresh();
+  if (atEnd()) markCurrent();
   syncPhone();
   PHONE.addEventListener('change', syncPhone);
   window.addEventListener('scroll', onScroll, { passive: true });

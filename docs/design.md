@@ -14,7 +14,7 @@ replaced the guide grids with the transit line, edition fan, automation split, a
 tree, home doors and ownership strip; those components reuse this contract's colour tokens and
 `PORTAL_METRICS` geometry.
 
-**Date:** 2026-11-30
+**Date:** 2026-12-01
 
 ## Source of truth
 
@@ -200,7 +200,7 @@ parts or editorial groups. `reading-nav.js` enhances Quarto's native sidebar on 
   appendices;
 - chapter and appendix numbers use the monospace face, the current page gets a tint, accent text and
   a 3 px inset accent bar, and a ring on the right fills when the page is read;
-- a page is read when the reader reaches 90% of its height. The set of read page paths is stored in
+- a page is read when the reader has scrolled 90% of its scrollable range. The set of read page paths is stored in
   `localStorage` under a key scoped to the book's site path, every access is guarded, and nothing is
   sent anywhere; without storage the sidebar renders without marks;
 - a `Progress n / total` line with a thin green bar closes the sidebar. Counts and marks carry
@@ -248,10 +248,15 @@ Callout title contrast is validated on its actual tint in every scheme. The ligh
 accent is now #CE3901 (4.57:1 on #FDF3F0); its previous accent measured 4.24:1 for small title text.
 
 Once-only reveals and a scroll-timeline progress bar are progressive CSS. Cross-document page
-transitions and their render-blocking metadata were removed in 0.11 after Owner preview feedback. All motion declarations are inside prefers-reduced-motion: no-preference; unsupported browsers
-keep static, visible content. Durations and easing come from the motion tokens. The packaged
-reading stylesheet provides visible keyboard focus; Quarto supplies the skip link and native tab
-order. No custom script, library or external font/image is added.
+transitions and their render-blocking metadata were removed in 0.11 after Owner preview feedback. The
+theme toggle is the only view transition: when View Transitions exist and reduced motion is not
+requested, the new scheme is revealed by a 450 ms circle growing from the toggle button; otherwise
+the switch is instant. It is a root transition, not a page transition. All motion declarations are
+inside prefers-reduced-motion: no-preference; unsupported browsers keep static, visible content.
+Durations and easing come from the motion tokens. The packaged reading stylesheet provides visible
+keyboard focus; Quarto supplies the skip link and native tab order. No third-party script, library
+or external font/image is added; the packaged table-scroller and theme-transition scripts are the
+only custom scripts.
 
 The original favicon is generated from accent_solid/on_solid. The template's original SVG diagram
 is generated from print canvas/text values, so it remains portable in Typst and Word. System CSS

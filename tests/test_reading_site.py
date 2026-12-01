@@ -1,15 +1,12 @@
 """Native reading-site configuration, metadata and accessible CSS behavior."""
 import base64
-import functools
 import os
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import re
 import shutil
 import struct
 import subprocess
 import tempfile
-import threading
 import unittest
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
@@ -183,7 +180,9 @@ class ReadingSiteTests(unittest.TestCase):
         css = design.reading_css()
         self.assertNotIn('{{', css)
         self.assertEqual(motion_violations(css), [])
-        self.assertNotIn('view-transition', css)
+        self.assertNotIn('@view-transition', css)
+        self.assertIn('::view-transition-old(root)', css)
+        self.assertIn('mix-blend-mode: normal', css)
         self.assertIn('play-once', css)
         self.assertIn('trigger-scope', css)
         self.assertIn('var(--accent-solid), var(--accent)', css)
@@ -590,6 +589,147 @@ class NativeMotionBrowserTests(unittest.TestCase):
             self.assertAlmostEqual(before[0], after[0], delta=0.5)
             self.assertAlmostEqual(before[1], after[1], delta=0.5)
             browser.close()
+
+
+@unittest.skipUnless(shutil.which('quarto'), 'Quarto renders the theme fixture')
+class ThemeTransitionBrowserTests(unittest.TestCase):
+    """The theme toggle reveals the new scheme from the button, or switches instantly."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.temp.cleanup)
+        root = Path(cls.temp.name)
+        style = design.book_theme_css() + design.book_layout_css() + design.reading_css()
+        config = {
+            'project': {'type': 'website', 'output-dir': '_site'},
+            'website': {'title': 'Theme fixture'},
+            'format': {'html': {
+                'theme': {'light': ['cosmo'], 'dark': ['darkly']},
+                'include-in-header': [{'text': '<style>' + style + '</style>'}],
+                'include-after-body': [{
+                    'text': '<script id="handbook-theme-transition">'
+                            + design.theme_transition_js() + '</script>'}],
+            }},
+        }
+        (root / '_quarto.yml').write_text(
+            yaml.safe_dump(config, sort_keys=True), encoding='utf-8')
+        (root / 'figure.svg').write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="150" '
+            'viewBox="0 0 300 150"><rect width="300" height="150" fill="#ffffff"/>'
+            '<rect x="40" y="30" width="220" height="90" fill="#f4f1ea" '
+            'stroke="#00665f" stroke-width="4"/></svg>', encoding='utf-8')
+        (root / 'index.qmd').write_text(
+            '# Theme fixture\n\nA cream reading page with a figure.\n\n'
+            '<figure class="quarto-figure handbook-raster">'
+            '<img src="figure.svg" class="handbook-raster" alt="A figure">'
+            '<figcaption>Figure 1. A cream figure.</figcaption></figure>\n',
+            encoding='utf-8')
+        subprocess.run(['quarto', 'render', '.', '--to', 'html', '--no-execute'],
+                       cwd=root, check=True, capture_output=True)
+        cls.site = root / '_site'
+
+    @staticmethod
+    def instrument(page):
+        page.add_init_script("""window.__themeTransitionCalls = 0;
+          const original = Document.prototype.startViewTransition;
+          if (original) {
+            Document.prototype.startViewTransition = function (...args) {
+              window.__themeTransitionCalls += 1;
+              return original.apply(this, args);
+            };
+          }""")
+
+    @staticmethod
+    def light(page):
+        page.evaluate("localStorage.setItem('quarto-color-scheme','default')")
+        page.reload()
+        page.evaluate('document.fonts.ready')
+
+    def test_theme_reveal_persists_and_keyboard_activates(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        self.assertIn('id="handbook-theme-transition"',
+                      (self.site / 'index.html').read_text())
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context = browser.new_context(viewport={'width': 390, 'height': 844},
+                                              color_scheme='light')
+                page = context.new_page()
+                self.instrument(page)
+                page.goto(f'{base}/index.html')
+                self.light(page)
+                self.assertFalse(page.evaluate('document.body.classList.contains("quarto-dark")'))
+                toggle = page.locator('.quarto-color-scheme-toggle').first
+                toggle.click()
+                page.wait_for_function('window.__themeTransitionCalls === 1')
+                page.wait_for_function('document.body.classList.contains("quarto-dark")')
+                self.assertTrue(page.evaluate('document.body.classList.contains("quarto-dark")'))
+                self.assertEqual(toggle.get_attribute('aria-checked'), 'true')
+                page.wait_for_timeout(600)
+                page.reload()
+                page.evaluate('document.fonts.ready')
+                self.assertTrue(page.evaluate('document.body.classList.contains("quarto-dark")'))
+                toggle = page.locator('.quarto-color-scheme-toggle').first
+                self.assertEqual(toggle.get_attribute('aria-checked'), 'true')
+                toggle.focus()
+                page.keyboard.press('Enter')
+                page.wait_for_function('window.__themeTransitionCalls === 1')
+                page.wait_for_function('!document.body.classList.contains("quarto-dark")')
+                self.assertFalse(page.evaluate('document.body.classList.contains("quarto-dark")'))
+                page.wait_for_timeout(600)
+                page.keyboard.press('Space')
+                page.wait_for_function('window.__themeTransitionCalls === 2')
+                page.wait_for_function('document.body.classList.contains("quarto-dark")')
+                self.assertTrue(page.evaluate('document.body.classList.contains("quarto-dark")'))
+                context.close()
+
+                reduced = browser.new_context(viewport={'width': 390, 'height': 844},
+                                               color_scheme='light', reduced_motion='reduce')
+                page = reduced.new_page()
+                self.instrument(page)
+                page.goto(f'{base}/index.html')
+                self.light(page)
+                page.locator('.quarto-color-scheme-toggle').first.click()
+                page.wait_for_function('document.body.classList.contains("quarto-dark")')
+                self.assertEqual(page.evaluate('window.__themeTransitionCalls'), 0)
+                reduced.close()
+            finally:
+                browser.close()
+
+    def test_figure_keeps_its_canvas_during_the_reveal(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        tokens = design.load_tokens()['color']['canvas']
+        canvas = [tuple(int(tokens[scheme][index:index + 2], 16) for index in (1, 3, 5))
+                  for scheme in ('light', 'dark')]
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context = browser.new_context(viewport={'width': 390, 'height': 844},
+                                              color_scheme='light')
+                page = context.new_page()
+                page.goto(f'{base}/index.html')
+                self.light(page)
+                figure = page.locator('figure').first
+                box = figure.bounding_box()
+                page.locator('.quarto-color-scheme-toggle').first.click()
+                page.wait_for_timeout(120)
+                shot = page.screenshot(clip={'x': box['x'] + 12, 'y': box['y'] + 12,
+                                             'width': 1, 'height': 1})
+                pixel = tuple(png_pixels(shot)[:3])
+                self.assertTrue(
+                    any(all(abs(a - b) <= 8 for a, b in zip(pixel, expected))
+                        for expected in canvas),
+                    f'{pixel} is not the cream or dark canvas {canvas}')
+                context.close()
+            finally:
+                browser.close()
 
 
 class PhoneTableBrowserTests(unittest.TestCase):
@@ -1026,11 +1166,8 @@ class PhoneTableBrowserTests(unittest.TestCase):
                         browser.close()
 
 
-class _QuietHandler(SimpleHTTPRequestHandler):
-    def log_message(self, format, *args):  # noqa: A003
-        pass
 
-
+@unittest.skipUnless(shutil.which('quarto'), 'Quarto renders the book fixture')
 class SidebarAndPhoneBrowserTests(unittest.TestCase):
     """Book sidebar option A and the phone reading bars (change 0121)."""
 
@@ -1051,56 +1188,65 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
                     'index.qmd',
                     {'part': 'Start here', 'chapters': ['front.qmd', 'intro.qmd']},
                     {'part': 'Chapters', 'chapters': ['one.qmd', 'two.qmd', 'three.qmd']},
-                    {'part': 'Appendices', 'chapters': ['a.qmd', 'b.qmd']},
                     'references.qmd',
                 ],
+                'appendices': ['a.qmd', 'b.qmd', 'c.qmd'],
             },
-            'format': {'html': {'theme': {'light': 'cosmo', 'dark': 'cosmo'},
-                                'respect-user-color-scheme': True}},
+            'format': {'html': {
+                'theme': {'light': ['cosmo'], 'dark': ['darkly']},
+                'respect-user-color-scheme': True}},
         }
         body = 'Long paragraph. ' * 120
-        for name in ('index', 'front', 'intro', 'one', 'two', 'three', 'a', 'b', 'references'):
+        for name in ('index', 'front', 'intro', 'one', 'two', 'three', 'a', 'b', 'c'):
             (root / f'{name}.qmd').write_text(f'# {name}\n\n{body}\n\n## Section\n\n{body}\n',
                                               encoding='utf-8')
+        (root / 'references.qmd').write_text('# references\n\nShort page.\n', encoding='utf-8')
         style = design.book_theme_css() + design.book_layout_css() + design.reading_css()
-        script = (support.SRC / 'handbook_toolkit/render_data/html/reading-nav.js').read_text()
+        nav = (support.SRC / 'handbook_toolkit/render_data/html/reading-nav.js').read_text()
         config['format']['html']['include-in-header'] = [{'text': '<style>' + style + '</style>'}]
-        config['format']['html']['include-after-body'] = [{'text': '<script>' + script + '</script>'}]
+        config['format']['html']['include-after-body'] = [
+            {'text': '<script id="handbook-reading-nav">' + nav + '</script>'},
+            {'text': '<script id="handbook-theme-transition">' + design.theme_transition_js()
+                     + '</script>'},
+        ]
         (root / '_quarto.yml').write_text(yaml.safe_dump(config, sort_keys=True), encoding='utf-8')
         subprocess.run(['quarto', 'render', '.', '--to', 'html', '--no-execute'],
                        cwd=root, check=True, capture_output=True)
         cls.site = root / '_site'
-        cls.server = ThreadingHTTPServer(('127.0.0.1', 0),
-                                         functools.partial(_QuietHandler, directory=str(cls.site)))
-        cls.url = f'http://127.0.0.1:{cls.server.server_address[1]}/'
-        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
 
     @classmethod
     def tearDownClass(cls):
-        cls.server.shutdown()
-        cls.server.server_close()
         cls.folder.cleanup()
 
-    def _page(self, browser, width=1280, height=844):
+    def _page(self, browser, base, name='three.html', width=1280, height=844,
+              reduced='reduce'):
         context = browser.new_context(viewport={'width': width, 'height': height},
-                                      reduced_motion='reduce')
+                                      reduced_motion=reduced, color_scheme='light')
         page = context.new_page()
-        page.goto(self.url + 'three.html')
+        page.goto(f'{base}/{name}')
         page.evaluate('document.fonts.ready')
         return context, page
 
     def test_sidebar_marks_counts_current_and_progress(self):
         from playwright.sync_api import sync_playwright
-        with sync_playwright() as playwright:
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
-                context, page = self._page(browser)
+                context, page = self._page(browser, base)
                 try:
                     self.assertEqual(page.locator('.handbook-nav-mark').count(), 3)
                     self.assertEqual(page.locator('.handbook-nav-count').all_text_contents(),
-                                     ['2', '0/3', 'A–B'])
+                                     ['2', '0/3', 'A–C'])
                     self.assertEqual(page.locator('.handbook-nav-progress-count').inner_text(),
-                                     '0 / 9')
+                                     '0 / 10')
+                    sections = page.locator(
+                        '#quarto-sidebar .sidebar-menu-container > ul > li.sidebar-item-section')
+                    self.assertEqual(
+                        sections.nth(1).locator('.chapter-number').all_text_contents(),
+                        ['04', '05', '06'])
+                    self.assertEqual(
+                        sections.nth(2).locator('.chapter-number').all_text_contents(),
+                        ['A', 'B', 'C'])
                     current = page.locator('.sidebar-link.active')
                     self.assertEqual(current.count(), 1)
                     self.assertEqual(current.get_attribute('aria-current'), 'page')
@@ -1115,21 +1261,60 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
 
     def test_read_mark_after_the_end_persists_across_reload(self):
         from playwright.sync_api import sync_playwright
-        with sync_playwright() as playwright:
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
-                context, page = self._page(browser)
+                context, page = self._page(browser, base)
                 try:
                     page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
-                    page.wait_for_function("document.querySelectorAll('.handbook-nav-read').length === 1")
+                    page.wait_for_function(
+                        "document.querySelectorAll('.handbook-nav-read').length === 1")
                     self.assertEqual(page.locator('.handbook-nav-count').all_text_contents(),
-                                     ['2', '1/3', 'A–B'])
+                                     ['2', '1/3', 'A–C'])
                     self.assertEqual(page.locator('.handbook-nav-progress-count').inner_text(),
-                                     '1 / 9')
+                                     '1 / 10')
                     page.reload()
-                    page.wait_for_function("document.querySelectorAll('.handbook-nav-read').length === 1")
+                    page.wait_for_function(
+                        "document.querySelectorAll('.handbook-nav-read').length === 1")
                     self.assertEqual(page.locator('.handbook-nav-count').all_text_contents(),
-                                     ['2', '1/3', 'A–B'])
+                                     ['2', '1/3', 'A–C'])
+                finally:
+                    context.close()
+            finally:
+                browser.close()
+
+    def test_a_short_page_is_marked_read_on_load(self):
+        from playwright.sync_api import sync_playwright
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context, page = self._page(browser, base, name='references.html', height=2000)
+                try:
+                    page.wait_for_function(
+                        "document.querySelectorAll('.handbook-nav-read').length === 1")
+                    self.assertEqual(page.locator('.handbook-nav-progress-count').inner_text(),
+                                     '1 / 10')
+                finally:
+                    context.close()
+            finally:
+                browser.close()
+
+    def test_root_url_marks_the_index_link(self):
+        from playwright.sync_api import sync_playwright
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context, page = self._page(browser, base, name='')
+                try:
+                    page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
+                    page.wait_for_function(
+                        "document.querySelectorAll('.handbook-nav-read').length === 1")
+                    self.assertTrue(page.locator(
+                        '#quarto-sidebar .sidebar-menu-container > ul > li.sidebar-item a.sidebar-link').first.evaluate(
+                            "e => e.closest('li').classList.contains('handbook-nav-read')"))
+                    page.reload()
+                    page.wait_for_function(
+                        "document.querySelectorAll('.handbook-nav-read').length === 1")
                 finally:
                     context.close()
             finally:
@@ -1137,7 +1322,7 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
 
     def test_blocked_storage_renders_without_marks_or_errors(self):
         from playwright.sync_api import sync_playwright
-        with sync_playwright() as playwright:
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
                 context = browser.new_context(viewport={'width': 1280, 'height': 844},
@@ -1157,11 +1342,11 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
                     }});
                 ''')
                 try:
-                    page.goto(self.url + 'three.html')
+                    page.goto(f'{base}/three.html')
                     self.assertEqual(page.locator('.handbook-nav').count(), 1)
                     self.assertEqual(page.locator('.handbook-nav-read').count(), 0)
                     self.assertEqual(page.locator('.handbook-nav-progress-count').inner_text(),
-                                     '0 / 9')
+                                     '0 / 10')
                     self.assertEqual(errors, [])
                 finally:
                     context.close()
@@ -1170,18 +1355,18 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
 
     def test_phone_bars_are_fixed_reachable_and_do_not_overflow(self):
         from playwright.sync_api import sync_playwright
-        with sync_playwright() as playwright:
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
                 for width in (320, 390, 768):
-                    context, page = self._page(browser, width=width, height=844)
+                    context, page = self._page(browser, base, width=width)
                     try:
                         with self.subTest(width=width):
                             self.assertEqual(page.locator('#handbook-phone-bar').count(), 1)
                             self.assertEqual(page.locator('#handbook-phone-nav').count(), 1)
                             self.assertTrue(page.locator('.handbook-phone-title').inner_text())
-                            self.assertTrue(page.locator('.handbook-phone-next').inner_text()
-                                            .startswith('Next: '))
+                            self.assertEqual(page.locator('.handbook-phone-next').inner_text(),
+                                             'Next: references')
                             self.assertEqual(page.evaluate(
                                 "getComputedStyle(document.querySelector('#quarto-header')).display"),
                                 'none')
@@ -1197,19 +1382,24 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
                             self.assertGreaterEqual(nav.bounding_box()['height'], 44)
                     finally:
                         context.close()
-                context, page = self._page(browser, width=390)
+                context, page = self._page(browser, base, width=390, reduced='no-preference')
                 try:
+                    nav = page.locator('#handbook-phone-nav')
                     page.evaluate('window.scrollTo(0, 300)')
                     page.wait_for_timeout(200)
-                    self.assertIn('handbook-phone-nav-hidden',
-                                  page.locator('#handbook-phone-nav').get_attribute('class'))
+                    self.assertIn('handbook-phone-nav-hidden', nav.get_attribute('class'))
+                    self.assertEqual(nav.get_attribute('inert'), '')
+                    self.assertEqual(nav.get_attribute('aria-hidden'), 'true')
+                    self.assertNotEqual(
+                        nav.evaluate('e => getComputedStyle(e).transitionDuration'), '0s')
                     page.evaluate('window.scrollTo(0, 0)')
                     page.wait_for_timeout(200)
-                    self.assertNotIn('handbook-phone-nav-hidden',
-                                     page.locator('#handbook-phone-nav').get_attribute('class'))
+                    self.assertNotIn('handbook-phone-nav-hidden', nav.get_attribute('class'))
+                    self.assertIsNone(nav.get_attribute('inert'))
+                    self.assertIsNone(nav.get_attribute('aria-hidden'))
                     page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
                     page.wait_for_timeout(200)
-                    nav_top = page.locator('#handbook-phone-nav').bounding_box()['y']
+                    nav_top = nav.bounding_box()['y']
                     content_bottom = page.evaluate(
                         "document.querySelector('#quarto-document-content').getBoundingClientRect().bottom")
                     self.assertLessEqual(content_bottom, nav_top + 1)
@@ -1223,12 +1413,46 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
             finally:
                 browser.close()
 
-    def test_desktop_keeps_the_quarto_header(self):
+    def test_moved_theme_toggle_reveals_dark_scheme(self):
         from playwright.sync_api import sync_playwright
-        with sync_playwright() as playwright:
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
-                context, page = self._page(browser, width=1280)
+                context = browser.new_context(viewport={'width': 390, 'height': 844},
+                                              color_scheme='light')
+                page = context.new_page()
+                page.add_init_script("""window.__themeTransitionCalls = 0;
+                  const original = Document.prototype.startViewTransition;
+                  if (original) {
+                    Document.prototype.startViewTransition = function (...args) {
+                      window.__themeTransitionCalls += 1;
+                      return original.apply(this, args);
+                    };
+                  }""")
+                page.goto(f'{base}/three.html')
+                page.evaluate("localStorage.setItem('quarto-color-scheme','default')")
+                page.reload()
+                page.evaluate('document.fonts.ready')
+                self.assertFalse(page.evaluate(
+                    'document.body.classList.contains("quarto-dark")'))
+                toggle = page.locator('#handbook-phone-bar .quarto-color-scheme-toggle')
+                self.assertEqual(toggle.count(), 1)
+                toggle.click()
+                page.wait_for_function('document.body.classList.contains("quarto-dark")')
+                page.wait_for_function('window.__themeTransitionCalls >= 1')
+                self.assertEqual(toggle.get_attribute('aria-checked'), 'true')
+                self.assertEqual(
+                    page.evaluate("localStorage.getItem('quarto-color-scheme')"), 'alternate')
+                context.close()
+            finally:
+                browser.close()
+
+    def test_desktop_keeps_the_quarto_header(self):
+        from playwright.sync_api import sync_playwright
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context, page = self._page(browser, base)
                 try:
                     self.assertEqual(page.locator('#handbook-phone-bar').count(), 0)
                     self.assertEqual(page.locator('#handbook-phone-nav').count(), 0)

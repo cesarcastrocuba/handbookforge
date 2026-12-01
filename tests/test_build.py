@@ -537,7 +537,8 @@ class BuildTests(unittest.TestCase):
 
                 css = next(archive.read(name).decode() for name in archive.namelist() if name.endswith("/reading.css"))
                 self.assertEqual(css, design.reading_css())
-                self.assertNotIn("view-transition", css)
+                self.assertNotIn("@view-transition", css)
+                self.assertIn("::view-transition-new(root)", css)
                 for name in archive.namelist():
                     if not name.endswith(".html"):
                         continue
@@ -628,11 +629,14 @@ class BuildTests(unittest.TestCase):
                     continue
                 elif script.attrs.get("id"):
                     self.assertIn(script.attrs["id"], {"quarto-search-options", "quarto-html-before-body", "quarto-html-after-body",
-                                        "handbook-table-scrollers", "handbook-reading-nav"})
+                                        "handbook-table-scrollers", "handbook-reading-nav",
+                                        "handbook-theme-transition"})
                 else:
                     self.assertTrue(script.text().strip().startswith("window.quartoScrollableRegionsLabels ="))
             footer = cover.find("footer")[0]
             self.assertIn("1.0.0-preview", footer.text())
+            self.assertIn('id="handbook-reading-nav"', index_page)
+            self.assertIn('id="handbook-theme-transition"', index_page)
             self.assertIn("A Pilot Section", site)
             markdown = (output / "book.md").read_text(encoding="utf-8")
             self.assertTrue(markdown.startswith("# Build Fixture\n"))

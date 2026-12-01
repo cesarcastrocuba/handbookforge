@@ -27,6 +27,7 @@ RESOURCE_NAMES = (
     "html/reading.css",
     "html/table-scrollers.js",
     "html/reading-nav.js",
+    "html/theme-transition.js",
     "html/favicon.svg",
     "fonts/inter/Inter-Regular.ttf",
     "fonts/inter/Inter-Bold.ttf",
