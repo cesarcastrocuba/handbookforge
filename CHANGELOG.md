@@ -13,6 +13,10 @@ semantic versioning once the toolkit is published.
   one-line excerpt, and the footer carries the key hints and total. It works with the keyboard, in
   both themes and at 390 px, where the dialog fills the screen with the input at the top (change
   `0119`).
+- The hub portal and the book reading sites reveal a theme change in a 450 ms circle growing from
+  the theme toggle when View Transitions are available, using one packaged script that wraps
+  Quarto's own toggle. Reduced motion and browsers without View Transitions switch instantly, the
+  stored preference and icon are unchanged, and there is no page transition (change `0118`).
 
 ### Changed
 

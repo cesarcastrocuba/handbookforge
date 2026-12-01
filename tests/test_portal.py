@@ -313,7 +313,7 @@ class QuartoPortalTests(unittest.TestCase):
 
         css=next(self.site.rglob('reading.css')).read_text()
         self.assertEqual(css,design.reading_css())
-        self.assertNotIn("view-transition", css)
+        self.assertNotIn("@view-transition", css)
         for name in pages:
             markup=(self.site/name).read_text()
 
@@ -330,6 +330,94 @@ class QuartoPortalTests(unittest.TestCase):
             for target in local:
                 with self.subTest(page=name,target=target):
                     self.assertIn(target,files)
+
+    def test_theme_toggle_reveals_a_circle_and_keeps_quarto_state(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        instrument = """window.__themeTransitionCalls = 0;
+          const original = Document.prototype.startViewTransition;
+          if (original) {
+            Document.prototype.startViewTransition = function (...args) {
+              window.__themeTransitionCalls += 1;
+              return original.apply(this, args);
+            };
+          }"""
+        state = """() => ({
+          dark: document.body.classList.contains('quarto-dark'),
+          checked: document.querySelector('.quarto-color-scheme-toggle').getAttribute('aria-checked'),
+          stored: localStorage.getItem('quarto-color-scheme'),
+          calls: window.__themeTransitionCalls,
+        })"""
+        self.assertIn('id="handbook-theme-transition"',
+                      (self.site / 'index.html').read_text())
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context = browser.new_context(viewport={'width': 1280, 'height': 900},
+                                              color_scheme='light')
+                page = context.new_page()
+                page.add_init_script(instrument)
+                page.goto(f'{base}/index.html')
+                page.evaluate('document.fonts.ready')
+                self.assertFalse(page.evaluate(state)['dark'])
+                toggle = page.locator('.quarto-color-scheme-toggle').first
+                toggle.click()
+                page.wait_for_function('window.__themeTransitionCalls === 1')
+                page.wait_for_function('document.body.classList.contains("quarto-dark")')
+                switched = page.evaluate(state)
+                self.assertTrue(switched['dark'])
+                self.assertEqual(switched['checked'], 'true')
+                page.wait_for_timeout(600)
+                self.assertEqual(page.evaluate(state)['stored'], 'alternate')
+                page.reload()
+                page.evaluate('document.fonts.ready')
+                reloaded = page.evaluate(state)
+                self.assertTrue(reloaded['dark'])
+                self.assertEqual(reloaded['checked'], 'true')
+                self.assertEqual(reloaded['stored'], 'alternate')
+                toggle = page.locator('.quarto-color-scheme-toggle').first
+                toggle.focus()
+                page.keyboard.press('Enter')
+                page.wait_for_function('window.__themeTransitionCalls === 1')
+                page.wait_for_function('!document.body.classList.contains("quarto-dark")')
+                self.assertFalse(page.evaluate(state)['dark'])
+                page.wait_for_timeout(600)
+                page.keyboard.press('Space')
+                page.wait_for_function('window.__themeTransitionCalls === 2')
+                page.wait_for_function('document.body.classList.contains("quarto-dark")')
+                self.assertTrue(page.evaluate(state)['dark'])
+                context.close()
+
+                reduced = browser.new_context(viewport={'width': 1280, 'height': 900},
+                                               color_scheme='light', reduced_motion='reduce')
+                page = reduced.new_page()
+                page.add_init_script(instrument)
+                page.goto(f'{base}/index.html')
+                page.locator('.quarto-color-scheme-toggle').first.click()
+                page.wait_for_function('document.body.classList.contains("quarto-dark")')
+                still = page.evaluate(state)
+                self.assertEqual(still['calls'], 0)
+                self.assertEqual(still['checked'], 'true')
+                reduced.close()
+
+                firefox = playwright.firefox.launch()
+                try:
+                    context = firefox.new_context(viewport={'width': 1280, 'height': 900},
+                                                  color_scheme='light')
+                    page = context.new_page()
+                    page.add_init_script('Document.prototype.startViewTransition = undefined;')
+                    page.goto(f'{base}/index.html')
+                    page.locator('.quarto-color-scheme-toggle').first.click()
+                    self.assertTrue(page.evaluate(state)['dark'])
+                    self.assertEqual(page.evaluate('typeof document.startViewTransition'),
+                                     'undefined')
+                    context.close()
+                finally:
+                    firefox.close()
+            finally:
+                browser.close()
 
     def test_home_guides_are_whole_card_links(self):
         page = Document((self.site / 'index.html').read_text()).root
