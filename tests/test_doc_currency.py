@@ -82,6 +82,97 @@ class DocumentationCurrencyTests(unittest.TestCase):
         self.assertEqual(len(messages), 1)
         self.assertTrue(messages[0].startswith(f"README.md:1: repeats the release v1.0.0 of {SLUG}"))
 
+    def test_a_stale_toolkit_version_in_architecture_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = _repository(
+                Path(temp),
+                extra={"docs/architecture.md": "Built with toolkit `1.1.0`.\n"},
+            )
+            self.assertEqual(
+                _messages(root),
+                [
+                    "docs/architecture.md:1: states toolkit 1.1.0; tools/pyproject.toml and the "
+                    "template pin say 1.2.0 or 1.3.0"
+                ],
+            )
+
+    def test_a_stale_version_in_a_portal_page_is_reported(self) -> None:
+        portal = "tools/src/handbook_toolkit/render_data/portal"
+        with tempfile.TemporaryDirectory() as temp:
+            root = _repository(
+                Path(temp),
+                extra={
+                    f"{portal}/stack.qmd": (
+                        '<li class="stack-tool"><b>handbook-toolkit</b>'
+                        '<span class="stack-version">1.1.0</span></li>\n'
+                        '<li class="stack-tool"><b>Template</b>'
+                        '<span class="stack-version">1.9.0</span></li>\n'
+                    ),
+                },
+            )
+            self.assertEqual(
+                _messages(root),
+                [
+                    f"{portal}/stack.qmd:1: states toolkit 1.1.0; tools/pyproject.toml and the "
+                    "template pin say 1.2.0 or 1.3.0",
+                    f"{portal}/stack.qmd:2: states template 1.9.0; template/book/README.md says "
+                    "2.0.0",
+                ],
+            )
+
+    def test_portal_pinned_toolkit_uses_the_template_pin(self) -> None:
+        portal = "tools/src/handbook_toolkit/render_data/portal"
+        with tempfile.TemporaryDirectory() as temp:
+            root = _repository(
+                Path(temp),
+                extra={
+                    f"{portal}/agents.qmd": (
+                        "Pinned toolkit 1.2.0; toolkit <code>1.2.0</code>.\n"
+                    ),
+                },
+            )
+            self.assertEqual(_messages(root), [])
+            (root / portal / "agents.qmd").write_text(
+                "Pinned toolkit 1.3.0; toolkit <code>1.3.0</code>.\n", encoding="utf-8")
+            self.assertEqual(
+                _messages(root),
+                [
+                    f"{portal}/agents.qmd:1: states the template's pinned toolkit 1.3.0; "
+                    "template/book/book.yaml says 1.2.0"
+                ],
+            )
+
+    def test_current_docs_and_portal_pages_pass(self) -> None:
+        portal = "tools/src/handbook_toolkit/render_data/portal"
+        with tempfile.TemporaryDirectory() as temp:
+            root = _repository(
+                Path(temp),
+                extra={
+                    "docs/architecture.md": "Toolkit `1.2.0`, template `2.0.0`.\n",
+                    "docs/design.md": "Toolkit `1.3.0`, template `2.0.0`.\n",
+                    f"{portal}/stack.qmd": (
+                        '<b>handbook-toolkit</b><span class="stack-version">1.3.0</span>\n'
+                        '<b>Template</b><span class="stack-version">2.0.0</span>\n'
+                    ),
+                },
+            )
+            self.assertEqual(_messages(root), [])
+
+    def test_history_sections_and_files_are_not_version_checked(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = _repository(
+                Path(temp),
+                extra={
+                    "docs/design.md": (
+                        "**Status:** current for toolkit `1.3.0`, template `2.0.0`.\n\n"
+                        "## Implemented\n\nReleased in toolkit `0.9.1`, template `1.4.1`.\n"
+                    ),
+                    "docs/decisions.md": "A past change named toolkit `9.9.9`.\n",
+                    "CHANGELOG.md": "An old release named template `9.9.9`.\n",
+                },
+            )
+            self.assertEqual(_messages(root), [])
+
     def test_wording_about_a_past_future_is_rejected_outside_history(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = _repository(

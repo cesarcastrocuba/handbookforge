@@ -29,6 +29,7 @@ What changes and why. Link the change record under `sdd/changes/<id>/` and any i
 - [ ] `make full` passes.
 - [ ] No sample repository, reference handbook, deployment, release or generated artifact was changed.
 - [ ] Status and plan are updated where the change affects them.
+- [ ] Documentation and portal pages updated, or not affected (reason in the record).
 - [ ] No secrets, personal data, invented sources or unreviewed third-party material.
 - [ ] The reviewer is not the implementer and reviewed the exact commit below.
 
