@@ -14,8 +14,7 @@ portal GitHub icon (change `0106`, PR 180), the portal guide visual system (chan
 the "Work with AI agents" and "Under the hood" pages (changes `0108`, PR 182, and `0109`, PR 183), the
 home feature band and FAQ groups (change `0111`, PR 181), and the documentation audit (change `0110`,
 PR 178). A book that upgrades gets only the reading-site table focus script; the PDF, Word and
-Markdown payloads are unchanged. The tag `toolkit-v0.17.1` awaits the Owner's approval. The Owner
-decided on 2026-11-30 that books pick `0.17.1` up in their next content edition.
+Markdown payloads are unchanged. The tag `toolkit-v0.17.1` awaits the Owner's approval. `HUB-DEC-047` records that books pick `0.17.1` up in their next content edition.
 
 ### Added
 

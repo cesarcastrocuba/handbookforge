@@ -876,6 +876,13 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertEqual(
             [group.find('h3')[0].text() for group in groups],
             ['Writing', 'Building', 'Checking', 'Publishing', 'Design'])
+        from handbook_toolkit import __version__ as toolkit_version
+        toolkit_rows = [row for group in groups for row in group.find('li')
+                        if row.find('b') and row.find('b')[0].text() == 'handbook-toolkit']
+        self.assertEqual(len(toolkit_rows), 3)
+        for row in toolkit_rows:
+            self.assertEqual(
+                row.find('span', **{'class': 'stack-version'})[0].text(), toolkit_version)
         writing = [node.text() for node in groups[0].find('b')]
         design = [node.text() for node in groups[4].find('b')]
         self.assertIn('Quarto', writing)
