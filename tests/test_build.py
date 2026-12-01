@@ -628,7 +628,7 @@ class BuildTests(unittest.TestCase):
                     continue
                 elif script.attrs.get("id"):
                     self.assertIn(script.attrs["id"], {"quarto-search-options", "quarto-html-before-body", "quarto-html-after-body",
-                                        "handbook-table-scrollers"})
+                                        "handbook-table-scrollers", "handbook-reading-nav"})
                 else:
                     self.assertTrue(script.text().strip().startswith("window.quartoScrollableRegionsLabels ="))
             footer = cover.find("footer")[0]

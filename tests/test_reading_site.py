@@ -1,12 +1,15 @@
 """Native reading-site configuration, metadata and accessible CSS behavior."""
 import base64
+import functools
 import os
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import re
 import shutil
 import struct
 import subprocess
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
@@ -1021,3 +1024,217 @@ class PhoneTableBrowserTests(unittest.TestCase):
                             page.close()
                     finally:
                         browser.close()
+
+
+class _QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, format, *args):  # noqa: A003
+        pass
+
+
+class SidebarAndPhoneBrowserTests(unittest.TestCase):
+    """Book sidebar option A and the phone reading bars (change 0121)."""
+
+    @classmethod
+    def setUpClass(cls):
+        try:
+            from playwright.sync_api import sync_playwright  # noqa: F401
+        except ImportError:
+            raise unittest.SkipTest('Playwright is installed by the edition-preview job')
+        cls.folder = tempfile.TemporaryDirectory()
+        root = Path(cls.folder.name) / 'book'
+        root.mkdir()
+        config = {
+            'project': {'type': 'book', 'output-dir': '_site'},
+            'book': {
+                'title': 'Probe Book',
+                'chapters': [
+                    'index.qmd',
+                    {'part': 'Start here', 'chapters': ['front.qmd', 'intro.qmd']},
+                    {'part': 'Chapters', 'chapters': ['one.qmd', 'two.qmd', 'three.qmd']},
+                    {'part': 'Appendices', 'chapters': ['a.qmd', 'b.qmd']},
+                    'references.qmd',
+                ],
+            },
+            'format': {'html': {'theme': {'light': 'cosmo', 'dark': 'cosmo'},
+                                'respect-user-color-scheme': True}},
+        }
+        body = 'Long paragraph. ' * 120
+        for name in ('index', 'front', 'intro', 'one', 'two', 'three', 'a', 'b', 'references'):
+            (root / f'{name}.qmd').write_text(f'# {name}\n\n{body}\n\n## Section\n\n{body}\n',
+                                              encoding='utf-8')
+        style = design.book_theme_css() + design.book_layout_css() + design.reading_css()
+        script = (support.SRC / 'handbook_toolkit/render_data/html/reading-nav.js').read_text()
+        config['format']['html']['include-in-header'] = [{'text': '<style>' + style + '</style>'}]
+        config['format']['html']['include-after-body'] = [{'text': '<script>' + script + '</script>'}]
+        (root / '_quarto.yml').write_text(yaml.safe_dump(config, sort_keys=True), encoding='utf-8')
+        subprocess.run(['quarto', 'render', '.', '--to', 'html', '--no-execute'],
+                       cwd=root, check=True, capture_output=True)
+        cls.site = root / '_site'
+        cls.server = ThreadingHTTPServer(('127.0.0.1', 0),
+                                         functools.partial(_QuietHandler, directory=str(cls.site)))
+        cls.url = f'http://127.0.0.1:{cls.server.server_address[1]}/'
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.folder.cleanup()
+
+    def _page(self, browser, width=1280, height=844):
+        context = browser.new_context(viewport={'width': width, 'height': height},
+                                      reduced_motion='reduce')
+        page = context.new_page()
+        page.goto(self.url + 'three.html')
+        page.evaluate('document.fonts.ready')
+        return context, page
+
+    def test_sidebar_marks_counts_current_and_progress(self):
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context, page = self._page(browser)
+                try:
+                    self.assertEqual(page.locator('.handbook-nav-mark').count(), 3)
+                    self.assertEqual(page.locator('.handbook-nav-count').all_text_contents(),
+                                     ['2', '0/3', 'A–B'])
+                    self.assertEqual(page.locator('.handbook-nav-progress-count').inner_text(),
+                                     '0 / 9')
+                    current = page.locator('.sidebar-link.active')
+                    self.assertEqual(current.count(), 1)
+                    self.assertEqual(current.get_attribute('aria-current'), 'page')
+                    shadow = current.evaluate('e => getComputedStyle(e).boxShadow')
+                    self.assertIn('inset', shadow)
+                    self.assertIn('3px', shadow)
+                    self.assertEqual(page.locator('#handbook-phone-bar').count(), 0)
+                finally:
+                    context.close()
+            finally:
+                browser.close()
+
+    def test_read_mark_after_the_end_persists_across_reload(self):
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context, page = self._page(browser)
+                try:
+                    page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
+                    page.wait_for_function("document.querySelectorAll('.handbook-nav-read').length === 1")
+                    self.assertEqual(page.locator('.handbook-nav-count').all_text_contents(),
+                                     ['2', '1/3', 'A–B'])
+                    self.assertEqual(page.locator('.handbook-nav-progress-count').inner_text(),
+                                     '1 / 9')
+                    page.reload()
+                    page.wait_for_function("document.querySelectorAll('.handbook-nav-read').length === 1")
+                    self.assertEqual(page.locator('.handbook-nav-count').all_text_contents(),
+                                     ['2', '1/3', 'A–B'])
+                finally:
+                    context.close()
+            finally:
+                browser.close()
+
+    def test_blocked_storage_renders_without_marks_or_errors(self):
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context = browser.new_context(viewport={'width': 1280, 'height': 844},
+                                              reduced_motion='reduce')
+                page = context.new_page()
+                errors = []
+                page.on('pageerror', lambda error: errors.append(str(error)))
+                page.add_init_script('''
+                    const real = window.localStorage;
+                    Object.defineProperty(window, 'localStorage', { value: {
+                        getItem(key) { if (String(key).startsWith('handbook-read:')) throw new Error('blocked'); return real.getItem(key); },
+                        setItem(key, value) { if (String(key).startsWith('handbook-read:')) throw new Error('blocked'); return real.setItem(key, value); },
+                        removeItem(key) { return real.removeItem(key); },
+                        clear() { return real.clear(); },
+                        key(index) { return real.key(index); },
+                        get length() { return real.length; },
+                    }});
+                ''')
+                try:
+                    page.goto(self.url + 'three.html')
+                    self.assertEqual(page.locator('.handbook-nav').count(), 1)
+                    self.assertEqual(page.locator('.handbook-nav-read').count(), 0)
+                    self.assertEqual(page.locator('.handbook-nav-progress-count').inner_text(),
+                                     '0 / 9')
+                    self.assertEqual(errors, [])
+                finally:
+                    context.close()
+            finally:
+                browser.close()
+
+    def test_phone_bars_are_fixed_reachable_and_do_not_overflow(self):
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                for width in (320, 390, 768):
+                    context, page = self._page(browser, width=width, height=844)
+                    try:
+                        with self.subTest(width=width):
+                            self.assertEqual(page.locator('#handbook-phone-bar').count(), 1)
+                            self.assertEqual(page.locator('#handbook-phone-nav').count(), 1)
+                            self.assertTrue(page.locator('.handbook-phone-title').inner_text())
+                            self.assertTrue(page.locator('.handbook-phone-next').inner_text()
+                                            .startswith('Next: '))
+                            self.assertEqual(page.evaluate(
+                                "getComputedStyle(document.querySelector('#quarto-header')).display"),
+                                'none')
+                            self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),
+                                                 width)
+                            self.assertEqual(page.evaluate(
+                                "getComputedStyle(document.querySelector('#handbook-phone-progress')).height"),
+                                '2px')
+                            bar = page.locator('#handbook-phone-bar').bounding_box()
+                            self.assertEqual(bar['y'], 0)
+                            self.assertGreaterEqual(bar['height'], 44)
+                            nav = page.locator('#handbook-phone-nav')
+                            self.assertGreaterEqual(nav.bounding_box()['height'], 44)
+                    finally:
+                        context.close()
+                context, page = self._page(browser, width=390)
+                try:
+                    page.evaluate('window.scrollTo(0, 300)')
+                    page.wait_for_timeout(200)
+                    self.assertIn('handbook-phone-nav-hidden',
+                                  page.locator('#handbook-phone-nav').get_attribute('class'))
+                    page.evaluate('window.scrollTo(0, 0)')
+                    page.wait_for_timeout(200)
+                    self.assertNotIn('handbook-phone-nav-hidden',
+                                     page.locator('#handbook-phone-nav').get_attribute('class'))
+                    page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
+                    page.wait_for_timeout(200)
+                    nav_top = page.locator('#handbook-phone-nav').bounding_box()['y']
+                    content_bottom = page.evaluate(
+                        "document.querySelector('#quarto-document-content').getBoundingClientRect().bottom")
+                    self.assertLessEqual(content_bottom, nav_top + 1)
+                    page.locator('#handbook-phone-bar .quarto-btn-toggle').click()
+                    page.wait_for_timeout(400)
+                    sidebar = page.locator('#quarto-sidebar').bounding_box()
+                    self.assertGreaterEqual(sidebar['y'], 44)
+                    self.assertLessEqual(sidebar['height'], 844 - sidebar['y'] + 1)
+                finally:
+                    context.close()
+            finally:
+                browser.close()
+
+    def test_desktop_keeps_the_quarto_header(self):
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context, page = self._page(browser, width=1280)
+                try:
+                    self.assertEqual(page.locator('#handbook-phone-bar').count(), 0)
+                    self.assertEqual(page.locator('#handbook-phone-nav').count(), 0)
+                    self.assertNotEqual(page.evaluate(
+                        "getComputedStyle(document.querySelector('#quarto-header')).display"), 'none')
+                finally:
+                    context.close()
+            finally:
+                browser.close()
