@@ -1,4 +1,4 @@
 # Pinned shared toolkit. Direct VCS install from the public hub repository.
 # No parent checkout, no editable install, no copied toolkit code or schemas.
-# Hub main at toolkit-v0.17.0. Replace the full SHA with the reviewed hub commit when this template is copied.
-handbook-toolkit @ git+https://github.com/cesarcastrocuba/handbooks-hub.git@8b946724ebf3b5631f9dfac1cb39bdae80d11e3f#subdirectory=tools
+# Hub main at toolkit-v0.17.1. Replace the full SHA with the reviewed hub commit when this template is copied.
+handbook-toolkit @ git+https://github.com/cesarcastrocuba/handbooks-hub.git@e491dcec26289a3ec4abf3b46a984fa1cfa75b3d#subdirectory=tools

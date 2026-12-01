@@ -607,7 +607,7 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertEqual([feature.find('span',**{'class':'feature-title'})[0].text()
                           for feature in features],
                          ['Git and GitHub','Any editor','The template','Quarto 1.11.9',
-                          'Pinned toolkit 0.17.0','An AI coding agent'])
+                          'Pinned toolkit 0.17.1','An AI coding agent'])
         tags=[tag.text() for tag in page.find('span',**{'class':'tag'})]
         self.assertEqual(len(tags),6)
         self.assertEqual(tags.count('Optional'),1)
@@ -860,6 +860,27 @@ class QuartoPortalTests(unittest.TestCase):
                             context.close()
             finally:
                 browser.close()
+
+    def test_portal_version_claims_match_the_template_pin_and_version(self):
+        import yaml
+        template = support.REPO_ROOT / 'template/book'
+        toolkit = yaml.safe_load((template / 'book.yaml').read_text(encoding='utf-8'))['toolkit']
+        match = re.search(r'^# Book template (\d+\.\d+\.\d+)$',
+                          (template / 'README.md').read_text(encoding='utf-8'), re.MULTILINE)
+        self.assertIsNotNone(match)
+        template_version = match.group(1)
+
+        agents = Document((self.site / 'agents.html').read_text()).root
+        card = next(feature for feature in agents.find('li', **{'class': 'feature'})
+                    if feature.find('span', **{'class': 'feature-title'})[0].text().startswith('Pinned toolkit '))
+        self.assertEqual(card.find('span', **{'class': 'feature-title'})[0].text(),
+                         f'Pinned toolkit {toolkit}')
+        self.assertIn(f'<code>{toolkit}</code>', (self.site / 'agents.html').read_text())
+
+        stack = Document((self.site / 'stack.html').read_text()).root
+        row = next(item for item in stack.find('li', **{'class': 'stack-tool'})
+                   if item.find('b')[0].text() == 'Template')
+        self.assertEqual(row.find('span', **{'class': 'stack-version'})[0].text(), template_version)
 
     def test_stack_page_is_mobile_first_and_links_the_docs(self):
         try:
