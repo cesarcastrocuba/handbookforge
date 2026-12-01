@@ -35,9 +35,9 @@
   const tokensOf = (query) => normalize(query).toLocaleLowerCase().split(' ').filter(Boolean);
 
   const matchScore = (record, tokens) => {
-    const title = plain(record.section || record.title).toLocaleLowerCase();
-    const section = plain(record.section).toLocaleLowerCase();
-    const text = plain(record.text).toLocaleLowerCase();
+    const title = (record.paletteSection || record.paletteTitle).toLocaleLowerCase();
+    const section = record.paletteSection.toLocaleLowerCase();
+    const text = record.paletteText.toLocaleLowerCase();
     let score = 0;
     for (const token of tokens) {
       if (title.includes(token)) score += 6;
@@ -49,8 +49,8 @@
   };
 
   const excerptOf = (record, tokens) => {
-    let text = plain(record.text);
-    const section = plain(record.section);
+    let text = record.paletteText;
+    const section = record.paletteSection;
     if (section && text.toLocaleLowerCase().startsWith(section.toLocaleLowerCase())) {
       text = text.slice(section.length).trim();
     }
@@ -91,14 +91,12 @@
 
   const kindOf = (record) => {
     if (isBook) return record.href && record.href.includes('#') ? 'Sections' : 'Chapters and appendices';
-    return record.section ? 'Sections' : 'Pages';
+    return record.paletteSection ? 'Sections' : 'Pages';
   };
 
   const whereOf = (record) => {
-    if (record.section) return plain(record.title) || (isBook ? 'Chapter' : 'Page');
-    if (isBook && Array.isArray(record.crumbs) && record.crumbs.length) {
-      return plain(record.crumbs.join(' > ')) || 'Chapter';
-    }
+    if (record.paletteSection) return record.paletteTitle || (isBook ? 'Chapter' : 'Page');
+    if (isBook && record.paletteCrumbs) return record.paletteCrumbs;
     return isBook ? 'Chapter' : 'Page';
   };
 
@@ -173,7 +171,6 @@
     });
     closeButton.addEventListener('click', closePalette);
     input.addEventListener('input', render);
-    input.addEventListener('keydown', onPaletteKey);
     root.addEventListener('keydown', onPaletteKey);
   };
 
@@ -185,7 +182,13 @@
           return response.json();
         })
         .then((rows) => {
-          records = Array.isArray(rows) ? rows : [];
+          records = (Array.isArray(rows) ? rows : []).map((record) => ({
+            ...record,
+            paletteTitle: plain(record.title),
+            paletteSection: plain(record.section),
+            paletteText: plain(record.text),
+            paletteCrumbs: Array.isArray(record.crumbs) ? plain(record.crumbs.join(' > ')) : '',
+          }));
           isBook = records.some((record) => Array.isArray(record.crumbs));
           ready = true;
           return records;
@@ -234,7 +237,8 @@
       .map((record) => ({ record, score: matchScore(record, tokens) }))
       .filter((entry) => entry.score >= 0)
       .sort((left, right) => right.score - left.score
-        || plain(left.record.section || left.record.title).localeCompare(plain(right.record.section || right.record.title)))
+        || (left.record.paletteSection || left.record.paletteTitle)
+          .localeCompare(right.record.paletteSection || right.record.paletteTitle))
       .slice(0, 50)
       .map((entry) => entry.record);
 
@@ -273,7 +277,7 @@
 
         const title = document.createElement('span');
         title.className = 'search-palette-title';
-        appendHighlighted(title, normalize(record.section || record.title), tokens);
+        appendHighlighted(title, record.paletteSection || record.paletteTitle, tokens);
         const where = document.createElement('span');
         where.className = 'search-palette-where';
         appendHighlighted(where, whereOf(record), tokens);
@@ -332,17 +336,17 @@
       focusables[next].focus();
       return;
     }
-    if (!results.length) return;
+    if (event.target !== input || !results.length) return;
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       setActive(active + 1);
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       setActive(active - 1);
-    } else if (event.key === 'Home') {
+    } else if ((event.ctrlKey || event.metaKey) && event.key === 'Home') {
       event.preventDefault();
       setActive(0);
-    } else if (event.key === 'End') {
+    } else if ((event.ctrlKey || event.metaKey) && event.key === 'End') {
       event.preventDefault();
       setActive(results.length - 1);
     } else if (event.key === 'Enter' && active >= 0) {

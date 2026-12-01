@@ -954,12 +954,24 @@ class QuartoPortalTests(unittest.TestCase):
                                 self.assertTrue(result.locator('.search-palette-excerpt').inner_text())
                             self.assertGreater(page.locator('.search-palette-mark').count(), 0)
                             self.assertIn('results', page.locator('.search-palette-total').inner_text())
-                            first = results.first.get_attribute('id')
+                            ids = [results.nth(index).get_attribute('id')
+                                   for index in range(results.count())]
                             active_for = lambda: page.locator('.search-palette-input').get_attribute('aria-activedescendant')
                             page.keyboard.press('ArrowDown')
-                            self.assertNotEqual(active_for(), first)
+                            self.assertEqual(active_for(), ids[1])
                             page.keyboard.press('ArrowUp')
-                            self.assertEqual(active_for(), first)
+                            self.assertEqual(active_for(), ids[0])
+                            page.keyboard.press('Tab')
+                            self.assertEqual(page.evaluate('document.activeElement.className'),
+                                             'search-palette-close')
+                            page.keyboard.press('Shift+Tab')
+                            self.assertEqual(page.evaluate('document.activeElement.className'),
+                                             'search-palette-input')
+                            page.keyboard.press('Home')
+                            self.assertEqual(page.evaluate('document.activeElement.selectionStart'), 0)
+                            self.assertEqual(active_for(), ids[0])
+                            page.keyboard.press('End')
+                            self.assertEqual(page.evaluate('document.activeElement.selectionStart'), 6)
                             page.keyboard.press('Escape')
                             self.assertEqual(page.locator('.search-palette[hidden]').count(), 1)
                             self.assertTrue(page.evaluate(
