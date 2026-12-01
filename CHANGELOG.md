@@ -15,6 +15,18 @@ semantic versioning once the toolkit is published.
   same pull request, and the pull-request checklist and `sdd/README.md` state the same expectation
   (change `0116`, `HUB-DEC-049`).
 
+## [1.10.3] - 2026-12-01
+
+Template release prepared by change `0115`. Template `1.10.3` pins toolkit `0.17.1`: hub commit
+`e491dcec26289a3ec4abf3b46a984fa1cfa75b3d`, the merge of PR 186 (change `0113`) and the
+`toolkit-v0.17.1` tag the Owner approved. The standard profile stays `1.1.0` and the template files
+are otherwise unchanged from `1.10.2`. A book copied from 1.10.3 gets the reading-site table focus
+script: wrappers are keyboard stops only while they overflow on a phone, and callout and bare tables
+get the same wrapper, label, edge shadow and focus ring. The PDF, Word and Markdown payloads are
+unchanged. The tag `template-v1.10.3` was approved by the Owner on 2026-12-01 (`HUB-DEC-048`); the
+coordinator publishes the mirror and tag after the release pull request merges. Existing books keep
+`HUB-DEC-047` and pick `0.17.1` up in their next content edition.
+
 ## [0.17.1] - 2026-11-30
 
 Toolkit patch release prepared by change `0113`. It carries the changes merged since
