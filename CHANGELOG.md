@@ -5,6 +5,16 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- The documentation-currency check now also ties `docs/architecture.md`, `docs/design.md`,
+  `docs/portal.md`, `docs/setup.md` and the portal guide pages to the toolkit and template versions
+  they state, using narrow patterns for the portal's stack rows, "Pinned toolkit" and `toolkit
+  <code>` statements and leaving dated history exempt. `AGENTS.md` requires a change that alters
+  documented behaviour, a version or a workflow to update the documentation and portal pages in the
+  same pull request, and the pull-request checklist and `sdd/README.md` state the same expectation
+  (change `0116`, `HUB-DEC-049`).
+
 ## [0.17.1] - 2026-11-30
 
 Toolkit patch release prepared by change `0113`. It carries the changes merged since

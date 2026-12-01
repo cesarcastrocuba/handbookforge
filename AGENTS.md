@@ -45,6 +45,9 @@ silently rewrite the change under review.
 
 ## Content rules
 
+- A change that alters documented behaviour, a version or a workflow updates the documentation and
+  the portal pages that describe it in the same pull request, or states in the change record why none
+  is affected.
 - Repository documentation and handbook content are written in English.
 - Be vendor-neutral and decision-oriented. Name products only as labelled examples.
 - Never invent sources, standards, mappings, build results or validation claims. Report the commands
