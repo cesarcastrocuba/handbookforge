@@ -433,3 +433,33 @@ body:has(.list-of-tables) #title-block-header .title { margin-bottom: {{book-met
     mix-blend-mode: screen;
   }
 }
+
+/* Search command palette: a centred dialog over Quarto's own search index. */
+body.search-palette-open { overflow: hidden; }
+.search-palette { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: flex-start; justify-content: center; padding: {{book-metric-1}} {{book-metric-0}}; background: color-mix(in srgb, var(--canvas) 72%, transparent); }
+.search-palette[hidden] { display: none; }
+.search-palette-dialog { display: flex; flex-direction: column; width: min({{book-metric-44}}, 100%); max-height: {{book-metric-45}}; margin-top: 8vh; overflow: hidden; background: var(--surface); border: {{book-metric-5}} solid var(--border); border-radius: var(--card-radius); box-shadow: 0 {{book-metric-8}} {{book-metric-1}} color-mix(in srgb, var(--text) 22%, transparent); }
+.search-palette-form { display: flex; align-items: center; gap: {{book-metric-8}}; padding: {{book-metric-0}} {{book-metric-1}}; border-bottom: {{book-metric-5}} solid var(--border); }
+.search-palette-icon { color: var(--muted); font-size: {{book-metric-1}}; }
+.search-palette-input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font-family: var(--font-sans); font-size: {{book-metric-1}}; }
+.search-palette-input::placeholder { color: var(--muted); }
+.search-palette-close { min-width: {{book-metric-37}}; min-height: {{book-metric-37}}; border: {{book-metric-5}} solid var(--border); border-radius: var(--control-radius); background: var(--canvas); color: var(--muted); font-family: var(--font-mono); font-size: {{book-metric-18}}; cursor: pointer; }
+.search-palette-close:focus-visible, .search-palette-result:focus-visible { outline: {{book-metric-28}} solid var(--accent); outline-offset: {{book-metric-30}}; }
+.search-palette-panel { flex: 1; min-height: 0; overflow-y: auto; }
+.search-palette-status { margin: 0; padding: {{book-metric-1}}; color: var(--muted); font-size: {{book-metric-4}}; }
+.search-palette-group { display: flex; justify-content: space-between; gap: {{book-metric-8}}; padding: {{book-metric-8}} {{book-metric-1}} {{book-metric-29}}; border-top: {{book-metric-5}} solid var(--border); color: var(--muted); font-size: {{book-metric-18}}; font-weight: 700; letter-spacing: {{book-metric-26}}; text-transform: uppercase; }
+.search-palette-group:first-child { border-top: 0; }
+.search-palette-count { font-family: var(--font-mono); }
+.search-palette-result { display: grid; gap: {{book-metric-3}}; padding: {{book-metric-7}} {{book-metric-1}}; color: var(--text); text-decoration: none; border-inline-start: {{book-metric-28}} solid transparent; }
+.search-palette-result.is-active { background: color-mix(in srgb, var(--callout-note-accent) 12%, var(--surface)); border-inline-start-color: var(--accent); }
+.search-palette-title { color: var(--heading); font-family: var(--font-display); font-size: {{book-metric-1}}; font-weight: 700; line-height: 1.25; }
+.search-palette-where { color: var(--muted); font-size: {{book-metric-18}}; }
+.search-palette-excerpt { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: {{book-metric-4}}; line-height: {{book-metric-31}}; }
+.search-palette-mark { padding: 0 {{book-metric-34}}; border-radius: var(--control-radius); background: var(--callout-warning-tint); color: var(--text); font-weight: 700; }
+.search-palette-footer { display: flex; justify-content: space-between; gap: {{book-metric-8}}; padding: {{book-metric-8}} {{book-metric-1}}; border-top: {{book-metric-5}} solid var(--border); color: var(--muted); font-family: var(--font-mono); font-size: {{book-metric-18}}; }
+@media (max-width: {{book-metric-36}}) {
+  .search-palette { padding: 0; }
+  .search-palette-dialog { width: 100%; height: {{book-metric-46}}; max-height: none; margin-top: 0; border: 0; border-radius: 0; }
+  .search-palette-form { padding: {{book-metric-7}} {{book-metric-0}}; }
+  .search-palette-footer { padding-bottom: calc({{book-metric-8}} + env(safe-area-inset-bottom, 0)); }
+}
