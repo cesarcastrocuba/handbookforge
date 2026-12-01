@@ -340,7 +340,10 @@ BOOK_METRICS = {'book-metric-0': '1rem',
  'book-metric-40': '992px',
  'book-metric-41': '5.25em',
  'book-metric-42': '14px',
- 'book-metric-43': '7em'}
+ 'book-metric-43': '7em',
+ 'book-metric-44': '46rem',
+ 'book-metric-45': '70vh',
+ 'book-metric-46': '100dvh'}
 
 
 def book_layout_css() -> str:

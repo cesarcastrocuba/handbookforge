@@ -1,0 +1,380 @@
+/* Search command palette for the handbook reading site and the hub portal.
+   It reads Quarto's own search.json, so the Quarto search index stays the source of results. */
+(() => {
+  'use strict';
+
+  const rootClass = 'search-palette';
+  let root = null;
+  let input = null;
+  let list = null;
+  let status = null;
+  let total = null;
+  let closeButton = null;
+  let opener = null;
+  let indexPromise = null;
+  let records = [];
+  let isBook = false;
+  let results = [];
+  let active = -1;
+  let ready = false;
+
+  const offset = () => {
+    const meta = document.querySelector('meta[name="quarto:offset"]');
+    return meta ? meta.getAttribute('content') || './' : './';
+  };
+
+  const normalize = (value) => (value || '').replace(/\s+/g, ' ').trim();
+
+  const plain = (value) => {
+    if (!value) return '';
+    const holder = document.createElement('div');
+    holder.innerHTML = value;
+    return normalize(holder.textContent || '');
+  };
+
+  const tokensOf = (query) => normalize(query).toLocaleLowerCase().split(' ').filter(Boolean);
+
+  const matchScore = (record, tokens) => {
+    const title = plain(record.section || record.title).toLocaleLowerCase();
+    const section = plain(record.section).toLocaleLowerCase();
+    const text = plain(record.text).toLocaleLowerCase();
+    let score = 0;
+    for (const token of tokens) {
+      if (title.includes(token)) score += 6;
+      else if (section.includes(token)) score += 4;
+      else if (text.includes(token)) score += 2;
+      else return -1;
+    }
+    return score;
+  };
+
+  const excerptOf = (record, tokens) => {
+    let text = plain(record.text);
+    const section = plain(record.section);
+    if (section && text.toLocaleLowerCase().startsWith(section.toLocaleLowerCase())) {
+      text = text.slice(section.length).trim();
+    }
+    if (!text) return '';
+    const lower = text.toLocaleLowerCase();
+    const found = tokens.map((token) => lower.indexOf(token)).filter((index) => index >= 0);
+    const at = found.length ? Math.min(...found) : 0;
+    const start = Math.max(0, at - 36);
+    const end = Math.min(text.length, start + 132);
+    return `${start > 0 ? '… ' : ''}${text.slice(start, end).trim()}${end < text.length ? ' …' : ''}`;
+  };
+
+  const appendHighlighted = (parent, text, tokens) => {
+    const lower = text.toLocaleLowerCase();
+    let position = 0;
+    while (position < text.length) {
+      let best = -1;
+      let length = 0;
+      for (const token of tokens) {
+        const at = lower.indexOf(token, position);
+        if (at >= 0 && (best < 0 || at < best)) {
+          best = at;
+          length = token.length;
+        }
+      }
+      if (best < 0) {
+        parent.append(document.createTextNode(text.slice(position)));
+        break;
+      }
+      if (best > position) parent.append(document.createTextNode(text.slice(position, best)));
+      const mark = document.createElement('mark');
+      mark.className = 'search-palette-mark';
+      mark.textContent = text.slice(best, best + length);
+      parent.append(mark);
+      position = best + length;
+    }
+  };
+
+  const kindOf = (record) => {
+    if (isBook) return record.href && record.href.includes('#') ? 'Sections' : 'Chapters and appendices';
+    return record.section ? 'Sections' : 'Pages';
+  };
+
+  const whereOf = (record) => {
+    if (record.section) return plain(record.title) || (isBook ? 'Chapter' : 'Page');
+    if (isBook && Array.isArray(record.crumbs) && record.crumbs.length) {
+      return plain(record.crumbs.join(' > ')) || 'Chapter';
+    }
+    return isBook ? 'Chapter' : 'Page';
+  };
+
+  const targetOf = (record, query) => {
+    const [base, hash] = record.href.split('#');
+    const url = new URL(offset() + base, document.baseURI);
+    url.searchParams.set('q', query);
+    return url.href + (hash ? '#' + hash : '');
+  };
+
+  const ensure = () => {
+    if (root) return;
+    root = document.createElement('div');
+    root.className = rootClass;
+    root.hidden = true;
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    root.setAttribute('aria-label', 'Search this site');
+
+    const dialog = document.createElement('div');
+    dialog.className = 'search-palette-dialog';
+
+    const form = document.createElement('div');
+    form.className = 'search-palette-form';
+    const icon = document.createElement('span');
+    icon.className = 'search-palette-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = '⌕';
+    input = document.createElement('input');
+    input.className = 'search-palette-input';
+    input.type = 'search';
+    input.placeholder = 'Search chapters, sections and pages';
+    input.setAttribute('aria-label', 'Search');
+    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('spellcheck', 'false');
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-expanded', 'false');
+    input.setAttribute('aria-controls', 'search-palette-results');
+    closeButton = document.createElement('button');
+    closeButton.type = 'button';
+    closeButton.className = 'search-palette-close';
+    closeButton.setAttribute('aria-label', 'Close search');
+    closeButton.textContent = 'esc';
+    form.append(icon, input, closeButton);
+
+    const panel = document.createElement('div');
+    panel.className = 'search-palette-panel';
+    status = document.createElement('p');
+    status.className = 'search-palette-status';
+    status.textContent = 'Open search to load the index.';
+    list = document.createElement('div');
+    list.className = 'search-palette-results';
+    list.id = 'search-palette-results';
+    list.setAttribute('role', 'listbox');
+    list.setAttribute('aria-label', 'Search results');
+    panel.append(status, list);
+
+    const footer = document.createElement('div');
+    footer.className = 'search-palette-footer';
+    const hints = document.createElement('span');
+    hints.textContent = '↑↓ move · ↵ open · esc close';
+    total = document.createElement('span');
+    total.className = 'search-palette-total';
+    footer.append(hints, total);
+
+    dialog.append(form, panel, footer);
+    root.append(dialog);
+    document.body.append(root);
+
+    root.addEventListener('mousedown', (event) => {
+      if (event.target === root) closePalette();
+    });
+    closeButton.addEventListener('click', closePalette);
+    input.addEventListener('input', render);
+    input.addEventListener('keydown', onPaletteKey);
+    root.addEventListener('keydown', onPaletteKey);
+  };
+
+  const loadIndex = () => {
+    if (!indexPromise) {
+      indexPromise = fetch(new URL(offset() + 'search.json', document.baseURI))
+        .then((response) => {
+          if (!response.ok) throw new Error(`search index returned ${response.status}`);
+          return response.json();
+        })
+        .then((rows) => {
+          records = Array.isArray(rows) ? rows : [];
+          isBook = records.some((record) => Array.isArray(record.crumbs));
+          ready = true;
+          return records;
+        });
+    }
+    return indexPromise;
+  };
+
+  const clear = () => {
+    list.replaceChildren();
+    results = [];
+    active = -1;
+    input.removeAttribute('aria-activedescendant');
+  };
+
+  const setActive = (index) => {
+    if (!results.length) return;
+    active = (index + results.length) % results.length;
+    results.forEach((element, position) => {
+      element.setAttribute('aria-selected', position === active ? 'true' : 'false');
+      element.classList.toggle('is-active', position === active);
+    });
+    const current = results[active];
+    input.setAttribute('aria-activedescendant', current.id);
+    current.scrollIntoView({ block: 'nearest' });
+  };
+
+  const render = () => {
+    if (!root || root.hidden) return;
+    clear();
+    const query = normalize(input.value);
+    if (!ready) {
+      status.textContent = 'Loading search index…';
+      total.textContent = '';
+      return;
+    }
+    if (!query) {
+      status.textContent = 'Type to search chapters, sections and pages.';
+      status.hidden = false;
+      total.textContent = '0 results';
+      input.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    const tokens = tokensOf(query);
+    const matches = records
+      .map((record) => ({ record, score: matchScore(record, tokens) }))
+      .filter((entry) => entry.score >= 0)
+      .sort((left, right) => right.score - left.score
+        || plain(left.record.section || left.record.title).localeCompare(plain(right.record.section || right.record.title)))
+      .slice(0, 50)
+      .map((entry) => entry.record);
+
+    status.hidden = matches.length > 0;
+    status.textContent = matches.length ? '' : 'No results.';
+    total.textContent = `${matches.length} ${matches.length === 1 ? 'result' : 'results'}`;
+    input.setAttribute('aria-expanded', matches.length ? 'true' : 'false');
+
+    const groups = new Map();
+    for (const record of matches) {
+      const kind = kindOf(record);
+      if (!groups.has(kind)) groups.set(kind, []);
+      groups.get(kind).push(record);
+    }
+
+    for (const [kind, group] of groups) {
+      const header = document.createElement('div');
+      header.className = 'search-palette-group';
+      header.setAttribute('role', 'presentation');
+      const label = document.createElement('span');
+      label.textContent = kind;
+      const count = document.createElement('span');
+      count.className = 'search-palette-count';
+      count.textContent = String(group.length);
+      header.append(label, count);
+      list.append(header);
+
+      for (const record of group) {
+        const option = document.createElement('a');
+        option.className = 'search-palette-result';
+        option.id = `search-palette-option-${results.length}`;
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', 'false');
+        option.href = targetOf(record, query);
+        option.dataset.href = record.href;
+
+        const title = document.createElement('span');
+        title.className = 'search-palette-title';
+        appendHighlighted(title, normalize(record.section || record.title), tokens);
+        const where = document.createElement('span');
+        where.className = 'search-palette-where';
+        appendHighlighted(where, whereOf(record), tokens);
+        const excerpt = document.createElement('span');
+        excerpt.className = 'search-palette-excerpt';
+        appendHighlighted(excerpt, excerptOf(record, tokens), tokens);
+
+        option.append(title, where, excerpt);
+        option.addEventListener('mouseenter', () => setActive(results.indexOf(option)));
+        list.append(option);
+        results.push(option);
+      }
+    }
+    if (results.length) setActive(0);
+  };
+
+  const openPalette = () => {
+    ensure();
+    opener = document.activeElement;
+    root.hidden = false;
+    document.body.classList.add('search-palette-open');
+    input.value = '';
+    ready = false;
+    status.hidden = false;
+    status.textContent = 'Loading search index…';
+    total.textContent = '';
+    clear();
+    input.focus();
+    loadIndex().then(() => { ready = true; render(); }).catch((error) => {
+      status.hidden = false;
+      status.textContent = `Search is unavailable: ${error.message}`;
+      total.textContent = '';
+    });
+  };
+
+  const closePalette = () => {
+    if (!root || root.hidden) return;
+    root.hidden = true;
+    document.body.classList.remove('search-palette-open');
+    if (opener && document.contains(opener) && typeof opener.focus === 'function') opener.focus();
+  };
+
+  const onPaletteKey = (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closePalette();
+      return;
+    }
+    if (event.key === 'Tab') {
+      const focusables = [input, closeButton];
+      const current = focusables.indexOf(document.activeElement);
+      const next = event.shiftKey
+        ? (current <= 0 ? focusables.length - 1 : current - 1)
+        : (current === focusables.length - 1 ? 0 : current + 1);
+      event.preventDefault();
+      focusables[next].focus();
+      return;
+    }
+    if (!results.length) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActive(active + 1);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActive(active - 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      setActive(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      setActive(results.length - 1);
+    } else if (event.key === 'Enter' && active >= 0) {
+      event.preventDefault();
+      results[active].click();
+    }
+  };
+
+  const isTyping = (element) => {
+    if (!element) return false;
+    const tag = element.tagName.toLowerCase();
+    return element.isContentEditable || tag === 'input' || tag === 'textarea' || tag === 'select';
+  };
+
+  document.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === 'k') {
+      event.preventDefault();
+      openPalette();
+      return;
+    }
+    if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !isTyping(document.activeElement)) {
+      event.preventDefault();
+      openPalette();
+    }
+  }, true);
+
+  document.addEventListener('click', (event) => {
+    const search = event.target.closest ? event.target.closest('#quarto-search') : null;
+    if (search) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      openPalette();
+    }
+  }, true);
+})();
