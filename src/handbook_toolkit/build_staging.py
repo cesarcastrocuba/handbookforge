@@ -533,6 +533,17 @@ def _render_config(
     # reading site builds its "Appendices" part separately.
     book_config["chapters"] = list(entries)
     book_config.pop("appendices", None)
+    configured_search = book_config.get("search", True)
+    if configured_search is not False:
+        # The reading site uses the shared command palette over Quarto's own search index;
+        # the toolkit sets the options so every book gets the same behaviour.
+        book_config["search"] = {
+            "type": "overlay",
+            "limit": 50,
+            "collapse-after": 0,
+            "show-item-context": "parent",
+            "keyboard-shortcut": [],
+        }
     if edition_date is not None:
         # The edition date comes from the source commit, never a hand-kept value.
         book_config["date"] = edition_date
@@ -648,6 +659,7 @@ def _render_config(
         after.append({"text": f'<script id="handbook-table-scrollers">{script}</script>'})
         html_format["include-after-body"] = after
     for resource, script_id in (("html/reading-nav.js", "handbook-reading-nav"),
+                                ("html/search-palette.js", "handbook-search-palette"),
                                 ("html/theme-transition.js", "handbook-theme-transition")):
         if resource in resources:
             script = resources[resource].read_text(encoding="utf-8")

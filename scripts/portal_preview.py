@@ -136,8 +136,8 @@ def browser_checks(root: Path,fixture: bool) -> dict:
                                         page.locator('#'+anchor).evaluate("el=>el.scrollIntoView({block:'start'})")
                                         page.screenshot(path=str(screens/f'design-{suffix}.{label}.{scheme}.png'))
                             page.locator('#quarto-search').click()
-                            page.locator('.aa-Input').fill('withdrawal')
-                            match=page.locator('.aa-Panel a[href*="publishing.html"]').first
+                            page.locator('.search-palette-input').fill('withdrawal')
+                            match=page.locator('.search-palette-result[href*="publishing.html"]').first
                             match.wait_for(state='visible')
                             page.screenshot(path=str(screens/f'guide-search.{label}.{scheme}.png'))
                             match.click();page.wait_for_load_state('networkidle')

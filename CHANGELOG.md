@@ -7,6 +7,12 @@ semantic versioning once the toolkit is published.
 
 ### Added
 
+- Search on the reading site and the portal is a command palette: `Ctrl`/`Cmd`+`K` or `/` opens a
+  centred overlay over Quarto's own `search.json`, results are grouped by kind with a header and
+  count, the matched term is highlighted, each result shows its title, chapter/page context and a
+  one-line excerpt, and the footer carries the key hints and total. It works with the keyboard, in
+  both themes and at 390 px, where the dialog fills the screen with the input at the top (change
+  `0119`).
 - Book reading sites get sidebar option A: the book's real parts with a callout-colour mark and a
   count (plain for front matter, `read/total` for chapters, a letter range for appendices),
   monospace chapter numbers, a tinted current page with a 3 px inset accent bar, read rings after

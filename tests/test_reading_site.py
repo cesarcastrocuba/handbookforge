@@ -1203,9 +1203,11 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
         (root / 'references.qmd').write_text('# references\n\nShort page.\n', encoding='utf-8')
         style = design.book_theme_css() + design.book_layout_css() + design.reading_css()
         nav = (support.SRC / 'handbook_toolkit/render_data/html/reading-nav.js').read_text()
+        palette = (support.SRC / 'handbook_toolkit/render_data/html/search-palette.js').read_text()
         config['format']['html']['include-in-header'] = [{'text': '<style>' + style + '</style>'}]
         config['format']['html']['include-after-body'] = [
             {'text': '<script id="handbook-reading-nav">' + nav + '</script>'},
+            {'text': '<script id="handbook-search-palette">' + palette + '</script>'},
             {'text': '<script id="handbook-theme-transition">' + design.theme_transition_js()
                      + '</script>'},
         ]
@@ -1444,6 +1446,25 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
                 self.assertEqual(
                     page.evaluate("localStorage.getItem('quarto-color-scheme')"), 'alternate')
                 context.close()
+            finally:
+                browser.close()
+
+    def test_phone_search_button_opens_the_palette(self):
+        from playwright.sync_api import sync_playwright
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context, page = self._page(browser, base, width=390)
+                try:
+                    page.locator('#handbook-phone-bar .quarto-search-button').click()
+                    page.wait_for_selector('.search-palette:not([hidden])')
+                    self.assertTrue(page.evaluate(
+                        "document.activeElement === document.querySelector('.search-palette-input')"))
+                    page.keyboard.press('Escape')
+                    page.wait_for_function(
+                        "document.querySelector('.search-palette').hidden")
+                finally:
+                    context.close()
             finally:
                 browser.close()
 

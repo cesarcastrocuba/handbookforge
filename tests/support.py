@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import copy
 from contextlib import contextmanager
 from functools import partial
@@ -114,3 +115,25 @@ def make_book_tree(root: Path, document: dict | None = None, chapter_names: tupl
     }
     write_yaml(manuscript / "book.yml", reading_order)
     return write_yaml(root / "book.yaml", data)
+
+
+@contextlib.contextmanager
+def serve(directory: Path):
+    """Serve a built site over loopback HTTP, as the browser tests need one origin."""
+    class Quiet(SimpleHTTPRequestHandler):
+        def log_message(self, *_args):
+            pass
+
+    class QuietServer(ThreadingHTTPServer):
+        def handle_error(self, request, client_address):
+            pass
+
+    server = QuietServer(("127.0.0.1", 0), partial(Quiet, directory=str(directory)))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}/"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)

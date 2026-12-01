@@ -239,6 +239,16 @@
     const menu = takeControl('.quarto-btn-toggle');
     const search = takeControl('.quarto-search-button');
     const theme = takeControl('.quarto-color-scheme-toggle');
+    if (search) {
+      search.addEventListener('click', (event) => {
+        const host = document.querySelector('#quarto-search');
+        const palette = document.getElementById('handbook-search-palette');
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (palette && host) host.click();
+        else if (typeof window.quartoOpenSearch === 'function') window.quartoOpenSearch();
+      }, true);
+    }
 
     const title = document.createElement('span');
     title.className = 'handbook-phone-title';
