@@ -5,6 +5,17 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-11-30
+
+Toolkit patch release prepared by change `0113`. It carries the changes merged since
+`toolkit-v0.17.0`: the phone-table focus script and its wheel packaging (change `0104`, PR 177; the
+test-only flake fix in change `0112`, PR 185), the batch catalog update (change `0105`, PR 176), the
+portal GitHub icon (change `0106`, PR 180), the portal guide visual system (change `0107`, PR 179),
+the "Work with AI agents" and "Under the hood" pages (changes `0108`, PR 182, and `0109`, PR 183), the
+home feature band and FAQ groups (change `0111`, PR 181), and the documentation audit (change `0110`,
+PR 178). A book that upgrades gets only the reading-site table focus script; the PDF, Word and
+Markdown payloads are unchanged. The tag `toolkit-v0.17.1` awaits the Owner's approval. `HUB-DEC-047` records that books pick `0.17.1` up in their next content edition.
+
 ### Added
 
 - The portal has an "Under the hood" guide page: the audited toolkit, Quarto, Python and browser
@@ -16,8 +27,8 @@ semantic versioning once the toolkit is published.
 - Portal guide page "Work with AI agents" (`agents.html`): a six-card toolbox with the real
   versions, a four-step change record drawn as a folder that fills up, the
   implementer–reviewer–owner relay and a focusable code-block prompt for a first session. It is
-  linked from a sixth home guide card with the PR 181 thumbnail, the Guides menu and "Create your
-  handbook" (change `0108`).
+  linked from one of the seven home guide cards with the PR 181 thumbnail, the Guides menu and
+  "Create your handbook" (change `0108`).
 
 ### Changed
 
