@@ -7,12 +7,20 @@ semantic versioning once the toolkit is published.
 
 ### Added
 
+- Search on the reading site and the portal is a command palette: `Ctrl`/`Cmd`+`K` or `/` opens a
+  centred overlay over Quarto's own `search.json`, results are grouped by kind with a header and
+  count, the matched term is highlighted, each result shows its title, chapter/page context and a
+  one-line excerpt, and the footer carries the key hints and total. It works with the keyboard, in
+  both themes and at 390 px, where the dialog fills the screen with the input at the top (change
+  `0119`).
 - The hub portal and the book reading sites reveal a theme change in a 450 ms circle growing from
   the theme toggle when View Transitions are available, using one packaged script that wraps
   Quarto's own toggle. Reduced motion and browsers without View Transitions switch instantly, the
-  stored preference and icon are unchanged, and there is no page transition (change `0118`).
+  stored preference and icon are unchanged, and the reveal itself is not a page transition
+  (change `0118`).
 
 ### Changed
+
 - The hub portal and the book reading sites fade and slide only the main content area between
   same-origin pages: 150 ms out and 220 ms in, with the header, sidebar and margin TOC staying
   still. Reduced motion or no cross-document View Transitions keep the plain navigation, and the

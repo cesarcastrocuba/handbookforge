@@ -834,17 +834,29 @@ class QuartoPortalTests(unittest.TestCase):
         except ImportError:
             self.skipTest('Playwright is installed by the edition-preview job')
 
-        def channels(value):
-            return tuple(int(part) for part in value[value.index('(') + 1:value.index(')')].split(',')[:3])
+        def parse(value):
+            body = value[value.index('(') + 1:value.index(')')].replace('/', ' ').replace(',', ' ').split()
+            if value.startswith('color('):
+                channels = [float(part) * 255 for part in body[1:4]]
+            else:
+                channels = [float(part) for part in body[:3]]
+            alpha = float(body[3]) if len(body) > 3 else 1.0
+            return tuple(channels) + (alpha,)
 
-        def luminance(rgb):
-            values = [part / 255 for part in rgb]
+        def composite(foreground, background):
+            red, green, blue, alpha = foreground
+            br, bg, bb, _ = background
+            return (red * alpha + br * (1 - alpha), green * alpha + bg * (1 - alpha),
+                    blue * alpha + bb * (1 - alpha), 1.0)
+
+        def luminance(rgba):
+            values = [part / 255 for part in rgba[:3]]
             values = [part / 12.92 if part <= 0.03928 else ((part + 0.055) / 1.055) ** 2.4
                       for part in values]
             return 0.2126 * values[0] + 0.7152 * values[1] + 0.0722 * values[2]
 
         def contrast(first, second):
-            high, low = sorted((luminance(channels(first)), luminance(channels(second))), reverse=True)
+            high, low = sorted((luminance(parse(first)), luminance(parse(second))), reverse=True)
             return (high + 0.05) / (low + 0.05)
 
         with sync_playwright() as playwright:
@@ -1052,6 +1064,135 @@ class QuartoPortalTests(unittest.TestCase):
         row = next(item for item in stack.find('li', **{'class': 'stack-tool'})
                    if item.find('b')[0].text() == 'Template')
         self.assertEqual(row.find('span', **{'class': 'stack-version'})[0].text(), template_version)
+
+    def test_search_palette_groups_highlights_and_traps_focus(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+
+        def parse(value):
+            body = value[value.index('(') + 1:value.index(')')].replace('/', ' ').replace(',', ' ').split()
+            if value.startswith('color('):
+                channels = [float(part) * 255 for part in body[1:4]]
+            else:
+                channels = [float(part) for part in body[:3]]
+            alpha = float(body[3]) if len(body) > 3 else 1.0
+            return tuple(channels) + (alpha,)
+
+        def composite(foreground, background):
+            red, green, blue, alpha = foreground
+            br, bg, bb, _ = background
+            return (red * alpha + br * (1 - alpha), green * alpha + bg * (1 - alpha),
+                    blue * alpha + bb * (1 - alpha), 1.0)
+
+        def luminance(rgba):
+            values = [part / 255 for part in rgba[:3]]
+            values = [part / 12.92 if part <= 0.03928 else ((part + 0.055) / 1.055) ** 2.4
+                      for part in values]
+            return 0.2126 * values[0] + 0.7152 * values[1] + 0.0722 * values[2]
+
+        def contrast(first, second):
+            high, low = sorted((luminance(parse(first)), luminance(parse(second))), reverse=True)
+            return (high + 0.05) / (low + 0.05)
+
+        with support.serve(self.site) as base:
+            with sync_playwright() as playwright:
+                for engine in ('chromium',):
+                    browser = getattr(playwright, engine).launch()
+                    try:
+                        page = browser.new_page(viewport={'width': 1280, 'height': 900},
+                                                color_scheme='light', reduced_motion='reduce')
+                        page.goto(base + 'index.html')
+                        page.wait_for_timeout(300)
+                        page.locator('#quarto-search button').first.focus()
+                        page.keyboard.press('Control+k')
+                        with self.subTest(engine=engine):
+                            self.assertEqual(page.locator('.search-palette:not([hidden])').count(), 1)
+                            self.assertEqual(page.evaluate('document.activeElement.className'),
+                                             'search-palette-input')
+                            page.locator('.search-palette-input').fill('format')
+                            page.wait_for_selector('.search-palette-result')
+                            groups = page.locator('.search-palette-group').all_inner_texts()
+                            self.assertTrue(any('SECTIONS' in group for group in groups), groups)
+                            self.assertTrue(any('PAGES' in group for group in groups), groups)
+                            results = page.locator('.search-palette-result')
+                            self.assertGreaterEqual(results.count(), 2)
+                            for index in range(results.count()):
+                                result = results.nth(index)
+                                self.assertTrue(result.locator('.search-palette-title').inner_text())
+                                self.assertTrue(result.locator('.search-palette-where').inner_text())
+                                self.assertTrue(result.locator('.search-palette-excerpt').inner_text())
+                            self.assertGreater(page.locator('.search-palette-mark').count(), 0)
+                            self.assertIn('results', page.locator('.search-palette-total').inner_text())
+                            ids = [results.nth(index).get_attribute('id')
+                                   for index in range(results.count())]
+                            active_for = lambda: page.locator('.search-palette-input').get_attribute('aria-activedescendant')
+                            page.keyboard.press('ArrowDown')
+                            self.assertEqual(active_for(), ids[1])
+                            page.keyboard.press('ArrowUp')
+                            self.assertEqual(active_for(), ids[0])
+                            page.keyboard.press('Tab')
+                            self.assertEqual(page.evaluate('document.activeElement.className'),
+                                             'search-palette-close')
+                            page.keyboard.press('Shift+Tab')
+                            self.assertEqual(page.evaluate('document.activeElement.className'),
+                                             'search-palette-input')
+                            page.keyboard.press('Home')
+                            self.assertEqual(page.evaluate('document.activeElement.selectionStart'), 0)
+                            self.assertEqual(active_for(), ids[0])
+                            page.keyboard.press('End')
+                            self.assertEqual(page.evaluate('document.activeElement.selectionStart'), 6)
+                            page.keyboard.press('Escape')
+                            self.assertEqual(page.locator('.search-palette[hidden]').count(), 1)
+                            self.assertTrue(page.evaluate(
+                                "() => document.activeElement.closest('#quarto-search') !== null"))
+                            page.keyboard.press('Control+k')
+                            page.locator('.search-palette-input').fill('format')
+                            page.wait_for_selector('.search-palette-result')
+                            page.keyboard.press('Enter')
+                            page.wait_for_url(re.compile(r'.*q=format.*'))
+                    finally:
+                        browser.close()
+
+                for scheme in ('light', 'dark'):
+                    browser = playwright.chromium.launch()
+                    try:
+                        context = browser.new_context(viewport={'width': 390, 'height': 844},
+                                                      color_scheme=scheme, reduced_motion='reduce')
+                        try:
+                            page = context.new_page()
+                            page.goto(base + 'index.html')
+                            page.wait_for_timeout(300)
+                            page.keyboard.press('/')
+                            dialog = page.locator('.search-palette-dialog').bounding_box()
+                            with self.subTest(scheme=scheme):
+                                self.assertEqual(page.locator('.search-palette:not([hidden])').count(), 1)
+                                self.assertEqual(dialog['x'], 0)
+                                self.assertEqual(dialog['width'], 390)
+                                self.assertGreaterEqual(dialog['height'], 800)
+                                self.assertLess(
+                                    page.locator('.search-palette-input').bounding_box()['y'], 100)
+                                self.assertEqual(
+                                    page.evaluate('document.documentElement.scrollWidth'), 390)
+                                page.locator('.search-palette-input').fill('verify')
+                                page.wait_for_selector('.search-palette-result')
+                                self.assertGreater(page.locator('.search-palette-mark').count(), 0)
+                                styles = page.locator('.search-palette-result.is-active').evaluate(
+                                    'e=>{const s=getComputedStyle(e);const t=getComputedStyle(e.querySelector(".search-palette-title"));'
+                                    'const x=getComputedStyle(e.querySelector(".search-palette-excerpt"));'
+                                    'return {background:s.backgroundColor,title:t.color,excerpt:x.color}}')
+                                self.assertGreaterEqual(contrast(styles['title'], styles['background']), 4.5)
+                                self.assertGreaterEqual(contrast(styles['excerpt'], styles['background']), 4.5)
+                                mark = page.locator('.search-palette-mark').first.evaluate(
+                                    'e=>{const s=getComputedStyle(e);const p=e.closest(".search-palette-result");'
+                                    'return {color:s.color,background:s.backgroundColor,parent:getComputedStyle(p).backgroundColor}}')
+                                mark_background = composite(parse(mark['background']), parse(mark['parent']))
+                                self.assertGreaterEqual(contrast(mark['color'], 'rgb(%.6f, %.6f, %.6f)' % mark_background[:3]), 4.5)
+                        finally:
+                            context.close()
+                    finally:
+                        browser.close()
 
     def test_stack_page_is_mobile_first_and_links_the_docs(self):
         try:

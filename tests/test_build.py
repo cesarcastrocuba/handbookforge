@@ -625,6 +625,8 @@ class BuildTests(unittest.TestCase):
                           if script.attrs.get("id")}
             self.assertIn("handbook-theme-transition", script_ids)
             self.assertIn("handbook-page-transition", script_ids)
+            self.assertIn('"type": "overlay"', index_page)
+            self.assertIn('id="handbook-search-palette"', index_page)
             for script in cover.find("script"):
                 source = script.attrs.get("src")
                 if source:
@@ -633,8 +635,8 @@ class BuildTests(unittest.TestCase):
                     continue
                 elif script.attrs.get("id"):
                     self.assertIn(script.attrs["id"], {"quarto-search-options", "quarto-html-before-body", "quarto-html-after-body",
-                                        "handbook-table-scrollers", "handbook-theme-transition",
-                                        "handbook-page-transition"})
+                                        "handbook-table-scrollers", "handbook-search-palette",
+                                        "handbook-theme-transition", "handbook-page-transition"})
                 else:
                     self.assertTrue(script.text().strip().startswith("window.quartoScrollableRegionsLabels ="))
             footer = cover.find("footer")[0]

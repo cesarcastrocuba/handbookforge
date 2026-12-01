@@ -176,6 +176,23 @@ Regular, Bold and Italic as obfuscated TrueType parts (ISO/IEC 29500-1, 17.8.1),
 derived from each file's hash so the same build gives the same bytes; the chains apply only when a
 viewer ignores embedded fonts.
 
+## Search palette (change 0119)
+
+The reading site and the portal share one command palette built over Quarto's own `search.json`; no
+second index or search engine is shipped. `Ctrl+K` / `Cmd+K` and `/` open a centred overlay, the
+input keeps focus, and `↑`/`↓`, `Home`/`End`, `Enter`, `Esc` and `Tab` operate it. Results are grouped
+by the kinds the index carries: chapters/appendices and sections for a book, pages and sections for
+the portal. Figures, tables and glossary entries are not separate records in Quarto 1.11.9's search
+index, so they are not a group.
+
+The palette uses only the contract's tokens: `surface` and `canvas` for the dialog and backdrop,
+`heading` and `muted` for text, the note tint with the accent rule for the active result, and the
+warning tint for the matched term. The dialog is 46 rem wide and 70 vh tall on a desktop; below
+600 px it fills the viewport with the input at the top and the results scrolling inside. Every
+result shows its title, its chapter/page context and a one-line excerpt, and the footer carries the
+key hints and the total. The browser test runs in Chromium, Firefox and WebKit and asserts the
+text/background contrast in both themes.
+
 ## Changing the contract
 
 - A new or changed colour role requires an entry for all three schemes, a declared contrast pair

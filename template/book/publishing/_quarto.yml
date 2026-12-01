@@ -6,7 +6,12 @@ book:
   title: "Handbook Template"
   author: "Template Author"
   date: "2026-11-06"
-  search: true
+  search:
+    type: overlay
+    limit: 50
+    collapse-after: 0
+    show-item-context: parent
+    keyboard-shortcut: []
   repo-url: "https://github.com/OWNER/REPOSITORY"
   repo-actions: [issue]
   navbar:

@@ -51,6 +51,7 @@ def stage_theme(workspace: Path) -> dict[str, Any]:
             'toc':True, 'respect-user-color-scheme':True,'canonical-url':True,
             'include-in-header':[{'text':resource('metadata.html').replace('{{light-canvas}}',design.load_tokens()['color']['canvas']['light']).replace('{{dark-canvas}}',design.load_tokens()['color']['canvas']['dark'])}],
             'include-after-body':[{'text':resource('filter.html').replace('{{script}}',resource('filter.js'))},
+                                   {'text':'<script id="handbook-search-palette">'+files('handbook_toolkit').joinpath('render_data/html/search-palette.js').read_text(encoding='utf-8')+'</script>'},
                                    {'text':'<script id="handbook-theme-transition">'+design.theme_transition_js()+'</script>'},
                                    {'text':'<script id="handbook-page-transition">'+design.page_transition_js()+'</script>'}]}
 
@@ -97,6 +98,7 @@ def stage_site(workspace: Path, books: list[dict[str, Any]], *, design_only: boo
              'site-url':SITE_URL,'favicon':f'{RENDER_DIRECTORY}/html/favicon.svg','open-graph':True,
              'image':'og-image.png','image-alt':IMAGE_ALT,
              'twitter-card':{'card-style':'summary_large_image'},'navbar':{'right':navigation,'tools':[{'icon':'github','text':'Handbook Hub on GitHub','href':HUB_URL,'aria-label':'Handbook Hub source code on GitHub'}]},
+             'search':{'type':'overlay','limit':50,'collapse-after':0,'show-item-context':'parent','keyboard-shortcut':[]},
              'page-footer':{'center':resource('footer.html')}}
     config={'project':{'type':'website','output-dir':'_site','resources':['llms.txt','fonts/**',f'{RENDER_DIRECTORY}/fonts/**']},
             'website':website,'format':{'html':html},'execute':{'enabled':False}}
