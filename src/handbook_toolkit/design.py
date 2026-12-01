@@ -504,6 +504,11 @@ def table_scrollers_js() -> str:
     return resource_files("handbook_toolkit").joinpath(
         "render_data/html/table-scrollers.js").read_text()
 
+def theme_transition_js() -> str:
+    """The reading-site and portal script that reveals a theme change in a circle."""
+    return resource_files("handbook_toolkit").joinpath(
+        "render_data/html/theme-transition.js").read_text()
+
 
 def reading_css() -> str:
     """Expand the packaged reading controls from central geometry and motion tokens."""

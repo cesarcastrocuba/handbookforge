@@ -180,7 +180,9 @@ class ReadingSiteTests(unittest.TestCase):
         css = design.reading_css()
         self.assertNotIn('{{', css)
         self.assertEqual(motion_violations(css), [])
-        self.assertNotIn('view-transition', css)
+        self.assertNotIn('@view-transition', css)
+        self.assertIn('::view-transition-old(root)', css)
+        self.assertIn('mix-blend-mode: normal', css)
         self.assertIn('play-once', css)
         self.assertIn('trigger-scope', css)
         self.assertIn('var(--accent-solid), var(--accent)', css)
@@ -587,6 +589,147 @@ class NativeMotionBrowserTests(unittest.TestCase):
             self.assertAlmostEqual(before[0], after[0], delta=0.5)
             self.assertAlmostEqual(before[1], after[1], delta=0.5)
             browser.close()
+
+
+@unittest.skipUnless(shutil.which('quarto'), 'Quarto renders the theme fixture')
+class ThemeTransitionBrowserTests(unittest.TestCase):
+    """The theme toggle reveals the new scheme from the button, or switches instantly."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.temp.cleanup)
+        root = Path(cls.temp.name)
+        style = design.book_theme_css() + design.book_layout_css() + design.reading_css()
+        config = {
+            'project': {'type': 'website', 'output-dir': '_site'},
+            'website': {'title': 'Theme fixture'},
+            'format': {'html': {
+                'theme': {'light': ['cosmo'], 'dark': ['darkly']},
+                'include-in-header': [{'text': '<style>' + style + '</style>'}],
+                'include-after-body': [{
+                    'text': '<script id="handbook-theme-transition">'
+                            + design.theme_transition_js() + '</script>'}],
+            }},
+        }
+        (root / '_quarto.yml').write_text(
+            yaml.safe_dump(config, sort_keys=True), encoding='utf-8')
+        (root / 'figure.svg').write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="150" '
+            'viewBox="0 0 300 150"><rect width="300" height="150" fill="#ffffff"/>'
+            '<rect x="40" y="30" width="220" height="90" fill="#f4f1ea" '
+            'stroke="#00665f" stroke-width="4"/></svg>', encoding='utf-8')
+        (root / 'index.qmd').write_text(
+            '# Theme fixture\n\nA cream reading page with a figure.\n\n'
+            '<figure class="quarto-figure handbook-raster">'
+            '<img src="figure.svg" class="handbook-raster" alt="A figure">'
+            '<figcaption>Figure 1. A cream figure.</figcaption></figure>\n',
+            encoding='utf-8')
+        subprocess.run(['quarto', 'render', '.', '--to', 'html', '--no-execute'],
+                       cwd=root, check=True, capture_output=True)
+        cls.site = root / '_site'
+
+    @staticmethod
+    def instrument(page):
+        page.add_init_script("""window.__themeTransitionCalls = 0;
+          const original = Document.prototype.startViewTransition;
+          if (original) {
+            Document.prototype.startViewTransition = function (...args) {
+              window.__themeTransitionCalls += 1;
+              return original.apply(this, args);
+            };
+          }""")
+
+    @staticmethod
+    def light(page):
+        page.evaluate("localStorage.setItem('quarto-color-scheme','default')")
+        page.reload()
+        page.evaluate('document.fonts.ready')
+
+    def test_theme_reveal_persists_and_keyboard_activates(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        self.assertIn('id="handbook-theme-transition"',
+                      (self.site / 'index.html').read_text())
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context = browser.new_context(viewport={'width': 390, 'height': 844},
+                                              color_scheme='light')
+                page = context.new_page()
+                self.instrument(page)
+                page.goto(f'{base}/index.html')
+                self.light(page)
+                self.assertFalse(page.evaluate('document.body.classList.contains("quarto-dark")'))
+                toggle = page.locator('.quarto-color-scheme-toggle').first
+                toggle.click()
+                page.wait_for_function('window.__themeTransitionCalls === 1')
+                page.wait_for_function('document.body.classList.contains("quarto-dark")')
+                self.assertTrue(page.evaluate('document.body.classList.contains("quarto-dark")'))
+                self.assertEqual(toggle.get_attribute('aria-checked'), 'true')
+                page.wait_for_timeout(600)
+                page.reload()
+                page.evaluate('document.fonts.ready')
+                self.assertTrue(page.evaluate('document.body.classList.contains("quarto-dark")'))
+                toggle = page.locator('.quarto-color-scheme-toggle').first
+                self.assertEqual(toggle.get_attribute('aria-checked'), 'true')
+                toggle.focus()
+                page.keyboard.press('Enter')
+                page.wait_for_function('window.__themeTransitionCalls === 1')
+                page.wait_for_function('!document.body.classList.contains("quarto-dark")')
+                self.assertFalse(page.evaluate('document.body.classList.contains("quarto-dark")'))
+                page.wait_for_timeout(600)
+                page.keyboard.press('Space')
+                page.wait_for_function('window.__themeTransitionCalls === 2')
+                page.wait_for_function('document.body.classList.contains("quarto-dark")')
+                self.assertTrue(page.evaluate('document.body.classList.contains("quarto-dark")'))
+                context.close()
+
+                reduced = browser.new_context(viewport={'width': 390, 'height': 844},
+                                               color_scheme='light', reduced_motion='reduce')
+                page = reduced.new_page()
+                self.instrument(page)
+                page.goto(f'{base}/index.html')
+                self.light(page)
+                page.locator('.quarto-color-scheme-toggle').first.click()
+                page.wait_for_function('document.body.classList.contains("quarto-dark")')
+                self.assertEqual(page.evaluate('window.__themeTransitionCalls'), 0)
+                reduced.close()
+            finally:
+                browser.close()
+
+    def test_figure_keeps_its_canvas_during_the_reveal(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        tokens = design.load_tokens()['color']['canvas']
+        canvas = [tuple(int(tokens[scheme][index:index + 2], 16) for index in (1, 3, 5))
+                  for scheme in ('light', 'dark')]
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context = browser.new_context(viewport={'width': 390, 'height': 844},
+                                              color_scheme='light')
+                page = context.new_page()
+                page.goto(f'{base}/index.html')
+                self.light(page)
+                figure = page.locator('figure').first
+                box = figure.bounding_box()
+                page.locator('.quarto-color-scheme-toggle').first.click()
+                page.wait_for_timeout(120)
+                shot = page.screenshot(clip={'x': box['x'] + 12, 'y': box['y'] + 12,
+                                             'width': 1, 'height': 1})
+                pixel = tuple(png_pixels(shot)[:3])
+                self.assertTrue(
+                    any(all(abs(a - b) <= 8 for a, b in zip(pixel, expected))
+                        for expected in canvas),
+                    f'{pixel} is not the cream or dark canvas {canvas}')
+                context.close()
+            finally:
+                browser.close()
 
 
 class PhoneTableBrowserTests(unittest.TestCase):
