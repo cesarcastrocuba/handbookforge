@@ -3,6 +3,19 @@
 Books pin exact toolkit and profile versions. Upgrades are deliberate changes reviewed like any
 other contribution; nothing upgrades automatically.
 
+## Example: toolkit 0.17.0 to 0.17.1
+
+1. Set `toolkit: "0.17.1"` in `book.yaml` and pin `e491dcec26289a3ec4abf3b46a984fa1cfa75b3d`
+   (`toolkit-v0.17.1`) in `requirements.txt`. The profile stays `1.1.0`. Template 1.10.3 only moves
+   that pin; no workflow changes.
+2. The reading site changes: a table wrapper is a `tabindex="0"`/`role="region"` keyboard stop only
+   while it overflows on a phone, and callout and bare tables get the same wrapper, label, edge
+   shadow and focus ring as captioned tables (change `0104`).
+3. The PDF, Word, Markdown and source payloads are unchanged, so this upgrade needs no desktop Word
+   check; rebuild once and tab through a wide table at phone width.
+4. Books may stay on `0.17.0`; `HUB-DEC-047` records that they pick `0.17.1` up in their next content
+   edition rather than publishing an edition only for the focus fix.
+
 ## Example: toolkit 0.16.2 to 0.17.0
 
 1. Set `toolkit: "0.17.0"` in `book.yaml` and pin `8b946724ebf3b5631f9dfac1cb39bdae80d11e3f`
