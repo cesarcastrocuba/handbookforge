@@ -25,10 +25,27 @@ footer.footer, footer.footer .nav-footer {
 }
 footer.footer .nav-footer a { color: var(--accent); }
 @media (prefers-reduced-motion: no-preference) {
-  /* The theme reveal is one root view transition. The two snapshots must not cross-fade or blend:
-     theme-transition.js animates a circle on the new snapshot, and the old snapshot stays beneath
-     it outside the circle. This is not a page transition. */
+  /* Content-only page transition (HUB-DEC-050). The content area is the only named group; the
+     root snapshots do not animate, so the header, sidebar and margin TOC stay still. */
+  @view-transition { navigation: auto; }
+  #quarto-document-content { view-transition-name: handbook-content; }
+  ::view-transition-old(handbook-content) { animation: {{motion-page-out-ms}} {{motion-page-easing}} both handbook-page-out; }
+  ::view-transition-new(handbook-content) { animation: {{motion-page-in-ms}} {{motion-page-easing}} both handbook-page-in; }
+  @keyframes handbook-page-out {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY({{motion-entry-px}}); }
+  }
+  @keyframes handbook-page-in {
+    from { opacity: 0; transform: translateY(calc(-1 * {{motion-entry-px}})); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  /* The 0118 theme reveal animates the whole root in a circle. Keep the content in the root
+     snapshot for that same-document transition so the circle also reveals the content. */
+  html.handbook-theme-transition #quarto-document-content { view-transition-name: none; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

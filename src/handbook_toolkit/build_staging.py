@@ -658,6 +658,17 @@ def _render_config(
             after = list(after)
         after.append({"text": f'<script id="handbook-theme-transition">{script}</script>'})
         html_format["include-after-body"] = after
+    if "html/page-transition.js" in resources:
+        script = resources["html/page-transition.js"].read_text(encoding="utf-8")
+        after = html_format.get("include-after-body")
+        if after is None:
+            after = []
+        elif isinstance(after, str):
+            after = [after]
+        else:
+            after = list(after)
+        after.append({"text": f'<script id="handbook-page-transition">{script}</script>'})
+        html_format["include-after-body"] = after
     execute = config.setdefault("execute", {})
     if not isinstance(execute, dict):
         raise BuildError("publishing/_quarto.yml execute section must be a mapping")

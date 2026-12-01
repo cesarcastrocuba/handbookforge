@@ -45,6 +45,7 @@ class RenderResourceTests(unittest.TestCase):
         self.assertEqual(missing, [])
         self.assertIn("render_data/html/table-scrollers.js", files)
         self.assertIn("render_data/html/theme-transition.js", files)
+        self.assertIn("render_data/html/page-transition.js", files)
 
     def test_resources_load_from_zip_outside_checkout(self):
         with tempfile.TemporaryDirectory() as folder:
