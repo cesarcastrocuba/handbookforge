@@ -23,9 +23,9 @@ Template release prepared by change `0115`. Template `1.10.3` pins toolkit `0.17
 are otherwise unchanged from `1.10.2`. A book copied from 1.10.3 gets the reading-site table focus
 script: wrappers are keyboard stops only while they overflow on a phone, and callout and bare tables
 get the same wrapper, label, edge shadow and focus ring. The PDF, Word and Markdown payloads are
-unchanged. The tag `template-v1.10.3` was approved by the Owner on 2026-12-01 (`HUB-DEC-048`); the
-coordinator publishes the mirror and tag after the release pull request merges. Existing books keep
-`HUB-DEC-047` and pick `0.17.1` up in their next content edition.
+unchanged. The tag `template-v1.10.3` was approved by the Owner on 2026-12-01 (`HUB-DEC-048`) and created the
+same day: tag object `1ef9808`, mirror commit `89fd6b3`. Existing books keep `HUB-DEC-047` and pick
+`0.17.1` up in their next content edition.
 
 ## [0.17.1] - 2026-11-30
 
@@ -106,7 +106,7 @@ and the template files are otherwise unchanged. A book copied from 1.10.2 gets t
 tables that keep words whole and fit, scroll and shade on a phone, and the per-page search and
 social metadata; the PDF, Word and Markdown payloads are unchanged, as the `0097` and `0099`
 reviews measured. The upgrade guide gains the example "toolkit 0.16.2 to 0.17.0". The tag
-`template-v1.10.2` waits for the Owner's approval.
+`template-v1.10.2` was created and published (tag object `09d3a68`, mirror commit `fb232a2`).
 
 ## [0.17.0] - 2026-11-30
 
