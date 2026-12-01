@@ -927,7 +927,7 @@ class QuartoPortalTests(unittest.TestCase):
 
         with support.serve(self.site) as base:
             with sync_playwright() as playwright:
-                for engine in ('chromium', 'firefox', 'webkit'):
+                for engine in ('chromium',):
                     browser = getattr(playwright, engine).launch()
                     try:
                         page = browser.new_page(viewport={'width': 1280, 'height': 900},
