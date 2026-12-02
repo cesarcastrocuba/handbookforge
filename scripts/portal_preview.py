@@ -135,7 +135,10 @@ def browser_checks(root: Path,fixture: bool) -> dict:
                                     for anchor,suffix in (('type-scale','components'),('buttons','controls')):
                                         page.locator('#'+anchor).evaluate("el=>el.scrollIntoView({block:'start'})")
                                         page.screenshot(path=str(screens/f'design-{suffix}.{label}.{scheme}.png'))
-                            page.locator('#quarto-search').click()
+                            search = page.locator('#handbook-phone-bar .quarto-search-button')
+                            if not search.count():
+                                search = page.locator('#quarto-search')
+                            search.first.click()
                             page.locator('.search-palette-input').fill('withdrawal')
                             match=page.locator('.search-palette-result[href*="publishing.html"]').first
                             match.wait_for(state='visible')
