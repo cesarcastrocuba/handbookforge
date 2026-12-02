@@ -10,8 +10,9 @@ semantic versioning once the toolkit is published.
 - Change `0128`: the reading-site cover of a release build said "Prepared — not released" (SA
   `v6.0.3`) or "Prepared — not published" (sample `v0.6.2`). It printed the book-owned metadata
   `status`, which books keep at "Prepared" until the tag, and the release build runs before the tag
-  exists. The cover now states the kind of build: "Released edition", "Release candidate" or
-  "Preview — not a released edition".
+  exists. The cover now states the kind of build: "Released edition", "Pre-release edition"
+  (any prerelease suffix, as in the PDF and Word edition fields) or "Preview — not a released
+  edition".
 
 ## [1.11.0] - 2026-12-02
 

@@ -97,11 +97,12 @@ def cover_status(version: str, preview: bool) -> str:
     ``publishing/metadata.yaml`` keeps a ``status`` such as "Prepared — not released" until the Owner
     tags the edition. A release build runs before the tag exists, so printing that field put "not
     released" on every published cover. A non-preview build is the release build: a stable version
-    is a released edition and an ``X.Y.Z-rc.N`` version is a release candidate.
+    is a released edition and a hyphenated version (``X.Y.Z-rc.N`` or any other prerelease suffix)
+    is a pre-release edition, the same words ``print_layout.edition_fields`` puts in the PDF and Word.
     """
     if preview:
         return "Preview — not a released edition"
-    return "Release candidate" if "-" in version else "Released edition"
+    return "Pre-release edition" if "-" in version else "Released edition"
 
 
 def _write_cover(workspace: Path, book: dict[str, Any], metadata: dict[str, Any],
