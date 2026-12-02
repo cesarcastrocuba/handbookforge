@@ -66,6 +66,19 @@ class GeneratedSurfaceTests(unittest.TestCase):
                 self.assertEqual(dimensions.findall(source), [])
         self.assertNotIn("{{book-metric-", design.book_layout_css())
 
+    def test_layers_and_scale_come_from_the_shared_scale(self) -> None:
+        # Change 0129: z-index takes a --z-* property and both stylesheets carry the scale.
+        for path in (RENDER / "html").glob("*.css"):
+            with self.subTest(resource=path.name):
+                self.assertEqual(re.findall(r"z-index:\s*-?\d", path.read_text()), [])
+        for css in (design.book_layout_css(), design.reading_css()):
+            self.assertTrue(css.startswith(design.scale_css()))
+            for name in re.findall(r"var\(--(z-[a-z-]+)\)", css):
+                self.assertIn(name, design.SCALE)
+        self.assertFalse([name for name in design.BOOK_METRICS if re.search(r"\d+$", name)])
+        self.assertEqual({weight for _f, _r, weight, style in design.WEB_FONTS
+                          if _f == "Inter" and style == "normal"}, {400, 600, 700})
+
     def test_typst_theme_uses_generated_constants(self) -> None:
         theme = (RENDER / "typst" / "handbook-typst.typ").read_text(encoding="utf-8")
         self.assertIn("hb-font", theme)
@@ -112,7 +125,7 @@ class GeneratedSurfaceTests(unittest.TestCase):
 
     def test_packaged_web_fonts_exist_for_every_face(self) -> None:
         assets = design.font_assets()
-        self.assertEqual(len(assets), 7)
+        self.assertEqual(len(assets), 8)
         for relative, data in assets.items():
             with self.subTest(font=relative):
                 self.assertTrue(data.startswith(b"wOF2"))

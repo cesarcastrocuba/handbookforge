@@ -128,6 +128,40 @@ installable embedding. The files ship in the toolkit and are listed in `NOTICE.m
 fetched from a third-party host. The web subsets keep the OFL text and URL in their name table and
 are published together with their `OFL.txt` files.
 
+The web uses three Inter weights: 400 for text, 600 (SemiBold, added by change `0129`) for
+headings, labels and controls, and 700 for emphasis and the brand. A heading that asks for 600 used
+to get the synthetic or nearest face, because only 400 and 700 were packaged. The SemiBold file is
+the static `extras/ttf/Inter-SemiBold.ttf` of the same Inter 4.1 release, under the licence that
+change `0083` reviewed. The PDF and the DOCX keep their four Inter faces.
+
+## Shared scale (change 0129)
+
+Every reading-site and portal page gets one scale as custom properties on `:root`. They are
+generated from `SCALE` in `design.py` and prepended to `reading.css` and `handbook.css`. New rules
+use the scale, not a new metric:
+
+| Group | Properties |
+| --- | --- |
+| Space | `--space-1` .25rem, `--space-2` .5rem, `--space-3` .75rem, `--space-4` 1rem, `--space-5` 1.25rem, `--space-6` 1.5rem, `--space-8` 2rem, `--space-10` 2.5rem |
+| Text | `--text-xs` .75rem, `--text-sm` .8125rem, `--text-base` .9375rem (the 15 px body), `--text-md` 1rem, `--text-lg` 1.125rem, `--text-xl` 1.375rem |
+| Weight | `--weight-regular` 400, `--weight-medium` 600, `--weight-bold` 700 |
+| Layer | `--z-raised` 1, `--z-drawer-backdrop` 1050, `--z-drawer` 1055, `--z-bar` 1100, `--z-progress` 2000, `--z-dialog` 3000 |
+
+Rules for the shared chrome (header, phone bars, sidebar, search palette, chapter header):
+
+- **Type.** Interface text is Inter. The monospace face is for code only, never for counters,
+  section numbers, keyboard hints or labels; numbers that line up use
+  `font-variant-numeric: tabular-nums`.
+- **Labels.** A small uppercase label is a `<p>` or `<span>`, never a heading. A heading element
+  inside the content takes the content's heading size, so a label element that is a heading grows
+  with it (finding C1).
+- **Layers.** `z-index` takes a `--z-*` property, never a number.
+- **Weight.** Use one of the three weights above.
+
+The layout stylesheet still uses the role names of `BOOK_METRICS`, such as `gap-md`, `text-small`
+and `bp-phone`. Change `0129` renamed the numbered `book-metric-N` placeholders to these names
+without changing any value. A component moves onto the scale when it is redesigned.
+
 The web designs target a 60 to 75 character measure. Quarto renders the book content column and the
 tools page applies `--measure`; the portal guide and design pages use the library's full column and
 apply the same `--measure` to running prose, while cards, grids, tables and action rows fill it.
@@ -136,7 +170,7 @@ apply the same `--measure` to running prose, while cards, grids, tables and acti
 
 | Surface | How it consumes the contract |
 | --- | --- |
-| Portal | Generated `:root` variables in the deployed Quarto website pages (and the legacy single-page generator) plus the seven same-origin WOFF2 files |
+| Portal | Generated `:root` variables in the deployed Quarto website pages (and the legacy single-page generator) plus the eight same-origin WOFF2 files |
 | Book HTML | Generated `design-tokens.css` loaded before the layout stylesheet; dark values on `body.quarto-dark` and on the OS media query |
 | PDF | Generated `design-tokens.typ` constants read by the Typst theme and print layout |
 | DOCX | `generate_reference_docx.py` reads the tokens at generation time; Inter for body text and headings and JetBrains Mono for code |

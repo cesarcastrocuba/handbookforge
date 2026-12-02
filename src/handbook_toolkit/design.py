@@ -180,6 +180,7 @@ def _motion_highlight_issues(tokens: dict[str, Any]) -> list[Issue]:
 # (CSS family, relative path, weight, style).
 WEB_FONTS: tuple[tuple[str, str, int, str], ...] = (
     ("Inter", "inter/Inter-Regular.woff2", 400, "normal"),
+    ("Inter", "inter/Inter-SemiBold.woff2", 600, "normal"),
     ("Inter", "inter/Inter-Bold.woff2", 700, "normal"),
     ("Inter", "inter/Inter-Italic.woff2", 400, "italic"),
     ("Inter", "inter/Inter-BoldItalic.woff2", 700, "italic"),
@@ -291,62 +292,84 @@ def css_variables(scheme: str) -> str:
     return "\n".join(declarations)
 
 
+# The shared scale (change 0129, docs/design.md "Shared scale"). Rules written from 0.19.0 on use
+# these custom properties; the role names in BOOK_METRICS and READING_METRICS are the released
+# geometry and move onto the scale when their component is redesigned.
+SCALE = {
+    "space-1": ".25rem", "space-2": ".5rem", "space-3": ".75rem", "space-4": "1rem",
+    "space-5": "1.25rem", "space-6": "1.5rem", "space-8": "2rem", "space-10": "2.5rem",
+    "text-xs": ".75rem", "text-sm": ".8125rem", "text-base": ".9375rem", "text-md": "1rem",
+    "text-lg": "1.125rem", "text-xl": "1.375rem",
+    "weight-regular": "400", "weight-medium": "600", "weight-bold": "700",
+    "z-raised": "1", "z-drawer-backdrop": "1050", "z-drawer": "1055", "z-bar": "1100",
+    "z-progress": "2000", "z-dialog": "3000",
+}
+
+
+def scale_css() -> str:
+    """The scheme-independent scale as custom properties on the root."""
+
+    return ":root{" + "".join(f"--{name}:{value};" for name, value in SCALE.items()) + "}"
+
+
 def _aliases(scheme: str) -> str:
     warn = {"light": "#8A4B12", "dark": "#E7B071", "print": "#8A4B12"}[scheme]
     return "\n".join(alias.format(warn=warn) for alias in LEGACY_ALIASES)
 
 
-# Geometry inherited from the released book layout; palette and type roles remain tokens.
-BOOK_METRICS = {'book-metric-0': '1rem',
- 'book-metric-1': '1.25rem',
- 'book-metric-2': '0.94rem',
- 'book-metric-3': '0.45rem',
- 'book-metric-4': '0.9rem',
- 'book-metric-5': '1px',
- 'book-metric-6': '0.55rem',
- 'book-metric-7': '0.75rem',
- 'book-metric-8': '0.5rem',
- 'book-metric-9': '1.1rem',
- 'book-metric-10': '0.4rem',
- 'book-metric-11': '1300px',
- 'book-metric-12': '56px',
- 'book-metric-13': '1.02rem',
- 'book-metric-14': '-.01em',
- 'book-metric-15': '.2rem',
- 'book-metric-16': '.55rem',
- 'book-metric-17': '.84rem',
- 'book-metric-18': '.8rem',
- 'book-metric-19': '1.4rem',
- 'book-metric-20': '1.2rem',
- 'book-metric-21': 'var(--web-heading-min-rem)',
- 'book-metric-22': 'var(--web-heading-fluid-vw)',
- 'book-metric-23': 'var(--web-heading-max-rem)',
- 'book-metric-24': '62ch',
- 'book-metric-25': '.68rem',
- 'book-metric-26': '.1em',
- 'book-metric-27': '.82rem',
- 'book-metric-28': '2px',
- 'book-metric-29': '.45rem',
- 'book-metric-30': '4px',
- 'book-metric-31': '1.35rem',
- 'book-metric-32': '.7rem',
- 'book-metric-33': '22rem',
- 'book-metric-34': '.35rem',
- 'book-metric-35': '1.5rem',
- 'book-metric-36': '600px',
- 'book-metric-37': '44px',
- 'book-metric-38': '-4px',
- 'book-metric-39': '991.98px',
- 'book-metric-40': '992px',
- 'book-metric-41': '5.25em',
- 'book-metric-42': '14px',
- 'book-metric-43': '7em',
- 'book-metric-44': '46rem',
- 'book-metric-45': '70vh',
- 'book-metric-46': '100dvh',
- 'book-metric-47': '250px',
- 'book-metric-48': '860px',
- 'book-metric-49': '4.5rem'}
+# Geometry inherited from the released book layout, named by role (change 0129). Palette and type
+# roles remain tokens. New rules use the scale in SCALE_CSS instead of adding a name here.
+BOOK_METRICS = {
+    'gap-md': '1rem',
+    'gap-lg': '1.25rem',
+    'gap-xs': '0.45rem',
+    'text-caption': '0.9rem',
+    'rule': '1px',
+    'pad-tight': '0.55rem',
+    'pad-cell-x': '0.75rem',
+    'gap-sm': '0.5rem',
+    'list-indent': '1.1rem',
+    'pad-phone-cell-y': '0.4rem',
+    'navbar-max': '1300px',
+    'navbar-height': '56px',
+    'text-brand': '1.02rem',
+    'tracking-brand': '-.01em',
+    'gap-2xs': '.2rem',
+    'nav-link-pad': '.55rem',
+    'text-nav': '.84rem',
+    'text-small': '.8rem',
+    'title-block-top': '1.4rem',
+    'title-block-bottom': '1.2rem',
+    'heading-min': 'var(--web-heading-min-rem)',
+    'heading-fluid': 'var(--web-heading-fluid-vw)',
+    'heading-max': 'var(--web-heading-max-rem)',
+    'subtitle-measure': '62ch',
+    'text-label': '.68rem',
+    'tracking-label': '.1em',
+    'text-sidebar': '.82rem',
+    'rule-strong': '2px',
+    'caption-gap': '.45rem',
+    'edge': '4px',
+    'text-list-heading': '1.35rem',
+    'pad-code-y': '.7rem',
+    'list-column': '22rem',
+    'gap-3xs': '.35rem',
+    'gap-xl': '1.5rem',
+    'bp-phone': '600px',
+    'touch-target': '44px',
+    'touch-target-overhang': '-4px',
+    'bp-navbar-collapse': '991.98px',
+    'bp-navbar-wide': '992px',
+    'phone-cell-min': '5.25em',
+    'icon-sm': '14px',
+    'phone-row-label-min': '7em',
+    'palette-width': '46rem',
+    'palette-max-height': '70vh',
+    'viewport-height': '100dvh',
+    'chapter-rail-width': '250px',
+    'bp-chapter-stack': '860px',
+    'track-step': '4.5rem',
+}
 
 
 def book_layout_css() -> str:
@@ -354,7 +377,7 @@ def book_layout_css() -> str:
     css = resource_files("handbook_toolkit").joinpath("render_data/html/handbook.css").read_text()
     for name, value in BOOK_METRICS.items():
         css = css.replace("{{" + name + "}}", value)
-    return css
+    return scale_css() + "\n" + css
 
 
 def portal_theme_css() -> str:
@@ -563,7 +586,7 @@ def reading_css() -> str:
     values["motion-shadow"] = geometry + f" rgb({red} {green} {blue} / {shadow['alpha']})"
     for name, value in values.items():
         css = css.replace("{{" + name + "}}", value)
-    return css
+    return scale_css() + "\n" + css
 
 
 def favicon_svg() -> str:

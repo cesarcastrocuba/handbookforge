@@ -12,6 +12,15 @@ semantic versioning once the toolkit is published.
   navigation contact sheet. It measures the design-contract checks named after the 2026-12-02 design
   audit and compares two captures side by side. The sample `edition-preview` runs it with
   `--strict` against the `KNOWN_GAPS` list.
+- Change `0129`: a shared scale of space, text, weight and layer custom properties on every page,
+  documented in `docs/design.md` ("Shared scale"); the Inter SemiBold (600) web face, from the
+  same Inter 4.1 release.
+
+### Changed
+
+- Change `0129`: the 49 numbered `book-metric-N` placeholders are now role names with the same
+  values, and every `z-index` uses a `--z-*` property. Headings and labels that ask for weight 600
+  now render in the real SemiBold face instead of a synthetic bold. PDF and Word are unchanged.
 
 ## [1.11.0] - 2026-12-02
 

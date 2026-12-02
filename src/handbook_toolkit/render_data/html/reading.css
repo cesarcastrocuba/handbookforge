@@ -143,7 +143,7 @@ footer.footer .nav-footer a { color: var(--accent); }
       inset: 0 0 auto;
       height: {{progress-height}};
       background: linear-gradient(to right, var(--accent-solid), var(--accent));
-      z-index: 2000;
+      z-index: var(--z-progress);
       transform: scaleX(0);
       transform-origin: left;
       animation: handbook-progress {{motion-progress-easing}} both;
@@ -299,7 +299,7 @@ html.handbook-phone .handbook-nav .sidebar-menu-container {
   top: 0;
   right: 0;
   left: 0;
-  z-index: 1100;
+  z-index: var(--z-bar);
   display: flex;
   align-items: center;
   gap: {{nav-sidebar-gap}};
@@ -350,7 +350,7 @@ html.handbook-phone .handbook-nav .sidebar-menu-container {
   top: calc({{nav-phone-bar}} + env(safe-area-inset-top));
   right: 0;
   left: 0;
-  z-index: 1100;
+  z-index: var(--z-bar);
   height: {{nav-phone-line}};
   background: var(--accent);
   transform: scaleX(0);
@@ -361,7 +361,7 @@ html.handbook-phone .handbook-nav .sidebar-menu-container {
   right: 0;
   bottom: 0;
   left: 0;
-  z-index: 1100;
+  z-index: var(--z-bar);
   display: flex;
   gap: {{nav-sidebar-gap}};
   box-sizing: border-box;
@@ -512,7 +512,7 @@ html.handbook-phone .handbook-nav .sidebar-menu-container {
 .handbook-guide-backdrop {
   position: fixed;
   inset: calc({{nav-phone-top}} + env(safe-area-inset-top)) 0 0;
-  z-index: 1050;
+  z-index: var(--z-drawer-backdrop);
   background: color-mix(in srgb, var(--text) 35%, transparent);
 }
 @media (min-width: {{guide-tablet-min}}) and (max-width: {{guide-tablet-max}}) {
@@ -534,7 +534,7 @@ html.handbook-phone .handbook-nav .sidebar-menu-container {
     border-right: {{nav-phone-border}} solid var(--border);
     border-radius: 0;
     transform: translateX(-100%);
-    z-index: 1055;
+    z-index: var(--z-drawer);
   }
   .handbook-guide-sidebar.handbook-guide-open {
     transform: none;

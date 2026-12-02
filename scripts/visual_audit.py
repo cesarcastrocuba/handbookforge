@@ -46,7 +46,6 @@ KNOWN_GAPS = frozenset({
     "A5-same-phone-bar",
     "A5-search-on-phone",
     "B1-same-title-scale",
-    "B2-loaded-font-weights",
     "C1-rail-title-size",
     "C2-track-fits",
     "C4-no-mono-in-chrome",
