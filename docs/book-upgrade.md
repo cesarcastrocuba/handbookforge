@@ -395,8 +395,13 @@ sidebar by the existing reading-order groups and places caption lists in front m
 cover, list chapter, sidebar entry or footer needs to be added to publishing/_quarto.yml. Remove a
 legacy navbar Tables entry if present. PDF, DOCX and Markdown retain their existing reading order.
 
-The summary comes from book.yaml catalog.summary; publishing/metadata.yaml may provide subtitle,
-author and status. The footer carries the edition, source-derived date and licence on every page.
+The summary comes from book.yaml catalog.summary; publishing/metadata.yaml may provide subtitle
+and author. From the toolkit release that includes change `0128`, the cover states the kind of
+build, not the metadata `status`: "Released edition" for a release build of a stable version,
+"Pre-release edition" for a version with a prerelease suffix such as `X.Y.Z-rc.N` (the words the
+PDF and Word edition fields already use) and "Preview — not a released edition" for a preview. The metadata
+`status` stays a book-owned record, so a book may keep "Prepared — not released" there until the
+tag without it reaching the published cover. The footer carries the edition, source-derived date and licence on every page.
 For a custom publication domain set site_url in metadata (or book.site-url in the Quarto config).
 GitHub repository URLs use the publication pipeline's standard owner.github.io/repository/ URL.
 Placeholder or non-GitHub repositories need an explicit site URL for canonical links.
