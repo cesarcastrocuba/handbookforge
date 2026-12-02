@@ -13,6 +13,15 @@ semantic versioning once the toolkit is published.
   audit and compares two captures side by side. The sample `edition-preview` runs it with
   `--strict` against the `KNOWN_GAPS` list.
 
+### Fixed
+
+- Change `0128`: the reading-site cover of a release build said "Prepared — not released" (SA
+  `v6.0.3`) or "Prepared — not published" (sample `v0.6.2`). It printed the book-owned metadata
+  `status`, which books keep at "Prepared" until the tag, and the release build runs before the tag
+  exists. The cover now states the kind of build: "Released edition", "Pre-release edition"
+  (any prerelease suffix, as in the PDF and Word edition fields) or "Preview — not a released
+  edition".
+
 ## [1.11.0] - 2026-12-02
 
 Template release prepared by change `0125` and published as `template-v1.11.0` (tag object `81b8b71`, mirror commit `df43b4b`, exported from hub `b96ad3a`; change `0126`). Template `1.11.0` pins toolkit `0.18.0`: hub commit

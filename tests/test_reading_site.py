@@ -19,7 +19,7 @@ from handbook_toolkit import design
 from handbook_toolkit.artifact_optimize import png_pixels
 from handbook_toolkit.build import BuildError
 from handbook_toolkit.reading_site import (
-    _add_star_link, mark_table_scrollers_html, prepare_reading_site, release_links, site_url,
+    _add_star_link, cover_status, mark_table_scrollers_html, prepare_reading_site, release_links, site_url,
 )
 
 
@@ -127,6 +127,31 @@ class ReadingSiteTests(unittest.TestCase):
             'references.qmd',
         ])
         self.assertNotIn('appendices', result['book'])
+
+    def test_the_cover_states_the_build_not_the_metadata_status(self):
+        groups = {'front': [], 'chapters': ['one.qmd'], 'back': [], 'appendices': [], 'references': []}
+        book = {'title': 'Handbook', 'status': 'active', 'catalog': {'summary': 'A summary.'},
+                'license': {'content': 'CC-BY-SA-4.0'}, 'repository': {'url': None}}
+        metadata = {'subtitle': 'A subtitle', 'status': 'Prepared — not released'}
+        covers = {}
+        for version, preview in (('6.0.3', False), ('6.1.0-rc.1', False),
+                                 ('0.1.0-preview', False), ('6.1.0-preview', True)):
+            with tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                (root / 'handbook-render/html').mkdir(parents=True)
+                (root / 'one.qmd').write_text('# One\n')
+                prepare_reading_site(root, {'book': {}, 'format': {'html': {}}}, book, metadata, groups, [],
+                                     [('Version', version)], 'An Author', version, 'December 2026', preview)
+                covers[(version, preview)] = (root / 'index.qmd').read_text()
+        expected = {('6.0.3', False): 'Released edition', ('6.1.0-rc.1', False): 'Pre-release edition',
+                    ('0.1.0-preview', False): 'Pre-release edition',
+                    ('6.1.0-preview', True): 'Preview — not a released edition'}
+        for key, status in expected.items():
+            with self.subTest(version=key[0], preview=key[1]):
+                self.assertIn(f'**Edition {key[0]}** · December 2026 · {status}', covers[key])
+                self.assertNotIn('Prepared', covers[key])
+                self.assertEqual(cover_status(*key), status)
+        self.assertEqual(cover_status('6.1.0', True), 'Preview — not a released edition')
 
     def test_the_cover_states_the_summary_once(self):
         groups = {'front': [], 'chapters': ['one.qmd'], 'back': [], 'appendices': [], 'references': []}
