@@ -24,6 +24,7 @@ from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import re
 from pathlib import Path
 import shutil
 import sys
@@ -158,13 +159,21 @@ MEASURE = """(args) => {
                 inSidebar: !!a.closest('#quarto-sidebar, .handbook-guide-sidebar, .handbook-phone-bar')}));
   const bar = document.querySelector('#handbook-phone-bar');
   out.phoneBar = bar && visible(bar) ? [...bar.querySelectorAll('a, button')].filter(visible)
-    .map(e => e.getAttribute('aria-label') || e.title || e.textContent.trim() || e.className) : null;
+    .map(e => e.classList.contains('handbook-phone-title') ? 'handbook-phone-title'
+      : e.getAttribute('aria-label') || e.title || e.textContent.trim() || e.className) : null;
   out.quartoHeaderVisible = visible(document.querySelector('#quarto-header'));
   out.transitionNames = {};
   for (const id of ['handbook-phone-bar', 'handbook-phone-nav', 'quarto-header']) {
     const e = document.getElementById(id);
     if (e) out.transitionNames[id] = getComputedStyle(e).viewTransitionName;
   }
+  // A name shared by two rendered elements aborts every view transition on the page.
+  const seenNames = {};
+  for (const e of document.querySelectorAll('body *')) {
+    const name = getComputedStyle(e).viewTransitionName;
+    if (name && name !== 'none' && visible(e)) seenNames[name] = (seenNames[name] || 0) + 1;
+  }
+  out.transitionDuplicates = Object.keys(seenNames).filter(name => seenNames[name] > 1);
   const firstSidebar = document.querySelector('#quarto-sidebar .sidebar-item a, #quarto-sidebar .sidebar-link');
   const brand = document.querySelector('.navbar-title, .navbar-brand');
   out.sidebarFirst = firstSidebar ? firstSidebar.textContent.trim() : null;
@@ -173,6 +182,23 @@ MEASURE = """(args) => {
   out.scrollWidth = document.documentElement.scrollWidth;
   return out;
 }"""
+
+OPEN_MENU = """() => {
+  const visible = (e) => { if (!e) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  const control = [...document.querySelectorAll('#handbook-phone-bar button, #quarto-header button')]
+    .filter(visible).find(e => /menu|navigation/i.test(e.getAttribute('aria-label') || e.title || '')
+      || e.matches('.navbar-toggler, .quarto-btn-toggle'));
+  if (!control) return false;
+  control.click();
+  return true;
+}"""
+
+HUB_VISIBLE = """(host) => [...document.querySelectorAll('a[href]')]
+  .filter(a => a.href.includes(host) || /^\\s*Handbook Hub\\s*$/.test(a.textContent))
+  .some(a => { const r = a.getBoundingClientRect(), s = getComputedStyle(a);
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && hit && (hit === a || a.contains(hit)); })"""
 
 PALETTE = """(args) => {
   const px = (value) => parseFloat(value) || 0;
@@ -234,6 +260,12 @@ def navigation_frames(browser, base: str, source: str, target: str, width: int, 
     """Follow the native link from *source* to *target* and sample the compositor every 40 ms."""
 
     context = _context(browser, width, height, "light")
+    context.add_init_script("""addEventListener('pagereveal', (event) => {
+      if (!event.viewTransition) { window.__handbookReveal = 'none'; return; }
+      window.__handbookReveal = 'pending';
+      event.viewTransition.ready.then(() => { window.__handbookReveal = 'ready'; },
+        (error) => { window.__handbookReveal = 'aborted: ' + error.message; });
+    });""")
     page = context.new_page()
     page.goto(base + source, wait_until="networkidle")
     _settle(page)
@@ -258,6 +290,7 @@ def navigation_frames(browser, base: str, source: str, target: str, width: int, 
     page.wait_for_load_state("networkidle")
     page.wait_for_timeout(600)
     cdp.send("Page.stopScreencast")
+    reveal = page.evaluate("window.__handbookReveal || 'none'")
     final = page.screenshot()
     # Time zero is the first compositor frame that differs from the resting page, so the sheet
     # shows the navigation itself whatever the local network and parse time were.
@@ -269,10 +302,24 @@ def navigation_frames(browser, base: str, source: str, target: str, width: int, 
     chosen.append(("settled", final))
     contact_sheet(compositor, chosen, output, 288 if width > 600 else 195)
     context.close()
-    return {"frames": len(frames), "sheet": output.name}
+    return {"frames": len(frames), "sheet": output.name, "reveal": reveal}
 
 
 # ---------------------------------------------------------------- checks
+
+
+REQUIRED_CONTROLS = ("menu", "search", "theme")
+
+
+def control_role(label) -> str:
+    """What a phone-bar control does, whatever its exact label; the page title link is "title"."""
+
+    text = str(label).lower()
+    for role, pattern in (("menu", r"menu|navigation|sidebar"), ("search", r"search"),
+                          ("theme", r"dark|light|theme|colou?r scheme")):
+        if re.search(pattern, text):
+            return role
+    return "title" if "handbook-phone-title" in text else text
 
 
 def evaluate_checks(measure: dict) -> list[dict]:
@@ -292,20 +339,30 @@ def evaluate_checks(measure: dict) -> list[dict]:
           chapter_phone_nojs.get("phoneBar") is not None and not chapter_phone_nojs.get("quartoHeaderVisible"),
           {"phoneBar": chapter_phone_nojs.get("phoneBar"),
            "quartoHeaderVisible": chapter_phone_nojs.get("quartoHeaderVisible")})
-    names = measure.get("book-chapter/phone/light", {}).get("transitionNames", {})
+    chapter_phone = measure.get("book-chapter/phone/light", {})
+    names = chapter_phone.get("transitionNames", {})
+    bar_names = [names.get(key) for key in ("handbook-phone-bar", "handbook-phone-nav")]
+    duplicates = chapter_phone.get("transitionDuplicates", [])
+    reveals = {key: value.get("reveal") for key, value in measure.items() if key.startswith("transition/")}
     check("A2-bars-own-transition-layer",
-          all(names.get(key) not in (None, "none") for key in ("handbook-phone-bar", "handbook-phone-nav")),
-          names)
+          all(name not in (None, "none") for name in bar_names) and len(set(bar_names)) == 2
+          and not duplicates and bool(reveals) and all(value == "ready" for value in reveals.values()),
+          {"names": names, "duplicates": duplicates, "reveal": reveals})
     check("A3-sidebar-without-js", nojs.get("book-chapter/desktop", {}).get("sidebarEnhanced") is True,
           {"sidebarEnhanced": nojs.get("book-chapter/desktop", {}).get("sidebarEnhanced")})
     book_phone = [value for key, value in phone.items() if key.startswith("book-")]
     check("A4-hub-link-on-phone",
-          bool(book_phone) and all(any(link["visible"] or link["inSidebar"] for link in page.get("hubLinks", []))
-                                   for page in book_phone),
-          {key: value.get("hubLinks") for key, value in phone.items() if key.startswith("book-")})
+          bool(book_phone) and all(page.get("hubReachable") is True for page in book_phone),
+          {key: {"links": value.get("hubLinks"), "reachable": value.get("hubReachable")}
+           for key, value in phone.items() if key.startswith("book-")})
     bars = {key.split("/")[0]: value.get("phoneBar") for key, value in phone.items()}
-    controls = {json.dumps([len(bar or [])]) for bar in bars.values()}
-    check("A5-same-phone-bar", all(bar is not None for bar in bars.values()) and len(controls) == 1, bars)
+    roles = {key: [control_role(item) for item in bar] if bar is not None else None
+             for key, bar in bars.items()}
+    check("A5-same-phone-bar",
+          all(role is not None for role in roles.values())
+          and len({json.dumps(role) for role in roles.values()}) == 1
+          and all(set(REQUIRED_CONTROLS) <= set(role) for role in roles.values()),
+          roles)
     check("A5-search-on-phone",
           all(bar is not None and any("search" in str(item).lower() for item in bar) for bar in bars.values()),
           bars)
@@ -351,16 +408,17 @@ def evaluate_checks(measure: dict) -> list[dict]:
                  and value.get("sidebarFirst") == value.get("brand")}
     check("E2-sidebar-no-duplicate-title", not duplicate, duplicate)
 
-    wide = {key: value.get("scrollWidth") for key, value in phone.items() if value.get("scrollWidth", 0) > 390}
+    wide = {key: value.get("scrollWidth") for key, value in measure.items()
+            if "/phone/" in key and isinstance(value, dict) and value.get("scrollWidth", 0) > 390}
     check("G-no-horizontal-scroll-on-phone", not wide, wide)
     return checks
 
 
 def capture(book: Path, portal: Path, output: Path) -> dict:
-    from playwright.sync_api import sync_playwright
-
     if output.exists():
         raise AuditError(f"output already exists: {output}")
+    from playwright.sync_api import sync_playwright
+
     (output / "screenshots").mkdir(parents=True)
     with tempfile.TemporaryDirectory(prefix="visual-audit-") as temporary:
         root = Path(temporary)
@@ -381,6 +439,13 @@ def capture(book: Path, portal: Path, output: Path) -> dict:
                         tab.screenshot(path=str(output / "screenshots" / f"{name}.{viewport}.{scheme}.png"))
                         measure[f"{name}/{viewport}/{scheme}"] = tab.evaluate(
                             MEASURE, {"scope": None, "monoAllowed": MONO_ALLOWED, "hubHost": HUB_HOST})
+                        if viewport == "phone" and scheme == "light":
+                            # Reachable means visible now, or visible and on top after the menu opens.
+                            reachable = tab.evaluate(HUB_VISIBLE, HUB_HOST)
+                            if not reachable and tab.evaluate(OPEN_MENU):
+                                tab.wait_for_timeout(500)
+                                reachable = tab.evaluate(HUB_VISIBLE, HUB_HOST)
+                            measure[f"{name}/{viewport}/{scheme}"]["hubReachable"] = reachable
                     context.close()
                 # Without JavaScript the generated markup alone must carry the shared chrome.
                 context = _context(browser, width, height, "light", javascript=False)

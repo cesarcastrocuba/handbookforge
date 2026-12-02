@@ -31,6 +31,7 @@ def _page(**overrides):
         "quartoHeaderVisible": False,
         "hubLinks": [{"visible": True, "inHeader": False, "inSidebar": True}],
         "transitionNames": {"handbook-phone-bar": "handbook-topbar", "handbook-phone-nav": "handbook-bottombar"},
+        "transitionDuplicates": [], "hubReachable": True,
         "sidebarFirst": "Document Control", "brand": "Probe Book", "sidebarEnhanced": True,
         "scrollWidth": 390,
     }
@@ -42,10 +43,13 @@ def _measure(**pages):
     measure = {}
     for name in ("portal-home", "portal-guide", "book-home", "book-chapter", "book-next"):
         for viewport in ("desktop", "phone"):
-            measure[f"{name}/{viewport}/light"] = _page()
+            for scheme in ("light", "dark"):
+                measure[f"{name}/{viewport}/{scheme}"] = _page()
     measure["book-chapter/desktop/light"].update(
         railTitle={"tag": "P", "size": 12}, track={"scroll": 400, "client": 400, "clamped": []})
     measure["nojs"] = {"book-chapter/phone": _page(), "book-chapter/desktop": _page()}
+    for viewport in ("desktop", "phone"):
+        measure[f"transition/{viewport}"] = {"frames": 40, "sheet": f"transition.{viewport}.png", "reveal": "ready"}
     for name in ("book-chapter", "portal-guide"):
         for viewport in ("desktop", "phone"):
             measure[f"palette/{name}/{viewport}"] = {"markPadding": 0, "titleSize": 16, "bodySize": 15, "mono": []}
@@ -70,10 +74,8 @@ class CheckTests(unittest.TestCase):
                                               "book-chapter/desktop": _page()}},
             "A2-bars-own-transition-layer": {"book-chapter/phone/light": {"transitionNames": {
                 "handbook-phone-bar": "none", "handbook-phone-nav": "none"}}},
-            "A4-hub-link-on-phone": {"book-home/phone/light": {"hubLinks": [
-                {"visible": False, "inHeader": True, "inSidebar": False}]}},
+            "A4-hub-link-on-phone": {"book-home/phone/light": {"hubReachable": False}},
             "A5-same-phone-bar": {"portal-home/phone/light": {"phoneBar": ["Menu", "Search"]}},
-            "A5-search-on-phone": {"book-next/phone/light": {"phoneBar": ["Menu", "Toggle dark mode", "x"]}},
             "B1-same-title-scale": {"portal-home/desktop/light": {"h1": {"size": 40, "weight": "700"}}},
             "B2-loaded-font-weights": {"book-home/desktop/light": {"usedWeights": ["400", "600"]}},
             "C1-rail-title-size": {"book-chapter/desktop/light": {"railTitle": {"tag": "H2", "size": 24}}},
@@ -96,6 +98,36 @@ class CheckTests(unittest.TestCase):
                 results = _results(measure)
                 self.assertFalse(results[check])
                 self.assertEqual([name for name, passed in results.items() if not passed], [check])
+
+    def test_regressions_from_the_0127_review(self):
+        """Each case breaks the contract in a way the first version of the checks accepted."""
+        cases = [
+            ("A5-same-phone-bar", {"portal-home/phone/light": {"phoneBar": ["Delete", "Search", "Sign out"]}}),
+            ("A2-bars-own-transition-layer", {"book-chapter/phone/light": {"transitionNames": {
+                "handbook-phone-bar": "same", "handbook-phone-nav": "same"}}}),
+            ("A2-bars-own-transition-layer", {"book-chapter/phone/light": {"transitionDuplicates": ["handbook-content"]}}),
+            ("A2-bars-own-transition-layer", {"transition/phone": {
+                "reveal": "aborted: Transition was aborted because of invalid state"}}),
+            ("A4-hub-link-on-phone", {"book-chapter/phone/light": {"hubReachable": False, "hubLinks": [
+                {"visible": False, "inHeader": False, "inSidebar": True}]}}),
+            ("G-no-horizontal-scroll-on-phone", {"book-chapter/phone/dark": {"scrollWidth": 900}}),
+        ]
+        for check, change in cases:
+            with self.subTest(check=check, change=change):
+                measure = _measure(**change)
+                results = _results(measure)
+                self.assertEqual([name for name, passed in results.items() if not passed], [check])
+
+    def test_a_bar_without_search_fails_both_phone_bar_checks(self):
+        measure = _measure(**{"book-next/phone/light": {"phoneBar": ["Menu", "Toggle dark mode", "x"]}})
+        results = _results(measure)
+        self.assertEqual(sorted(name for name, passed in results.items() if not passed),
+                         ["A5-same-phone-bar", "A5-search-on-phone"])
+
+    def test_control_roles_ignore_labels_and_name_the_title(self):
+        self.assertEqual([audit.control_role(label) for label in
+                          ("Open navigation", "Menu", "Search", "Toggle dark mode", "handbook-phone-title")],
+                         ["menu", "menu", "search", "theme", "title"])
 
     def test_clamped_track_labels_fail_even_without_overflow(self):
         measure = _measure(**{"book-chapter/desktop/light": {
