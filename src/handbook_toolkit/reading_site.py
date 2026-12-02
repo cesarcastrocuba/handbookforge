@@ -91,6 +91,19 @@ def _navigation_entries(title: str, files: list[str]) -> list[Any]:
     return list(files)
 
 
+def cover_status(version: str, preview: bool) -> str:
+    """The cover states what kind of build made the edition, never a book-owned workflow note.
+
+    ``publishing/metadata.yaml`` keeps a ``status`` such as "Prepared — not released" until the Owner
+    tags the edition. A release build runs before the tag exists, so printing that field put "not
+    released" on every published cover. A non-preview build is the release build: a stable version
+    is a released edition and an ``X.Y.Z-rc.N`` version is a release candidate.
+    """
+    if preview:
+        return "Preview — not a released edition"
+    return "Release candidate" if "-" in version else "Released edition"
+
+
 def _write_cover(workspace: Path, book: dict[str, Any], metadata: dict[str, Any],
                  first_chapter: str, author: str, version: str, date: str,
                  status: str, license_text: str, downloads: dict[str, str]) -> None:
@@ -162,7 +175,7 @@ def prepare_reading_site(workspace: Path, config: dict[str, Any], book: dict[str
         else:
             chapters.extend(_navigation_entries(title, front if group == "front" else groups[group]))
     license_text = license_label(book["license"]["content"])
-    status = "Preview — not a released edition" if preview else str(metadata.get("status") or book["status"])
+    status = cover_status(version, preview)
     release, downloads = release_links(metadata, preview)
     _write_cover(workspace, book, metadata, groups["chapters"][0], author, version, date,
                  status, license_text, downloads)
