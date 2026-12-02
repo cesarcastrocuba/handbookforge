@@ -546,8 +546,16 @@ class BuildTests(unittest.TestCase):
 
                     tree = Document(markup).root
                     self.assertEqual(len(tree.find("script", id="quarto-html-after-body")), 1)
+                    # Change 0130: a page with the phone bottom bar holds its first render for
+                    # it (under the motion guard), so the bar is part of the view transition.
                     ready = tree.find("link", rel="expect")
-                    self.assertEqual(len(ready), 0)
+                    if 'id="handbook-phone-nav"' in markup:
+                        self.assertEqual(len(ready), 1, name)
+                        self.assertEqual(ready[0].attrs.get("href"), "#handbook-phone-nav")
+                        self.assertEqual(ready[0].attrs.get("blocking"), "render")
+                        self.assertEqual(ready[0].attrs.get("media"), "(prefers-reduced-motion: no-preference)")
+                    else:
+                        self.assertEqual(len(ready), 0, name)
             with zipfile.ZipFile(output / "book.docx") as archive:
                 document_xml = archive.read("word/document.xml").decode("utf-8")
                 settings_xml = archive.read("word/settings.xml").decode("utf-8")

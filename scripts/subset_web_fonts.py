@@ -51,6 +51,7 @@ OFL_URL = "https://openfontlicense.org"
 
 FONTS = (
     ("inter/Inter-Regular.ttf", "inter/Inter-Regular.woff2", "Inter", "Regular"),
+    ("inter/Inter-SemiBold.ttf", "inter/Inter-SemiBold.woff2", "Inter", "SemiBold"),
     ("inter/Inter-Bold.ttf", "inter/Inter-Bold.woff2", "Inter", "Bold"),
     ("inter/Inter-Italic.ttf", "inter/Inter-Italic.woff2", "Inter", "Italic"),
     ("inter/Inter-BoldItalic.ttf", "inter/Inter-BoldItalic.woff2", "Inter", "Bold Italic"),

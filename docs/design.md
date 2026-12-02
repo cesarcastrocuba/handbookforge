@@ -128,6 +128,42 @@ installable embedding. The files ship in the toolkit and are listed in `NOTICE.m
 fetched from a third-party host. The web subsets keep the OFL text and URL in their name table and
 are published together with their `OFL.txt` files.
 
+The web uses three Inter weights: 400 for text, 600 (SemiBold, added by change `0129`) for
+headings, labels and controls, and 700 for emphasis and the brand. A heading that asks for 600 used
+to get the synthetic or nearest face, because only 400 and 700 were packaged. The SemiBold file is
+the static `extras/ttf/Inter-SemiBold.ttf` of the same Inter 4.1 release, under the licence that
+change `0083` reviewed. The PDF and the DOCX keep their four Inter faces.
+
+## Shared scale (change 0129)
+
+Every reading-site and portal page gets one scale as custom properties on `:root`. They are
+generated from `SCALE` in `design.py` and prepended to `reading.css` and `handbook.css`. New rules
+use the scale, not a new metric:
+
+| Group | Properties |
+| --- | --- |
+| Space | `--space-1` .25rem, `--space-2` .5rem, `--space-3` .75rem, `--space-4` 1rem, `--space-5` 1.25rem, `--space-6` 1.5rem, `--space-8` 2rem, `--space-10` 2.5rem |
+| Text | `--text-xs` .75rem, `--text-sm` .8125rem, `--text-base` .9375rem (the 15 px body), `--text-md` 1rem, `--text-lg` 1.125rem, `--text-xl` 1.375rem |
+| Weight | `--weight-regular` 400, `--weight-medium` 600, `--weight-bold` 700 |
+| Layer | `--z-raised` 1, `--z-drawer-backdrop` 1050, `--z-drawer` 1055, `--z-bar` 1100, `--z-progress` 2000, `--z-dialog` 3000 |
+
+Rules for the shared chrome (header, phone bars, sidebar, search palette, chapter header). They are
+the target: a component follows them when it moves onto the scale, and the component sections below
+describe the released state until then:
+
+- **Type.** Interface text is Inter. The monospace face is for code only, never for counters,
+  section numbers, keyboard hints or labels; numbers that line up use
+  `font-variant-numeric: tabular-nums`.
+- **Labels.** A small uppercase label is a `<p>` or `<span>`, never a heading. A heading element
+  inside the content takes the content's heading size, so a label element that is a heading grows
+  with it (finding C1).
+- **Layers.** `z-index` takes a `--z-*` property, never a number.
+- **Weight.** Use one of the three weights above.
+
+The layout stylesheet still uses the role names of `BOOK_METRICS`, such as `gap-md`, `text-small`
+and `bp-phone`. Change `0129` renamed the numbered `book-metric-N` placeholders to these names
+without changing any value. A component moves onto the scale when it is redesigned.
+
 The web designs target a 60 to 75 character measure. Quarto renders the book content column and the
 tools page applies `--measure`; the portal guide and design pages use the library's full column and
 apply the same `--measure` to running prose, while cards, grids, tables and action rows fill it.
@@ -136,7 +172,7 @@ apply the same `--measure` to running prose, while cards, grids, tables and acti
 
 | Surface | How it consumes the contract |
 | --- | --- |
-| Portal | Generated `:root` variables in the deployed Quarto website pages (and the legacy single-page generator) plus the seven same-origin WOFF2 files |
+| Portal | Generated `:root` variables in the deployed Quarto website pages (and the legacy single-page generator) plus the eight same-origin WOFF2 files |
 | Book HTML | Generated `design-tokens.css` loaded before the layout stylesheet; dark values on `body.quarto-dark` and on the OS media query |
 | PDF | Generated `design-tokens.typ` constants read by the Typst theme and print layout |
 | DOCX | `generate_reference_docx.py` reads the tokens at generation time; Inter for body text and headings and JetBrains Mono for code |
@@ -190,7 +226,10 @@ The palette uses only the contract's tokens: `surface` and `canvas` for the dial
 warning tint for the matched term. The dialog is 46 rem wide and 70 vh tall on a desktop; below
 600 px it fills the viewport with the input at the top and the results scrolling inside. Every
 result shows its title, its chapter/page context and a one-line excerpt, and the footer carries the
-key hints and the total. The browser test runs in Chromium, Firefox and WebKit and asserts the
+key hints and the total. Since change `0132` the palette follows the chrome rules of the shared
+scale: result titles are Inter at the `--text-md` size and medium weight, the matched term is
+tinted without padding so the word keeps its spacing, and the close key, the group counts and the
+footer use the sans face with tabular figures instead of the monospace face. The browser test runs in Chromium, Firefox and WebKit and asserts the
 text/background contrast in both themes.
 
 ## Chapter header (change 0122)
@@ -205,26 +244,28 @@ static text, so no count changes when scripts are blocked, and the reading order
 the book's Front matter part, never gets a header or a chapter number.
 
 A chapter shows `Chapters / Chapter N of M`; an appendix shows `Appendices / Appendix X`, with the
-letter taken from its position. The chips are `n min read`, `k sections` and, only when at least one
-exists, the worked-example count. The section track sits under the chips in the text column, with the
-rail beside it; below 860 px the header stacks into one column and the track takes the full width.
-It lists every level-2 section with its number and title, each item a real in-page link with focusable
-order following the sections. Each label is clamped to three lines with the full title kept as a
-tooltip, and a chapter with more sections than fit scrolls the track inside its own box, never the
-page. A packaged script marks the section passing a quarter of the viewport as current, gives that
+letter taken from its position. Since change `0131` the header is one column: the breadcrumb, the
+title and one grey metadata line (`n min read`, `k sections` and, only when at least one exists, the
+worked-example count), each item with a small icon in the accent colour and no box. Below it one card
+holds the section list on the left and the rail on the right; at 860 px and below the rail moves
+under the list. The list is vertical at every width, as on a phone in 0122: every level-2 section
+with its number and full title, each item a real in-page link with focusable order following the
+sections, so no label is cut and nothing scrolls sideways. Step numbers and the position label use the
+sans face with tabular figures. A packaged script marks the section passing a quarter of the viewport as current, gives that
 link `aria-current="step"`, marks the sections above it as done and updates the position label;
 without the script every link still navigates.
 
 The rail reuses the chapter's existing "When to Use This Chapter" callout: the build moves its list
 items into the rail and removes the callout, so the text appears once and nothing is invented. A
-chapter without that callout gets no rail.
+chapter without that callout gets no rail. The rail title is a label (`p`), not a heading, so the
+page's heading rules cannot enlarge it and it stays out of the outline; the rail is a named
+`complementary` region.
 
-The header uses only contract tokens: `muted` and `text` for the breadcrumb and track, `accent` and
-`accent-solid`/`on-solid` for the current step, the tip accent for completed steps and the note,
-warning and tip accents for the three chips, over `canvas`, `surface` and `border`. The rail is 250 px
-beside the intro on a desktop and stacks under it at 860 px and below; the track becomes a vertical
-list at 600 px. No animation is added, so reduced motion needs no special case, and at 320 px the
-breadcrumb, chips, rail and track wrap without horizontal scrolling.
+The header uses only contract tokens: `muted` and `text` for the breadcrumb, metadata and list,
+`accent` for the metadata icons, `accent` and `accent-solid`/`on-solid` for the current step and the
+tip accent for completed steps, over `canvas`, `surface` and `border`. The rail column is at most
+250 px. No animation is added, so reduced motion needs no special case, and at 320 px the
+breadcrumb, metadata, list and rail wrap without horizontal scrolling.
 
 ## Changing the contract
 
@@ -242,14 +283,22 @@ breadcrumb, chips, rail and track wrap without horizontal scrolling.
 ## Book navigation and phone bars
 
 The book reading site keeps the book's own `_quarto.yml` structure; the sidebar does not invent
-parts or editorial groups. `reading-nav.js` enhances Quarto's native sidebar on book pages and also
-builds the guide rail on the portal's help pages:
+parts or editorial groups. The build writes the chrome into the HTML (`site_chrome.py`, change
+`0130`): it enhances Quarto's native sidebar on book pages, writes the guide rail on the portal's help
+pages and writes both phone bars into every page. CSS alone decides which chrome a width shows, so a
+page is never seen first as Quarto left it and then rebuilt, with or without JavaScript.
+`reading-nav.js` keeps only state: the read marks and counts, the guide drawer, the scroll-hidden
+bottom bar, the progress line and the section spy.
+
+- the first sidebar entry, which repeats the book title already linked from the navbar and the phone
+  title, is dropped;
 
 - every top-level section gets a small mark from the callout palette, in token order, and a count on
   the right: a plain page count for front matter, `read/total` for chapters, and a letter range for
   appendices;
-- chapter and appendix numbers use the monospace face, the current page gets a tint, accent text and
-  a 3 px inset accent bar, and a ring on the right fills when the page is read;
+- chapter and appendix numbers use the sans face with tabular figures, the current page gets a
+  tint, accent text, a 3 px inset accent bar and `aria-current="page"`, and a ring on the right
+  fills when the page is read;
 - a page is read when the reader has scrolled 90% of its scrollable range. The set of read page paths is stored in
   `localStorage` under a key scoped to the book's site path, every access is guarded, and nothing is
   sent anywhere; without storage the sidebar renders without marks;
@@ -262,15 +311,26 @@ works, Create your handbook, Work with AI agents), "Publish and contribute" (Pub
 withdrawal, Contribute to a handbook) and "Reference" (Under the hood, Design contract, Questions
 and answers). Each group gets the next callout mark and its page count; the current page is
 highlighted, and its level-2 headings appear beneath it as sub-links with a scroll-spy (on the FAQ
-only the topic headings, not every question). The library home and the catalog pages keep no rail.
-On phones the guide rail opens from the same slim top bar, and Back/Next follow the guide order above.
+only the topic headings, not every question). The library home keeps its own layout; on a phone its
+menu opens the same guide list as a drawer. On phones the guide rail opens from the same slim top
+bar, and Back/Next follow the guide order above.
 
-At 768 px and below, the same script reuses Quarto's menu, search and theme controls in a slim fixed
-top bar with the page title, a 2 px reading-progress line, and a fixed bottom bar with Back and
-`Next: <title>` taken from Quarto's page navigation. The bottom bar hides while scrolling down and
-returns on scroll up or at the end; the content and the offcanvas sidebar clear both bars, touch
-targets are at least 44 px, safe-area insets apply, and the layout does not scroll horizontally from
-320 px. The transition is inside the reduced-motion guard, and desktop keeps the Quarto header.
+At 768 px and below every book and portal page shows the same top bar: menu, the page title (a link
+to the site's first page), search and theme, then a 2 px reading-progress line. A fixed bottom bar
+shows Back and `Next: <title>`, taken from Quarto's page navigation on book pages and from the guide
+order on the portal. The Quarto header is hidden at that width, so the links it carries (Handbook
+Hub, Source, Downloads; Library, Design contract and the hub repository on the portal) open at the
+top of the drawer. The bottom bar hides while scrolling down and returns on scroll up or at the end;
+the content and the offcanvas sidebar clear both bars, touch targets are at least 44 px, safe-area
+insets apply, and the layout does not scroll horizontally from 320 px. Desktop keeps the Quarto
+header.
+
+During a page transition each bar is a view-transition group of its own with no animation, so the
+new bars replace the old ones in place while only the content fades and slides beneath them. The
+bottom bar closes the body; a `<link rel="expect" blocking="render">` for it, limited to
+`prefers-reduced-motion: no-preference`, keeps the browser from revealing the new page before the
+parser has reached the bar. Without it the bar missed the transition snapshot and was hidden until
+the transition ended. The transition is inside the reduced-motion guard.
 `HUB-DEC-050` records the Owner's choice of sidebar option A together with the content-only page
 transition, chapter header and phone bars.
 
@@ -350,8 +410,9 @@ The `web` token group supplies the shared scale. Portal tags are 11 px, format c
 titles 20 px and summaries 14 px. Interactive chips remain at least 24 px tall; category tags
 are text labels. Guide links cover each complete card and preserve keyboard focus and hover lift.
 
-The portal home hero has its own token scale, `clamp(1.75rem, 3.2vw, 2.5rem)`, with a 22 ch
-measure and bold weight. Other page titles retain the general 2–3 rem scale. Print border and
+The portal home title uses the same page-title scale and weight as the guide pages and the books
+(change `0133`, audit finding B1); only its 22 ch measure is the hero's own. The former hero size
+tokens are removed. Print border and
 chrome-rule colors both match the light web border, `#DDD3C0`. Table-cell paragraphs are left
 aligned in PDF while running prose remains justified.
 

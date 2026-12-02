@@ -12,8 +12,50 @@ semantic versioning once the toolkit is published.
   navigation contact sheet. It measures the design-contract checks named after the 2026-12-02 design
   audit and compares two captures side by side. The sample `edition-preview` runs it with
   `--strict` against the `KNOWN_GAPS` list.
+- Change `0129`: a shared scale of space, text, weight and layer custom properties on every page,
+  documented in `docs/design.md` ("Shared scale"); the Inter SemiBold (600) web face, from the
+  same Inter 4.1 release.
+
+### Changed
+
+- Change `0133`: the portal home title uses the same heading scale as the guides and the books
+  (it was 40 px bold against 48 px medium); the unused hero size tokens are removed from the token
+  contract. Star links show the count only from 10 stars (`HANDBOOK_STAR_MIN` moves the
+  threshold), so pages no longer read "★ Star · 0". This closes the audit findings B1 and B3, and
+  the strict visual audit has no known gaps left.
+
+- Change `0129`: the 49 numbered `book-metric-N` placeholders are now role names with the same
+  values, and every `z-index` in `handbook.css` and `reading.css` uses a `--z-*` property (the portal keeps
+  only local 0/1 stacking inside one component). Headings and labels that ask for weight 600
+  now render in the real SemiBold face instead of a synthetic bold. PDF and Word are unchanged.
+- Change `0130`: the build writes the reading chrome into the HTML (`site_chrome.py`): the phone
+  top and bottom bars on every book and portal page, sidebar option A on book pages and the guide
+  rail on the portal. CSS alone decides which chrome a width shows, so a page no longer appears as
+  Quarto left it and is then rebuilt by `reading-nav.js`, which now keeps only state. Phones show
+  the same top bar everywhere (menu, title, search, theme), the navbar links move to the top of the
+  drawer, the book sidebar no longer repeats the book title as its first entry, and sidebar numbers
+  use the sans face with tabular figures.
 
 ### Fixed
+
+- Change `0132`: the search palette's result titles were 20 px display type against a 15 px body,
+  the matched term had 11 px of padding that opened gaps inside words, and the close key, the
+  counts and the footer used the monospace face. Titles are now 16 px Inter at medium weight, the
+  highlight has no padding, and the palette uses the sans face with tabular figures. This closes the
+  audit finding D1.
+
+- Change `0131`: the chapter header is one column (breadcrumb, title and a grey metadata line
+  instead of three coloured chips), then one card with the vertical section list beside the "Use
+  this chapter when" rail. The horizontal track no longer overflows or clamps its labels in the
+  narrow desktop text column. The rail title rendered at the 24 px heading size because the page's
+  `h2` rules outranked its class; it is now a label. Step numbers, the position label, the portal
+  cover foot, the version line, the star count and the stack-page versions use the sans face with tabular figures instead of
+  the monospace face. This closes the audit findings C1–C4.
+
+- Change `0130`: during a phone page transition the bars no longer disappear or slide with the
+  content. Each bar is a view-transition group without animation, and a render-blocking
+  `rel="expect"` link (only without reduced motion) keeps the bottom bar in the snapshot. This
+  closes the audit findings A1–A5 and E2.
 
 - Change `0128`: the reading-site cover of a release build said "Prepared — not released" (SA
   `v6.0.3`) or "Prepared — not published" (sample `v0.6.2`). It printed the book-owned metadata

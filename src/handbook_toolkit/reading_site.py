@@ -397,13 +397,13 @@ def _word_count(html: str) -> int:
     return len(re.findall(r"[^\W_]+(?:['’\-][^\W_]+)*", text, re.UNICODE))
 
 
-def _chip(kind: str, text: str) -> str:
+def _meta_item(kind: str, text: str) -> str:
     icons = {
         "time": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
         "sections": '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
         "worked": '<path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6"/>',
     }
-    return (f'<span class="handbook-chip handbook-chip--{kind}">'
+    return (f'<span class="handbook-meta-item handbook-meta-item--{kind}">'
             f'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">{icons[kind]}</svg>'
             f'{escape(text)}</span>')
 
@@ -430,11 +430,12 @@ def chapter_header_html(html: str, *, kind: str, number: int, total: int) -> str
                  f'<span aria-hidden="true">/</span><b>Appendix {letter}</b></div>')
 
     minutes = max(1, round(words / 230))
-    chips = [_chip("time", f"{minutes} min read"),
-             _chip("sections", f"{len(sections)} {'section' if len(sections) == 1 else 'sections'}")]
+    # One grey metadata line with accent icons, not three coloured boxes (audit finding C3).
+    meta = [_meta_item("time", f"{minutes} min read"),
+            _meta_item("sections", f"{len(sections)} {'section' if len(sections) == 1 else 'sections'}")]
     if worked:
-        chips.append(_chip("worked", f"{worked} worked {'example' if worked == 1 else 'examples'}"))
-    chips_html = '<div class="handbook-chapter-chips">' + "".join(chips) + "</div>"
+        meta.append(_meta_item("worked", f"{worked} worked {'example' if worked == 1 else 'examples'}"))
+    meta_html = '<p class="handbook-chapter-meta">' + "".join(meta) + "</p>"
 
     track = ""
     if sections:
@@ -450,7 +451,7 @@ def chapter_header_html(html: str, *, kind: str, number: int, total: int) -> str
             items.append(
                 f'<li class="{classes}"><a href="#{escape(section["id"], quote=True)}"{current}>'
                 f'<i>{escape(section["number"] or str(index + 1))}</i>'
-                f'<span title="{escape(section["title"], quote=True)}">{escape(section["title"])}</span>'
+                f'<span>{escape(section["title"])}</span>'
                 '</a></li>')
         track = ('<div class="handbook-chapter-track"><div class="handbook-chapter-track-head">'
                  '<span>In this chapter</span>'
@@ -462,13 +463,15 @@ def chapter_header_html(html: str, *, kind: str, number: int, total: int) -> str
     rail = ""
     if rail_items:
         rail = ('<div class="handbook-chapter-rail" role="complementary" aria-label="Use this chapter when">'
-                '<h2 class="handbook-chapter-rail-title">Use this chapter when</h2><ul>'
+                '<p class="handbook-chapter-rail-title">Use this chapter when</p><ul>'
                 + "".join(f'<li><span aria-hidden="true"></span>{escape(item)}</li>' for item in rail_items)
                 + '</ul></div>')
 
-    intro = crumb + title.group(0) + chips_html + track
+    # One column (crumb, title, metadata), then one card with the sections beside the rail
+    # (audit finding C2): the text column is too narrow for a horizontal track and a side rail.
+    card = f'<div class="handbook-chapter-card">{track}{rail}</div>' if track or rail else ""
     replacement = (f'<div class="handbook-chapter-head"><div class="handbook-chapter-intro">'
-                   f'{intro}</div>{rail}</div>')
+                   f'{crumb}{title.group(0)}{meta_html}</div>{card}</div>')
     return html[:title.start()] + replacement + html[title.end():]
 
 

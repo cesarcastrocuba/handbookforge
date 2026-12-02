@@ -217,7 +217,7 @@ class PortalTests(unittest.TestCase):
 
     def test_fonts_and_notices_are_packaged_and_linked(self):
         page=self.build(support.catalog_document());links={n.attrs.get('href') for n in page.find('a')}
-        self.assertEqual(len(list((self.output/'fonts').rglob('*.woff2'))),7)
+        self.assertEqual(len(list((self.output/'fonts').rglob('*.woff2'))),8)
         for relative,data in design.font_licenses().items():
             self.assertEqual((self.output/'fonts'/relative).read_bytes(),data)
             self.assertIn('fonts/'+relative,links)
@@ -319,8 +319,12 @@ class QuartoPortalTests(unittest.TestCase):
 
             page=Document(markup).root
             self.assertEqual(len(page.find('script',id='quarto-html-after-body')),1)
+            # Only the render-blocking wait for the built bottom bar (change 0130) remains.
             ready=page.find('link',rel='expect')
-            self.assertEqual(len(ready), 0)
+            self.assertEqual(len(ready), 1 if 'id="handbook-phone-nav"' in markup else 0, name)
+            for node in ready:
+                self.assertEqual(node.attrs.get('href'), '#handbook-phone-nav')
+                self.assertEqual(node.attrs.get('media'), '(prefers-reduced-motion: no-preference)')
             targets=[node.attrs.get('href') for node in page.find('link')]
             targets+=[node.attrs.get('src') for tag in ('script','img') for node in page.find(tag)]
             local=[posixpath.normpath(posixpath.join(posixpath.dirname(name),target.split('#')[0].split('?')[0]))
@@ -551,8 +555,9 @@ class QuartoPortalTests(unittest.TestCase):
                         self.assertEqual(computed('.links a', 'color'), expected_accent)
                         self.assertEqual(computed('body', 'fontSize'), '15px')
                         self.assertEqual(computed('body', 'lineHeight'), '23.25px')
-                        self.assertEqual(computed('h1', 'fontSize'), '40px' if width == 1280 else '28px')
-                        self.assertEqual(computed('h1', 'fontWeight'), '700')
+                        # The home title shares the guides' page-title scale (change 0133, B1).
+                        self.assertEqual(computed('h1', 'fontSize'), '48px' if width == 1280 else '32px')
+                        self.assertEqual(computed('h1', 'fontWeight'), '600')
                         self.assertEqual(computed('.planned', 'fontSize'), '13px')
                         self.assertEqual(computed('.planned', 'marginTop'), '20px')
                         gap = page.evaluate('document.querySelector(".planned").getBoundingClientRect().top - document.querySelector("#book-grid").getBoundingClientRect().bottom')
@@ -677,6 +682,16 @@ class QuartoPortalTests(unittest.TestCase):
                                 '#quarto-header .navbar-nav a.nav-link:has(.star-link)')
                             with self.subTest(scheme=scheme, width=width):
                                 self.assertEqual(icon.count(), 1)
+                                if width == 390:
+                                    # The phone bar replaces the Quarto header (change 0130); the
+                                    # hub link moves to the drawer, as in the books (finding A4).
+                                    self.assertFalse(icon.is_visible())
+                                    page.locator('.handbook-guide-menu').click()
+                                    hub = page.locator(
+                                        f'#handbook-guide-sidebar .handbook-site-links a[href="{HUB_URL}"]')
+                                    self.assertTrue(hub.is_visible())
+                                    self.assertGreaterEqual(hub.bounding_box()['height'], 44)
+                                    continue
                                 self.assertTrue(icon.is_visible())
                                 box = icon.bounding_box()
                                 self.assertGreaterEqual(box['width'], 44)
@@ -686,15 +701,8 @@ class QuartoPortalTests(unittest.TestCase):
                                 self.assertFalse(icon.evaluate(
                                     "e=>!!e.closest('#navbarCollapse')"))
                                 self.assertEqual(star.count(), 1)
-                                if width == 390:
-                                    # The star stays in the collapsed menu; the icon does not.
-                                    self.assertFalse(star.is_visible())
-                                    page.locator('.navbar-toggler').click()
-                                    page.wait_for_timeout(150)
-                                    self.assertTrue(star.is_visible())
-                                else:
-                                    # The books show the top-bar icon and the star menu item.
-                                    self.assertTrue(star.is_visible())
+                                # The books show the top-bar icon and the star menu item.
+                                self.assertTrue(star.is_visible())
                                 self.assertEqual(
                                     page.locator(
                                         '#quarto-header .quarto-navbar-tools '
@@ -728,6 +736,11 @@ class QuartoPortalTests(unittest.TestCase):
                             page = context.new_page()
                             page.goto((site / 'index.html').as_uri())
                             page.evaluate('document.fonts.ready')
+                            if width <= 768:
+                                # Phones get the built phone bar instead of the Quarto navbar.
+                                self.assertFalse(page.locator('#quarto-header').is_visible())
+                                self.assertTrue(page.locator('#handbook-phone-bar').is_visible())
+                                continue
                             if width < 992:
                                 page.locator('.navbar-toggler').click()
                             star = page.locator('#quarto-header .navbar a.nav-link:has(.star-link)')
@@ -747,7 +760,7 @@ class QuartoPortalTests(unittest.TestCase):
                             heights[(site.name, width)] = navbar
                         finally:
                             context.close()
-                for width in (320, 390, 992, 1000, 1280):
+                for width in (992, 1000, 1280):
                     self.assertAlmostEqual(heights[(self.site.name, width)],
                                            heights[('counted-site', width)], delta=0.5)
             finally:
@@ -1734,13 +1747,57 @@ class QuartoPortalTests(unittest.TestCase):
                     ['Reading', 'Writing', 'Publishing', 'AI and formats', 'Licensing'])
                 page.goto(f'{base}/index.html')
                 page.evaluate('document.fonts.ready')
-                self.assertEqual(page.locator('#handbook-guide-sidebar').count(), 0)
+                # The home keeps its own layout: its guide list is only the phone drawer.
+                self.assertEqual(page.locator('#handbook-guide-sidebar.handbook-guide-drawer-only').count(), 1)
+                self.assertFalse(page.locator('#handbook-guide-sidebar').is_visible())
                 page.set_viewport_size({'width': 800, 'height': 900})
                 page.goto(f'{base}/agents.html')
                 page.evaluate('document.fonts.ready')
                 self.assertFalse(page.locator('#handbook-guide-sidebar').is_visible())
-                self.assertEqual(page.locator('#handbook-phone-bar').count(), 0)
+                self.assertFalse(page.locator('#handbook-phone-bar').is_visible())
                 context.close()
+            finally:
+                browser.close()
+
+    def test_phone_drawer_opens_up_to_768_px_and_is_out_of_focus_when_closed(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        inside = "() => Boolean(document.activeElement && document.activeElement.closest('#handbook-guide-sidebar'))"
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                for name in ('index', 'agents'):
+                    for width in (390, 768):
+                        with self.subTest(page=name, width=width):
+                            context = browser.new_context(viewport={'width': width, 'height': 844})
+                            page = context.new_page()
+                            page.goto(f'{base}/{name}.html')
+                            page.evaluate('document.fonts.ready')
+                            drawer = page.locator('#handbook-guide-sidebar')
+                            menu = page.locator('[data-handbook-drawer]')
+                            # Closed: no Tab from the theme control reaches the drawer.
+                            page.locator('.handbook-phone-theme').first.focus()
+                            for _ in range(6):
+                                page.keyboard.press('Tab')
+                                self.assertFalse(page.evaluate(inside))
+                            menu.click()
+                            page.wait_for_function(
+                                "() => getComputedStyle(document.getElementById('handbook-guide-sidebar')).visibility === 'visible'")
+                            page.wait_for_timeout(400)
+                            box = drawer.bounding_box()
+                            self.assertIsNotNone(box)
+                            self.assertEqual(box['x'], 0)
+                            self.assertGreater(box['width'], 0)
+                            drawer.locator('a').first.focus()
+                            self.assertTrue(page.evaluate(inside))
+                            page.keyboard.press('Escape')
+                            self.assertEqual(menu.get_attribute('aria-expanded'), 'false')
+                            self.assertTrue(page.evaluate("() => document.activeElement.hasAttribute('data-handbook-drawer')"))
+                            page.wait_for_function(
+                                "() => getComputedStyle(document.getElementById('handbook-guide-sidebar')).visibility === 'hidden'")
+                            context.close()
             finally:
                 browser.close()
 

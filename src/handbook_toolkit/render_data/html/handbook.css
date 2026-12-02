@@ -25,10 +25,10 @@ table.table, main table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  border: {{book-metric-5}} solid var(--border);
+  border: {{rule}} solid var(--border);
   border-radius: var(--card-radius);
   overflow: hidden;
-  margin: {{book-metric-0}} auto {{book-metric-1}} auto;
+  margin: {{gap-md}} auto {{gap-lg}} auto;
   font-size: var(--web-button-px);
 }
 
@@ -40,8 +40,8 @@ table caption {
   color: var(--muted);
   font-style: italic;
   text-align: center;
-  padding: {{book-metric-3}} 0 0 0;
-  font-size: {{book-metric-4}};
+  padding: {{gap-xs}} 0 0 0;
+  font-size: {{text-caption}};
 }
 
 figure, .quarto-figure, .quarto-float {
@@ -59,8 +59,8 @@ table.table thead th, main table thead th {
   color: var(--on-solid);
   font-weight: 700;
   border: 0;
-  border-bottom: {{book-metric-5}} solid var(--accent-solid);
-  padding: {{book-metric-6}} {{book-metric-7}};
+  border-bottom: {{rule}} solid var(--accent-solid);
+  padding: {{pad-tight}} {{pad-cell-x}};
   text-align: left;
 }
 
@@ -69,8 +69,8 @@ table.table tbody :is(td, th), main table tbody :is(td, th) {
   color: var(--text);
   box-shadow: none;
   border: 0;
-  border-bottom: {{book-metric-5}} solid var(--border);
-  padding: {{book-metric-8}} {{book-metric-7}};
+  border-bottom: {{rule}} solid var(--border);
+  padding: {{gap-sm}} {{pad-cell-x}};
   vertical-align: top;
 }
 
@@ -82,11 +82,11 @@ figcaption, .figure-caption {
 }
 
 .list-of-tables ul {
-  padding-left: {{book-metric-9}};
+  padding-left: {{list-indent}};
 }
 
 .list-of-tables li {
-  margin: {{book-metric-10}} 0;
+  margin: {{pad-phone-cell-y}} 0;
 }
 
 
@@ -94,17 +94,17 @@ figcaption, .figure-caption {
 /* Book chrome. The reading site uses Quarto's Bootstrap shell; these rules keep that shell on the
    same canvas, type and accent as the content. */
 #quarto-header .navbar-container {
-  max-width: {{book-metric-11}};
+  max-width: {{navbar-max}};
   margin: 0 auto;
-  padding-left: {{book-metric-1}};
-  padding-right: {{book-metric-1}};
+  padding-left: {{gap-lg}};
+  padding-right: {{gap-lg}};
 }
 #quarto-header .navbar,
 #quarto-header .navbar[data-bs-theme="dark"] {
   background: var(--canvas);
   color: var(--text);
-  min-height: {{book-metric-12}};
-  border-bottom: {{book-metric-5}} solid var(--border);
+  min-height: {{navbar-height}};
+  border-bottom: {{rule}} solid var(--border);
   box-shadow: none;
   --bs-navbar-color: var(--text);
   --bs-navbar-hover-color: var(--accent);
@@ -116,40 +116,40 @@ figcaption, .figure-caption {
 #quarto-header .navbar .navbar-title {
   color: var(--heading);
   font-family: var(--font-display);
-  font-size: {{book-metric-13}};
+  font-size: {{text-brand}};
   font-weight: 700;
-  letter-spacing: {{book-metric-14}};
+  letter-spacing: {{tracking-brand}};
 }
 #quarto-header .navbar .navbar-nav {
-  gap: {{book-metric-15}};
+  gap: {{gap-2xs}};
 }
 #quarto-header .navbar .nav-link {
-  padding-left: {{book-metric-16}};
-  padding-right: {{book-metric-16}};
+  padding-left: {{nav-link-pad}};
+  padding-right: {{nav-link-pad}};
 }
 #quarto-header .navbar .nav-link,
 #quarto-header .navbar .dropdown-toggle {
   color: var(--text);
-  font-size: {{book-metric-17}};
+  font-size: {{text-nav}};
 }
 /* The navbar star is a 44 px touch target. In the collapsed menu it keeps the full-width row;
    from 992 px the box grows into the navbar padding and the negative margin returns the extra
    height to the flex line, so the navbar keeps its height. */
-@media (max-width: {{book-metric-39}}) {
+@media (max-width: {{bp-navbar-collapse}}) {
   #quarto-header .navbar .nav-link:has(.star-link) {
     display: flex;
     align-items: center;
-    min-height: {{book-metric-37}};
+    min-height: {{touch-target}};
   }
 }
-@media (min-width: {{book-metric-40}}) {
+@media (min-width: {{bp-navbar-wide}}) {
   #quarto-header .navbar .nav-link:has(.star-link) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: {{book-metric-37}};
-    min-height: {{book-metric-37}};
-    margin-block: {{book-metric-38}};
+    min-width: {{touch-target}};
+    min-height: {{touch-target}};
+    margin-block: {{touch-target-overhang}};
   }
 }
 #quarto-header .navbar .nav-link:hover,
@@ -159,36 +159,36 @@ figcaption, .figure-caption {
 #quarto-header .quarto-secondary-nav,
 #quarto-header .quarto-page-breadcrumbs {
   background: var(--canvas);
-  border-bottom: {{book-metric-5}} solid var(--border);
+  border-bottom: {{rule}} solid var(--border);
   color: var(--muted);
-  font-size: {{book-metric-18}};
+  font-size: {{text-small}};
 }
 #title-block-header {
   background: var(--canvas);
-  border-bottom: {{book-metric-5}} solid var(--border);
-  padding: {{book-metric-19}} 0 {{book-metric-20}};
-  margin-bottom: {{book-metric-19}};
+  border-bottom: {{rule}} solid var(--border);
+  padding: {{title-block-top}} 0 {{title-block-bottom}};
+  margin-bottom: {{title-block-top}};
 }
 #title-block-header .title {
   color: var(--heading);
   font-family: var(--font-display);
-  font-size: clamp({{book-metric-21}}, {{book-metric-22}}, {{book-metric-23}});
+  font-size: clamp({{heading-min}}, {{heading-fluid}}, {{heading-max}});
   line-height: 1.08;
 }
 #title-block-header .subtitle {
   color: var(--muted);
-  font-size: {{book-metric-0}};
-  max-width: {{book-metric-24}};
+  font-size: {{gap-md}};
+  max-width: {{subtitle-measure}};
 }
 #title-block-header .quarto-title-meta-heading {
   color: var(--muted);
-  font-size: {{book-metric-25}};
-  letter-spacing: {{book-metric-26}};
+  font-size: {{text-label}};
+  letter-spacing: {{tracking-label}};
   text-transform: uppercase;
 }
 #title-block-header .quarto-title-meta-contents {
   color: var(--text);
-  font-size: {{book-metric-27}};
+  font-size: {{text-sidebar}};
 }
 #quarto-sidebar,
 #quarto-margin-sidebar,
@@ -198,13 +198,13 @@ figcaption, .figure-caption {
   color: var(--text);
 }
 #quarto-sidebar {
-  border-right: {{book-metric-5}} solid var(--border);
+  border-right: {{rule}} solid var(--border);
 }
 .sidebar-title,
 #toc-title {
   color: var(--muted);
-  font-size: {{book-metric-25}};
-  letter-spacing: {{book-metric-26}};
+  font-size: {{text-label}};
+  letter-spacing: {{tracking-label}};
   text-transform: uppercase;
   font-weight: 700;
 }
@@ -212,7 +212,7 @@ figcaption, .figure-caption {
 #TOC a,
 .sidebar-item-text {
   color: var(--text);
-  font-size: {{book-metric-27}};
+  font-size: {{text-sidebar}};
 }
 .sidebar-navigation a:hover,
 #TOC a:hover {
@@ -222,8 +222,8 @@ figcaption, .figure-caption {
 #TOC a.active,
 .sidebar-item-container .active {
   color: var(--accent);
-  border-left: {{book-metric-28}} solid var(--accent);
-  padding-left: {{book-metric-16}};
+  border-left: {{rule-strong}} solid var(--accent);
+  padding-left: {{nav-link-pad}};
   font-weight: 700;
 }
 #quarto-document-content h1,
@@ -250,13 +250,13 @@ figcaption, .figure-caption {
 #quarto-document-content figcaption {
   color: var(--muted);
   font-family: var(--font-sans);
-  font-size: {{book-metric-18}};
+  font-size: {{text-small}};
   font-style: italic;
   text-align: center;
-  padding-top: {{book-metric-29}};
+  padding-top: {{caption-gap}};
 }
 .callout.callout-style-simple {
-  border-left-width: {{book-metric-30}};
+  border-left-width: {{edge}};
   border-left-style: solid;
   background: var(--surface);
   break-inside: avoid;
@@ -283,32 +283,32 @@ div.callout.review { border-left-color: var(--callout-review-accent); background
 .callout-important .callout-body-container { background: transparent; }
 .page-navigation a { color: var(--accent); }
 .list-of-tables {
-  margin: 0 0 {{book-metric-21}};
+  margin: 0 0 {{heading-min}};
   padding-top: 0;
 }
 .list-of-tables h2 {
   font-family: var(--font-display);
   color: var(--heading);
-  font-size: {{book-metric-31}};
-  margin: 0 0 {{book-metric-32}};
+  font-size: {{text-list-heading}};
+  margin: 0 0 {{pad-code-y}};
 }
 .list-of-tables ul {
   list-style: none;
   padding: 0;
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, {{book-metric-33}}), 1fr));
-  gap: {{book-metric-34}} {{book-metric-35}};
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, {{list-column}}), 1fr));
+  gap: {{gap-3xs}} {{gap-xl}};
 }
-.list-of-tables li { font-size: {{book-metric-18}}; color: var(--text); }
+.list-of-tables li { font-size: {{text-small}}; color: var(--text); }
 .list-of-tables a { color: var(--accent); text-decoration: none; }
 .list-of-tables a:hover { text-decoration: underline; }
 #quarto-document-content pre.text,
 #quarto-document-content div.sourceCode,
 #quarto-document-content pre.sourceCode {
   background: var(--code);
-  border-radius: {{book-metric-30}};
-  padding: {{book-metric-32}} {{book-metric-0}};
+  border-radius: {{edge}};
+  padding: {{pad-code-y}} {{gap-md}};
 }
 /* A wrapper added for a table that has no Quarto float keeps the released desktop layout; the
    phone block turns it into the scroll container. */
@@ -318,10 +318,10 @@ div.callout.review { border-left-color: var(--callout-review-accent); background
    for those callouts; a wrapper that is the last child keeps the rule's values. */
 body:not(.portal-guide) #quarto-document-content .callout .handbook-table-scroller--bare:not(:last-child) > table {
   padding-bottom: 0;
-  margin-bottom: {{book-metric-1}};
+  margin-bottom: {{gap-lg}};
 }
 
-@media (max-width: {{book-metric-36}}) {
+@media (max-width: {{bp-phone}}) {
   html, body { max-width: 100%; overflow-x: hidden; }
   #quarto-document-content, main.content, .page-columns { min-width: 0; max-width: 100%; }
   /* Book reading site only; the portal guide pages keep their table preview as it is.
@@ -357,10 +357,10 @@ body:not(.portal-guide) #quarto-document-content .callout .handbook-table-scroll
     background-position: left center, right center, left center, right center;
     background-repeat: no-repeat;
     background-size:
-      calc({{book-metric-42}} * 3) 100%,
-      calc({{book-metric-42}} * 3) 100%,
-      {{book-metric-42}} 100%,
-      {{book-metric-42}} 100%;
+      calc({{icon-sm}} * 3) 100%,
+      calc({{icon-sm}} * 3) 100%,
+      {{icon-sm}} 100%,
+      {{icon-sm}} 100%;
     background-attachment: local, local, scroll, scroll;
   }
   body:not(.portal-guide) #quarto-document-content .handbook-table-scroller > table {
@@ -378,17 +378,17 @@ body:not(.portal-guide) #quarto-document-content .callout .handbook-table-scroll
     background: transparent;
   }
   body:not(.portal-guide) #quarto-document-content table tbody :is(td, th) {
-    padding: {{book-metric-10}} {{book-metric-15}};
+    padding: {{pad-phone-cell-y}} {{gap-2xs}};
   }
   body:not(.portal-guide) #quarto-document-content table thead th {
-    padding: {{book-metric-10}} {{book-metric-15}};
+    padding: {{pad-phone-cell-y}} {{gap-2xs}};
   }
   /* A word breaks only when it cannot fit any line, and a header never breaks: the table grows
      and scrolls instead. Hyphenation is manual, so no engine hyphenates a short word or a header.
      The cell floor leaves a normal word of phone text in a short cell; a table with six or more
      columns keeps its scroll and its row labels get the wider first column. */
   body:not(.portal-guide) #quarto-document-content table :is(th, td) {
-    min-width: {{book-metric-41}};
+    min-width: {{phone-cell-min}};
     hyphens: manual;
   }
   body:not(.portal-guide) #quarto-document-content table td {
@@ -398,18 +398,18 @@ body:not(.portal-guide) #quarto-document-content .callout .handbook-table-scroll
     overflow-wrap: normal;
   }
   body:not(.portal-guide) #quarto-document-content table:has(tr > :nth-child(6)) td:first-child {
-    min-width: {{book-metric-43}};
+    min-width: {{phone-row-label-min}};
   }
   body:not(.portal-guide) #quarto-document-content table:focus-visible,
   body:not(.portal-guide) #quarto-document-content .handbook-table-scroller:focus-visible {
-    outline: {{book-metric-28}} solid var(--accent);
-    outline-offset: {{book-metric-28}};
+    outline: {{rule-strong}} solid var(--accent);
+    outline-offset: {{rule-strong}};
   }
   #quarto-document-content pre { max-width: 100%; overflow-x: auto; }
 }
 
 /* Native title blocks omit the bottom title margin used by the former list page. */
-body:has(.list-of-tables) #title-block-header .title { margin-bottom: {{book-metric-0}}; }
+body:has(.list-of-tables) #title-block-header .title { margin-bottom: {{gap-md}}; }
 
 #quarto-document-content h2 { font-size: var(--web-section-px); }
 #quarto-document-content h3 { font-size: var(--web-card-title-px); }
@@ -436,71 +436,67 @@ body:has(.list-of-tables) #title-block-header .title { margin-bottom: {{book-met
 
 /* Search command palette: a centred dialog over Quarto's own search index. */
 body.search-palette-open { overflow: hidden; }
-.search-palette { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: flex-start; justify-content: center; padding: {{book-metric-1}} {{book-metric-0}}; background: color-mix(in srgb, var(--canvas) 72%, transparent); }
+.search-palette { position: fixed; inset: 0; z-index: var(--z-dialog); display: flex; align-items: flex-start; justify-content: center; padding: {{gap-lg}} {{gap-md}}; background: color-mix(in srgb, var(--canvas) 72%, transparent); }
 .search-palette[hidden] { display: none; }
-.search-palette-dialog { display: flex; flex-direction: column; width: min({{book-metric-44}}, 100%); max-height: {{book-metric-45}}; margin-top: 8vh; overflow: hidden; background: var(--surface); border: {{book-metric-5}} solid var(--border); border-radius: var(--card-radius); box-shadow: 0 {{book-metric-8}} {{book-metric-1}} color-mix(in srgb, var(--text) 22%, transparent); }
-.search-palette-form { display: flex; align-items: center; gap: {{book-metric-8}}; padding: {{book-metric-0}} {{book-metric-1}}; border-bottom: {{book-metric-5}} solid var(--border); }
-.search-palette-icon { color: var(--muted); font-size: {{book-metric-1}}; }
-.search-palette-input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font-family: var(--font-sans); font-size: {{book-metric-1}}; }
+.search-palette-dialog { display: flex; flex-direction: column; width: min({{palette-width}}, 100%); max-height: {{palette-max-height}}; margin-top: 8vh; overflow: hidden; background: var(--surface); border: {{rule}} solid var(--border); border-radius: var(--card-radius); box-shadow: 0 {{gap-sm}} {{gap-lg}} color-mix(in srgb, var(--text) 22%, transparent); }
+.search-palette-form { display: flex; align-items: center; gap: {{gap-sm}}; padding: {{gap-md}} {{gap-lg}}; border-bottom: {{rule}} solid var(--border); }
+.search-palette-icon { color: var(--muted); font-size: {{gap-lg}}; }
+.search-palette-input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font-family: var(--font-sans); font-size: {{gap-lg}}; }
 .search-palette-input::placeholder { color: var(--muted); }
-.search-palette-close { min-width: {{book-metric-37}}; min-height: {{book-metric-37}}; border: {{book-metric-5}} solid var(--border); border-radius: var(--control-radius); background: var(--canvas); color: var(--muted); font-family: var(--font-mono); font-size: {{book-metric-18}}; cursor: pointer; }
-.search-palette-close:focus-visible, .search-palette-result:focus-visible { outline: {{book-metric-28}} solid var(--accent); outline-offset: {{book-metric-30}}; }
+.search-palette-close { min-width: {{touch-target}}; min-height: {{touch-target}}; border: {{rule}} solid var(--border); border-radius: var(--control-radius); background: var(--canvas); color: var(--muted); font-family: var(--font-sans); font-size: {{text-small}}; cursor: pointer; }
+.search-palette-close:focus-visible, .search-palette-result:focus-visible { outline: {{rule-strong}} solid var(--accent); outline-offset: {{edge}}; }
 .search-palette-panel { flex: 1; min-height: 0; overflow-y: auto; }
-.search-palette-status { margin: 0; padding: {{book-metric-1}}; color: var(--muted); font-size: {{book-metric-4}}; }
-.search-palette-group { display: flex; justify-content: space-between; gap: {{book-metric-8}}; padding: {{book-metric-8}} {{book-metric-1}} {{book-metric-29}}; border-top: {{book-metric-5}} solid var(--border); color: var(--muted); font-size: {{book-metric-18}}; font-weight: 700; letter-spacing: {{book-metric-26}}; text-transform: uppercase; }
+.search-palette-status { margin: 0; padding: {{gap-lg}}; color: var(--muted); font-size: {{text-caption}}; }
+.search-palette-group { display: flex; justify-content: space-between; gap: {{gap-sm}}; padding: {{gap-sm}} {{gap-lg}} {{caption-gap}}; border-top: {{rule}} solid var(--border); color: var(--muted); font-size: {{text-small}}; font-weight: 700; letter-spacing: {{tracking-label}}; text-transform: uppercase; }
 .search-palette-group:first-child { border-top: 0; }
-.search-palette-count { font-family: var(--font-mono); }
-.search-palette-result { display: grid; gap: {{book-metric-3}}; padding: {{book-metric-7}} {{book-metric-1}}; color: var(--text); text-decoration: none; border-inline-start: {{book-metric-28}} solid transparent; }
+.search-palette-count { font-variant-numeric: tabular-nums; }
+.search-palette-result { display: grid; gap: {{gap-xs}}; padding: {{pad-cell-x}} {{gap-lg}}; color: var(--text); text-decoration: none; border-inline-start: {{rule-strong}} solid transparent; }
 .search-palette-result.is-active { background: color-mix(in srgb, var(--callout-note-accent) 12%, var(--surface)); border-inline-start-color: var(--accent); }
-.search-palette-title { color: var(--heading); font-family: var(--font-display); font-size: {{book-metric-1}}; font-weight: 700; line-height: 1.25; }
-.search-palette-where { color: var(--muted); font-size: {{book-metric-18}}; }
-.search-palette-excerpt { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: {{book-metric-4}}; line-height: {{book-metric-31}}; }
-.search-palette-mark { padding: 0 {{book-metric-34}}; border-radius: var(--control-radius); background: var(--callout-warning-tint); color: var(--text); font-weight: 700; }
-.search-palette-footer { display: flex; justify-content: space-between; gap: {{book-metric-8}}; padding: {{book-metric-8}} {{book-metric-1}}; border-top: {{book-metric-5}} solid var(--border); color: var(--muted); font-family: var(--font-mono); font-size: {{book-metric-18}}; }
-@media (max-width: {{book-metric-36}}) {
+.search-palette-title { color: var(--heading); font-family: var(--font-sans); font-size: var(--text-md); font-weight: var(--weight-medium); line-height: 1.3; }
+.search-palette-where { color: var(--muted); font-size: {{text-small}}; }
+.search-palette-excerpt { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: {{text-caption}}; line-height: {{text-list-heading}}; }
+.search-palette-mark { padding: 0; border-radius: 0; background: var(--callout-warning-tint); color: var(--text); font-weight: var(--weight-medium); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.search-palette-footer { display: flex; justify-content: space-between; gap: {{gap-sm}}; padding: {{gap-sm}} {{gap-lg}}; border-top: {{rule}} solid var(--border); color: var(--muted); font-variant-numeric: tabular-nums; font-size: {{text-small}}; }
+@media (max-width: {{bp-phone}}) {
   .search-palette { padding: 0; }
-  .search-palette-dialog { width: 100%; height: {{book-metric-46}}; max-height: none; margin-top: 0; border: 0; border-radius: 0; }
-  .search-palette-form { padding: {{book-metric-7}} {{book-metric-0}}; }
-  .search-palette-footer { padding-bottom: calc({{book-metric-8}} + env(safe-area-inset-bottom, 0)); }
+  .search-palette-dialog { width: 100%; height: {{viewport-height}}; max-height: none; margin-top: 0; border: 0; border-radius: 0; }
+  .search-palette-form { padding: {{pad-cell-x}} {{gap-md}}; }
+  .search-palette-footer { padding-bottom: calc({{gap-sm}} + env(safe-area-inset-bottom, 0)); }
 }
 
-/* Built chapter header: breadcrumb, chips and the section track beside the "when" rail. */
-.handbook-chapter-head { display: grid; grid-template-columns: minmax(0, 1fr) {{book-metric-47}}; gap: {{book-metric-1}}; align-items: start; margin-block: {{book-metric-0}} {{book-metric-1}}; }
-.handbook-chapter-intro { grid-column: auto; min-width: 0; }
-.handbook-chapter-crumb { display: flex; flex-wrap: wrap; gap: {{book-metric-3}}; color: var(--muted); font-size: {{book-metric-18}}; }
+/* Built chapter header (changes 0122 and 0131): one column with the breadcrumb, the title and a
+   grey metadata line, then one card with the sections beside the "when" rail. */
+.handbook-chapter-head { margin-block: {{gap-md}} {{gap-lg}}; }
+.handbook-chapter-intro { min-width: 0; }
+.handbook-chapter-crumb { display: flex; flex-wrap: wrap; gap: {{gap-xs}}; color: var(--muted); font-size: {{text-small}}; }
 .handbook-chapter-crumb b { color: var(--text); font-weight: 700; }
-.handbook-chapter-chips { display: flex; flex-wrap: wrap; gap: {{book-metric-8}}; margin-block: {{book-metric-8}} {{book-metric-0}}; }
-.handbook-chip { display: inline-flex; align-items: center; gap: {{book-metric-3}}; padding: {{book-metric-34}} {{book-metric-7}}; border: {{book-metric-28}} solid var(--c); border-radius: var(--control-radius); background: color-mix(in srgb, var(--c) 12%, var(--surface)); color: var(--text); font-size: {{book-metric-18}}; font-weight: 700; }
-.handbook-chip svg { width: {{book-metric-42}}; height: {{book-metric-42}}; fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.handbook-chip--time { --c: var(--callout-warning-accent); }
-.handbook-chip--sections { --c: var(--callout-note-accent); }
-.handbook-chip--worked { --c: var(--callout-tip-accent); }
-.handbook-chapter-track { padding: {{book-metric-8}} {{book-metric-6}}; border: {{book-metric-5}} solid var(--border); border-radius: var(--card-radius); background: var(--canvas); }
-.handbook-chapter-track-head { display: flex; justify-content: space-between; gap: {{book-metric-8}}; color: var(--muted); font-size: {{book-metric-18}}; font-weight: 700; letter-spacing: {{book-metric-26}}; text-transform: uppercase; }
-.handbook-chapter-position { font-family: var(--font-mono); }
-.handbook-track-viewport { overflow-x: auto; overscroll-behavior-x: contain; padding: {{book-metric-30}}; scrollbar-width: thin; mask-image: linear-gradient(to right, var(--text) calc(100% - {{book-metric-0}}), transparent); }
-.handbook-track { list-style: none; margin: {{book-metric-0}} 0 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: {{book-metric-49}}; justify-content: space-between; width: max-content; min-width: 100%; position: relative; }
-.handbook-track::before { content: ""; position: absolute; left: {{book-metric-42}}; right: {{book-metric-42}}; top: {{book-metric-42}}; border-top: {{book-metric-28}} solid var(--border); }
-.handbook-track-item { position: relative; z-index: 1; min-width: 0; text-align: center; }
-.handbook-track-item a { display: grid; justify-items: center; gap: {{book-metric-3}}; color: var(--muted); font-size: {{book-metric-18}}; line-height: 1.25; text-decoration: none; }
-.handbook-track-item i { width: calc({{book-metric-42}} * 2); height: calc({{book-metric-42}} * 2); display: grid; place-items: center; border: {{book-metric-28}} solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text); font: 700 {{book-metric-25}} var(--font-mono); font-style: normal; }
-.handbook-track-item span { font-size: {{book-metric-25}}; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.handbook-chapter-meta { display: flex; flex-wrap: wrap; align-items: center; gap: {{gap-xs}} {{gap-md}}; margin: {{gap-sm}} 0 {{gap-md}}; color: var(--muted); font-size: {{text-small}}; font-variant-numeric: tabular-nums; }
+.handbook-meta-item { display: inline-flex; align-items: center; gap: {{gap-xs}}; }
+.handbook-meta-item svg { width: {{icon-sm}}; height: {{icon-sm}}; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.handbook-chapter-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, {{chapter-rail-width}}); gap: {{gap-lg}}; padding: {{gap-md}} {{pad-tight}}; border: {{rule}} solid var(--border); border-radius: var(--card-radius); background: var(--canvas); }
+.handbook-chapter-card > :only-child { grid-column: 1 / -1; }
+.handbook-chapter-track { min-width: 0; }
+.handbook-chapter-track-head { display: flex; justify-content: space-between; gap: {{gap-sm}}; color: var(--muted); font-size: {{text-small}}; font-weight: 700; letter-spacing: {{tracking-label}}; text-transform: uppercase; }
+.handbook-chapter-position { font-variant-numeric: tabular-nums; }
+.handbook-track-viewport { min-width: 0; }
+.handbook-track { list-style: none; margin: {{gap-sm}} 0 0; padding: 0; display: grid; gap: {{gap-xs}}; position: relative; }
+.handbook-track::before { content: ""; position: absolute; left: {{icon-sm}}; top: {{icon-sm}}; bottom: {{icon-sm}}; border-left: {{rule-strong}} solid var(--border); }
+.handbook-track-item { position: relative; z-index: var(--z-raised); min-width: 0; }
+.handbook-track-item a { display: grid; grid-template-columns: calc({{icon-sm}} * 2) minmax(0, 1fr); align-items: center; gap: {{pad-cell-x}}; color: var(--muted); font-size: {{text-small}}; line-height: 1.3; text-decoration: none; }
+.handbook-track-item i { width: calc({{icon-sm}} * 2); height: calc({{icon-sm}} * 2); display: grid; place-items: center; border: {{rule-strong}} solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text); font: 700 {{text-label}} var(--font-sans); font-style: normal; font-variant-numeric: tabular-nums; }
+.handbook-track-item span { overflow-wrap: break-word; hyphens: auto; }
 .handbook-track-item.is-done i { border-color: var(--callout-tip-accent); background: color-mix(in srgb, var(--callout-tip-accent) 18%, var(--surface)); }
 .handbook-track-item.is-current a { color: var(--text); font-weight: 700; }
 .handbook-track-item.is-current i { border-color: var(--accent); background: var(--accent-solid); color: var(--on-solid); }
-.handbook-track-item a:focus-visible { outline: {{book-metric-28}} solid var(--accent); outline-offset: {{book-metric-30}}; border-radius: var(--control-radius); }
-.handbook-chapter-head > .handbook-chapter-rail { grid-column: auto; grid-row: auto; align-self: start; padding: {{book-metric-8}} {{book-metric-6}}; border: {{book-metric-5}} solid var(--border); border-radius: var(--card-radius); background: var(--canvas); font-size: {{book-metric-4}}; }
-.handbook-chapter-rail-title { margin: 0 0 {{book-metric-8}}; color: var(--muted); font-size: {{book-metric-18}}; font-weight: 700; letter-spacing: {{book-metric-26}}; line-height: 1.3; text-transform: uppercase; }
-.handbook-chapter-rail ul { list-style: none; margin: 0; padding: 0; display: grid; gap: {{book-metric-7}}; }
-.handbook-chapter-rail li { display: grid; grid-template-columns: calc({{book-metric-42}} + {{book-metric-3}}) minmax(0, 1fr); gap: {{book-metric-8}}; }
-.handbook-chapter-rail li span { width: {{book-metric-42}}; height: {{book-metric-42}}; margin-top: {{book-metric-3}}; border: {{book-metric-28}} solid var(--accent); border-radius: var(--control-radius); }
-@media (max-width: {{book-metric-48}}) {
-  .handbook-chapter-head { grid-template-columns: minmax(0, 1fr); }
+.handbook-track-item a:focus-visible { outline: {{rule-strong}} solid var(--accent); outline-offset: {{edge}}; border-radius: var(--control-radius); }
+.handbook-chapter-rail { min-width: 0; padding-left: {{gap-lg}}; border-left: {{rule}} solid var(--border); font-size: {{text-caption}}; }
+.handbook-chapter-rail-title { margin: 0 0 {{gap-sm}}; color: var(--muted); font-size: {{text-small}}; font-weight: 700; letter-spacing: {{tracking-label}}; line-height: 1.3; text-transform: uppercase; }
+.handbook-chapter-rail ul { list-style: none; margin: 0; padding: 0; display: grid; gap: {{pad-cell-x}}; }
+.handbook-chapter-rail li { display: grid; grid-template-columns: calc({{icon-sm}} + {{gap-xs}}) minmax(0, 1fr); gap: {{gap-sm}}; }
+.handbook-chapter-rail li span { width: {{icon-sm}}; height: {{icon-sm}}; margin-top: {{gap-xs}}; border: {{rule-strong}} solid var(--accent); border-radius: var(--control-radius); }
+@media (max-width: {{bp-chapter-stack}}) {
+  .handbook-chapter-card { grid-template-columns: minmax(0, 1fr); }
+  .handbook-chapter-rail { padding: {{gap-md}} 0 0; border-left: 0; border-top: {{rule}} solid var(--border); }
 }
-@media (max-width: {{book-metric-36}}) {
-  .handbook-track-viewport { overflow: visible; padding: 0; mask-image: none; }
-  .handbook-track { grid-auto-flow: row; grid-auto-columns: auto; justify-content: normal; width: auto; min-width: 0; gap: {{book-metric-8}}; }
-  .handbook-track::before { left: {{book-metric-42}}; right: auto; top: {{book-metric-42}}; bottom: {{book-metric-42}}; border-top: 0; border-left: {{book-metric-28}} solid var(--border); }
-  .handbook-track-item a { grid-template-columns: calc({{book-metric-42}} * 2) minmax(0, 1fr); justify-items: start; align-items: center; gap: {{book-metric-7}}; text-align: left; }
-  .handbook-track-item i { grid-row: 1; }
-}
+/* A rail without a track has nothing to separate from. */
+.handbook-chapter-card > .handbook-chapter-rail:only-child { padding: 0; border: 0; }

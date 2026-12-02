@@ -15,7 +15,7 @@ import zlib
 import tinycss2
 import yaml
 import support
-from handbook_toolkit import design
+from handbook_toolkit import design, site_chrome
 from handbook_toolkit.artifact_optimize import png_pixels
 from handbook_toolkit.build import BuildError
 from handbook_toolkit.reading_site import (
@@ -1439,6 +1439,7 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
         subprocess.run(['quarto', 'render', '.', '--to', 'html', '--no-execute'],
                        cwd=root, check=True, capture_output=True)
         cls.site = root / '_site'
+        site_chrome.apply_book_site(cls.site)
 
     @classmethod
     def tearDownClass(cls):
@@ -1464,7 +1465,7 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
                     self.assertEqual(page.locator('.handbook-nav-count').all_text_contents(),
                                      ['2', '0/3', 'A–C'])
                     self.assertEqual(page.locator('.handbook-nav-progress-count').inner_text(),
-                                     '0 / 10')
+                                     '0 / 9')
                     sections = page.locator(
                         '#quarto-sidebar .sidebar-menu-container > ul > li.sidebar-item-section')
                     self.assertEqual(
@@ -1479,7 +1480,12 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
                     shadow = current.evaluate('e => getComputedStyle(e).boxShadow')
                     self.assertIn('inset', shadow)
                     self.assertIn('3px', shadow)
-                    self.assertEqual(page.locator('#handbook-phone-bar').count(), 0)
+                    # The bars are built into every page; CSS hides them on a desktop width.
+                    self.assertEqual(page.locator('#handbook-phone-bar').count(), 1)
+                    self.assertFalse(page.locator('#handbook-phone-bar').is_visible())
+                    # The cover entry repeats the book title and is dropped (finding E2).
+                    self.assertEqual(page.locator(
+                        '#quarto-sidebar a.sidebar-link[href$="index.html"]').count(), 0)
                 finally:
                     context.close()
             finally:
@@ -1498,7 +1504,7 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
                     self.assertEqual(page.locator('.handbook-nav-count').all_text_contents(),
                                      ['2', '1/3', 'A–C'])
                     self.assertEqual(page.locator('.handbook-nav-progress-count').inner_text(),
-                                     '1 / 10')
+                                     '1 / 9')
                     page.reload()
                     page.wait_for_function(
                         "document.querySelectorAll('.handbook-nav-read').length === 1")
@@ -1519,7 +1525,7 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
                     page.wait_for_function(
                         "document.querySelectorAll('.handbook-nav-read').length === 1")
                     self.assertEqual(page.locator('.handbook-nav-progress-count').inner_text(),
-                                     '1 / 10')
+                                     '1 / 9')
                 finally:
                     context.close()
             finally:
@@ -1532,15 +1538,14 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
             try:
                 context, page = self._page(browser, base, name='')
                 try:
+                    # The cover has no sidebar entry (finding E2), but reading it is still stored.
                     page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
-                    page.wait_for_function(
-                        "document.querySelectorAll('.handbook-nav-read').length === 1")
-                    self.assertTrue(page.locator(
-                        '#quarto-sidebar .sidebar-menu-container > ul > li.sidebar-item a.sidebar-link').first.evaluate(
-                            "e => e.closest('li').classList.contains('handbook-nav-read')"))
-                    page.reload()
-                    page.wait_for_function(
-                        "document.querySelectorAll('.handbook-nav-read').length === 1")
+                    key = ("'handbook-read:' + location.pathname"
+                           ".slice(0, location.pathname.lastIndexOf('/') + 1)")
+                    page.wait_for_function(f'localStorage.getItem({key}) !== null')
+                    stored = page.evaluate(f'JSON.parse(localStorage.getItem({key}))')
+                    self.assertTrue(any(path.endswith('/index.html') for path in stored), stored)
+                    self.assertEqual(page.locator('.handbook-nav-read').count(), 0)
                 finally:
                     context.close()
             finally:
@@ -1572,7 +1577,7 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
                     self.assertEqual(page.locator('.handbook-nav').count(), 1)
                     self.assertEqual(page.locator('.handbook-nav-read').count(), 0)
                     self.assertEqual(page.locator('.handbook-nav-progress-count').inner_text(),
-                                     '0 / 10')
+                                     '0 / 9')
                     self.assertEqual(errors, [])
                 finally:
                     context.close()
@@ -1719,10 +1724,17 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
                     else:
                         selectors += ['#quarto-sidebar', '#quarto-margin-sidebar']
                         next_link = page.locator('.nav-page-next a')
+                    # The phone bars are groups of their own that do not animate (change 0130),
+                    # and the first render waits for the bottom bar so it is in the snapshot.
+                    named = {'#handbook-phone-bar': 'handbook-topbar',
+                             '#handbook-phone-nav': 'handbook-bottombar'}
                     for selector in selectors:
                         self.assertEqual(page.evaluate(
                             f'getComputedStyle(document.querySelector("{selector}"))'
-                            '.viewTransitionName'), 'none')
+                            '.viewTransitionName'), named.get(selector, 'none'))
+                    if width == 390:
+                        self.assertEqual(page.locator(
+                            'head link[rel="expect"][blocking="render"][href="#handbook-phone-nav"]').count(), 1)
                     self.assertEqual(page.evaluate(
                         "getComputedStyle(document.querySelector('#quarto-document-content'))"
                         ".viewTransitionName"), 'handbook-content')
@@ -1757,6 +1769,9 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
                     self.assertNotIn('::view-transition-old(root)', by_pseudo)
                     self.assertNotIn('::view-transition-new(root)', by_pseudo)
                     self.assertNotIn('::view-transition-group(root)', by_pseudo)
+                    for name in ('handbook-topbar', 'handbook-topline', 'handbook-bottombar'):
+                        self.assertNotIn(f'::view-transition-group({name})', by_pseudo)
+                        self.assertNotIn(f'::view-transition-new({name})', by_pseudo)
                     for selector in selectors:
                         after = page.locator(selector).bounding_box()
                         if before[selector] is None:
@@ -1801,8 +1816,8 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
             try:
                 context, page = self._page(browser, base)
                 try:
-                    self.assertEqual(page.locator('#handbook-phone-bar').count(), 0)
-                    self.assertEqual(page.locator('#handbook-phone-nav').count(), 0)
+                    self.assertFalse(page.locator('#handbook-phone-bar').is_visible())
+                    self.assertFalse(page.locator('#handbook-phone-nav').is_visible())
                     self.assertNotEqual(page.evaluate(
                         "getComputedStyle(document.querySelector('#quarto-header')).display"), 'none')
                 finally:

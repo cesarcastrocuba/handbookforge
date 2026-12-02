@@ -374,7 +374,7 @@
   }, true);
 
   document.addEventListener('click', (event) => {
-    const search = event.target.closest ? event.target.closest('#quarto-search') : null;
+    const search = event.target.closest ? event.target.closest('#quarto-search, [data-handbook-search]') : null;
     if (search) {
       event.preventDefault();
       event.stopImmediatePropagation();

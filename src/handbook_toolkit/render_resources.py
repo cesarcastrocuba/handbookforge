@@ -37,6 +37,7 @@ RESOURCE_NAMES = (
     "fonts/inter/Inter-Italic.ttf",
     "fonts/inter/Inter-BoldItalic.ttf",
     "fonts/inter/Inter-Regular.woff2",
+    "fonts/inter/Inter-SemiBold.woff2",
     "fonts/inter/Inter-Bold.woff2",
     "fonts/inter/Inter-Italic.woff2",
     "fonts/inter/Inter-BoldItalic.woff2",

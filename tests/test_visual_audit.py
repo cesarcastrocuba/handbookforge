@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import support
 
@@ -32,6 +33,7 @@ def _page(**overrides):
         "hubLinks": [{"visible": True, "inHeader": False, "inSidebar": True}],
         "transitionNames": {"handbook-phone-bar": "handbook-topbar", "handbook-phone-nav": "handbook-bottombar"},
         "transitionDuplicates": [], "hubReachable": True,
+        "navRenderBlocked": True,
         "sidebarFirst": "Document Control", "brand": "Probe Book", "sidebarEnhanced": True,
         "scrollWidth": 390,
     }
@@ -129,15 +131,25 @@ class CheckTests(unittest.TestCase):
                           ("Open navigation", "Menu", "Search", "Toggle dark mode", "handbook-phone-title")],
                          ["menu", "menu", "search", "theme", "title"])
 
+    def test_a_bottom_bar_parsed_after_the_reveal_fails_the_transition_check(self):
+        measure = _measure(**{"book-chapter/phone/light": {"navRenderBlocked": False}})
+        self.assertFalse(_results(measure)["A2-bars-own-transition-layer"])
+
     def test_clamped_track_labels_fail_even_without_overflow(self):
         measure = _measure(**{"book-chapter/desktop/light": {
             "track": {"scroll": 465, "client": 465, "clamped": ["Worked Example — Diagnosis"]}}})
         self.assertFalse(_results(measure)["C2-track-fits"])
 
 
+GAPS = frozenset({"X1-known-gap", "X2-known-gap"})
+
+
+@patch.object(audit, "KNOWN_GAPS", GAPS)
 class VerdictTests(unittest.TestCase):
+    """The verdict logic, independent of which gaps the toolkit still has."""
+
     def test_known_gaps_do_not_fail_and_fixed_gaps_are_reported(self):
-        known = sorted(audit.KNOWN_GAPS)
+        known = sorted(GAPS)
         checks = [{"id": known[0], "pass": False}, {"id": known[1], "pass": True},
                   {"id": "G-no-horizontal-scroll-on-phone", "pass": False}]
         failed, fixed = audit.verdict(checks)
@@ -145,7 +157,7 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(fixed, [known[1]])
 
     def test_summary_labels_each_state(self):
-        known = sorted(audit.KNOWN_GAPS)[0]
+        known = sorted(GAPS)[0]
         text = audit.summary([{"id": known, "pass": False}, {"id": "G-x", "pass": False}, {"id": "G-y", "pass": True}])
         self.assertIn(f"| `{known}` | known gap |", text)
         self.assertIn("| `G-x` | FAIL |", text)

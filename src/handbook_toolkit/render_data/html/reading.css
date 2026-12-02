@@ -42,7 +42,20 @@ footer.footer .nav-footer a { color: var(--accent); }
   }
   /* The 0118 theme reveal animates the whole root in a circle. Keep the content in the root
      snapshot for that same-document transition so the circle also reveals the content. */
-  html.handbook-theme-transition #quarto-document-content { view-transition-name: none; }
+  /* The phone bars are groups of their own (change 0130): a named group paints above the root, so
+     the content group can no longer slide over the fixed bars, and with no animation the new
+     page's bars replace the old ones in place. */
+  #handbook-phone-bar { view-transition-name: handbook-topbar; }
+  #handbook-phone-progress { view-transition-name: handbook-topline; }
+  #handbook-phone-nav { view-transition-name: handbook-bottombar; }
+  ::view-transition-group(handbook-topbar), ::view-transition-group(handbook-topline),
+  ::view-transition-group(handbook-bottombar) { animation: none; }
+  ::view-transition-old(handbook-topbar), ::view-transition-old(handbook-topline),
+  ::view-transition-old(handbook-bottombar) { display: none; }
+  ::view-transition-new(handbook-topbar), ::view-transition-new(handbook-topline),
+  ::view-transition-new(handbook-bottombar) { animation: none; }
+  html.handbook-theme-transition :is(#quarto-document-content, #handbook-phone-bar,
+      #handbook-phone-progress, #handbook-phone-nav) { view-transition-name: none; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -143,7 +156,7 @@ footer.footer .nav-footer a { color: var(--accent); }
       inset: 0 0 auto;
       height: {{progress-height}};
       background: linear-gradient(to right, var(--accent-solid), var(--accent));
-      z-index: 2000;
+      z-index: var(--z-progress);
       transform: scaleX(0);
       transform-origin: left;
       animation: handbook-progress {{motion-progress-easing}} both;
@@ -204,7 +217,8 @@ footer.footer .nav-footer a { color: var(--accent); }
 .handbook-nav .handbook-nav-count {
   flex: none;
   margin-left: auto;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: {{nav-sidebar-count}};
   font-weight: 500;
   color: var(--muted);
@@ -221,7 +235,8 @@ footer.footer .nav-footer a { color: var(--accent); }
   border-radius: {{nav-sidebar-radius}};
 }
 .handbook-nav .sidebar-link .chapter-number {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: {{nav-sidebar-number}};
   font-weight: 500;
   color: var(--muted);
@@ -274,33 +289,92 @@ footer.footer .nav-footer a { color: var(--accent); }
   background: var(--callout-tip-accent);
 }
 
-html.handbook-phone body {
-  padding-top: calc({{nav-phone-top}} + env(safe-area-inset-top)) !important;
-  padding-bottom: calc({{nav-phone-bottom}} + env(safe-area-inset-bottom)) !important;
-}
-html.handbook-phone #quarto-header,
-html.handbook-phone .page-navigation {
+/* Phone chrome (changes 0121 and 0130). The build writes the bars into every page; this media
+   query alone decides whether a width shows them, so no script runs before the right chrome
+   appears. The bars are their own view-transition groups (below), drawn above the content. */
+.handbook-phone-bar,
+.handbook-phone-progress,
+.handbook-phone-nav,
+.handbook-site-links {
   display: none;
 }
-html.handbook-phone #quarto-sidebar.quarto-sidebar-collapse-item {
-  top: calc({{nav-phone-top}} + env(safe-area-inset-top)) !important;
-  min-height: 0 !important;
-  max-height: calc(100dvh - {{nav-phone-top}} - env(safe-area-inset-top)) !important;
-  height: calc(100dvh - {{nav-phone-top}} - env(safe-area-inset-top)) !important;
+@media (max-width: {{nav-phone-max}}) {
+  body:has(#handbook-phone-bar) {
+    padding-top: calc({{nav-phone-top}} + env(safe-area-inset-top)) !important;
+  }
+  body:has(#handbook-phone-nav) {
+    padding-bottom: calc({{nav-phone-bottom}} + env(safe-area-inset-bottom)) !important;
+  }
+  body:has(#handbook-phone-bar) #quarto-header,
+  body:has(#handbook-phone-nav) .page-navigation {
+    display: none;
+  }
+  body:has(#handbook-phone-bar) #quarto-sidebar.quarto-sidebar-collapse-item {
+    top: calc({{nav-phone-top}} + env(safe-area-inset-top)) !important;
+    min-height: 0 !important;
+    max-height: calc(100dvh - {{nav-phone-top}} - env(safe-area-inset-top)) !important;
+    height: calc(100dvh - {{nav-phone-top}} - env(safe-area-inset-top)) !important;
+  }
+  body:has(#handbook-phone-bar) #quarto-sidebar-glass {
+    top: calc({{nav-phone-top}} + env(safe-area-inset-top));
+  }
+  body:has(#handbook-phone-nav) .handbook-nav .sidebar-menu-container {
+    padding-bottom: calc({{nav-phone-bottom}} + env(safe-area-inset-bottom));
+  }
+  .handbook-phone-bar,
+  .handbook-phone-nav {
+    display: flex;
+  }
+  .handbook-phone-progress,
+  .handbook-site-links {
+    display: block;
+  }
 }
-html.handbook-phone #quarto-sidebar-glass {
-  top: calc({{nav-phone-top}} + env(safe-area-inset-top));
+.handbook-site-links {
+  margin: 0 0 {{nav-sidebar-progress-pad}};
+  padding: 0 0 {{nav-sidebar-progress-pad}};
+  border-bottom: {{nav-phone-border}} solid var(--border);
 }
-html.handbook-phone .handbook-nav .sidebar-menu-container {
-  padding-bottom: calc({{nav-phone-bottom}} + env(safe-area-inset-bottom));
+.handbook-site-links-label {
+  margin: 0 0 var(--space-1);
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: {{guide-tracking}};
+  text-transform: uppercase;
+}
+.handbook-site-links ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.handbook-site-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: {{nav-phone-target}};
+  padding: 0 var(--space-2);
+  border: {{nav-phone-border}} solid var(--border);
+  border-radius: {{nav-sidebar-radius}};
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+.handbook-site-links li:first-child a {
+  border-color: var(--accent-solid);
+  color: var(--accent);
 }
 .handbook-phone-bar {
   position: fixed;
   top: 0;
   right: 0;
   left: 0;
-  z-index: 1100;
-  display: flex;
+  z-index: var(--z-bar);
   align-items: center;
   gap: {{nav-sidebar-gap}};
   box-sizing: border-box;
@@ -339,6 +413,7 @@ html.handbook-phone .handbook-nav .sidebar-menu-container {
   min-width: 0;
   overflow: hidden;
   color: var(--heading);
+  text-decoration: none;
   font-family: var(--font-sans);
   font-size: {{nav-phone-title}};
   font-weight: 700;
@@ -350,7 +425,7 @@ html.handbook-phone .handbook-nav .sidebar-menu-container {
   top: calc({{nav-phone-bar}} + env(safe-area-inset-top));
   right: 0;
   left: 0;
-  z-index: 1100;
+  z-index: var(--z-bar);
   height: {{nav-phone-line}};
   background: var(--accent);
   transform: scaleX(0);
@@ -361,8 +436,7 @@ html.handbook-phone .handbook-nav .sidebar-menu-container {
   right: 0;
   bottom: 0;
   left: 0;
-  z-index: 1100;
-  display: flex;
+  z-index: var(--z-bar);
   gap: {{nav-sidebar-gap}};
   box-sizing: border-box;
   padding: {{nav-sidebar-gap}} max({{nav-phone-pad}}, env(safe-area-inset-right)) calc({{nav-sidebar-gap}} + env(safe-area-inset-bottom)) max({{nav-phone-pad}}, env(safe-area-inset-left));
@@ -512,7 +586,7 @@ html.handbook-phone .handbook-nav .sidebar-menu-container {
 .handbook-guide-backdrop {
   position: fixed;
   inset: calc({{nav-phone-top}} + env(safe-area-inset-top)) 0 0;
-  z-index: 1050;
+  z-index: var(--z-drawer-backdrop);
   background: color-mix(in srgb, var(--text) 35%, transparent);
 }
 @media (min-width: {{guide-tablet-min}}) and (max-width: {{guide-tablet-max}}) {
@@ -534,7 +608,11 @@ html.handbook-phone .handbook-nav .sidebar-menu-container {
     border-right: {{nav-phone-border}} solid var(--border);
     border-radius: 0;
     transform: translateX(-100%);
-    z-index: 1055;
+    z-index: var(--z-drawer);
+  }
+  /* A closed drawer is out of the focus order and the accessibility tree. */
+  .handbook-guide-sidebar:not(.handbook-guide-open) {
+    visibility: hidden;
   }
   .handbook-guide-sidebar.handbook-guide-open {
     transform: none;
@@ -543,13 +621,20 @@ html.handbook-phone .handbook-nav .sidebar-menu-container {
     display: inline-grid;
   }
 }
-@media (min-width: {{nav-phone-max}}) {
-  .handbook-guide-menu {
+@media (min-width: {{guide-tablet-min}}) {
+  .handbook-guide-menu,
+  .handbook-guide-drawer-only {
     display: none;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .handbook-guide-sidebar {
     transition: transform {{motion-normal-ms}} {{motion-easing}};
+  }
+  /* Closing hides the drawer only after it has slid out; opening shows it at once. */
+  @media (max-width: {{nav-phone-max}}) {
+    .handbook-guide-sidebar:not(.handbook-guide-open) {
+      transition: transform {{motion-normal-ms}} {{motion-easing}}, visibility {{motion-normal-ms}} step-end;
+    }
   }
 }
