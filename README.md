@@ -5,7 +5,7 @@ contracts, the versioned Python toolkit, the standard editorial profile, the boo
 catalog and the static portal. Each book repository owns its canonical manuscript and publishes its
 own reading site and release downloads.
 
-Status: **Phases 1 to 6 complete, with toolkit `0.18.0` (tag `toolkit-v0.18.0` at `76e6cbd`) and template `1.11.0` (release prepared; tag pending).** See
+Status: **Phases 1 to 6 complete, with toolkit `0.18.0` (tag `toolkit-v0.18.0` at `76e6cbd`) and template `1.11.0` (tag `template-v1.11.0`, mirror commit `df43b4b`).** See
 [`STATUS.md`](STATUS.md) and the [implementation plan](docs/implementation-plan.md).
 
 ## Who this is for
