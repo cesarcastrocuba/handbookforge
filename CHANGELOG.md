@@ -5,8 +5,26 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-02
+
+Minor release prepared by change `0124`. It carries the reading-site and portal changes merged since
+`toolkit-v0.17.1` (`e491dce`): the theme reveal (`0118`, PR 192), the search palette (`0119`, PR 191),
+sidebar option A with read marks and the phone bars (`0121`, PR 193), the content-only page
+transition (`0120`, PR 194), the chapter header (`0122`, PR 195), the guide sidebar on the portal
+help pages (`0123`, PR 196) and the documentation-currency checker (`0116`, PR 189). The template
+`1.10.3` release (`0115`, PR 188) and the tag records `0114`/`0117` are outside the toolkit payload.
+The changes are HTML, CSS and JavaScript; the record for this release lists which changes measured the
+PDF, Word, Markdown and source payloads and which did not. Whether the books take a new edition for
+`0.18.0` is an Owner decision pending; `HUB-DEC-047` covered only an invisible fix.
+
 ### Added
 
+- The portal guide pages get the same option-A rail as the books: one structure groups the eight
+  guides as "Get started", "Publish and contribute" and "Reference", each with a callout mark and a
+  page count; the current page is highlighted and its level-2 headings are sub-links with a
+  scroll-spy (FAQ topics, not every question). The library home keeps no rail, the guide rail has no
+  read marks or progress, and the phone top and Back/Next bars follow the guide order (change `0123`,
+  `HUB-DEC-050`).
 - Every chapter and appendix on a book reading site opens with a built header: a
   `Chapters / Chapter N of M` or `Appendices / Appendix X` breadcrumb, `n min read` and
   `k sections` chips plus a worked-example count when present, a clickable section track that marks
