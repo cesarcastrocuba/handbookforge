@@ -40,9 +40,6 @@ MONO_ALLOWED = "code, pre, kbd, samp, .sourceCode, .manuscript-card"
 # Checks that the toolkit fails today. A fix removes its id in the same pull request.
 KNOWN_GAPS = frozenset({
     "B1-same-title-scale",
-    "C1-rail-title-size",
-    "C2-track-fits",
-    "C4-no-mono-in-chrome",
     "D1-palette-mark-padding",
     "D1-palette-title-size",
     "D1-no-mono-in-palette",

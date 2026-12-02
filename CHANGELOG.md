@@ -31,6 +31,14 @@ semantic versioning once the toolkit is published.
 
 ### Fixed
 
+- Change `0131`: the chapter header is one column (breadcrumb, title and a grey metadata line
+  instead of three coloured chips), then one card with the vertical section list beside the "Use
+  this chapter when" rail. The horizontal track no longer overflows or clamps its labels in the
+  narrow desktop text column. The rail title rendered at the 24 px heading size because the page's
+  `h2` rules outranked its class; it is now a label. Step numbers, the position label, the portal
+  cover foot, the version line, the star count and the stack-page versions use the sans face with tabular figures instead of
+  the monospace face. This closes the audit findings C1–C4.
+
 - Change `0130`: during a phone page transition the bars no longer disappear or slide with the
   content. Each bar is a view-transition group without animation, and a render-blocking
   `rel="expect"` link (only without reduced motion) keeps the bottom bar in the snapshot. This

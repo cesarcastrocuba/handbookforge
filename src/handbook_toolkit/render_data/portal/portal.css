@@ -6,7 +6,7 @@
 .cover { display: flex; flex-direction: column; justify-content: space-between; align-self: start; aspect-ratio: 3/4; padding: {{cover-padding}}; background: var(--accent-solid); color: var(--on-solid); border-radius: var(--cover-spine-px) var(--cover-edge-px) var(--cover-edge-px) var(--cover-spine-px); overflow-wrap: anywhere; }
 .cover-title { font-family: var(--font-display); font-size: {{cover-title}}; font-weight: 700; line-height: 1.25; }
 .cover-kicker { font-size: var(--web-tag-px); text-transform: uppercase; letter-spacing: {{tracking}}; }
-.cover-foot { font-size: var(--web-tag-px); font-family: var(--font-mono); }
+.cover-foot { font-size: var(--web-tag-px); font-variant-numeric: tabular-nums; }
 .cover-author { font-size: var(--web-tag-px); line-height: var(--body-line); }
 #quarto-document-content .book h2 { font-size: var(--web-card-title-px); margin: {{title-top}} 0 {{chip-gap}}; padding: 0; border: 0; }
 .details { min-width: 0; }
@@ -92,7 +92,7 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
     margin-block: {{icon-shift}};
   }
 }
-.star-count { display: inline-block; text-decoration: none; font-family: var(--font-mono); font-size: var(--web-tag-px); padding: 0 {{tag-inset-x}}; border: {{rule}} solid var(--border); border-radius: var(--tag-px); color: var(--text); background: var(--canvas); }
+.star-count { display: inline-block; text-decoration: none; font-variant-numeric: tabular-nums; font-size: var(--web-tag-px); padding: 0 {{tag-inset-x}}; border: {{rule}} solid var(--border); border-radius: var(--tag-px); color: var(--text); background: var(--canvas); }
 
 /* Guide pages: lead, edition fan, automation split, ownership strip, transit line and starter tree. */
 /* Guide and design pages use the home page's full column. Running prose keeps the body measure
@@ -200,7 +200,7 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .stack-tool { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: {{rule}} {{inset}}; padding-block: {{chip-gap}}; border-top: {{rule}} solid var(--border); font-size: var(--web-button-px); }
 .stack-tool:first-child { border-top: 0; }
 .stack-tool b { color: var(--heading); }
-.stack-version, .stack-tag { font-family: var(--font-mono); font-size: var(--web-format-px); text-align: right; white-space: nowrap; }
+.stack-version, .stack-tag { font-variant-numeric: tabular-nums; font-size: var(--web-format-px); text-align: right; white-space: nowrap; }
 .stack-version { color: var(--accent); }
 .stack-tag { color: var(--muted); }
 .stack-what { grid-column: 1 / -1; color: var(--muted); font-size: var(--web-small-px); }

@@ -368,7 +368,6 @@ BOOK_METRICS = {
     'viewport-height': '100dvh',
     'chapter-rail-width': '250px',
     'bp-chapter-stack': '860px',
-    'track-step': '4.5rem',
 }
 
 

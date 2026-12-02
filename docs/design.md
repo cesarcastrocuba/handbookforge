@@ -241,26 +241,28 @@ static text, so no count changes when scripts are blocked, and the reading order
 the book's Front matter part, never gets a header or a chapter number.
 
 A chapter shows `Chapters / Chapter N of M`; an appendix shows `Appendices / Appendix X`, with the
-letter taken from its position. The chips are `n min read`, `k sections` and, only when at least one
-exists, the worked-example count. The section track sits under the chips in the text column, with the
-rail beside it; below 860 px the header stacks into one column and the track takes the full width.
-It lists every level-2 section with its number and title, each item a real in-page link with focusable
-order following the sections. Each label is clamped to three lines with the full title kept as a
-tooltip, and a chapter with more sections than fit scrolls the track inside its own box, never the
-page. A packaged script marks the section passing a quarter of the viewport as current, gives that
+letter taken from its position. Since change `0131` the header is one column: the breadcrumb, the
+title and one grey metadata line (`n min read`, `k sections` and, only when at least one exists, the
+worked-example count), each item with a small icon in the accent colour and no box. Below it one card
+holds the section list on the left and the rail on the right; at 860 px and below the rail moves
+under the list. The list is vertical at every width, as on a phone in 0122: every level-2 section
+with its number and full title, each item a real in-page link with focusable order following the
+sections, so no label is cut and nothing scrolls sideways. Step numbers and the position label use the
+sans face with tabular figures. A packaged script marks the section passing a quarter of the viewport as current, gives that
 link `aria-current="step"`, marks the sections above it as done and updates the position label;
 without the script every link still navigates.
 
 The rail reuses the chapter's existing "When to Use This Chapter" callout: the build moves its list
 items into the rail and removes the callout, so the text appears once and nothing is invented. A
-chapter without that callout gets no rail.
+chapter without that callout gets no rail. The rail title is a label (`p`), not a heading, so the
+page's heading rules cannot enlarge it and it stays out of the outline; the rail is a named
+`complementary` region.
 
-The header uses only contract tokens: `muted` and `text` for the breadcrumb and track, `accent` and
-`accent-solid`/`on-solid` for the current step, the tip accent for completed steps and the note,
-warning and tip accents for the three chips, over `canvas`, `surface` and `border`. The rail is 250 px
-beside the intro on a desktop and stacks under it at 860 px and below; the track becomes a vertical
-list at 600 px. No animation is added, so reduced motion needs no special case, and at 320 px the
-breadcrumb, chips, rail and track wrap without horizontal scrolling.
+The header uses only contract tokens: `muted` and `text` for the breadcrumb, metadata and list,
+`accent` for the metadata icons, `accent` and `accent-solid`/`on-solid` for the current step and the
+tip accent for completed steps, over `canvas`, `surface` and `border`. The rail column is at most
+250 px. No animation is added, so reduced motion needs no special case, and at 320 px the
+breadcrumb, metadata, list and rail wrap without horizontal scrolling.
 
 ## Changing the contract
 

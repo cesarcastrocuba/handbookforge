@@ -61,6 +61,10 @@ class ChapterHeaderUnitTests(unittest.TestCase):
         self.assertIn('href="#s1"', out)
         self.assertIn('href="#s3"', out)
         self.assertIn("handbook-chapter-rail", out)
+        self.assertIn('<p class="handbook-chapter-rail-title">Use this chapter when</p>', out)
+        self.assertIn('<p class="handbook-chapter-meta">', out)
+        self.assertLess(out.index('class="handbook-chapter-meta"'), out.index('class="handbook-chapter-card"'))
+        self.assertLess(out.index('class="handbook-chapter-track"'), out.index('class="handbook-chapter-rail"'))
         self.assertIn("A choice is costly to reverse", out)
         self.assertNotIn("When to Use This Chapter", out)
         self.assertEqual(out.count("A choice is costly to reverse"), 1)
@@ -207,9 +211,35 @@ format:
                     self.assertEqual(page.locator(".handbook-chapter-head").count(), 1)
                     self.assertIn("Chapter 2 of 2", page.locator(".handbook-chapter-crumb").inner_text())
                     self.assertEqual(page.locator(".handbook-track-item").count(), 4)
-                    self.assertEqual(page.locator(".handbook-chip--worked").count(), 1)
+                    self.assertEqual(page.locator(".handbook-meta-item--worked").count(), 1)
                     self.assertEqual(page.locator(".handbook-chapter-rail li").count(), 2)
                     self.assertEqual(page.locator("#quarto-document-content .callout").count(), 0)
+                    # C2: one column, then a card with the sections beside the rail.
+                    card = page.locator(".handbook-chapter-card")
+                    self.assertEqual(card.evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length"), 2)
+                    self.assertEqual(card.evaluate("e=>[...e.children].map(c=>c.className)"),
+                                     ["handbook-chapter-track", "handbook-chapter-rail"])
+                    # C3: the metadata is one line of text, not boxed chips.
+                    self.assertEqual(page.locator(".handbook-chapter-meta").evaluate(
+                        "e=>[...e.children].map(c=>getComputedStyle(c).borderTopWidth)"), ["0px"] * 3)
+                    # C1: the rail title is a label, never larger than the body text.
+                    rail_title = page.locator(".handbook-chapter-rail-title")
+                    self.assertEqual(rail_title.evaluate("e => e.tagName"), "P")
+                    body = page.evaluate("parseFloat(getComputedStyle(document.body).fontSize)")
+                    self.assertLessEqual(rail_title.evaluate("e => parseFloat(getComputedStyle(e).fontSize)"), body)
+                    # C2: the track fits its box and no label is cut.
+                    self.assertLessEqual(page.locator(".handbook-track-viewport").evaluate(
+                        "e => e.scrollWidth - e.clientWidth"), 1)
+                    self.assertEqual(page.locator(".handbook-track-item span").evaluate_all(
+                        "nodes => nodes.filter(n => n.scrollHeight > n.clientHeight + 1).length"), 0)
+                    # C4: no monospace in the header.
+                    self.assertEqual(page.evaluate("""() => {
+                        const first = (v) => v.split(',')[0].trim().replace(/["']/g, '');
+                        const mono = first(getComputedStyle(document.documentElement).getPropertyValue('--font-mono'));
+                        return [...document.querySelectorAll('.handbook-chapter-head *')]
+                          .filter(e => first(getComputedStyle(e).fontFamily) === mono)
+                          .map(e => e.className || e.tagName);
+                    }"""), [])
                     page.locator('.handbook-track-item a[href$="#second-topic"]').click()
                     self.assertEqual(page.evaluate("location.hash"), "#second-topic")
                     page.evaluate("document.getElementById('second-topic').scrollIntoView()")
@@ -226,8 +256,8 @@ format:
                 page.set_viewport_size({"width": 390, "height": 844})
                 page.reload()
                 with self.subTest(width=390):
-                    head = page.locator(".handbook-chapter-head")
-                    self.assertEqual(head.evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length"), 1)
+                    card = page.locator(".handbook-chapter-card")
+                    self.assertEqual(card.evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length"), 1)
                     self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
                     self.assertEqual(page.locator(".handbook-chapter-rail").count(), 1)
                     self.assertTrue(page.locator(".handbook-phone-bar").is_visible())

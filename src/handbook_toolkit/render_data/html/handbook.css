@@ -464,43 +464,37 @@ body.search-palette-open { overflow: hidden; }
   .search-palette-footer { padding-bottom: calc({{gap-sm}} + env(safe-area-inset-bottom, 0)); }
 }
 
-/* Built chapter header: breadcrumb, chips and the section track beside the "when" rail. */
-.handbook-chapter-head { display: grid; grid-template-columns: minmax(0, 1fr) {{chapter-rail-width}}; gap: {{gap-lg}}; align-items: start; margin-block: {{gap-md}} {{gap-lg}}; }
-.handbook-chapter-intro { grid-column: auto; min-width: 0; }
+/* Built chapter header (changes 0122 and 0131): one column with the breadcrumb, the title and a
+   grey metadata line, then one card with the sections beside the "when" rail. */
+.handbook-chapter-head { margin-block: {{gap-md}} {{gap-lg}}; }
+.handbook-chapter-intro { min-width: 0; }
 .handbook-chapter-crumb { display: flex; flex-wrap: wrap; gap: {{gap-xs}}; color: var(--muted); font-size: {{text-small}}; }
 .handbook-chapter-crumb b { color: var(--text); font-weight: 700; }
-.handbook-chapter-chips { display: flex; flex-wrap: wrap; gap: {{gap-sm}}; margin-block: {{gap-sm}} {{gap-md}}; }
-.handbook-chip { display: inline-flex; align-items: center; gap: {{gap-xs}}; padding: {{gap-3xs}} {{pad-cell-x}}; border: {{rule-strong}} solid var(--c); border-radius: var(--control-radius); background: color-mix(in srgb, var(--c) 12%, var(--surface)); color: var(--text); font-size: {{text-small}}; font-weight: 700; }
-.handbook-chip svg { width: {{icon-sm}}; height: {{icon-sm}}; fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.handbook-chip--time { --c: var(--callout-warning-accent); }
-.handbook-chip--sections { --c: var(--callout-note-accent); }
-.handbook-chip--worked { --c: var(--callout-tip-accent); }
-.handbook-chapter-track { padding: {{gap-sm}} {{pad-tight}}; border: {{rule}} solid var(--border); border-radius: var(--card-radius); background: var(--canvas); }
+.handbook-chapter-meta { display: flex; flex-wrap: wrap; align-items: center; gap: {{gap-xs}} {{gap-md}}; margin: {{gap-sm}} 0 {{gap-md}}; color: var(--muted); font-size: {{text-small}}; font-variant-numeric: tabular-nums; }
+.handbook-meta-item { display: inline-flex; align-items: center; gap: {{gap-xs}}; }
+.handbook-meta-item svg { width: {{icon-sm}}; height: {{icon-sm}}; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.handbook-chapter-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, {{chapter-rail-width}}); gap: {{gap-lg}}; padding: {{gap-md}} {{pad-tight}}; border: {{rule}} solid var(--border); border-radius: var(--card-radius); background: var(--canvas); }
+.handbook-chapter-card > :only-child { grid-column: 1 / -1; }
+.handbook-chapter-track { min-width: 0; }
 .handbook-chapter-track-head { display: flex; justify-content: space-between; gap: {{gap-sm}}; color: var(--muted); font-size: {{text-small}}; font-weight: 700; letter-spacing: {{tracking-label}}; text-transform: uppercase; }
-.handbook-chapter-position { font-family: var(--font-mono); }
-.handbook-track-viewport { overflow-x: auto; overscroll-behavior-x: contain; padding: {{edge}}; scrollbar-width: thin; mask-image: linear-gradient(to right, var(--text) calc(100% - {{gap-md}}), transparent); }
-.handbook-track { list-style: none; margin: {{gap-md}} 0 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: {{track-step}}; justify-content: space-between; width: max-content; min-width: 100%; position: relative; }
-.handbook-track::before { content: ""; position: absolute; left: {{icon-sm}}; right: {{icon-sm}}; top: {{icon-sm}}; border-top: {{rule-strong}} solid var(--border); }
-.handbook-track-item { position: relative; z-index: var(--z-raised); min-width: 0; text-align: center; }
-.handbook-track-item a { display: grid; justify-items: center; gap: {{gap-xs}}; color: var(--muted); font-size: {{text-small}}; line-height: 1.25; text-decoration: none; }
-.handbook-track-item i { width: calc({{icon-sm}} * 2); height: calc({{icon-sm}} * 2); display: grid; place-items: center; border: {{rule-strong}} solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text); font: 700 {{text-label}} var(--font-mono); font-style: normal; }
-.handbook-track-item span { font-size: {{text-label}}; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.handbook-chapter-position { font-variant-numeric: tabular-nums; }
+.handbook-track-viewport { min-width: 0; }
+.handbook-track { list-style: none; margin: {{gap-sm}} 0 0; padding: 0; display: grid; gap: {{gap-xs}}; position: relative; }
+.handbook-track::before { content: ""; position: absolute; left: {{icon-sm}}; top: {{icon-sm}}; bottom: {{icon-sm}}; border-left: {{rule-strong}} solid var(--border); }
+.handbook-track-item { position: relative; z-index: var(--z-raised); min-width: 0; }
+.handbook-track-item a { display: grid; grid-template-columns: calc({{icon-sm}} * 2) minmax(0, 1fr); align-items: center; gap: {{pad-cell-x}}; color: var(--muted); font-size: {{text-small}}; line-height: 1.3; text-decoration: none; }
+.handbook-track-item i { width: calc({{icon-sm}} * 2); height: calc({{icon-sm}} * 2); display: grid; place-items: center; border: {{rule-strong}} solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text); font: 700 {{text-label}} var(--font-sans); font-style: normal; font-variant-numeric: tabular-nums; }
+.handbook-track-item span { overflow-wrap: break-word; hyphens: auto; }
 .handbook-track-item.is-done i { border-color: var(--callout-tip-accent); background: color-mix(in srgb, var(--callout-tip-accent) 18%, var(--surface)); }
 .handbook-track-item.is-current a { color: var(--text); font-weight: 700; }
 .handbook-track-item.is-current i { border-color: var(--accent); background: var(--accent-solid); color: var(--on-solid); }
 .handbook-track-item a:focus-visible { outline: {{rule-strong}} solid var(--accent); outline-offset: {{edge}}; border-radius: var(--control-radius); }
-.handbook-chapter-head > .handbook-chapter-rail { grid-column: auto; grid-row: auto; align-self: start; padding: {{gap-sm}} {{pad-tight}}; border: {{rule}} solid var(--border); border-radius: var(--card-radius); background: var(--canvas); font-size: {{text-caption}}; }
+.handbook-chapter-rail { min-width: 0; padding-left: {{gap-lg}}; border-left: {{rule}} solid var(--border); font-size: {{text-caption}}; }
 .handbook-chapter-rail-title { margin: 0 0 {{gap-sm}}; color: var(--muted); font-size: {{text-small}}; font-weight: 700; letter-spacing: {{tracking-label}}; line-height: 1.3; text-transform: uppercase; }
 .handbook-chapter-rail ul { list-style: none; margin: 0; padding: 0; display: grid; gap: {{pad-cell-x}}; }
 .handbook-chapter-rail li { display: grid; grid-template-columns: calc({{icon-sm}} + {{gap-xs}}) minmax(0, 1fr); gap: {{gap-sm}}; }
 .handbook-chapter-rail li span { width: {{icon-sm}}; height: {{icon-sm}}; margin-top: {{gap-xs}}; border: {{rule-strong}} solid var(--accent); border-radius: var(--control-radius); }
 @media (max-width: {{bp-chapter-stack}}) {
-  .handbook-chapter-head { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: {{bp-phone}}) {
-  .handbook-track-viewport { overflow: visible; padding: 0; mask-image: none; }
-  .handbook-track { grid-auto-flow: row; grid-auto-columns: auto; justify-content: normal; width: auto; min-width: 0; gap: {{gap-sm}}; }
-  .handbook-track::before { left: {{icon-sm}}; right: auto; top: {{icon-sm}}; bottom: {{icon-sm}}; border-top: 0; border-left: {{rule-strong}} solid var(--border); }
-  .handbook-track-item a { grid-template-columns: calc({{icon-sm}} * 2) minmax(0, 1fr); justify-items: start; align-items: center; gap: {{pad-cell-x}}; text-align: left; }
-  .handbook-track-item i { grid-row: 1; }
+  .handbook-chapter-card { grid-template-columns: minmax(0, 1fr); }
+  .handbook-chapter-rail { padding: {{gap-md}} 0 0; border-left: 0; border-top: {{rule}} solid var(--border); }
 }
