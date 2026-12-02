@@ -515,7 +515,17 @@ READING_METRICS = {"focus-width": "3px", "focus-offset": "3px", "progress-height
                    "nav-sidebar-progress-pad": "10px",
                    "nav-sidebar-progress-font": "12.5px",
                    "nav-sidebar-box": "8px", "nav-phone-border": "1px",
-                   "nav-sidebar-indent": "22px", "nav-sidebar-pad": "10px"}
+                   "nav-sidebar-indent": "22px", "nav-sidebar-pad": "10px",
+                   "guide-sidebar": "240px", "guide-gap": "32px",
+                   "guide-top": "84px", "guide-max": "1320px",
+                   "guide-phone": "280px", "guide-heading": "11px",
+                   "guide-title": "13px", "guide-sub": "12.5px",
+                   "guide-item-pad": "6px", "guide-sub-pad": "4px",
+                   "guide-indent": "14px", "guide-sub-indent": "18px",
+                   "guide-pad": "10px", "guide-tracking": ".06em",
+                   "guide-phone-width": "86vw",
+                   "guide-tablet-min": "769px", "guide-tablet-max": "991.98px",
+                   "guide-wide": "992px"}
 
 
 def table_scrollers_js() -> str:

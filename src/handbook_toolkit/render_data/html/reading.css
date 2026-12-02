@@ -188,20 +188,20 @@ footer.footer .nav-footer a { color: var(--accent); }
 
 /* Book sidebar (option A) and phone reading bars (change 0121). The script adds
    .handbook-nav only on a book page, so the portal sidebar is untouched. */
-#quarto-sidebar.handbook-nav .sidebar-menu-container > ul > li.sidebar-item-section > .sidebar-item-container > .sidebar-item-toggle {
+.handbook-nav .sidebar-menu-container > ul > li.sidebar-item-section > .sidebar-item-container > .sidebar-item-toggle {
   display: flex;
   align-items: center;
   gap: {{nav-sidebar-gap}};
   width: 100%;
 }
-#quarto-sidebar.handbook-nav .handbook-nav-mark {
+.handbook-nav .handbook-nav-mark {
   flex: none;
   width: {{nav-sidebar-mark-w}};
   height: {{nav-sidebar-mark-h}};
   border-radius: {{nav-sidebar-radius}};
   background: var(--handbook-nav-mark);
 }
-#quarto-sidebar.handbook-nav .handbook-nav-count {
+.handbook-nav .handbook-nav-count {
   flex: none;
   margin-left: auto;
   font-family: var(--font-mono);
@@ -209,24 +209,24 @@ footer.footer .nav-footer a { color: var(--accent); }
   font-weight: 500;
   color: var(--muted);
 }
-#quarto-sidebar.handbook-nav .sidebar-section {
+.handbook-nav .sidebar-section {
   margin: {{nav-sidebar-gap}} 0 {{nav-sidebar-gap}} {{nav-sidebar-indent}};
   padding-left: {{nav-sidebar-pad}};
   border-left: {{nav-phone-border}} solid var(--border);
 }
-#quarto-sidebar.handbook-nav .sidebar-link {
+.handbook-nav .sidebar-link {
   display: flex;
   align-items: center;
   gap: {{nav-sidebar-gap}};
   border-radius: {{nav-sidebar-radius}};
 }
-#quarto-sidebar.handbook-nav .sidebar-link .chapter-number {
+.handbook-nav .sidebar-link .chapter-number {
   font-family: var(--font-mono);
   font-size: {{nav-sidebar-number}};
   font-weight: 500;
   color: var(--muted);
 }
-#quarto-sidebar.handbook-nav .sidebar-item-container a.sidebar-link.active {
+.handbook-nav a.sidebar-link.active {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, var(--canvas));
   border-left: 0;
@@ -235,7 +235,7 @@ footer.footer .nav-footer a { color: var(--accent); }
   padding-left: {{nav-sidebar-gap}};
   font-weight: 700;
 }
-#quarto-sidebar.handbook-nav .sidebar-link .handbook-nav-dot {
+.handbook-nav .sidebar-link .handbook-nav-dot {
   flex: none;
   width: {{nav-sidebar-dot}};
   height: {{nav-sidebar-dot}};
@@ -243,11 +243,11 @@ footer.footer .nav-footer a { color: var(--accent); }
   border: {{nav-sidebar-dot-border}} solid var(--border);
   border-radius: 50%;
 }
-#quarto-sidebar.handbook-nav .handbook-nav-read .handbook-nav-dot {
+.handbook-nav .handbook-nav-read .handbook-nav-dot {
   background: var(--callout-tip-accent);
   border-color: var(--callout-tip-accent);
 }
-#quarto-sidebar.handbook-nav .handbook-nav-progress {
+.handbook-nav .handbook-nav-progress {
   display: flex;
   align-items: center;
   gap: {{nav-sidebar-gap}};
@@ -260,14 +260,14 @@ footer.footer .nav-footer a { color: var(--accent); }
   font-weight: 600;
   color: var(--text);
 }
-#quarto-sidebar.handbook-nav .handbook-nav-bar {
+.handbook-nav .handbook-nav-bar {
   flex: 1;
   height: {{nav-sidebar-progress}};
   overflow: hidden;
   border-radius: {{nav-sidebar-progress-radius}};
   background: var(--border);
 }
-#quarto-sidebar.handbook-nav .handbook-nav-bar i {
+.handbook-nav .handbook-nav-bar i {
   display: block;
   width: 0;
   height: 100%;
@@ -291,7 +291,7 @@ html.handbook-phone #quarto-sidebar.quarto-sidebar-collapse-item {
 html.handbook-phone #quarto-sidebar-glass {
   top: calc({{nav-phone-top}} + env(safe-area-inset-top));
 }
-html.handbook-phone #quarto-sidebar.handbook-nav .sidebar-menu-container {
+html.handbook-phone .handbook-nav .sidebar-menu-container {
   padding-bottom: calc({{nav-phone-bottom}} + env(safe-area-inset-bottom));
 }
 .handbook-phone-bar {
@@ -405,6 +405,151 @@ html.handbook-phone #quarto-sidebar.handbook-nav .sidebar-menu-container {
 }
 @media (prefers-reduced-motion: no-preference) {
   .handbook-phone-nav {
+    transition: transform {{motion-normal-ms}} {{motion-easing}};
+  }
+}
+
+
+/* Portal guide sidebar (change 0123). The guide groups come from one structure in
+   portal_quarto.py; the page keeps its own hero and band layout, only gaining a rail. */
+@media (min-width: {{guide-wide}}) {
+  body.portal-guide #quarto-content.handbook-guide-layout {
+    display: grid;
+    grid-template-columns: {{guide-sidebar}} minmax(0, 1fr);
+    gap: {{guide-gap}};
+    align-items: start;
+    max-width: {{guide-max}};
+    margin-inline: auto;
+    padding-inline: {{guide-pad}};
+  }
+  body.portal-guide #quarto-content.handbook-guide-layout > main {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+  body.portal-guide #quarto-content.handbook-guide-layout > .handbook-guide-sidebar {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  body.portal-guide #quarto-content.handbook-guide-layout > #quarto-margin-sidebar {
+    display: none;
+  }
+  .handbook-guide-sidebar {
+    position: sticky;
+    top: {{guide-top}};
+    align-self: start;
+    max-height: calc(100dvh - {{guide-top}} - {{nav-phone-pad}});
+    overflow: auto;
+  }
+}
+.handbook-guide-sidebar {
+  padding: {{guide-pad}};
+  border: {{nav-phone-border}} solid var(--border);
+  border-radius: {{nav-sidebar-box}};
+  background: var(--canvas);
+}
+.handbook-guide-heading {
+  margin: 0 0 {{guide-pad}};
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: {{guide-heading}};
+  font-weight: 700;
+  letter-spacing: {{guide-tracking}};
+  text-transform: uppercase;
+}
+.handbook-guide-group {
+  margin-bottom: {{guide-indent}};
+}
+.handbook-guide-title {
+  display: flex;
+  align-items: center;
+  gap: {{nav-sidebar-gap}};
+  margin: 0 0 {{nav-sidebar-gap}};
+  color: var(--heading);
+  font-family: var(--font-sans);
+  font-size: {{guide-title}};
+  font-weight: 700;
+}
+.handbook-guide-items {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 {{guide-pad}};
+  border-left: {{nav-phone-border}} solid var(--border);
+}
+.handbook-guide-items li {
+  margin: 0;
+}
+.handbook-guide-items .sidebar-link {
+  display: block;
+  padding: {{guide-item-pad}} {{guide-item-pad}};
+  border-radius: {{nav-sidebar-radius}};
+  color: var(--text);
+  font-size: {{guide-title}};
+  text-decoration: none;
+}
+.handbook-guide-sections {
+  list-style: none;
+  margin: 0 0 {{nav-sidebar-gap}};
+  padding: 0 0 0 {{guide-sub-indent}};
+  border-left: {{nav-phone-border}} solid var(--border);
+}
+.handbook-guide-sections a {
+  display: block;
+  padding: {{guide-sub-pad}} {{guide-sub-pad}};
+  border-radius: {{nav-sidebar-radius}};
+  color: var(--muted);
+  font-size: {{guide-sub}};
+  text-decoration: none;
+}
+.handbook-guide-sections a:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.handbook-guide-sections a.active {
+  background: color-mix(in srgb, var(--accent) 10%, var(--canvas));
+  color: var(--accent);
+  font-weight: 600;
+}
+.handbook-guide-backdrop {
+  position: fixed;
+  inset: calc({{nav-phone-top}} + env(safe-area-inset-top)) 0 0;
+  z-index: 1050;
+  background: color-mix(in srgb, var(--text) 35%, transparent);
+}
+@media (min-width: {{guide-tablet-min}}) and (max-width: {{guide-tablet-max}}) {
+  body.portal-guide .handbook-guide-sidebar {
+    display: none;
+  }
+}
+@media (max-width: {{nav-phone-max}}) {
+  .handbook-guide-sidebar {
+    position: fixed;
+    top: calc({{nav-phone-top}} + env(safe-area-inset-top));
+    bottom: auto;
+    left: 0;
+    width: min({{guide-phone}}, {{guide-phone-width}});
+    height: calc(100dvh - {{nav-phone-top}} - env(safe-area-inset-top));
+    max-height: none;
+    padding: {{guide-pad}} {{guide-pad}} calc({{nav-phone-bottom}} + env(safe-area-inset-bottom));
+    border: 0;
+    border-right: {{nav-phone-border}} solid var(--border);
+    border-radius: 0;
+    transform: translateX(-100%);
+    z-index: 1055;
+  }
+  .handbook-guide-sidebar.handbook-guide-open {
+    transform: none;
+  }
+  .handbook-guide-menu {
+    display: inline-grid;
+  }
+}
+@media (min-width: {{nav-phone-max}}) {
+  .handbook-guide-menu {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .handbook-guide-sidebar {
     transition: transform {{motion-normal-ms}} {{motion-easing}};
   }
 }
