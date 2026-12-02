@@ -537,7 +537,7 @@ class BuildTests(unittest.TestCase):
 
                 css = next(archive.read(name).decode() for name in archive.namelist() if name.endswith("/reading.css"))
                 self.assertEqual(css, design.reading_css())
-                self.assertNotIn("@view-transition", css)
+                self.assertIn("@view-transition", css)
                 self.assertIn("::view-transition-new(root)", css)
                 for name in archive.namelist():
                     if not name.endswith(".html"):
@@ -625,7 +625,11 @@ class BuildTests(unittest.TestCase):
             self.assertIn('class="handbook-chapter-head"', pilot_page)
             self.assertIn('Chapter 1 of 1', pilot_page)
             self.assertIn('0 sections', pilot_page)
-            self.assertIn('id="handbook-chapter-header"', pilot_page)
+            self.assertIn('id="handbook-chapter-track"', pilot_page)
+            script_ids = {script.attrs.get("id") for script in cover.find("script")
+                          if script.attrs.get("id")}
+            self.assertIn("handbook-theme-transition", script_ids)
+            self.assertIn("handbook-page-transition", script_ids)
             self.assertIn('"type": "overlay"', index_page)
             self.assertIn('id="handbook-search-palette"', index_page)
             for script in cover.find("script"):
@@ -637,8 +641,8 @@ class BuildTests(unittest.TestCase):
                 elif script.attrs.get("id"):
                     self.assertIn(script.attrs["id"], {"quarto-search-options", "quarto-html-before-body", "quarto-html-after-body",
                                         "handbook-table-scrollers", "handbook-reading-nav",
-                                        "handbook-search-palette", "handbook-chapter-header",
-                                        "handbook-theme-transition"})
+                                        "handbook-search-palette", "handbook-chapter-track",
+                                        "handbook-theme-transition", "handbook-page-transition"})
                 else:
                     self.assertTrue(script.text().strip().startswith("window.quartoScrollableRegionsLabels ="))
             footer = cover.find("footer")[0]

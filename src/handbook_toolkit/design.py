@@ -345,7 +345,8 @@ BOOK_METRICS = {'book-metric-0': '1rem',
  'book-metric-45': '70vh',
  'book-metric-46': '100dvh',
  'book-metric-47': '250px',
- 'book-metric-48': '860px'}
+ 'book-metric-48': '860px',
+ 'book-metric-49': '4.5rem'}
 
 
 def book_layout_css() -> str:
@@ -529,6 +530,11 @@ def theme_transition_js() -> str:
     """The reading-site and portal script that reveals a theme change in a circle."""
     return resource_files("handbook_toolkit").joinpath(
         "render_data/html/theme-transition.js").read_text()
+
+def page_transition_js() -> str:
+    """The reading-site and portal script that skips transitions for canonicalized hash links."""
+    return resource_files("handbook_toolkit").joinpath(
+        "render_data/html/page-transition.js").read_text()
 
 
 def reading_css() -> str:

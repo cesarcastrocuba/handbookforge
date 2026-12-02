@@ -26,6 +26,10 @@
         item.classList.toggle('is-done', index < current);
         item.classList.toggle('is-current', index === current);
       });
+      links.forEach((link, index) => {
+        if (index === current) link.setAttribute('aria-current', 'step');
+        else link.removeAttribute('aria-current');
+      });
       if (position) {
         const number = links[current].querySelector('i');
         if (number) position.textContent = number.textContent;

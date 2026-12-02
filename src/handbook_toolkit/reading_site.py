@@ -429,10 +429,12 @@ def chapter_header_html(html: str, *, kind: str, number: int, total: int) -> str
         items = []
         for index, section in enumerate(sections):
             classes = "handbook-track-item"
+            current = ""
             if index == 0:
                 classes += " is-current"
+                current = ' aria-current="step"'
             items.append(
-                f'<li class="{classes}"><a href="#{escape(section["id"], quote=True)}">'
+                f'<li class="{classes}"><a href="#{escape(section["id"], quote=True)}"{current}>'
                 f'<i>{escape(section["number"] or str(index + 1))}</i>'
                 f'<span title="{escape(section["title"], quote=True)}">{escape(section["title"])}</span>'
                 '</a></li>')
@@ -440,7 +442,8 @@ def chapter_header_html(html: str, *, kind: str, number: int, total: int) -> str
                  '<span>In this chapter</span>'
                  '<span class="handbook-chapter-position"><span data-current>'
                  f'{escape(first)}</span> of <span>{escape(last)}</span></span></div>'
-                 f'<ol class="handbook-track">{"".join(items)}</ol></div>')
+                 '<div class="handbook-track-viewport">'
+                 f'<ol class="handbook-track">{"".join(items)}</ol></div></div>')
 
     rail = ""
     if rail_items:
@@ -449,19 +452,25 @@ def chapter_header_html(html: str, *, kind: str, number: int, total: int) -> str
                 + "".join(f'<li><span aria-hidden="true"></span>{escape(item)}</li>' for item in rail_items)
                 + '</ul></div>')
 
-    intro = crumb + title.group(0) + chips_html
+    intro = crumb + title.group(0) + chips_html + track
     replacement = (f'<div class="handbook-chapter-head"><div class="handbook-chapter-intro">'
-                   f'{intro}</div>{rail}</div>{track}')
+                   f'{intro}</div>{rail}</div>')
     return html[:title.start()] + replacement + html[title.end():]
 
 
 def add_chapter_headers(directory: Path, groups: dict[str, list[str]]) -> int:
-    """Add the built header to every rendered chapter and appendix page."""
+    """Add the built header to every chapter and appendix, never to front matter.
+
+    The reading order's ``front`` group is the book's Front matter part; those pages stay as the
+    author wrote them even if a book repeats them elsewhere in the navigation.
+    """
     updated = 0
-    for kind, entries in (("chapter", groups.get("chapters", [])),
-                          ("appendix", groups.get("appendices", []))):
+    front = set(groups.get("front", []))
+    chapters = [entry for entry in groups.get("chapters", []) if entry not in front]
+    appendices = [entry for entry in groups.get("appendices", []) if entry not in front]
+    for kind, entries in (("chapter", chapters), ("appendix", appendices)):
         for index, entry in enumerate(entries, start=1):
-            if not entry.endswith(".qmd"):
+            if not entry.endswith(".qmd") or entry in front:
                 continue
             path = directory / (entry[:-4] + ".html")
             if not path.is_file():

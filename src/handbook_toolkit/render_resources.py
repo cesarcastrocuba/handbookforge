@@ -30,6 +30,7 @@ RESOURCE_NAMES = (
     "html/search-palette.js",
     "html/chapter-header.js",
     "html/theme-transition.js",
+    "html/page-transition.js",
     "html/favicon.svg",
     "fonts/inter/Inter-Regular.ttf",
     "fonts/inter/Inter-Bold.ttf",

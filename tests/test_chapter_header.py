@@ -45,7 +45,7 @@ def fixture_html(*, callout: bool = True, words: int = 470) -> str:
             '<header id="title-block-header" class="quarto-title-block"><div class="quarto-title">'
             '<h1 class="title">2&nbsp; Chapter One</h1></div></header>'
             + rail + sections + "</main>"
-            '<script id="handbook-chapter-header">void 0;</script></body></html>')
+            '<script id="handbook-chapter-track">void 0;</script></body></html>')
 
 
 class ChapterHeaderUnitTests(unittest.TestCase):
@@ -93,6 +93,22 @@ class ChapterHeaderUnitTests(unittest.TestCase):
             self.assertIn("Appendix A", (root / "appendix.html").read_text())
             self.assertNotIn('class="handbook-chapter-head"', (root / "front.html").read_text())
 
+    def test_a_front_matter_part_listed_under_chapters_keeps_no_header(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for name in ("front.html", "chapter.html"):
+                (root / name).write_text(fixture_html(), encoding="utf-8")
+            count = add_chapter_headers(root, {
+                "chapters": ["front.qmd", "chapter.qmd"],
+                "appendices": [],
+                "front": ["front.qmd"],
+            })
+            self.assertEqual(count, 1)
+            self.assertNotIn('class="handbook-chapter-head"', (root / "front.html").read_text())
+            chapter = (root / "chapter.html").read_text()
+            self.assertIn("Chapter 1 of 1", chapter)
+            self.assertIn('aria-current="step"', chapter)
+
     def test_a_second_pass_keeps_one_header(self) -> None:
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
@@ -117,9 +133,12 @@ class ChapterHeaderBrowserTests(unittest.TestCase):
         render = support.TOOLS_ROOT / "src/handbook_toolkit/render_data"
         (root / "tokens.css").write_text(design.book_theme_css(), encoding="utf-8")
         (root / "handbook.css").write_text(design.book_layout_css(), encoding="utf-8")
-        script = (render / "html/chapter-header.js").read_text(encoding="utf-8")
+        (root / "reading.css").write_text(design.reading_css(), encoding="utf-8")
+        header_script = (render / "html/chapter-header.js").read_text(encoding="utf-8")
+        nav_script = (render / "html/reading-nav.js").read_text(encoding="utf-8")
         (root / "header.html").write_text(
-            f'<script id="handbook-chapter-header">{script}</script>', encoding="utf-8")
+            f'<script id="handbook-chapter-track">{header_script}</script>'
+            f'<script id="handbook-reading-nav">{nav_script}</script>', encoding="utf-8")
         (root / "ch1.qmd").write_text(
             """\
 # Chapter One
@@ -159,7 +178,7 @@ book:
   chapters: [index.qmd, ch1.qmd]
 format:
   html:
-    css: [tokens.css, handbook.css]
+    css: [tokens.css, handbook.css, reading.css]
     include-after-body: [header.html]
 """,
             encoding="utf-8",
@@ -196,6 +215,12 @@ format:
                     page.wait_for_timeout(150)
                     self.assertTrue(page.locator(".handbook-track-item.is-current a")
                                     .get_attribute("href").endswith("#second-topic"))
+                    self.assertEqual(page.locator('.handbook-track-item.is-current a')
+                                     .get_attribute("aria-current"), "step")
+                    self.assertEqual(page.locator(".handbook-track-item a[aria-current]").count(), 1)
+                    self.assertEqual(
+                        page.locator(".handbook-chapter-head").evaluate(
+                            "e=>e.closest('#quarto-document-content') !== null"), True)
                     self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 1280)
                 page.set_viewport_size({"width": 390, "height": 844})
                 page.reload()
@@ -204,10 +229,14 @@ format:
                     self.assertEqual(head.evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length"), 1)
                     self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
                     self.assertEqual(page.locator(".handbook-chapter-rail").count(), 1)
+                    self.assertEqual(page.locator(".handbook-phone-bar").count(), 1)
+                    self.assertEqual(page.locator(".handbook-phone-nav").count(), 1)
                 page.set_viewport_size({"width": 320, "height": 720})
                 page.reload()
                 with self.subTest(width=320):
                     self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
+                    self.assertEqual(page.locator(".handbook-phone-bar").count(), 1)
+                    self.assertEqual(page.locator(".handbook-phone-nav").count(), 1)
             finally:
                 browser.close()
 

@@ -313,7 +313,7 @@ class QuartoPortalTests(unittest.TestCase):
 
         css=next(self.site.rglob('reading.css')).read_text()
         self.assertEqual(css,design.reading_css())
-        self.assertNotIn("@view-transition", css)
+        self.assertIn("@view-transition", css)
         for name in pages:
             markup=(self.site/name).read_text()
 
@@ -352,6 +352,8 @@ class QuartoPortalTests(unittest.TestCase):
         })"""
         self.assertIn('id="handbook-theme-transition"',
                       (self.site / 'index.html').read_text())
+        self.assertIn('id="handbook-page-transition"',
+                      (self.site / 'index.html').read_text())
         with support.serve_directory(self.site) as base, sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
@@ -369,7 +371,8 @@ class QuartoPortalTests(unittest.TestCase):
                 switched = page.evaluate(state)
                 self.assertTrue(switched['dark'])
                 self.assertEqual(switched['checked'], 'true')
-                page.wait_for_timeout(600)
+                page.wait_for_function(
+                    '!document.documentElement.classList.contains("handbook-theme-transition")')
                 self.assertEqual(page.evaluate(state)['stored'], 'alternate')
                 page.reload()
                 page.evaluate('document.fonts.ready')
@@ -383,7 +386,8 @@ class QuartoPortalTests(unittest.TestCase):
                 page.wait_for_function('window.__themeTransitionCalls === 1')
                 page.wait_for_function('!document.body.classList.contains("quarto-dark")')
                 self.assertFalse(page.evaluate(state)['dark'])
-                page.wait_for_timeout(600)
+                page.wait_for_function(
+                    '!document.documentElement.classList.contains("handbook-theme-transition")')
                 page.keyboard.press('Space')
                 page.wait_for_function('window.__themeTransitionCalls === 2')
                 page.wait_for_function('document.body.classList.contains("quarto-dark")')
@@ -413,6 +417,85 @@ class QuartoPortalTests(unittest.TestCase):
                     self.assertTrue(page.evaluate(state)['dark'])
                     self.assertEqual(page.evaluate('typeof document.startViewTransition'),
                                      'undefined')
+                    context.close()
+                finally:
+                    firefox.close()
+            finally:
+                browser.close()
+
+    def test_content_only_page_transition_names_the_content(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        instrument = """window.__pageReveal = null;
+          window.__pageAnims = [];
+          addEventListener('pagereveal', (event) => {
+            window.__pageReveal = event.viewTransition ? 'vt' : 'none';
+            const seen = {};
+            let attempts = 0;
+            const capture = () => {
+              for (const animation of document.getAnimations({subtree:true})) {
+                const pseudo = animation.effect.pseudoElement;
+                if (pseudo && pseudo.startsWith('::view-transition-')) seen[pseudo] = {
+                  pseudo: pseudo,
+                  name: animation.animationName,
+                  duration: animation.effect.getTiming().duration,
+                };
+              }
+              window.__pageAnims = Object.values(seen);
+              if (++attempts < 20) setTimeout(capture, 10);
+            };
+            capture();
+          });"""
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context = browser.new_context(viewport={'width': 1280, 'height': 900},
+                                              color_scheme='light')
+                page = context.new_page()
+                page.add_init_script(instrument)
+                page.goto(f'{base}/index.html')
+                self.assertEqual(page.evaluate(
+                    'getComputedStyle(document.querySelector("#quarto-document-content"))'
+                    '.viewTransitionName'), 'handbook-content')
+                self.assertEqual(page.evaluate(
+                    'getComputedStyle(document.querySelector("#quarto-header"))'
+                    '.viewTransitionName'), 'none')
+                page.locator('a#how-it-works').click()
+                page.wait_for_url('**/how-it-works.html')
+                page.wait_for_function('window.__pageReveal === "vt"')
+                page.wait_for_function('window.__pageAnims.length > 0')
+                animations = page.evaluate('window.__pageAnims')
+                by_pseudo = {item['pseudo']: item for item in animations}
+                self.assertEqual(by_pseudo['::view-transition-old(handbook-content)']['duration'],
+                                 150)
+                self.assertNotIn('::view-transition-old(root)', by_pseudo)
+                self.assertNotIn('::view-transition-new(root)', by_pseudo)
+                context.close()
+
+                reduced = browser.new_context(viewport={'width': 390, 'height': 844},
+                                               color_scheme='light', reduced_motion='reduce')
+                page = reduced.new_page()
+                page.add_init_script(instrument)
+                page.goto(f'{base}/index.html')
+                page.locator('a#how-it-works').click()
+                page.wait_for_url('**/how-it-works.html')
+                page.wait_for_function('window.__pageReveal === "none"')
+                page.wait_for_timeout(100)
+                self.assertEqual(page.evaluate('window.__pageAnims'), [])
+                reduced.close()
+
+                firefox = playwright.firefox.launch()
+                try:
+                    context = firefox.new_context(viewport={'width': 390, 'height': 844})
+                    page = context.new_page()
+                    page.add_init_script(instrument)
+                    page.goto(f'{base}/index.html')
+                    page.locator('a#how-it-works').click()
+                    page.wait_for_url('**/how-it-works.html')
+                    self.assertIn('How the platform works', page.locator('h1').inner_text())
+                    self.assertIsNone(page.evaluate('window.__pageReveal'))
                     context.close()
                 finally:
                     firefox.close()

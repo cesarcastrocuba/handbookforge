@@ -660,8 +660,9 @@ def _render_config(
         html_format["include-after-body"] = after
     for resource, script_id in (("html/reading-nav.js", "handbook-reading-nav"),
                                 ("html/search-palette.js", "handbook-search-palette"),
-                                ("html/chapter-header.js", "handbook-chapter-header"),
-                                ("html/theme-transition.js", "handbook-theme-transition")):
+                                ("html/chapter-header.js", "handbook-chapter-track"),
+                                ("html/theme-transition.js", "handbook-theme-transition"),
+                                ("html/page-transition.js", "handbook-page-transition")):
         if resource in resources:
             script = resources[resource].read_text(encoding="utf-8")
             after = html_format.get("include-after-body") or []

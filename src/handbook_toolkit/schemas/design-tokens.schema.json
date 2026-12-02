@@ -130,6 +130,9 @@
         "easing",
         "reveal_ms",
         "sweep_ms",
+        "page_out_ms",
+        "page_in_ms",
+        "page_easing",
         "stagger_ms",
         "stagger_limit",
         "enter_easing",
@@ -171,6 +174,25 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 300
+        },
+        "page_out_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 300
+        },
+        "page_in_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 300
+        },
+        "page_easing": {
+          "type": "string",
+          "enum": [
+            "ease",
+            "ease-out",
+            "ease-in-out",
+            "linear"
+          ]
         },
         "stagger_ms": {
           "type": "integer",
