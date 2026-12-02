@@ -44,6 +44,7 @@ class RenderResourceTests(unittest.TestCase):
                          if not any(fnmatch.fnmatch(name, pattern) for pattern in patterns))
         self.assertEqual(missing, [])
         self.assertIn("render_data/html/table-scrollers.js", files)
+        self.assertIn("render_data/html/reading-nav.js", files)
         self.assertIn("render_data/html/theme-transition.js", files)
         self.assertIn("render_data/html/page-transition.js", files)
 

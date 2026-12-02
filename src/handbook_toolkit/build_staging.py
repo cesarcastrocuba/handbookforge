@@ -658,39 +658,19 @@ def _render_config(
             after = list(after)
         after.append({"text": f'<script id="handbook-table-scrollers">{script}</script>'})
         html_format["include-after-body"] = after
-    if "html/search-palette.js" in resources:
-        script = resources["html/search-palette.js"].read_text(encoding="utf-8")
-        after = html_format.get("include-after-body")
-        if after is None:
-            after = []
-        elif isinstance(after, str):
-            after = [after]
-        else:
-            after = list(after)
-        after.append({"text": f'<script id="handbook-search-palette">{script}</script>'})
-        html_format["include-after-body"] = after
-    if "html/theme-transition.js" in resources:
-        script = resources["html/theme-transition.js"].read_text(encoding="utf-8")
-        after = html_format.get("include-after-body")
-        if after is None:
-            after = []
-        elif isinstance(after, str):
-            after = [after]
-        else:
-            after = list(after)
-        after.append({"text": f'<script id="handbook-theme-transition">{script}</script>'})
-        html_format["include-after-body"] = after
-    if "html/page-transition.js" in resources:
-        script = resources["html/page-transition.js"].read_text(encoding="utf-8")
-        after = html_format.get("include-after-body")
-        if after is None:
-            after = []
-        elif isinstance(after, str):
-            after = [after]
-        else:
-            after = list(after)
-        after.append({"text": f'<script id="handbook-page-transition">{script}</script>'})
-        html_format["include-after-body"] = after
+    for resource, script_id in (("html/reading-nav.js", "handbook-reading-nav"),
+                                ("html/search-palette.js", "handbook-search-palette"),
+                                ("html/theme-transition.js", "handbook-theme-transition"),
+                                ("html/page-transition.js", "handbook-page-transition")):
+        if resource in resources:
+            script = resources[resource].read_text(encoding="utf-8")
+            after = html_format.get("include-after-body") or []
+            if isinstance(after, str):
+                after = [after]
+            else:
+                after = list(after)
+            after.append({"text": f'<script id="{script_id}">{script}</script>'})
+            html_format["include-after-body"] = after
     execute = config.setdefault("execute", {})
     if not isinstance(execute, dict):
         raise BuildError("publishing/_quarto.yml execute section must be a mapping")

@@ -13,6 +13,15 @@ semantic versioning once the toolkit is published.
   one-line excerpt, and the footer carries the key hints and total. It works with the keyboard, in
   both themes and at 390 px, where the dialog fills the screen with the input at the top (change
   `0119`).
+- Book reading sites get sidebar option A: the book's real parts with a callout-colour mark and a
+  count (plain for front matter, `read/total` for chapters, a letter range for appendices),
+  monospace chapter numbers, a tinted current page with a 3 px inset accent bar, read rings after
+  the reader has scrolled 90% of the page, and a `Progress n / total` line. Read paths stay in the
+  reader's `localStorage`, scoped to the book's site path, and the sidebar renders without marks
+  when storage is unavailable. At 768 px and below, a slim fixed top bar reuses Quarto's menu,
+  search and theme controls, a 2 px progress line follows the scroll, and a fixed bottom bar shows
+  Back and `Next: <title>`, hides while scrolling down and returns on scroll up or at the end.
+  The portal sidebar and the desktop header are unchanged (change `0121`, `HUB-DEC-050`).
 - The hub portal and the book reading sites reveal a theme change in a 450 ms circle growing from
   the theme toggle when View Transitions are available, using one packaged script that wraps
   Quarto's own toggle. Reduced motion and browsers without View Transitions switch instantly, the

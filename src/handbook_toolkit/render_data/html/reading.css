@@ -184,3 +184,226 @@ footer.footer .nav-footer a { color: var(--accent); }
 
 /* Quarto repeats book.description in the title block; the cover has its own summary. */
 .quarto-title-block .description { display: none; }
+
+/* Book sidebar (option A) and phone reading bars (change 0121). The script adds
+   .handbook-nav only on a book page, so the portal sidebar is untouched. */
+#quarto-sidebar.handbook-nav .sidebar-menu-container > ul > li.sidebar-item-section > .sidebar-item-container > .sidebar-item-toggle {
+  display: flex;
+  align-items: center;
+  gap: {{nav-sidebar-gap}};
+  width: 100%;
+}
+#quarto-sidebar.handbook-nav .handbook-nav-mark {
+  flex: none;
+  width: {{nav-sidebar-mark-w}};
+  height: {{nav-sidebar-mark-h}};
+  border-radius: {{nav-sidebar-radius}};
+  background: var(--handbook-nav-mark);
+}
+#quarto-sidebar.handbook-nav .handbook-nav-count {
+  flex: none;
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: {{nav-sidebar-count}};
+  font-weight: 500;
+  color: var(--muted);
+}
+#quarto-sidebar.handbook-nav .sidebar-section {
+  margin: {{nav-sidebar-gap}} 0 {{nav-sidebar-gap}} {{nav-sidebar-indent}};
+  padding-left: {{nav-sidebar-pad}};
+  border-left: {{nav-phone-border}} solid var(--border);
+}
+#quarto-sidebar.handbook-nav .sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: {{nav-sidebar-gap}};
+  border-radius: {{nav-sidebar-radius}};
+}
+#quarto-sidebar.handbook-nav .sidebar-link .chapter-number {
+  font-family: var(--font-mono);
+  font-size: {{nav-sidebar-number}};
+  font-weight: 500;
+  color: var(--muted);
+}
+#quarto-sidebar.handbook-nav .sidebar-item-container a.sidebar-link.active {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--canvas));
+  border-left: 0;
+  border-radius: {{nav-sidebar-radius}};
+  box-shadow: inset {{nav-sidebar-current}} 0 0 var(--accent);
+  padding-left: {{nav-sidebar-gap}};
+  font-weight: 700;
+}
+#quarto-sidebar.handbook-nav .sidebar-link .handbook-nav-dot {
+  flex: none;
+  width: {{nav-sidebar-dot}};
+  height: {{nav-sidebar-dot}};
+  margin-left: auto;
+  border: {{nav-sidebar-dot-border}} solid var(--border);
+  border-radius: 50%;
+}
+#quarto-sidebar.handbook-nav .handbook-nav-read .handbook-nav-dot {
+  background: var(--callout-tip-accent);
+  border-color: var(--callout-tip-accent);
+}
+#quarto-sidebar.handbook-nav .handbook-nav-progress {
+  display: flex;
+  align-items: center;
+  gap: {{nav-sidebar-gap}};
+  margin-top: {{nav-sidebar-progress-pad}};
+  padding: {{nav-sidebar-progress-pad}};
+  border: {{nav-phone-border}} solid var(--border);
+  border-radius: {{nav-sidebar-box}};
+  font-family: var(--font-sans);
+  font-size: {{nav-sidebar-progress-font}};
+  font-weight: 600;
+  color: var(--text);
+}
+#quarto-sidebar.handbook-nav .handbook-nav-bar {
+  flex: 1;
+  height: {{nav-sidebar-progress}};
+  overflow: hidden;
+  border-radius: {{nav-sidebar-progress-radius}};
+  background: var(--border);
+}
+#quarto-sidebar.handbook-nav .handbook-nav-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--callout-tip-accent);
+}
+
+html.handbook-phone body {
+  padding-top: calc({{nav-phone-top}} + env(safe-area-inset-top)) !important;
+  padding-bottom: calc({{nav-phone-bottom}} + env(safe-area-inset-bottom)) !important;
+}
+html.handbook-phone #quarto-header,
+html.handbook-phone .page-navigation {
+  display: none;
+}
+html.handbook-phone #quarto-sidebar.quarto-sidebar-collapse-item {
+  top: calc({{nav-phone-top}} + env(safe-area-inset-top)) !important;
+  min-height: 0 !important;
+  max-height: calc(100dvh - {{nav-phone-top}} - env(safe-area-inset-top)) !important;
+  height: calc(100dvh - {{nav-phone-top}} - env(safe-area-inset-top)) !important;
+}
+html.handbook-phone #quarto-sidebar-glass {
+  top: calc({{nav-phone-top}} + env(safe-area-inset-top));
+}
+html.handbook-phone #quarto-sidebar.handbook-nav .sidebar-menu-container {
+  padding-bottom: calc({{nav-phone-bottom}} + env(safe-area-inset-bottom));
+}
+.handbook-phone-bar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  gap: {{nav-sidebar-gap}};
+  box-sizing: border-box;
+  min-height: calc({{nav-phone-bar}} + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) max({{nav-phone-pad}}, env(safe-area-inset-right)) 0 max({{nav-phone-pad}}, env(safe-area-inset-left));
+  border-bottom: {{nav-phone-border}} solid var(--border);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur({{nav-phone-blur}});
+}
+.handbook-phone-bar :is(.quarto-btn-toggle, .quarto-search-button, .quarto-color-scheme-toggle) {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: {{nav-phone-target}};
+  min-width: {{nav-phone-target}};
+  height: {{nav-phone-target}};
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+}
+.handbook-phone-bar .bi {
+  font-size: {{nav-phone-icon}};
+}
+.handbook-phone-bar .quarto-color-scheme-toggle .bi::before {
+  content: "";
+  display: inline-block;
+  width: {{nav-phone-icon}};
+  height: {{nav-phone-icon}};
+  border: {{nav-phone-border}} solid currentColor;
+  border-radius: 50%;
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+.handbook-phone-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--heading);
+  font-family: var(--font-sans);
+  font-size: {{nav-phone-title}};
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.handbook-phone-progress {
+  position: fixed;
+  top: calc({{nav-phone-bar}} + env(safe-area-inset-top));
+  right: 0;
+  left: 0;
+  z-index: 1100;
+  height: {{nav-phone-line}};
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.handbook-phone-nav {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1100;
+  display: flex;
+  gap: {{nav-sidebar-gap}};
+  box-sizing: border-box;
+  padding: {{nav-sidebar-gap}} max({{nav-phone-pad}}, env(safe-area-inset-right)) calc({{nav-sidebar-gap}} + env(safe-area-inset-bottom)) max({{nav-phone-pad}}, env(safe-area-inset-left));
+  border-top: {{nav-phone-border}} solid var(--border);
+  background: var(--surface);
+}
+.handbook-phone-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: {{nav-phone-target}};
+  padding: 0 {{nav-phone-pad}};
+  border: {{nav-phone-border}} solid var(--border);
+  border-radius: {{nav-sidebar-radius}};
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: {{nav-phone-font}};
+  font-weight: 600;
+  text-decoration: none;
+}
+.handbook-phone-nav .handbook-phone-back {
+  flex: none;
+}
+.handbook-phone-nav .handbook-phone-next {
+  justify-content: space-between;
+  flex: 1;
+  min-width: 0;
+  gap: {{nav-sidebar-gap}};
+  border-color: var(--accent-solid);
+  background: var(--accent-solid);
+  color: var(--on-solid);
+}
+.handbook-phone-nav .handbook-phone-next span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.handbook-phone-nav.handbook-phone-nav-hidden {
+  transform: translateY(calc(100% + env(safe-area-inset-bottom)));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .handbook-phone-nav {
+    transition: transform {{motion-normal-ms}} {{motion-easing}};
+  }
+}
