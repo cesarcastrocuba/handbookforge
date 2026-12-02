@@ -5,6 +5,17 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-02
+
+Minor release prepared by change `0134`. It carries the design plan the Owner approved on 2026-12-02,
+merged since `toolkit-v0.18.0` (`76e6cbd`): the design-contract capture and checks (`0127`, PR 201;
+a hub script, not book payload), the edition status on the reading-site cover (`0128`, PR 202), the
+shared scale and Inter SemiBold (`0129`, PR 203), the reading chrome written at build time (`0130`,
+PR 204), the chapter header (`0131`, PR 205), the search palette (`0132`, PR 206) and the portal home
+(`0133`, PR 207). The changes are HTML, CSS, JavaScript and one web font. The PDF and Word builders
+are unchanged: the sample DOCX built by PR 207's CI differs from the published `v0.6.2` only in the
+edition table's version and status text.
+
 ### Added
 
 - Change `0127`: `tools/scripts/visual_audit.py` captures the reading site and the portal at 1440
