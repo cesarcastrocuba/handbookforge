@@ -57,8 +57,6 @@ semantic versioning once the toolkit is published.
   `rel="expect"` link (only without reduced motion) keeps the bottom bar in the snapshot. This
   closes the audit findings A1–A5 and E2.
 
-### Fixed
-
 - Change `0128`: the reading-site cover of a release build said "Prepared — not released" (SA
   `v6.0.3`) or "Prepared — not published" (sample `v0.6.2`). It printed the book-owned metadata
   `status`, which books keep at "Prepared" until the tag, and the release build runs before the tag
