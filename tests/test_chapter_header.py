@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402
 
-from handbook_toolkit import design  # noqa: E402
+from handbook_toolkit import design, site_chrome  # noqa: E402
 from handbook_toolkit.reading_site import (  # noqa: E402
     add_chapter_headers,
     chapter_header_html,
@@ -190,6 +190,7 @@ format:
         chapter.write_text(chapter_header_html(chapter.read_text(encoding="utf-8"),
                                                kind="chapter", number=2, total=2),
                            encoding="utf-8")
+        site_chrome.apply_book_site(cls.site)
 
     def test_header_track_and_rail(self) -> None:
         try:
@@ -229,14 +230,14 @@ format:
                     self.assertEqual(head.evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length"), 1)
                     self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
                     self.assertEqual(page.locator(".handbook-chapter-rail").count(), 1)
-                    self.assertEqual(page.locator(".handbook-phone-bar").count(), 1)
-                    self.assertEqual(page.locator(".handbook-phone-nav").count(), 1)
+                    self.assertTrue(page.locator(".handbook-phone-bar").is_visible())
+                    self.assertTrue(page.locator(".handbook-phone-nav").is_visible())
                 page.set_viewport_size({"width": 320, "height": 720})
                 page.reload()
                 with self.subTest(width=320):
                     self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
-                    self.assertEqual(page.locator(".handbook-phone-bar").count(), 1)
-                    self.assertEqual(page.locator(".handbook-phone-nav").count(), 1)
+                    self.assertTrue(page.locator(".handbook-phone-bar").is_visible())
+                    self.assertTrue(page.locator(".handbook-phone-nav").is_visible())
             finally:
                 browser.close()
 

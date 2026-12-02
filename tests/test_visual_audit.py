@@ -32,6 +32,7 @@ def _page(**overrides):
         "hubLinks": [{"visible": True, "inHeader": False, "inSidebar": True}],
         "transitionNames": {"handbook-phone-bar": "handbook-topbar", "handbook-phone-nav": "handbook-bottombar"},
         "transitionDuplicates": [], "hubReachable": True,
+        "navRenderBlocked": True,
         "sidebarFirst": "Document Control", "brand": "Probe Book", "sidebarEnhanced": True,
         "scrollWidth": 390,
     }
@@ -128,6 +129,10 @@ class CheckTests(unittest.TestCase):
         self.assertEqual([audit.control_role(label) for label in
                           ("Open navigation", "Menu", "Search", "Toggle dark mode", "handbook-phone-title")],
                          ["menu", "menu", "search", "theme", "title"])
+
+    def test_a_bottom_bar_parsed_after_the_reveal_fails_the_transition_check(self):
+        measure = _measure(**{"book-chapter/phone/light": {"navRenderBlocked": False}})
+        self.assertFalse(_results(measure)["A2-bars-own-transition-layer"])
 
     def test_clamped_track_labels_fail_even_without_overflow(self):
         measure = _measure(**{"book-chapter/desktop/light": {

@@ -39,12 +39,6 @@ MONO_ALLOWED = "code, pre, kbd, samp, .sourceCode, .manuscript-card"
 
 # Checks that the toolkit fails today. A fix removes its id in the same pull request.
 KNOWN_GAPS = frozenset({
-    "A1-chrome-without-js",
-    "A2-bars-own-transition-layer",
-    "A3-sidebar-without-js",
-    "A4-hub-link-on-phone",
-    "A5-same-phone-bar",
-    "A5-search-on-phone",
     "B1-same-title-scale",
     "C1-rail-title-size",
     "C2-track-fits",
@@ -52,7 +46,6 @@ KNOWN_GAPS = frozenset({
     "D1-palette-mark-padding",
     "D1-palette-title-size",
     "D1-no-mono-in-palette",
-    "E2-sidebar-no-duplicate-title",
 })
 
 
@@ -173,6 +166,7 @@ MEASURE = """(args) => {
     if (name && name !== 'none' && visible(e)) seenNames[name] = (seenNames[name] || 0) + 1;
   }
   out.transitionDuplicates = Object.keys(seenNames).filter(name => seenNames[name] > 1);
+  out.navRenderBlocked = !!document.querySelector('link[rel="expect"][blocking~="render"][href="#handbook-phone-nav"]');
   const firstSidebar = document.querySelector('#quarto-sidebar .sidebar-item a, #quarto-sidebar .sidebar-link');
   const brand = document.querySelector('.navbar-title, .navbar-brand');
   out.sidebarFirst = firstSidebar ? firstSidebar.textContent.trim() : null;
@@ -363,11 +357,15 @@ def evaluate_checks(measure: dict) -> list[dict]:
     names = chapter_phone.get("transitionNames", {})
     bar_names = [names.get(key) for key in ("handbook-phone-bar", "handbook-phone-nav")]
     duplicates = chapter_phone.get("transitionDuplicates", [])
+    # The bottom bar closes the body: without a render-blocking expect link the new page is
+    # revealed before the parser reaches it and the bar misses the transition snapshot.
+    blocked = chapter_phone.get("navRenderBlocked")
     reveals = {key: value.get("reveal") for key, value in measure.items() if key.startswith("transition/")}
     check("A2-bars-own-transition-layer",
           all(name not in (None, "none") for name in bar_names) and len(set(bar_names)) == 2
-          and not duplicates and bool(reveals) and all(value == "ready" for value in reveals.values()),
-          {"names": names, "duplicates": duplicates, "reveal": reveals})
+          and not duplicates and bool(reveals) and all(value == "ready" for value in reveals.values())
+          and blocked is True,
+          {"names": names, "duplicates": duplicates, "reveal": reveals, "navRenderBlocked": blocked})
     check("A3-sidebar-without-js", nojs.get("book-chapter/desktop", {}).get("sidebarEnhanced") is True,
           {"sidebarEnhanced": nojs.get("book-chapter/desktop", {}).get("sidebarEnhanced")})
     book_phone = [value for key, value in phone.items() if key.startswith("book-")]

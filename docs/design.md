@@ -278,14 +278,22 @@ breadcrumb, chips, rail and track wrap without horizontal scrolling.
 ## Book navigation and phone bars
 
 The book reading site keeps the book's own `_quarto.yml` structure; the sidebar does not invent
-parts or editorial groups. `reading-nav.js` enhances Quarto's native sidebar on book pages and also
-builds the guide rail on the portal's help pages:
+parts or editorial groups. The build writes the chrome into the HTML (`site_chrome.py`, change
+`0130`): it enhances Quarto's native sidebar on book pages, writes the guide rail on the portal's help
+pages and writes both phone bars into every page. CSS alone decides which chrome a width shows, so a
+page is never seen first as Quarto left it and then rebuilt, with or without JavaScript.
+`reading-nav.js` keeps only state: the read marks and counts, the guide drawer, the scroll-hidden
+bottom bar, the progress line and the section spy.
+
+- the first sidebar entry, which repeats the book title already linked from the navbar and the phone
+  title, is dropped;
 
 - every top-level section gets a small mark from the callout palette, in token order, and a count on
   the right: a plain page count for front matter, `read/total` for chapters, and a letter range for
   appendices;
-- chapter and appendix numbers use the monospace face, the current page gets a tint, accent text and
-  a 3 px inset accent bar, and a ring on the right fills when the page is read;
+- chapter and appendix numbers use the sans face with tabular figures, the current page gets a
+  tint, accent text, a 3 px inset accent bar and `aria-current="page"`, and a ring on the right
+  fills when the page is read;
 - a page is read when the reader has scrolled 90% of its scrollable range. The set of read page paths is stored in
   `localStorage` under a key scoped to the book's site path, every access is guarded, and nothing is
   sent anywhere; without storage the sidebar renders without marks;
@@ -298,15 +306,26 @@ works, Create your handbook, Work with AI agents), "Publish and contribute" (Pub
 withdrawal, Contribute to a handbook) and "Reference" (Under the hood, Design contract, Questions
 and answers). Each group gets the next callout mark and its page count; the current page is
 highlighted, and its level-2 headings appear beneath it as sub-links with a scroll-spy (on the FAQ
-only the topic headings, not every question). The library home and the catalog pages keep no rail.
-On phones the guide rail opens from the same slim top bar, and Back/Next follow the guide order above.
+only the topic headings, not every question). The library home keeps its own layout; on a phone its
+menu opens the same guide list as a drawer. On phones the guide rail opens from the same slim top
+bar, and Back/Next follow the guide order above.
 
-At 768 px and below, the same script reuses Quarto's menu, search and theme controls in a slim fixed
-top bar with the page title, a 2 px reading-progress line, and a fixed bottom bar with Back and
-`Next: <title>` taken from Quarto's page navigation. The bottom bar hides while scrolling down and
-returns on scroll up or at the end; the content and the offcanvas sidebar clear both bars, touch
-targets are at least 44 px, safe-area insets apply, and the layout does not scroll horizontally from
-320 px. The transition is inside the reduced-motion guard, and desktop keeps the Quarto header.
+At 768 px and below every book and portal page shows the same top bar: menu, the page title (a link
+to the site's first page), search and theme, then a 2 px reading-progress line. A fixed bottom bar
+shows Back and `Next: <title>`, taken from Quarto's page navigation on book pages and from the guide
+order on the portal. The Quarto header is hidden at that width, so the links it carries (Handbook
+Hub, Source, Downloads; Library, Design contract and the hub repository on the portal) open at the
+top of the drawer. The bottom bar hides while scrolling down and returns on scroll up or at the end;
+the content and the offcanvas sidebar clear both bars, touch targets are at least 44 px, safe-area
+insets apply, and the layout does not scroll horizontally from 320 px. Desktop keeps the Quarto
+header.
+
+During a page transition each bar is a view-transition group of its own with no animation, so the
+new bars replace the old ones in place while only the content fades and slides beneath them. The
+bottom bar closes the body; a `<link rel="expect" blocking="render">` for it, limited to
+`prefers-reduced-motion: no-preference`, keeps the browser from revealing the new page before the
+parser has reached the bar. Without it the bar missed the transition snapshot and was hidden until
+the transition ended. The transition is inside the reduced-motion guard.
 `HUB-DEC-050` records the Owner's choice of sidebar option A together with the content-only page
 transition, chapter header and phone bars.
 

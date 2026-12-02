@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from importlib.resources import files
 from pathlib import Path
-import json
 import os
 import shutil
 import subprocess
@@ -11,7 +10,7 @@ import tempfile
 from typing import Any
 import yaml
 
-from . import design, portal_seo, stars
+from . import design, portal_seo, site_chrome, stars
 from .artifacts import omit_sitemap_times
 from .portal_catalog import read_catalog
 from .portal_design import design_page
@@ -86,17 +85,26 @@ def _prefetch_star_counts(books: list[dict[str, Any]]) -> None:
     stars.prefetch_counts(repositories)
 
 
-def guide_marker(name: str) -> str:
-    """Inline the one guide structure so the script builds the sidebar without a fetch."""
-    data = {
-        'current': name,
-        'groups': [{'label': label,
-                    'items': [{'slug': slug, 'title': title} for slug, title in items]}
-                   for label, items in GUIDE_GROUPS],
-        'order': [{'slug': slug, 'title': title} for slug, title in GUIDE_ORDER],
-    }
-    payload = json.dumps(data, ensure_ascii=False).replace('</', '<\\/')
-    return f'<script id="handbook-guide-data" type="application/json">{payload}</script>\n\n'
+def apply_site_chrome(site: Path) -> None:
+    """Write the phone bars and the guide rail into the rendered pages (change 0130).
+
+    Guide pages get the rail beside the content; the library home gets the same structure as its
+    phone drawer only. The design-only preview is left as Quarto renders it.
+    """
+    from .portal import HUB_URL
+    links = [('Library', 'index.html'), ('Design contract', 'design.html'),
+             ('Handbook Hub on GitHub', HUB_URL)]
+    guides = {slug for slug, _title in GUIDE_ORDER}
+    for path in sorted(site.glob('*.html')):
+        name = path.stem
+        if name != 'index' and name not in guides:
+            continue
+        html = path.read_text(encoding='utf-8')
+        changed = site_chrome.apply_portal_chrome(
+            html, current=None if name == 'index' else name, groups=GUIDE_GROUPS,
+            order=GUIDE_ORDER, site=links)
+        if changed != html:
+            path.write_text(changed, encoding='utf-8')
 
 
 def stage_site(workspace: Path, books: list[dict[str, Any]], *, design_only: bool=False) -> None:
@@ -112,8 +120,8 @@ def stage_site(workspace: Path, books: list[dict[str, Any]], *, design_only: boo
     else:
         (workspace/'index.qmd').write_text(library_page(books),encoding='utf-8')
         for name in PAGES:
-            (workspace/(name+'.qmd')).write_text(guide_marker(name)+resource(name+'.qmd'),encoding='utf-8')
-        (workspace/'design.qmd').write_text(guide_marker('design')+design_page(),encoding='utf-8')
+            (workspace/(name+'.qmd')).write_text(resource(name+'.qmd'),encoding='utf-8')
+        (workspace/'design.qmd').write_text(design_page(),encoding='utf-8')
         navigation=[{'text':'Library','href':'index.qmd'},
                     {'text':'Guides','menu':[{'href':name+'.qmd'} for name in PAGES]},
                     {'text':'Design','href':'design.qmd'}, hub_star_item()]
@@ -161,6 +169,7 @@ def build_quarto_portal(catalog: Path | None, output: Path, *, design_only: bool
             raise ValueError('Quarto did not produce the portal index')
         omit_sitemap_times(site)
         if not design_only:
+            apply_site_chrome(site)
             portal_seo.apply_page_metadata(
                 site, books=books, site_url=SITE_URL, site_description=SITE_DESCRIPTION)
             portal_seo.write_robots(site, site_url=SITE_URL)
