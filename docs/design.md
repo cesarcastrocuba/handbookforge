@@ -193,6 +193,34 @@ result shows its title, its chapter/page context and a one-line excerpt, and the
 key hints and the total. The browser test runs in Chromium, Firefox and WebKit and asserts the
 text/background contrast in both themes.
 
+## Chapter header (change 0122)
+
+Every rendered chapter and appendix on a book reading site opens with a built header above its
+title. The build computes the numbers from the rendered page: body words divided by 230 words a
+minute, rounded with a floor of one minute, the count of level-2 sections, and the count of level-2
+headings whose title names a worked example. The values are static text, so no count changes when
+scripts are blocked, and front matter pages carry no header.
+
+A chapter shows `Chapters / Chapter N of M`; an appendix shows `Appendices / Appendix X`, with the
+letter taken from its position. The chips are `n min read`, `k sections` and, only when at least one
+exists, the worked-example count. The section track lists every level-2 section with its number and
+title, each item a real in-page link with focusable order following the sections; it spans the full
+reading column under the title and the rail, since real section titles do not fit beside a 250 px
+rail, and each label is clamped to three lines with the full title kept as a tooltip. A packaged script
+marks the section passing a quarter of the viewport as current, the sections above it as done, and
+updates the position label; without the script every link still navigates.
+
+The rail reuses the chapter's existing "When to Use This Chapter" callout: the build moves its list
+items into the rail and removes the callout, so the text appears once and nothing is invented. A
+chapter without that callout gets no rail.
+
+The header uses only contract tokens: `muted` and `text` for the breadcrumb and track, `accent` and
+`accent-solid`/`on-solid` for the current step, the tip accent for completed steps and the note,
+warning and tip accents for the three chips, over `canvas`, `surface` and `border`. The rail is 250 px
+beside the intro on a desktop and stacks under it at 860 px and below; the track becomes a vertical
+list at 600 px. No animation is added, so reduced motion needs no special case, and at 320 px the
+breadcrumb, chips, rail and track wrap without horizontal scrolling.
+
 ## Changing the contract
 
 - A new or changed colour role requires an entry for all three schemes, a declared contrast pair

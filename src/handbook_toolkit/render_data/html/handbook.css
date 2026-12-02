@@ -463,3 +463,42 @@ body.search-palette-open { overflow: hidden; }
   .search-palette-form { padding: {{book-metric-7}} {{book-metric-0}}; }
   .search-palette-footer { padding-bottom: calc({{book-metric-8}} + env(safe-area-inset-bottom, 0)); }
 }
+
+/* Built chapter header: breadcrumb, chips and the section track beside the "when" rail. */
+.handbook-chapter-head { display: grid; grid-template-columns: minmax(0, 1fr) {{book-metric-47}}; gap: {{book-metric-1}}; align-items: start; margin-block: {{book-metric-0}} {{book-metric-1}}; }
+.handbook-chapter-intro { grid-column: auto; min-width: 0; }
+.handbook-chapter-crumb { display: flex; flex-wrap: wrap; gap: {{book-metric-3}}; color: var(--muted); font-size: {{book-metric-18}}; }
+.handbook-chapter-crumb b { color: var(--text); font-weight: 700; }
+.handbook-chapter-chips { display: flex; flex-wrap: wrap; gap: {{book-metric-8}}; margin-block: {{book-metric-8}} {{book-metric-0}}; }
+.handbook-chip { display: inline-flex; align-items: center; gap: {{book-metric-3}}; padding: {{book-metric-34}} {{book-metric-7}}; border: {{book-metric-28}} solid var(--c); border-radius: var(--control-radius); background: color-mix(in srgb, var(--c) 12%, var(--surface)); color: var(--text); font-size: {{book-metric-18}}; font-weight: 700; }
+.handbook-chip svg { width: {{book-metric-42}}; height: {{book-metric-42}}; fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.handbook-chip--time { --c: var(--callout-warning-accent); }
+.handbook-chip--sections { --c: var(--callout-note-accent); }
+.handbook-chip--worked { --c: var(--callout-tip-accent); }
+.handbook-chapter-track { padding: {{book-metric-8}} {{book-metric-6}}; border: {{book-metric-5}} solid var(--border); border-radius: var(--card-radius); background: var(--canvas); }
+.handbook-chapter-track-head { display: flex; justify-content: space-between; gap: {{book-metric-8}}; color: var(--muted); font-size: {{book-metric-18}}; font-weight: 700; letter-spacing: {{book-metric-26}}; text-transform: uppercase; }
+.handbook-chapter-position { font-family: var(--font-mono); }
+.handbook-track { list-style: none; margin: {{book-metric-0}} 0 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); position: relative; }
+.handbook-track::before { content: ""; position: absolute; left: {{book-metric-42}}; right: {{book-metric-42}}; top: {{book-metric-42}}; border-top: {{book-metric-28}} solid var(--border); }
+.handbook-track-item { position: relative; z-index: 1; min-width: 0; text-align: center; }
+.handbook-track-item a { display: grid; justify-items: center; gap: {{book-metric-3}}; color: var(--muted); font-size: {{book-metric-18}}; line-height: 1.25; text-decoration: none; }
+.handbook-track-item i { width: calc({{book-metric-42}} * 2); height: calc({{book-metric-42}} * 2); display: grid; place-items: center; border: {{book-metric-28}} solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text); font: 700 {{book-metric-25}} var(--font-mono); font-style: normal; }
+.handbook-track-item span { padding-inline: {{book-metric-3}}; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.handbook-track-item.is-done i { border-color: var(--callout-tip-accent); background: color-mix(in srgb, var(--callout-tip-accent) 18%, var(--surface)); }
+.handbook-track-item.is-current a { color: var(--text); font-weight: 700; }
+.handbook-track-item.is-current i { border-color: var(--accent); background: var(--accent-solid); color: var(--on-solid); }
+.handbook-track-item a:focus-visible { outline: {{book-metric-28}} solid var(--accent); outline-offset: {{book-metric-30}}; border-radius: var(--control-radius); }
+.handbook-chapter-head > .handbook-chapter-rail { grid-column: auto; grid-row: auto; align-self: start; padding: {{book-metric-8}} {{book-metric-6}}; border: {{book-metric-5}} solid var(--border); border-radius: var(--card-radius); background: var(--canvas); font-size: {{book-metric-4}}; }
+.handbook-chapter-rail-title { margin: 0 0 {{book-metric-8}}; color: var(--muted); font-size: {{book-metric-18}}; font-weight: 700; letter-spacing: {{book-metric-26}}; line-height: 1.3; text-transform: uppercase; }
+.handbook-chapter-rail ul { list-style: none; margin: 0; padding: 0; display: grid; gap: {{book-metric-7}}; }
+.handbook-chapter-rail li { display: grid; grid-template-columns: calc({{book-metric-42}} + {{book-metric-3}}) minmax(0, 1fr); gap: {{book-metric-8}}; }
+.handbook-chapter-rail li span { width: {{book-metric-42}}; height: {{book-metric-42}}; margin-top: {{book-metric-3}}; border: {{book-metric-28}} solid var(--accent); border-radius: var(--control-radius); }
+@media (max-width: {{book-metric-48}}) {
+  .handbook-chapter-head { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: {{book-metric-36}}) {
+  .handbook-track { grid-auto-flow: row; gap: {{book-metric-8}}; }
+  .handbook-track::before { left: {{book-metric-42}}; right: auto; top: {{book-metric-42}}; bottom: {{book-metric-42}}; border-top: 0; border-left: {{book-metric-28}} solid var(--border); }
+  .handbook-track-item a { grid-template-columns: calc({{book-metric-42}} * 2) minmax(0, 1fr); justify-items: start; align-items: center; gap: {{book-metric-7}}; text-align: left; }
+  .handbook-track-item i { grid-row: 1; }
+}

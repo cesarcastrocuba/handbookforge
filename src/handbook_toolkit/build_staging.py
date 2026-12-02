@@ -669,6 +669,17 @@ def _render_config(
             after = list(after)
         after.append({"text": f'<script id="handbook-search-palette">{script}</script>'})
         html_format["include-after-body"] = after
+    if "html/chapter-header.js" in resources:
+        script = resources["html/chapter-header.js"].read_text(encoding="utf-8")
+        after = html_format.get("include-after-body")
+        if after is None:
+            after = []
+        elif isinstance(after, str):
+            after = [after]
+        else:
+            after = list(after)
+        after.append({"text": f'<script id="handbook-chapter-header">{script}</script>'})
+        html_format["include-after-body"] = after
     if "html/theme-transition.js" in resources:
         script = resources["html/theme-transition.js"].read_text(encoding="utf-8")
         after = html_format.get("include-after-body")

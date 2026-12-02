@@ -7,6 +7,12 @@ semantic versioning once the toolkit is published.
 
 ### Added
 
+- Every chapter and appendix on a book reading site opens with a built header: a
+  `Chapters / Chapter N of M` or `Appendices / Appendix X` breadcrumb, `n min read` and
+  `k sections` chips plus a worked-example count when present, a clickable section track that marks
+  the current section while scrolling, and a side rail that reuses the chapter's existing "When to
+  Use This Chapter" callout instead of repeating it. Counts come from the build, front matter has no
+  header, and the header wraps down to 320 px (change `0122`).
 - Search on the reading site and the portal is a command palette: `Ctrl`/`Cmd`+`K` or `/` opens a
   centred overlay over Quarto's own `search.json`, results are grouped by kind with a header and
   count, the matched term is highlighted, each result shows its title, chapter/page context and a

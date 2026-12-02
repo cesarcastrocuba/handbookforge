@@ -314,3 +314,163 @@ def mark_table_scrollers(directory: Path) -> int:
             path.write_text(updated, encoding="utf-8")
             marked += count
     return marked
+
+
+_CALLOUT_START = re.compile(r'<div\b[^>]*\bclass="[^"]*\bcallout\b[^"]*"[^>]*>', re.I)
+_DIV_TOKEN = re.compile(r'<div\b|</div\s*>', re.I)
+_TITLE_BLOCK = re.compile(r'<header\b[^>]*\bid="title-block-header"[^>]*>.*?</header>', re.S | re.I)
+_QUARTO_CRUMBS = re.compile(r'<nav\b[^>]*\bclass="[^"]*quarto-page-breadcrumbs[^"]*"[^>]*>.*?</nav>', re.S | re.I)
+_H2_SECTION = re.compile(
+    r'<section\b(?P<sattrs>[^>]*)>\s*<h2\b(?P<hattrs>[^>]*)>(?P<inner>.*?)</h2>', re.S | re.I)
+_SECTION_NUMBER = re.compile(
+    r'<span\b[^>]*\bclass="header-section-number"[^>]*>(.*?)</span>', re.S | re.I)
+
+
+def _plain_html(value: str) -> str:
+    return " ".join(unescape(re.sub(r"<[^>]+>", " ", value)).split())
+
+
+def _balanced_div(html: str, start: int) -> int | None:
+    depth = 0
+    for match in _DIV_TOKEN.finditer(html, start):
+        if match.group(0)[1] != "/":
+            depth += 1
+        else:
+            depth -= 1
+            if depth == 0:
+                return match.end()
+    return None
+
+
+def _when_to_use(html: str) -> tuple[str, list[str]]:
+    """Remove the chapter's existing 'When to Use This Chapter' callout and return its items."""
+    for match in _CALLOUT_START.finditer(html):
+        end = _balanced_div(html, match.start())
+        if end is None:
+            continue
+        block = html[match.start():end]
+        if "when to use this chapter" not in _plain_html(block).lower():
+            continue
+        items = [_plain_html(item) for item in re.findall(r"<li\b[^>]*>(.*?)</li>", block, re.S | re.I)]
+        items = [item for item in items if item]
+        if items:
+            return html[:match.start()] + html[end:], items
+    return html, []
+
+
+def _section_items(html: str) -> list[dict[str, str]]:
+    sections = []
+    for match in _H2_SECTION.finditer(html):
+        attrs = match.group("sattrs") + " " + match.group("hattrs")
+        anchor = re.search(r'\bid="([^"]+)"', attrs)
+        if anchor is None:
+            continue
+        inner = match.group("inner")
+        number_match = _SECTION_NUMBER.search(inner)
+        number = _plain_html(number_match.group(1)) if number_match else ""
+        title = _plain_html(_SECTION_NUMBER.sub("", inner))
+        if not title:
+            continue
+        sections.append({"id": anchor.group(1), "number": number, "title": title})
+    return sections
+
+
+def _word_count(html: str) -> int:
+    main = re.search(r"<main\b.*?</main>", html, re.S | re.I)
+    body = main.group(0) if main else html
+    body = re.sub(r"<(script|style)\b.*?</\1>", " ", body, flags=re.S | re.I)
+    text = unescape(re.sub(r"<[^>]+>", " ", body))
+    return len(re.findall(r"[^\W_]+(?:['’\-][^\W_]+)*", text, re.UNICODE))
+
+
+def _chip(kind: str, text: str) -> str:
+    icons = {
+        "time": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        "sections": '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+        "worked": '<path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6"/>',
+    }
+    return (f'<span class="handbook-chip handbook-chip--{kind}">'
+            f'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">{icons[kind]}</svg>'
+            f'{escape(text)}</span>')
+
+
+def chapter_header_html(html: str, *, kind: str, number: int, total: int) -> str:
+    """Add the built chapter header to one rendered chapter or appendix page."""
+    if kind not in {"chapter", "appendix"}:
+        return html
+    words = _word_count(html)
+    sections = _section_items(html)
+    worked = sum(1 for section in sections if "worked example" in section["title"].lower())
+    html, rail_items = _when_to_use(html)
+    html = _QUARTO_CRUMBS.sub('', html)
+    title = _TITLE_BLOCK.search(html)
+    if title is None:
+        return html
+
+    if kind == "chapter":
+        crumb = ('<div class="handbook-chapter-crumb"><span>Chapters</span>'
+                 f'<span aria-hidden="true">/</span><b>Chapter {number} of {total}</b></div>')
+    else:
+        letter = chr(ord("A") + number - 1) if number <= 26 else str(number)
+        crumb = ('<div class="handbook-chapter-crumb"><span>Appendices</span>'
+                 f'<span aria-hidden="true">/</span><b>Appendix {letter}</b></div>')
+
+    minutes = max(1, round(words / 230))
+    chips = [_chip("time", f"{minutes} min read"),
+             _chip("sections", f"{len(sections)} {'section' if len(sections) == 1 else 'sections'}")]
+    if worked:
+        chips.append(_chip("worked", f"{worked} worked {'example' if worked == 1 else 'examples'}"))
+    chips_html = '<div class="handbook-chapter-chips">' + "".join(chips) + "</div>"
+
+    track = ""
+    if sections:
+        first = sections[0]["number"] or "1"
+        last = sections[-1]["number"] or str(len(sections))
+        items = []
+        for index, section in enumerate(sections):
+            classes = "handbook-track-item"
+            if index == 0:
+                classes += " is-current"
+            items.append(
+                f'<li class="{classes}"><a href="#{escape(section["id"], quote=True)}">'
+                f'<i>{escape(section["number"] or str(index + 1))}</i>'
+                f'<span title="{escape(section["title"], quote=True)}">{escape(section["title"])}</span>'
+                '</a></li>')
+        track = ('<div class="handbook-chapter-track"><div class="handbook-chapter-track-head">'
+                 '<span>In this chapter</span>'
+                 '<span class="handbook-chapter-position"><span data-current>'
+                 f'{escape(first)}</span> of <span>{escape(last)}</span></span></div>'
+                 f'<ol class="handbook-track">{"".join(items)}</ol></div>')
+
+    rail = ""
+    if rail_items:
+        rail = ('<div class="handbook-chapter-rail" role="complementary" aria-label="Use this chapter when">'
+                '<h2 class="handbook-chapter-rail-title">Use this chapter when</h2><ul>'
+                + "".join(f'<li><span aria-hidden="true"></span>{escape(item)}</li>' for item in rail_items)
+                + '</ul></div>')
+
+    intro = crumb + title.group(0) + chips_html
+    replacement = (f'<div class="handbook-chapter-head"><div class="handbook-chapter-intro">'
+                   f'{intro}</div>{rail}</div>{track}')
+    return html[:title.start()] + replacement + html[title.end():]
+
+
+def add_chapter_headers(directory: Path, groups: dict[str, list[str]]) -> int:
+    """Add the built header to every rendered chapter and appendix page."""
+    updated = 0
+    for kind, entries in (("chapter", groups.get("chapters", [])),
+                          ("appendix", groups.get("appendices", []))):
+        for index, entry in enumerate(entries, start=1):
+            if not entry.endswith(".qmd"):
+                continue
+            path = directory / (entry[:-4] + ".html")
+            if not path.is_file():
+                continue
+            html = path.read_text(encoding="utf-8")
+            if 'class="handbook-chapter-head"' in html:
+                continue
+            changed = chapter_header_html(html, kind=kind, number=index, total=len(entries))
+            if changed != html:
+                path.write_text(changed, encoding="utf-8")
+                updated += 1
+    return updated

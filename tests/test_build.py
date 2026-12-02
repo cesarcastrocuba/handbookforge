@@ -600,6 +600,7 @@ class BuildTests(unittest.TestCase):
             with zipfile.ZipFile(output / "book-html.zip") as archive:
                 tables_page = archive.read("tables.html").decode("utf-8")
                 index_page = archive.read("index.html").decode("utf-8")
+                pilot_page = archive.read("manuscript/chapters/pilot.html").decode("utf-8")
             with zipfile.ZipFile(output / "book-html.zip") as archive:
                 for name, label in (("figures.html", "fig-fixture"), ("listings.html", "lst-fixture")):
                     page = archive.read(name).decode()
@@ -621,6 +622,10 @@ class BuildTests(unittest.TestCase):
             cover = Document(index_page).root
             self.assertEqual(len([a for a in cover.find("a") if a.text().strip() == "Start reading"]),1)
             self.assertTrue(cover.find("a", id="quarto-skip-link"))
+            self.assertIn('class="handbook-chapter-head"', pilot_page)
+            self.assertIn('Chapter 1 of 1', pilot_page)
+            self.assertIn('0 sections', pilot_page)
+            self.assertIn('id="handbook-chapter-header"', pilot_page)
             self.assertIn('"type": "overlay"', index_page)
             self.assertIn('id="handbook-search-palette"', index_page)
             for script in cover.find("script"):
@@ -632,7 +637,7 @@ class BuildTests(unittest.TestCase):
                 elif script.attrs.get("id"):
                     self.assertIn(script.attrs["id"], {"quarto-search-options", "quarto-html-before-body", "quarto-html-after-body",
                                         "handbook-table-scrollers", "handbook-search-palette",
-                                        "handbook-theme-transition"})
+                                        "handbook-theme-transition", "handbook-chapter-header"})
                 else:
                     self.assertTrue(script.text().strip().startswith("window.quartoScrollableRegionsLabels ="))
             footer = cover.find("footer")[0]
