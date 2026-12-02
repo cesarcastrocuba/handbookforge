@@ -792,7 +792,7 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertEqual([feature.find('span',**{'class':'feature-title'})[0].text()
                           for feature in features],
                          ['Git and GitHub','Any editor','The template','Quarto 1.11.9',
-                          'Pinned toolkit 0.17.1','An AI coding agent'])
+                          'Pinned toolkit 0.18.0','An AI coding agent'])
         tags=[tag.text() for tag in page.find('span',**{'class':'tag'})]
         self.assertEqual(len(tags),6)
         self.assertEqual(tags.count('Optional'),1)
