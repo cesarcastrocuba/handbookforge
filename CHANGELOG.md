@@ -5,6 +5,14 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- Change `0127`: `tools/scripts/visual_audit.py` captures the reading site and the portal at 1440
+  and 390 px in light and dark, the search palette, the pages without JavaScript and a page-to-page
+  navigation contact sheet. It measures the design-contract checks named after the 2026-12-02 design
+  audit and compares two captures side by side. The sample `edition-preview` runs it with
+  `--strict` against the `KNOWN_GAPS` list.
+
 ## [1.11.0] - 2026-12-02
 
 Template release prepared by change `0125` and published as `template-v1.11.0` (tag object `81b8b71`, mirror commit `df43b4b`, exported from hub `b96ad3a`; change `0126`). Template `1.11.0` pins toolkit `0.18.0`: hub commit
