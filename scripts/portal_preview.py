@@ -135,7 +135,7 @@ def browser_checks(root: Path,fixture: bool) -> dict:
                                     for anchor,suffix in (('type-scale','components'),('buttons','controls')):
                                         page.locator('#'+anchor).evaluate("el=>el.scrollIntoView({block:'start'})")
                                         page.screenshot(path=str(screens/f'design-{suffix}.{label}.{scheme}.png'))
-                            search = page.locator('#handbook-phone-bar .quarto-search-button')
+                            search = page.locator('#handbook-phone-bar .quarto-search-button:visible')
                             if not search.count():
                                 search = page.locator('#quarto-search')
                             search.first.click()
