@@ -634,7 +634,7 @@ footer.footer .nav-footer a { color: var(--accent); }
   /* Closing hides the drawer only after it has slid out; opening shows it at once. */
   @media (max-width: {{nav-phone-max}}) {
     .handbook-guide-sidebar:not(.handbook-guide-open) {
-      transition: transform {{motion-normal-ms}} {{motion-easing}}, visibility 0s linear {{motion-normal-ms}};
+      transition: transform {{motion-normal-ms}} {{motion-easing}}, visibility {{motion-normal-ms}} step-end;
     }
   }
 }
