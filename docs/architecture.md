@@ -1,6 +1,6 @@
 # Architecture
 
-**Date:** 2026-12-02. **Scope:** the platform at the toolkit `0.18.0` release (release prepared; tag pending), template `1.10.3`
+**Date:** 2026-12-02. **Scope:** the platform at toolkit `0.18.0` (tag `toolkit-v0.18.0` at `76e6cbd`), template `1.11.0` (release prepared; tag pending)
 and the two books listed in `catalog/catalog.json`. Current status lives in
 [`STATUS.md`](../STATUS.md); decisions live in [`decisions.md`](decisions.md).
 
@@ -69,7 +69,7 @@ deliberate upgrade pull request (`docs/template-distribution.md`, `docs/book-upg
 | Book repository | Own canonical Quarto sources, book-specific tests, release workflow and reading site | Copy shared validators, depend on a parent checkout, publish unapproved content |
 | `handbook-toolkit` | Validate book descriptors, profiles, catalog entries, manuscripts and references; build and verify publications; build the portal and reading-site resources | Contain book prose, credentials or hidden network calls |
 | Standard profile `1.1.0` | Declare required editorial elements, labels, placements and exceptions | Encode one book's topic or voice |
-| Template `1.10.3` | Provide a working book repository with CI, release and initialize workflows | Become a second copy of the toolkit |
+| Template `1.11.0` | Provide a working book repository with CI, release and initialize workflows | Become a second copy of the toolkit |
 | Catalog schema `1.2` | List approved books and immutable release pointers, with authors and optional download links | Link to branches, drafts or unverified builds |
 | Portal | Render a static Quarto discovery site from the catalog | Host canonical content or mutate release assets |
 

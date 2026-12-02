@@ -3,6 +3,19 @@
 Books pin exact toolkit and profile versions. Upgrades are deliberate changes reviewed like any
 other contribution; nothing upgrades automatically.
 
+## Example: toolkit 0.17.1 to 0.18.0
+
+1. Set `toolkit: "0.18.0"` in `book.yaml` and pin `76e6cbdefc73d6b521a79d79c3e5836f15bd3a86`
+   (`toolkit-v0.18.0`) in `requirements.txt`. The profile stays `1.1.0`.
+2. Optionally copy the `search:` block of template `1.11.0` into `publishing/_quarto.yml`; the
+   toolkit applies the same search options at build time, so `search: true` keeps working.
+3. The reading site changes: theme reveal, search palette (`Ctrl`/`Cmd`+`K` or `/`), sidebar option A
+   with read marks, phone top and Back/Next bars, content-only page transition and the chapter
+   header (changes `0118`–`0122`). Rebuild once and check a chapter at 1280 and 390 px in both
+   themes.
+4. No PDF, Word or Markdown builder changed (change `0124`), so this upgrade needs no desktop Word
+   check. `HUB-DEC-051` records the Owner's choice of new editions on `0.18.0`.
+
 ## Example: toolkit 0.17.0 to 0.17.1
 
 1. Set `toolkit: "0.17.1"` in `book.yaml` and pin `e491dcec26289a3ec4abf3b46a984fa1cfa75b3d`
