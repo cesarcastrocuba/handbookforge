@@ -57,7 +57,8 @@ from .build_staging import (
     _render_config,
     _extract_source,
 )
-from .reading_site import mark_table_scrollers, prepare_reading_site, restore_first_source, site_url
+from .reading_site import (add_chapter_headers, mark_table_scrollers, prepare_reading_site,
+                          restore_first_source, site_url)
 from .book_seo import collect_book_seo_context
 from .artifact_optimize import optimize_pdf, optimize_staged_pngs
 from .web_lists import generate_list_pages
@@ -360,6 +361,7 @@ def build_book(
         _run([quarto, "render", ".", "--to", "html", "--no-clean", "--no-execute"],
              cwd=workspace, env=environment)
         mark_table_scrollers(workspace / "_output")
+        add_chapter_headers(workspace / "_output", groups)
 
         compresslevel = 9 if optimize else None
         seo = collect_book_seo_context(

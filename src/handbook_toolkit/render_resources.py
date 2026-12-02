@@ -28,6 +28,7 @@ RESOURCE_NAMES = (
     "html/table-scrollers.js",
     "html/reading-nav.js",
     "html/search-palette.js",
+    "html/chapter-header.js",
     "html/theme-transition.js",
     "html/page-transition.js",
     "html/favicon.svg",
