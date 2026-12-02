@@ -204,11 +204,22 @@
     document.querySelectorAll('#quarto-document-content h2')
   ).filter((heading) => !heading.closest('.callout') && !heading.closest('.faq-anchor')).map((heading, index) => {
     const text = heading.textContent.replace(/\s+/g, ' ').trim();
-    if (!heading.id) {
-      heading.id = text.toLocaleLowerCase().replace(/[^a-z0-9]+/g, '-')
+    const section = heading.closest('section[id]');
+    const target = section || heading;
+    let id = target.id || heading.getAttribute('data-anchor-id');
+    if (!id) {
+      const base = text.toLocaleLowerCase().replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '') || `section-${index + 1}`;
+      let candidate = base;
+      let suffix = 2;
+      while (document.getElementById(candidate)) {
+        candidate = `${base}-${suffix}`;
+        suffix += 1;
+      }
+      id = candidate;
+      heading.id = id;
     }
-    return { heading, text };
+    return { heading: target, text, id };
   }).filter((item) => item.text);
 
   const guidePager = () => {
@@ -291,10 +302,10 @@
     if (current && sections.length) {
       const list = document.createElement('ul');
       list.className = 'handbook-guide-sections';
-      const links = sections.map(({ heading: target, text }) => {
+      const links = sections.map(({ heading: target, text, id }) => {
         const item = document.createElement('li');
         const link = document.createElement('a');
-        link.href = `#${target.id}`;
+        link.href = `#${id}`;
         link.textContent = text;
         item.append(link);
         list.append(item);
@@ -508,25 +519,32 @@
     else destroyPhone();
   };
 
-  if (isBook) {
-    sidebar.classList.add('handbook-nav');
-    sidebar.querySelectorAll('.chapter-number').forEach((number) => {
-      const text = number.textContent.trim();
-      if (/^\d+$/.test(text) && text.length < 2) number.textContent = text.padStart(2, '0');
-    });
-    sidebar.querySelectorAll('.sidebar-link.active').forEach((link) => {
-      if (!link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'page');
-    });
-    sidebar.querySelectorAll(':scope > .sidebar-menu-container > ul > li.sidebar-item-section')
-      .forEach(decorateSection);
-    buildProgress();
-    loadRead();
-    refresh();
-    if (atEnd()) markCurrent();
+  const start = () => {
+    if (isBook) {
+      sidebar.classList.add('handbook-nav');
+      sidebar.querySelectorAll('.chapter-number').forEach((number) => {
+        const text = number.textContent.trim();
+        if (/^\d+$/.test(text) && text.length < 2) number.textContent = text.padStart(2, '0');
+      });
+      sidebar.querySelectorAll('.sidebar-link.active').forEach((link) => {
+        if (!link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'page');
+      });
+      sidebar.querySelectorAll(':scope > .sidebar-menu-container > ul > li.sidebar-item-section')
+        .forEach(decorateSection);
+      buildProgress();
+      loadRead();
+      refresh();
+      if (atEnd()) markCurrent();
+    } else {
+      initGuide();
+    }
+    syncPhone();
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
   } else {
-    initGuide();
+    start();
   }
-  syncPhone();
   PHONE.addEventListener('change', syncPhone);
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', syncPhone);
