@@ -1384,10 +1384,20 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
                 'respect-user-color-scheme': True}},
         }
         body = 'Long paragraph. ' * 120
+        (root / 'figure.svg').write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="150" '
+            'viewBox="0 0 300 150"><rect width="300" height="150" fill="#ffffff"/>'
+            '<rect x="40" y="30" width="220" height="90" fill="#f4f1ea" '
+            'stroke="#00665f" stroke-width="4"/></svg>', encoding='utf-8')
+        figure = ('<figure id="cream-figure" class="quarto-figure handbook-raster">'
+                  '<img src="figure.svg" class="handbook-raster" alt="A cream figure">'
+                  '<figcaption>Figure 1. A cream figure.</figcaption></figure>\n\n')
         for name in ('index', 'front', 'intro', 'one', 'two', 'three', 'a', 'b', 'c'):
-            (root / f'{name}.qmd').write_text(f'# {name}\n\n{body}\n\n## Section\n\n{body}\n',
+            start = f'# {name}\n\n' + (figure if name == 'three' else '')
+            (root / f'{name}.qmd').write_text(f'{start}{body}\n\n## Section\n\n{body}\n',
                                               encoding='utf-8')
-        (root / 'references.qmd').write_text('# references\n\nShort page.\n', encoding='utf-8')
+        (root / 'references.qmd').write_text(
+            '# references\n\nShort page.\n\n## Section\n\nShort section.\n', encoding='utf-8')
         style = design.book_theme_css() + design.book_layout_css() + design.reading_css()
         nav = (support.SRC / 'handbook_toolkit/render_data/html/reading-nav.js').read_text()
         palette = (support.SRC / 'handbook_toolkit/render_data/html/search-palette.js').read_text()
@@ -1640,6 +1650,9 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
 
     def test_page_transition_keeps_sidebar_and_phone_bars_still(self):
         from playwright.sync_api import sync_playwright
+        tokens = design.load_tokens()['color']['canvas']
+        canvas = [tuple(int(tokens[scheme][index:index + 2], 16) for index in (1, 3, 5))
+                  for scheme in ('light', 'dark')]
         instrument = """window.__pageReveal = null;
           window.__pageAnims = [];
           addEventListener('pagereveal', (event) => {
@@ -1666,29 +1679,46 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
                 for width in (1280, 390):
                     context = browser.new_context(viewport={'width': width, 'height': 844},
                                                   reduced_motion='no-preference')
+                    context.add_init_script(
+                        "try{localStorage.setItem('quarto-color-scheme','default')}catch(e){}")
                     page = context.new_page()
                     page.add_init_script(instrument)
                     page.goto(f'{base}/three.html')
                     page.evaluate('document.fonts.ready')
+                    selectors = ['#quarto-header']
                     if width == 390:
                         self.assertEqual(page.locator('#handbook-phone-bar').count(), 1)
                         self.assertEqual(page.locator('#handbook-phone-nav').count(), 1)
-                        self.assertEqual(page.evaluate(
-                            "getComputedStyle(document.querySelector('#handbook-phone-bar'))"
-                            ".viewTransitionName"), 'none')
-                        self.assertEqual(page.evaluate(
-                            "getComputedStyle(document.querySelector('#handbook-phone-nav'))"
-                            ".viewTransitionName"), 'none')
+                        selectors += ['#handbook-phone-bar', '#handbook-phone-nav']
                         next_link = page.locator('.handbook-phone-next')
                     else:
-                        self.assertEqual(page.evaluate(
-                            "getComputedStyle(document.querySelector('#quarto-sidebar'))"
-                            ".viewTransitionName"), 'none')
+                        selectors += ['#quarto-sidebar', '#quarto-margin-sidebar']
                         next_link = page.locator('.nav-page-next a')
+                    for selector in selectors:
+                        self.assertEqual(page.evaluate(
+                            f'getComputedStyle(document.querySelector("{selector}"))'
+                            '.viewTransitionName'), 'none')
                     self.assertEqual(page.evaluate(
                         "getComputedStyle(document.querySelector('#quarto-document-content'))"
                         ".viewTransitionName"), 'handbook-content')
+                    before = {selector: page.locator(selector).bounding_box()
+                              for selector in selectors}
+                    figure = None
+                    if width == 390:
+                        figure = page.locator('#cream-figure').bounding_box()
+                        client = context.new_cdp_session(page)
+                        client.send('Animation.enable')
+                        client.send('Animation.setPlaybackRate', {'playbackRate': 0.1})
                     next_link.click()
+                    if width == 390:
+                        page.wait_for_timeout(300)
+                        shot = page.screenshot(clip={'x': figure['x'] + 12, 'y': figure['y'] + 12,
+                                                     'width': 1, 'height': 1})
+                        pixel = tuple(png_pixels(shot)[:3])
+                        self.assertTrue(
+                            any(all(abs(a - b) <= 8 for a, b in zip(pixel, expected))
+                                for expected in canvas),
+                            f'{pixel} is not the cream or dark canvas {canvas}')
                     page.wait_for_url('**/references.html')
                     page.wait_for_function('window.__pageReveal === "vt"')
                     page.wait_for_function('window.__pageAnims.length > 0')
@@ -1701,11 +1731,21 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
                         by_pseudo['::view-transition-old(handbook-content)']['duration'], 150)
                     self.assertNotIn('::view-transition-old(root)', by_pseudo)
                     self.assertNotIn('::view-transition-new(root)', by_pseudo)
+                    self.assertNotIn('::view-transition-group(root)', by_pseudo)
+                    for selector in selectors:
+                        after = page.locator(selector).bounding_box()
+                        if before[selector] is None:
+                            self.assertIsNone(after, selector)
+                            continue
+                        for key in ('x', 'y', 'width', 'height'):
+                            self.assertAlmostEqual(after[key], before[selector][key], delta=1,
+                                                   msg=f'{selector} {key}')
                     if width == 390:
                         self.assertEqual(page.locator('#handbook-phone-bar').count(), 1)
                         self.assertEqual(page.locator('#handbook-phone-nav').count(), 1)
                     else:
                         self.assertEqual(page.locator('#quarto-sidebar').count(), 1)
+                        self.assertEqual(page.locator('#quarto-margin-sidebar').count(), 1)
                     context.close()
             finally:
                 browser.close()

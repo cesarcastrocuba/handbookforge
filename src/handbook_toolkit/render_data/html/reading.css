@@ -29,6 +29,7 @@ footer.footer .nav-footer a { color: var(--accent); }
      root snapshots do not animate, so the header, sidebar and margin TOC stay still. */
   @view-transition { navigation: auto; }
   #quarto-document-content { view-transition-name: handbook-content; }
+  ::view-transition-group(root) { animation: none; }
   ::view-transition-old(handbook-content) { animation: {{motion-page-out-ms}} {{motion-page-easing}} both handbook-page-out; }
   ::view-transition-new(handbook-content) { animation: {{motion-page-in-ms}} {{motion-page-easing}} both handbook-page-in; }
   @keyframes handbook-page-out {
