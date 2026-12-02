@@ -31,6 +31,12 @@ semantic versioning once the toolkit is published.
 
 ### Fixed
 
+- Change `0132`: the search palette's result titles were 20 px display type against a 15 px body,
+  the matched term had 11 px of padding that opened gaps inside words, and the close key, the
+  counts and the footer used the monospace face. Titles are now 16 px Inter at medium weight, the
+  highlight has no padding, and the palette uses the sans face with tabular figures. This closes the
+  audit finding D1.
+
 - Change `0131`: the chapter header is one column (breadcrumb, title and a grey metadata line
   instead of three coloured chips), then one card with the vertical section list beside the "Use
   this chapter when" rail. The horizontal track no longer overflows or clamps its labels in the

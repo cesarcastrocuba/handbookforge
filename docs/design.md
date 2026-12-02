@@ -226,7 +226,10 @@ The palette uses only the contract's tokens: `surface` and `canvas` for the dial
 warning tint for the matched term. The dialog is 46 rem wide and 70 vh tall on a desktop; below
 600 px it fills the viewport with the input at the top and the results scrolling inside. Every
 result shows its title, its chapter/page context and a one-line excerpt, and the footer carries the
-key hints and the total. The browser test runs in Chromium, Firefox and WebKit and asserts the
+key hints and the total. Since change `0132` the palette follows the chrome rules of the shared
+scale: result titles are Inter at the `--text-md` size and medium weight, the matched term is
+tinted without padding so the word keeps its spacing, and the close key, the group counts and the
+footer use the sans face with tabular figures instead of the monospace face. The browser test runs in Chromium, Firefox and WebKit and asserts the
 text/background contrast in both themes.
 
 ## Chapter header (change 0122)

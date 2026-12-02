@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import support
 
@@ -140,9 +141,15 @@ class CheckTests(unittest.TestCase):
         self.assertFalse(_results(measure)["C2-track-fits"])
 
 
+GAPS = frozenset({"X1-known-gap", "X2-known-gap"})
+
+
+@patch.object(audit, "KNOWN_GAPS", GAPS)
 class VerdictTests(unittest.TestCase):
+    """The verdict logic, independent of which gaps the toolkit still has."""
+
     def test_known_gaps_do_not_fail_and_fixed_gaps_are_reported(self):
-        known = sorted(audit.KNOWN_GAPS)
+        known = sorted(GAPS)
         checks = [{"id": known[0], "pass": False}, {"id": known[1], "pass": True},
                   {"id": "G-no-horizontal-scroll-on-phone", "pass": False}]
         failed, fixed = audit.verdict(checks)
@@ -150,7 +157,7 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(fixed, [known[1]])
 
     def test_summary_labels_each_state(self):
-        known = sorted(audit.KNOWN_GAPS)[0]
+        known = sorted(GAPS)[0]
         text = audit.summary([{"id": known, "pass": False}, {"id": "G-x", "pass": False}, {"id": "G-y", "pass": True}])
         self.assertIn(f"| `{known}` | known gap |", text)
         self.assertIn("| `G-x` | FAIL |", text)
