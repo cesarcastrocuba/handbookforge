@@ -5,6 +5,12 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- Change `0135`: template `1.12.0` pins toolkit `0.19.0` at `1b13cf3` (`toolkit-v0.19.0`), with no
+  other template change. A book copied from `1.12.0` gets the reading-site changes of `0.19.0`
+  (`HUB-DEC-052`).
+
 ## [0.19.0] - 2026-12-02
 
 Minor release prepared by change `0134`. It carries the design plan the Owner approved on 2026-12-02,

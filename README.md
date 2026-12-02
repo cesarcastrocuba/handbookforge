@@ -5,7 +5,7 @@ contracts, the versioned Python toolkit, the standard editorial profile, the boo
 catalog and the static portal. Each book repository owns its canonical manuscript and publishes its
 own reading site and release downloads.
 
-Status: **Phases 1 to 6 complete, with toolkit `0.19.0` prepared (tag `toolkit-v0.19.0` pending; `0.18.0` tagged `toolkit-v0.18.0` at `76e6cbd`) and template `1.11.0` (tag `template-v1.11.0`, mirror commit `df43b4b`).** See
+Status: **Phases 1 to 6 complete, with toolkit `0.19.0` (tag `toolkit-v0.19.0` at `1b13cf3`) and template `1.12.0` prepared (tag `template-v1.12.0` pending; `1.11.0` tagged `template-v1.11.0`, mirror commit `df43b4b`).** See
 [`STATUS.md`](STATUS.md) and the [implementation plan](docs/implementation-plan.md).
 
 ## Who this is for
@@ -57,7 +57,7 @@ activation and troubleshooting, start with [`docs/setup.md`](docs/setup.md).
 | `profiles/standard/` | Approved standard editorial profile `1.1.0` with per-rule validation classification |
 | `tools/` | Versioned `handbook-toolkit` package with deterministic validators and tests |
 | `tools/src/handbook_toolkit/schemas/` | JSON Schema contracts for books, profiles and the catalog, shipped inside the toolkit package |
-| `template/book/` | Book template `1.11.0` with publishing config, licenses, workflows, search/contribution actions and `make check`/`build`/`full` |
+| `template/book/` | Book template `1.12.0` with publishing config, licenses, workflows, search/contribution actions and `make check`/`build`/`full` |
 | `catalog/` | Catalog of approved book releases |
 | `tools/src/handbook_toolkit/render_data/portal/` | Packaged Quarto guide pages, living Design page and library templates for the deployed portal (`HUB-DEC-041`); the legacy single-page generator remains for rollback |
 | `docs/publication-build.md` | Local seven-file build with staging, payload inspection and atomic finalization |
