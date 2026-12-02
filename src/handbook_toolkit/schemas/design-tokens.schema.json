@@ -319,9 +319,6 @@
         "small_px",
         "table_phone_px",
         "root_px",
-        "hero_min_rem",
-        "hero_max_rem",
-        "hero_fluid_vw",
         "hero_measure_ch"
       ],
       "properties": {
@@ -391,21 +388,6 @@
           "maximum": 24
         },
         "root_px": {
-          "type": "number",
-          "minimum": 1,
-          "maximum": 96
-        },
-        "hero_min_rem": {
-          "type": "number",
-          "minimum": 1,
-          "maximum": 96
-        },
-        "hero_max_rem": {
-          "type": "number",
-          "minimum": 1,
-          "maximum": 96
-        },
-        "hero_fluid_vw": {
           "type": "number",
           "minimum": 1,
           "maximum": 96

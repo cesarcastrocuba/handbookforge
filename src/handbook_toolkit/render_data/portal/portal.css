@@ -54,9 +54,9 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 
 .planned { margin-block-start: {{gap}}; font-size: var(--web-small-px); }
 .planned p { margin: 0; }
+/* The home title uses the same heading scale as the guides and the books (audit finding B1); only
+   its measure is the hero's own. */
 .portal-home #title-block-header .title {
-  font-size: clamp(var(--web-hero-min-rem), var(--web-hero-fluid-vw), var(--web-hero-max-rem));
-  font-weight: 700;
   max-width: var(--web-hero-measure-ch);
 }
 

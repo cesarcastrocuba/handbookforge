@@ -410,8 +410,9 @@ The `web` token group supplies the shared scale. Portal tags are 11 px, format c
 titles 20 px and summaries 14 px. Interactive chips remain at least 24 px tall; category tags
 are text labels. Guide links cover each complete card and preserve keyboard focus and hover lift.
 
-The portal home hero has its own token scale, `clamp(1.75rem, 3.2vw, 2.5rem)`, with a 22 ch
-measure and bold weight. Other page titles retain the general 2–3 rem scale. Print border and
+The portal home title uses the same page-title scale and weight as the guide pages and the books
+(change `0133`, audit finding B1); only its 22 ch measure is the hero's own. The former hero size
+tokens are removed. Print border and
 chrome-rule colors both match the light web border, `#DDD3C0`. Table-cell paragraphs are left
 aligned in PDF while running prose remains justified.
 

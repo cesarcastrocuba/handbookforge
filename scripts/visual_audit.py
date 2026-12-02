@@ -38,9 +38,7 @@ HUB_HOST = "cesarcastrocuba.github.io/handbooks-hub"
 MONO_ALLOWED = "code, pre, kbd, samp, .sourceCode, .manuscript-card"
 
 # Checks that the toolkit fails today. A fix removes its id in the same pull request.
-KNOWN_GAPS = frozenset({
-    "B1-same-title-scale",
-})
+KNOWN_GAPS: frozenset[str] = frozenset()
 
 
 class AuditError(RuntimeError):

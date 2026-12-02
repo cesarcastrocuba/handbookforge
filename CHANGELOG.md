@@ -18,6 +18,12 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- Change `0133`: the portal home title uses the same heading scale as the guides and the books
+  (it was 40 px bold against 48 px medium); the unused hero size tokens are removed from the token
+  contract. Star links show the count only from 10 stars (`HANDBOOK_STAR_MIN` moves the
+  threshold), so pages no longer read "★ Star · 0". This closes the audit findings B1 and B3, and
+  the strict visual audit has no known gaps left.
+
 - Change `0129`: the 49 numbered `book-metric-N` placeholders are now role names with the same
   values, and every `z-index` uses a `--z-*` property. Headings and labels that ask for weight 600
   now render in the real SemiBold face instead of a synthetic bold. PDF and Word are unchanged.

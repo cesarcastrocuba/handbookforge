@@ -20,6 +20,10 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 FETCH_VARIABLE = "HANDBOOK_STARS"
 COUNTS_VARIABLE = "HANDBOOK_STAR_COUNTS"
+# A small count reads as an empty room ("★ Star · 0" on every page, audit finding B3): pages show
+# the number only from this many stars, and HANDBOOK_STAR_MIN can move the threshold.
+MIN_VARIABLE = "HANDBOOK_STAR_MIN"
+MIN_SHOWN = 10
 API = "https://api.github.com/repos/"
 TIMEOUT = 5
 # A large catalog must not wait for one repository at a time; eight lookups in flight keeps a
@@ -145,15 +149,33 @@ def compact(count: int) -> str:
     return f"{count // 1000}k"
 
 
+def minimum_shown(environ: Mapping[str, str] | None = None) -> int:
+    """The smallest count a page shows; an invalid ``HANDBOOK_STAR_MIN`` keeps the default."""
+
+    raw = (os.environ if environ is None else environ).get(MIN_VARIABLE, "")
+    try:
+        return max(0, int(raw)) if raw.strip() else MIN_SHOWN
+    except ValueError:
+        return MIN_SHOWN
+
+
+def shown(count: int | None, environ: Mapping[str, str] | None = None) -> int | None:
+    """The count a page displays: None below the threshold, so the link reads just "Star"."""
+
+    return None if count is None or count < minimum_shown(environ) else count
+
+
 def label(repository: str, count: int | None) -> str:
     """Accessible name of a star link."""
 
+    count = shown(count)
     if count is None:
         return f"Star {repository} on GitHub"
     return f"Star {repository} on GitHub, {count} {'star' if count == 1 else 'stars'}"
 
 
 def navbar_text(count: int | None) -> str:
+    count = shown(count)
     return "★ Star" if count is None else f"★ Star · {compact(count)}"
 
 
@@ -172,6 +194,7 @@ def star_link(url: str, repository: str, count: int | None, *, css: str = "star"
 
     from .portal_markup import icon as svg
     icon = svg("star")
+    count = shown(count)
     number = "" if count is None else f'<span class="star-count">{compact(count)}</span>'
     return (f'<a class="{escape(css, quote=True)}" href="{escape(url, quote=True)}" '
             f'aria-label="{escape(label(repository, count), quote=True)}">'

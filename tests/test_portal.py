@@ -555,8 +555,9 @@ class QuartoPortalTests(unittest.TestCase):
                         self.assertEqual(computed('.links a', 'color'), expected_accent)
                         self.assertEqual(computed('body', 'fontSize'), '15px')
                         self.assertEqual(computed('body', 'lineHeight'), '23.25px')
-                        self.assertEqual(computed('h1', 'fontSize'), '40px' if width == 1280 else '28px')
-                        self.assertEqual(computed('h1', 'fontWeight'), '700')
+                        # The home title shares the guides' page-title scale (change 0133, B1).
+                        self.assertEqual(computed('h1', 'fontSize'), '48px' if width == 1280 else '32px')
+                        self.assertEqual(computed('h1', 'fontWeight'), '600')
                         self.assertEqual(computed('.planned', 'fontSize'), '13px')
                         self.assertEqual(computed('.planned', 'marginTop'), '20px')
                         gap = page.evaluate('document.querySelector(".planned").getBoundingClientRect().top - document.querySelector("#book-grid").getBoundingClientRect().bottom')

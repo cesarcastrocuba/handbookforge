@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 import json
 import unittest
+from unittest.mock import patch
 
 import support  # noqa: F401  (puts the toolkit on the path)
 from handbook_toolkit import stars
@@ -188,7 +189,9 @@ class StarTests(unittest.TestCase):
         self.assertEqual([stars.compact(n) for n in (0, 999, 1000, 1234, 9999, 12000, 123456)],
                          ['0', '999', '1k', '1.2k', '10k', '12k', '123k'])
         self.assertEqual(stars.label('o/r', None), 'Star o/r on GitHub')
-        self.assertEqual(stars.label('o/r', 1), 'Star o/r on GitHub, 1 star')
+        self.assertEqual(stars.label('o/r', 1), 'Star o/r on GitHub')
+        with patch.dict('os.environ', {'HANDBOOK_STAR_MIN': '1'}):
+            self.assertEqual(stars.label('o/r', 1), 'Star o/r on GitHub, 1 star')
         self.assertEqual(stars.label('o/r', 1234), 'Star o/r on GitHub, 1234 stars')
         self.assertEqual(stars.navbar_text(None), '★ Star')
         self.assertEqual(stars.navbar_text(1234), '★ Star · 1.2k')
@@ -196,12 +199,28 @@ class StarTests(unittest.TestCase):
         self.assertEqual(stars.navbar_markup(1234), '[★ Star · 1.2k]{.star-link}')
 
     def test_star_link_is_a_real_accessible_link(self):
-        link = stars.star_link('https://github.com/o/r', 'o/r', 7)
+        link = stars.star_link('https://github.com/o/r', 'o/r', 17)
         self.assertIn('href="https://github.com/o/r"', link)
-        self.assertIn('aria-label="Star o/r on GitHub, 7 stars"', link)
-        self.assertIn('<span class="star-count">7</span>', link)
+        self.assertIn('aria-label="Star o/r on GitHub, 17 stars"', link)
+        self.assertIn('<span class="star-count">17</span>', link)
         self.assertIn('aria-hidden="true"', link)  # the icon
         self.assertNotIn('star-count', stars.star_link('https://github.com/o/r', 'o/r', None))
+
+    def test_small_counts_are_not_shown(self):
+        """Audit finding B3: "★ Star · 0" on every page reads as an empty room."""
+        with patch.dict('os.environ', {}, clear=True):
+            self.assertEqual(stars.minimum_shown(), 10)
+            for count in (0, 1, 9):
+                with self.subTest(count=count):
+                    self.assertEqual(stars.navbar_text(count), '★ Star')
+                    self.assertEqual(stars.label('o/r', count), 'Star o/r on GitHub')
+                    self.assertNotIn('star-count', stars.star_link('https://github.com/o/r', 'o/r', count))
+            self.assertEqual(stars.navbar_text(10), '★ Star · 10')
+        self.assertEqual(stars.minimum_shown({'HANDBOOK_STAR_MIN': '0'}), 0)
+        self.assertEqual(stars.minimum_shown({'HANDBOOK_STAR_MIN': 'many'}), 10)
+        self.assertEqual(stars.minimum_shown({'HANDBOOK_STAR_MIN': '-3'}), 0)
+        with patch.dict('os.environ', {'HANDBOOK_STAR_MIN': '0'}):
+            self.assertEqual(stars.navbar_text(0), '★ Star · 0')
 
 
 if __name__ == '__main__':
