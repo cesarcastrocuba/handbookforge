@@ -146,6 +146,13 @@ class BookChromeTests(unittest.TestCase):
         self.assertIn('<a href="https://example.org/hub/">Handbook Hub</a>', sidebar)
         self.assertNotIn("github.com/x/y", sidebar)
 
+    def test_a_site_without_a_brand_link_gets_a_plain_title(self):
+        """A single-chapter pilot has no cover: the title must not link to a missing index.html."""
+        page = re.sub(r'<a class="navbar-brand"[^>]*>.*?</a>', "", BOOK_PAGE, flags=re.S)
+        html = site_chrome.apply_book_chrome(page)
+        self.assertIn('<span class="handbook-phone-title" title="2 Two">2 Two</span>', html)
+        self.assertNotIn('class="handbook-phone-title" href=', html)
+
     def test_the_transform_is_idempotent_and_skips_pages_without_a_sidebar(self):
         self.assertEqual(site_chrome.apply_book_chrome(self.html), self.html)
         plain = "<html><head></head><body><p>No sidebar</p></body></html>"

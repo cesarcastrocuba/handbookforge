@@ -72,11 +72,19 @@ THEME_BUTTON = ('<button type="button" role="switch" aria-checked="false" '
                 'title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi" aria-hidden="true"></i></button>')
 
 
-def phone_bar(title: str, home: str, kind: str) -> str:
-    """Top bar: menu, page title (a link to the site's first page), search and theme."""
+def phone_bar(title: str, home: str | None, kind: str) -> str:
+    """Top bar: menu, page title, search and theme.
+
+    The title links to the site's first page when the site has one (the navbar brand's target); a
+    build without a cover, such as a single-chapter pilot, gets plain text, never a dead link.
+    """
+    if home:
+        heading = f'<a class="handbook-phone-title" href="{_attr(home)}" title="{_attr(title)}">{escape(title)}</a>'
+    else:
+        heading = f'<span class="handbook-phone-title" title="{_attr(title)}">{escape(title)}</span>'
     return ('<header id="handbook-phone-bar" class="handbook-phone-bar">'
             + menu_button(kind)
-            + f'<a class="handbook-phone-title" href="{_attr(home)}" title="{_attr(title)}">{escape(title)}</a>'
+            + heading
             + SEARCH_BUTTON + THEME_BUTTON + '</header>'
             '<div id="handbook-phone-progress" class="handbook-phone-progress" aria-hidden="true"></div>')
 
@@ -297,7 +305,7 @@ def apply_book_chrome(html: str) -> str:
     links = _navbar_links(html)
     html = html[:start] + enhance_book_sidebar(html[start:end], links) + html[end:]
     brand = re.search(r'<a class="navbar-brand" href="([^"]+)"', html)
-    home = unescape(brand.group(1)) if brand else "index.html"
+    home = unescape(brand.group(1)) if brand else None
     previous, following = _pager(html)
     html = _insert_top_bar(html, phone_bar(_page_title(html), home, "book"))
     return _with_phone_nav(html, phone_nav(previous, following))
