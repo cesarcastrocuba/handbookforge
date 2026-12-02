@@ -268,6 +268,15 @@ format:
                     self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
                     self.assertTrue(page.locator(".handbook-phone-bar").is_visible())
                     self.assertTrue(page.locator(".handbook-phone-nav").is_visible())
+                # A rail without a track keeps no orphan separator, wide or stacked.
+                for width in (1280, 390):
+                    page.set_viewport_size({"width": width, "height": 900})
+                    page.reload()
+                    page.evaluate("document.querySelector('.handbook-chapter-track').remove()")
+                    with self.subTest(rail_only=width):
+                        self.assertEqual(page.locator(".handbook-chapter-rail").evaluate(
+                            "e => { const s = getComputedStyle(e); return [s.borderLeftWidth, s.borderTopWidth, s.paddingLeft, s.paddingTop]; }"),
+                            ["0px"] * 4)
             finally:
                 browser.close()
 

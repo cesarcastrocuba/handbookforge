@@ -498,3 +498,5 @@ body.search-palette-open { overflow: hidden; }
   .handbook-chapter-card { grid-template-columns: minmax(0, 1fr); }
   .handbook-chapter-rail { padding: {{gap-md}} 0 0; border-left: 0; border-top: {{rule}} solid var(--border); }
 }
+/* A rail without a track has nothing to separate from. */
+.handbook-chapter-card > .handbook-chapter-rail:only-child { padding: 0; border: 0; }
