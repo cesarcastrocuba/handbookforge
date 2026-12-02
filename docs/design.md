@@ -234,6 +234,32 @@ breadcrumb, chips, rail and track wrap without horizontal scrolling.
 - Values that serve only one medium, such as a print rule colour, stay in the token document as an
   explicit per-scheme value rather than as a hidden constant in a renderer.
 
+## Book navigation and phone bars
+
+The book reading site keeps the book's own `_quarto.yml` structure; the sidebar does not invent
+parts or editorial groups. `reading-nav.js` enhances Quarto's native sidebar on book pages only
+(the portal has no book sidebar):
+
+- every top-level section gets a small mark from the callout palette, in token order, and a count on
+  the right: a plain page count for front matter, `read/total` for chapters, and a letter range for
+  appendices;
+- chapter and appendix numbers use the monospace face, the current page gets a tint, accent text and
+  a 3 px inset accent bar, and a ring on the right fills when the page is read;
+- a page is read when the reader has scrolled 90% of its scrollable range. The set of read page paths is stored in
+  `localStorage` under a key scoped to the book's site path, every access is guarded, and nothing is
+  sent anywhere; without storage the sidebar renders without marks;
+- a `Progress n / total` line with a thin green bar closes the sidebar. Counts and marks carry
+  visually hidden text, and Quarto's collapse buttons keep their keyboard behaviour.
+
+At 768 px and below, the same script reuses Quarto's menu, search and theme controls in a slim fixed
+top bar with the page title, a 2 px reading-progress line, and a fixed bottom bar with Back and
+`Next: <title>` taken from Quarto's page navigation. The bottom bar hides while scrolling down and
+returns on scroll up or at the end; the content and the offcanvas sidebar clear both bars, touch
+targets are at least 44 px, safe-area insets apply, and the layout does not scroll horizontally from
+320 px. The transition is inside the reduced-motion guard, and desktop keeps the Quarto header.
+`HUB-DEC-050` records the Owner's choice of sidebar option A together with the content-only page
+transition, chapter header and phone bars.
+
 ## Implemented
 
 Implemented and released in toolkit `0.9.1`, template `1.4.1` and sample `v0.4.1`: packaged tokens

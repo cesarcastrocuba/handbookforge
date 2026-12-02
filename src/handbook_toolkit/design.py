@@ -501,7 +501,23 @@ def book_scss(scheme: str) -> str:
 
 READING_METRICS = {"focus-width": "3px", "focus-offset": "3px", "progress-height": "3px",
                    "cover-space": "1rem", "cover-radius": "var(--control-radius)",
-                   "favicon-viewbox": "0 0 64 64"}
+                   "favicon-viewbox": "0 0 64 64",
+                   "nav-phone-max": "768px", "nav-phone-bar": "48px",
+                   "nav-phone-line": "2px", "nav-phone-top": "50px",
+                   "nav-phone-pad": "10px", "nav-phone-target": "44px",
+                   "nav-phone-title": "13px", "nav-phone-font": "13px",
+                   "nav-phone-icon": "18px", "nav-phone-bottom": "64px",
+                   "nav-phone-blur": "6px",
+                   "nav-sidebar-mark-w": "14px", "nav-sidebar-mark-h": "12px",
+                   "nav-sidebar-radius": "3px", "nav-sidebar-gap": "6px",
+                   "nav-sidebar-count": "11.5px", "nav-sidebar-number": ".72rem",
+                   "nav-sidebar-dot": "8px", "nav-sidebar-dot-border": "1.5px",
+                   "nav-sidebar-current": "3px", "nav-sidebar-progress": "6px",
+                   "nav-sidebar-progress-radius": "3px",
+                   "nav-sidebar-progress-pad": "10px",
+                   "nav-sidebar-progress-font": "12.5px",
+                   "nav-sidebar-box": "8px", "nav-phone-border": "1px",
+                   "nav-sidebar-indent": "22px", "nav-sidebar-pad": "10px"}
 
 
 def table_scrollers_js() -> str:
