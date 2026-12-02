@@ -63,9 +63,10 @@ def stage_theme(workspace: Path) -> dict[str, Any]:
             'toc':True, 'respect-user-color-scheme':True,'canonical-url':True,
             'include-in-header':[{'text':resource('metadata.html').replace('{{light-canvas}}',design.load_tokens()['color']['canvas']['light']).replace('{{dark-canvas}}',design.load_tokens()['color']['canvas']['dark'])}],
             'include-after-body':[{'text':resource('filter.html').replace('{{script}}',resource('filter.js'))},
-                                  {'text':'<script id="handbook-search-palette">'+files('handbook_toolkit').joinpath('render_data/html/search-palette.js').read_text(encoding='utf-8')+'</script>'},
-                                  {'text':'<script id="handbook-theme-transition">'+design.theme_transition_js()+'</script>'},
-                                  {'text':'<script id="handbook-reading-nav">'+files('handbook_toolkit').joinpath('render_data/html/reading-nav.js').read_text(encoding='utf-8')+'</script>'}]}
+                                   {'text':'<script id="handbook-search-palette">'+files('handbook_toolkit').joinpath('render_data/html/search-palette.js').read_text(encoding='utf-8')+'</script>'},
+                                   {'text':'<script id="handbook-theme-transition">'+design.theme_transition_js()+'</script>'},
+                                   {'text':'<script id="handbook-page-transition">'+design.page_transition_js()+'</script>'},
+                                   {'text':'<script id="handbook-reading-nav">'+files('handbook_toolkit').joinpath('render_data/html/reading-nav.js').read_text(encoding='utf-8')+'</script>'}]}
 
 
 def hub_star_item() -> dict[str, str]:

@@ -537,7 +537,7 @@ class BuildTests(unittest.TestCase):
 
                 css = next(archive.read(name).decode() for name in archive.namelist() if name.endswith("/reading.css"))
                 self.assertEqual(css, design.reading_css())
-                self.assertNotIn("@view-transition", css)
+                self.assertIn("@view-transition", css)
                 self.assertIn("::view-transition-new(root)", css)
                 for name in archive.namelist():
                     if not name.endswith(".html"):
@@ -621,6 +621,10 @@ class BuildTests(unittest.TestCase):
             cover = Document(index_page).root
             self.assertEqual(len([a for a in cover.find("a") if a.text().strip() == "Start reading"]),1)
             self.assertTrue(cover.find("a", id="quarto-skip-link"))
+            script_ids = {script.attrs.get("id") for script in cover.find("script")
+                          if script.attrs.get("id")}
+            self.assertIn("handbook-theme-transition", script_ids)
+            self.assertIn("handbook-page-transition", script_ids)
             self.assertIn('"type": "overlay"', index_page)
             self.assertIn('id="handbook-search-palette"', index_page)
             for script in cover.find("script"):
@@ -632,7 +636,8 @@ class BuildTests(unittest.TestCase):
                 elif script.attrs.get("id"):
                     self.assertIn(script.attrs["id"], {"quarto-search-options", "quarto-html-before-body", "quarto-html-after-body",
                                         "handbook-table-scrollers", "handbook-reading-nav",
-                                        "handbook-search-palette", "handbook-theme-transition"})
+                                        "handbook-search-palette", "handbook-theme-transition",
+                                        "handbook-page-transition"})
                 else:
                     self.assertTrue(script.text().strip().startswith("window.quartoScrollableRegionsLabels ="))
             footer = cover.find("footer")[0]
