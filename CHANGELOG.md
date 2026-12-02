@@ -25,7 +25,8 @@ semantic versioning once the toolkit is published.
   the strict visual audit has no known gaps left.
 
 - Change `0129`: the 49 numbered `book-metric-N` placeholders are now role names with the same
-  values, and every `z-index` uses a `--z-*` property. Headings and labels that ask for weight 600
+  values, and every `z-index` in `handbook.css` and `reading.css` uses a `--z-*` property (the portal keeps
+  only local 0/1 stacking inside one component). Headings and labels that ask for weight 600
   now render in the real SemiBold face instead of a synthetic bold. PDF and Word are unchanged.
 - Change `0130`: the build writes the reading chrome into the HTML (`site_chrome.py`): the phone
   top and bottom bars on every book and portal page, sidebar option A on book pages and the guide
