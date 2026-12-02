@@ -183,22 +183,43 @@ MEASURE = """(args) => {
   return out;
 }"""
 
-OPEN_MENU = """() => {
+MARK_MENU = """() => {
   const visible = (e) => { if (!e) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e);
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
   const control = [...document.querySelectorAll('#handbook-phone-bar button, #quarto-header button')]
     .filter(visible).find(e => /menu|navigation/i.test(e.getAttribute('aria-label') || e.title || '')
       || e.matches('.navbar-toggler, .quarto-btn-toggle'));
   if (!control) return false;
-  control.click();
+  control.setAttribute('data-visual-audit-menu', '');
   return true;
 }"""
 
 HUB_VISIBLE = """(host) => [...document.querySelectorAll('a[href]')]
   .filter(a => a.href.includes(host) || /^\\s*Handbook Hub\\s*$/.test(a.textContent))
-  .some(a => { const r = a.getBoundingClientRect(), s = getComputedStyle(a);
+  .some(a => {
+    const r = a.getBoundingClientRect();
+    if (!(r.width > 0 && r.height > 0) || getComputedStyle(a).visibility === 'hidden') return false;
+    for (let e = a; e; e = e.parentElement) if (parseFloat(getComputedStyle(e).opacity) === 0) return false;
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && hit && (hit === a || a.contains(hit)); })"""
+    return !!hit && (hit === a || a.contains(hit));
+  })"""
+
+
+def hub_reachable(page, host: str = HUB_HOST) -> bool:
+    """A hub link a reader can use: visible, opaque and on top, at once or after a real click on
+    the visible menu control. A covered or missing control means unreachable."""
+
+    if page.evaluate(HUB_VISIBLE, host):
+        return True
+    if not page.evaluate(MARK_MENU):
+        return False
+    try:
+        page.locator("[data-visual-audit-menu]").first.click(timeout=1500)
+    except Exception:  # Playwright raises its own TimeoutError when something covers the control.
+        return False
+    page.wait_for_timeout(500)
+    return bool(page.evaluate(HUB_VISIBLE, host))
+
 
 PALETTE = """(args) => {
   const px = (value) => parseFloat(value) || 0;
@@ -440,12 +461,7 @@ def capture(book: Path, portal: Path, output: Path) -> dict:
                         measure[f"{name}/{viewport}/{scheme}"] = tab.evaluate(
                             MEASURE, {"scope": None, "monoAllowed": MONO_ALLOWED, "hubHost": HUB_HOST})
                         if viewport == "phone" and scheme == "light":
-                            # Reachable means visible now, or visible and on top after the menu opens.
-                            reachable = tab.evaluate(HUB_VISIBLE, HUB_HOST)
-                            if not reachable and tab.evaluate(OPEN_MENU):
-                                tab.wait_for_timeout(500)
-                                reachable = tab.evaluate(HUB_VISIBLE, HUB_HOST)
-                            measure[f"{name}/{viewport}/{scheme}"]["hubReachable"] = reachable
+                            measure[f"{name}/{viewport}/{scheme}"]["hubReachable"] = hub_reachable(tab)
                     context.close()
                 # Without JavaScript the generated markup alone must carry the shared chrome.
                 context = _context(browser, width, height, "light", javascript=False)

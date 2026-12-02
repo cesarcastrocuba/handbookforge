@@ -176,6 +176,50 @@ class PageSetTests(unittest.TestCase):
                 audit.capture(Path(folder), Path(folder), Path(folder))
 
 
+class HubReachableBrowserTests(unittest.TestCase):
+    """A4 measures what a reader can do: a real click, and a link that is opaque and on top."""
+
+    HUB = "https://cesarcastrocuba.github.io/handbooks-hub/"
+    PAGE = """<style>
+      #handbook-phone-bar { position: fixed; top: 0; left: 0; z-index: 1; }
+      #cover { position: fixed; inset: 0; z-index: 2; background: white; }
+      #quarto-sidebar { display: none; position: fixed; top: 100px; }
+    </style>
+    <div id="handbook-phone-bar"><button aria-label="Open navigation" onclick="
+      document.querySelector('#cover')?.remove();
+      document.querySelector('#quarto-sidebar').style.display = 'block'">Menu</button></div>
+    COVER
+    <div id="quarto-sidebar"><a href="HUB">Hub</a></div>"""
+
+    def _reachable(self, markup):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest("Playwright is installed by the edition-preview job")
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                page = browser.new_page(viewport={"width": 390, "height": 844})
+                page.set_content(markup.replace("HUB", self.HUB))
+                return audit.hub_reachable(page)
+            finally:
+                browser.close()
+
+    def test_a_menu_that_opens_the_link_is_reachable(self):
+        self.assertTrue(self._reachable(self.PAGE.replace("COVER", "")))
+
+    def test_a_covered_menu_is_not_reachable(self):
+        self.assertFalse(self._reachable(self.PAGE.replace("COVER", '<div id="cover">Overlay</div>')))
+
+    def test_a_transparent_link_is_not_reachable(self):
+        self.assertFalse(self._reachable(
+            '<div style="opacity:0"><a href="HUB" style="display:block;padding:20px">Invisible hub</a></div>'))
+        self.assertFalse(self._reachable('<a href="HUB" style="opacity:0">Invisible hub</a>'))
+
+    def test_no_menu_and_a_hidden_link_is_not_reachable(self):
+        self.assertFalse(self._reachable('<div style="display:none"><a href="HUB">Hub</a></div>'))
+
+
 class WorkflowTests(unittest.TestCase):
     def test_the_sample_preview_runs_the_strict_audit_and_uploads_it(self):
         text = WORKFLOW.read_text(encoding="utf-8")
