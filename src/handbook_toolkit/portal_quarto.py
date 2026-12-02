@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from importlib.resources import files
 from pathlib import Path
+import json
 import os
 import shutil
 import subprocess
@@ -19,6 +20,17 @@ from .portal_markup import library_page, resource
 from .build_types import QUARTO_VERSION
 from .render_resources import RENDER_DIRECTORY
 PAGES = ('how-it-works','create','agents','publishing','contribute','stack','faq')
+GUIDE_GROUPS = (
+    ('Get started', (('how-it-works', 'How the platform works'),
+                     ('create', 'Create your handbook'),
+                     ('agents', 'Work with AI agents'))),
+    ('Publish and contribute', (('publishing', 'Publishing and withdrawal'),
+                                ('contribute', 'Contribute to a handbook'))),
+    ('Reference', (('stack', 'Under the hood'),
+                   ('design', 'Design contract'),
+                   ('faq', 'Questions and answers'))),
+)
+GUIDE_ORDER = tuple(item for _, items in GUIDE_GROUPS for item in items)
 SITE_URL = 'https://cesarcastrocuba.github.io/handbooks-hub/'
 SITE_DESCRIPTION = 'Independent technical handbooks published as verified releases.'
 IMAGE_ALT = ('Handbook Hub: independent technical handbooks published as verified releases, '
@@ -52,7 +64,8 @@ def stage_theme(workspace: Path) -> dict[str, Any]:
             'include-in-header':[{'text':resource('metadata.html').replace('{{light-canvas}}',design.load_tokens()['color']['canvas']['light']).replace('{{dark-canvas}}',design.load_tokens()['color']['canvas']['dark'])}],
             'include-after-body':[{'text':resource('filter.html').replace('{{script}}',resource('filter.js'))},
                                   {'text':'<script id="handbook-search-palette">'+files('handbook_toolkit').joinpath('render_data/html/search-palette.js').read_text(encoding='utf-8')+'</script>'},
-                                  {'text':'<script id="handbook-theme-transition">'+design.theme_transition_js()+'</script>'}]}
+                                  {'text':'<script id="handbook-theme-transition">'+design.theme_transition_js()+'</script>'},
+                                  {'text':'<script id="handbook-reading-nav">'+files('handbook_toolkit').joinpath('render_data/html/reading-nav.js').read_text(encoding='utf-8')+'</script>'}]}
 
 
 def hub_star_item() -> dict[str, str]:
@@ -72,6 +85,19 @@ def _prefetch_star_counts(books: list[dict[str, Any]]) -> None:
     stars.prefetch_counts(repositories)
 
 
+def guide_marker(name: str) -> str:
+    """Inline the one guide structure so the script builds the sidebar without a fetch."""
+    data = {
+        'current': name,
+        'groups': [{'label': label,
+                    'items': [{'slug': slug, 'title': title} for slug, title in items]}
+                   for label, items in GUIDE_GROUPS],
+        'order': [{'slug': slug, 'title': title} for slug, title in GUIDE_ORDER],
+    }
+    payload = json.dumps(data, ensure_ascii=False).replace('</', '<\\/')
+    return f'<script id="handbook-guide-data" type="application/json">{payload}</script>\n\n'
+
+
 def stage_site(workspace: Path, books: list[dict[str, Any]], *, design_only: bool=False) -> None:
     from .portal import HUB_URL, llms_text
     if not design_only:
@@ -85,8 +111,8 @@ def stage_site(workspace: Path, books: list[dict[str, Any]], *, design_only: boo
     else:
         (workspace/'index.qmd').write_text(library_page(books),encoding='utf-8')
         for name in PAGES:
-            (workspace/(name+'.qmd')).write_text(resource(name+'.qmd'),encoding='utf-8')
-        (workspace/'design.qmd').write_text(design_page(),encoding='utf-8')
+            (workspace/(name+'.qmd')).write_text(guide_marker(name)+resource(name+'.qmd'),encoding='utf-8')
+        (workspace/'design.qmd').write_text(guide_marker('design')+design_page(),encoding='utf-8')
         navigation=[{'text':'Library','href':'index.qmd'},
                     {'text':'Guides','menu':[{'href':name+'.qmd'} for name in PAGES]},
                     {'text':'Design','href':'design.qmd'}, hub_star_item()]

@@ -1,11 +1,14 @@
-/* Book sidebar (option A) and phone reading bars (change 0121).
-   The script enhances Quarto's own book sidebar and reuses its menu, search and theme controls.
-   It never runs on the portal: a book page carries the nav-sidebar body class. */
+/* Book and guide sidebars (option A) and phone reading bars (changes 0121 and 0123).
+   Book pages enhance Quarto's own sidebar; portal guide pages build the same sidebar from the
+   structured data the portal renderer writes. Both reuse Quarto's menu, search and theme controls. */
 (() => {
   'use strict';
 
-  const sidebar = document.querySelector('#quarto-sidebar');
-  if (!sidebar || !document.body.classList.contains('nav-sidebar')) return;
+  const guideElement = document.getElementById('handbook-guide-data');
+  const guide = guideElement ? JSON.parse(guideElement.textContent) : null;
+  const bookSidebar = document.querySelector('#quarto-sidebar');
+  const isBook = Boolean(bookSidebar) && document.body.classList.contains('nav-sidebar');
+  if (!isBook && !guide) return;
 
   const PHONE = window.matchMedia('(max-width: 768px)');
   const MARKS = ['note', 'tip', 'warning', 'important', 'review'];
@@ -13,6 +16,7 @@
   const read = new Set();
   const refreshers = [];
   const moved = [];
+  let sidebar = bookSidebar;
 
   const siteKey = () => STORE + window.location.pathname.slice(0, window.location.pathname.lastIndexOf('/') + 1);
 
@@ -190,13 +194,144 @@
     refresh();
   };
 
+  /* Guide sidebar: built from the portal's group data, not from a Quarto book sidebar. */
+  let guideMenu = null;
+  let guideSearch = null;
+  let guideSidebar = null;
+  let guideBackdrop = null;
+
+  const guideSections = () => Array.from(
+    document.querySelectorAll('#quarto-document-content h2')
+  ).filter((heading) => !heading.closest('.callout') && !heading.closest('.faq-anchor')).map((heading, index) => {
+    const text = heading.textContent.replace(/\s+/g, ' ').trim();
+    if (!heading.id) {
+      heading.id = text.toLocaleLowerCase().replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || `section-${index + 1}`;
+    }
+    return { heading, text };
+  }).filter((item) => item.text);
+
+  const guidePager = () => {
+    const order = guide.order || [];
+    const index = order.findIndex((item) => item.slug === guide.current);
+    const entry = (item) => item && { href: `${item.slug}.html`, title: item.title };
+    return {
+      previous: index > 0 ? entry(order[index - 1]) : null,
+      next: index >= 0 && index < order.length - 1 ? entry(order[index + 1]) : null,
+    };
+  };
+
+  const setGuideOpen = (open) => {
+    if (!guideSidebar) return;
+    guideSidebar.classList.toggle('handbook-guide-open', open);
+    guideBackdrop.hidden = !open;
+    if (guideMenu) guideMenu.setAttribute('aria-expanded', String(open));
+    if (!open && guideMenu) guideMenu.focus({ preventScroll: true });
+  };
+
+  const initGuide = () => {
+    const content = document.querySelector('#quarto-content');
+    if (!content) return;
+    guideSidebar = document.createElement('nav');
+    guideSidebar.id = 'handbook-guide-sidebar';
+    guideSidebar.className = 'handbook-guide-sidebar handbook-nav';
+    guideSidebar.setAttribute('aria-label', 'Guides');
+    const heading = document.createElement('p');
+    heading.className = 'handbook-guide-heading';
+    heading.textContent = 'Guides';
+    guideSidebar.append(heading);
+    (guide.groups || []).forEach((group, groupIndex) => {
+      const section = document.createElement('section');
+      section.className = 'handbook-guide-group';
+      const title = document.createElement('h2');
+      title.className = 'handbook-guide-title';
+      const mark = document.createElement('span');
+      mark.className = 'handbook-nav-mark';
+      mark.style.setProperty('--handbook-nav-mark', `var(--callout-${MARKS[groupIndex % MARKS.length]}-accent)`);
+      mark.setAttribute('aria-hidden', 'true');
+      const label = document.createElement('span');
+      label.textContent = group.label;
+      const count = document.createElement('span');
+      count.className = 'handbook-nav-count';
+      count.textContent = String(group.items.length);
+      count.setAttribute('aria-hidden', 'true');
+      const hidden = document.createElement('span');
+      hidden.className = 'visually-hidden';
+      hidden.textContent = `${group.items.length} pages`;
+      title.append(mark, label, count, hidden);
+      const list = document.createElement('ul');
+      list.className = 'handbook-guide-items';
+      group.items.forEach((item) => {
+        const entry = document.createElement('li');
+        const link = document.createElement('a');
+        link.className = 'sidebar-link';
+        link.href = `${item.slug}.html`;
+        link.textContent = item.title;
+        if (item.slug === guide.current) {
+          link.classList.add('active');
+          link.setAttribute('aria-current', 'page');
+          entry.classList.add('handbook-guide-current');
+        }
+        entry.append(link);
+        list.append(entry);
+      });
+      section.append(title, list);
+      guideSidebar.append(section);
+    });
+    content.insertBefore(guideSidebar, content.firstChild);
+    content.classList.add('handbook-guide-layout');
+    guideBackdrop = document.createElement('div');
+    guideBackdrop.className = 'handbook-guide-backdrop';
+    guideBackdrop.hidden = true;
+    guideBackdrop.addEventListener('click', () => setGuideOpen(false));
+    document.body.append(guideBackdrop);
+
+    const current = guideSidebar.querySelector('.handbook-guide-current');
+    const sections = guideSections();
+    if (current && sections.length) {
+      const list = document.createElement('ul');
+      list.className = 'handbook-guide-sections';
+      const links = sections.map(({ heading: target, text }) => {
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = `#${target.id}`;
+        link.textContent = text;
+        item.append(link);
+        list.append(item);
+        return link;
+      });
+      current.append(list);
+      let spyQueued = false;
+      const spy = () => {
+        spyQueued = false;
+        let active = links[0];
+        links.forEach((link, index) => {
+          if (sections[index].heading.getBoundingClientRect().top <= 140) active = link;
+        });
+        links.forEach((link) => link.classList.toggle('active', link === active));
+      };
+      window.addEventListener('scroll', () => {
+        if (spyQueued) return;
+        spyQueued = true;
+        window.requestAnimationFrame(spy);
+      }, { passive: true });
+      spy();
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && guideSidebar.classList.contains('handbook-guide-open')) {
+        setGuideOpen(false);
+      }
+    });
+  };
+
   let queued = false;
   const onScroll = () => {
     if (queued) return;
     queued = true;
     window.requestAnimationFrame(() => {
       queued = false;
-      if (atEnd()) markCurrent();
+      if (isBook && atEnd()) markCurrent();
       updatePhone();
     });
   };
@@ -236,10 +371,38 @@
     bar.className = 'handbook-phone-bar';
     bar.id = 'handbook-phone-bar';
 
-    const menu = takeControl('.quarto-btn-toggle');
-    const search = takeControl('.quarto-search-button');
+    let menu = null;
+    let search = null;
+    if (isBook) {
+      menu = takeControl('.quarto-btn-toggle');
+      search = takeControl('.quarto-search-button');
+    } else {
+      guideMenu = document.createElement('button');
+      guideMenu.type = 'button';
+      guideMenu.className = 'quarto-btn-toggle btn handbook-guide-menu';
+      guideMenu.setAttribute('aria-label', 'Open guide navigation');
+      guideMenu.setAttribute('aria-expanded', 'false');
+      guideMenu.innerHTML = '<i class="bi bi-layout-text-sidebar-reverse"></i>';
+      guideMenu.addEventListener('click', () => {
+        setGuideOpen(!guideSidebar.classList.contains('handbook-guide-open'));
+      });
+      guideSearch = document.createElement('button');
+      guideSearch.type = 'button';
+      guideSearch.className = 'quarto-search-button';
+      guideSearch.setAttribute('aria-label', 'Search');
+      guideSearch.innerHTML = '<i class="bi bi-search"></i>';
+      guideSearch.addEventListener('click', (event) => {
+        event.preventDefault();
+        const host = document.querySelector('#quarto-search');
+        const palette = document.getElementById('handbook-search-palette');
+        if (palette && host) host.click();
+        else if (typeof window.quartoOpenSearch === 'function') window.quartoOpenSearch();
+      });
+      menu = guideMenu;
+      search = guideSearch;
+    }
     const theme = takeControl('.quarto-color-scheme-toggle');
-    if (search) {
+    if (isBook && search) {
       search.addEventListener('click', (event) => {
         const host = document.querySelector('#quarto-search');
         const palette = document.getElementById('handbook-search-palette');
@@ -265,15 +428,23 @@
     nav = document.createElement('div');
     nav.className = 'handbook-phone-nav';
     nav.id = 'handbook-phone-nav';
-    const source = document.querySelector('.page-navigation');
-    const previous = source && source.querySelector('.nav-page-previous a');
-    const next = source && source.querySelector('.nav-page-next a');
+    let previous = null;
+    let next = null;
+    if (isBook) {
+      const source = document.querySelector('.page-navigation');
+      previous = source && source.querySelector('.nav-page-previous a');
+      next = source && source.querySelector('.nav-page-next a');
+      previous = previous && { href: previous.href, title: linkTitle(previous) };
+      next = next && { href: next.href, title: linkTitle(next) };
+    } else {
+      ({ previous, next } = guidePager());
+    }
     if (previous) {
       const back = document.createElement('a');
       back.className = 'handbook-phone-back';
       back.href = previous.href;
       back.textContent = 'Back';
-      back.setAttribute('aria-label', `Back: ${linkTitle(previous)}`);
+      back.setAttribute('aria-label', `Back: ${previous.title}`);
       nav.append(back);
     }
     if (next) {
@@ -281,9 +452,9 @@
       forward.className = 'handbook-phone-next';
       forward.href = next.href;
       const text = document.createElement('span');
-      text.textContent = `Next: ${linkTitle(next)}`;
+      text.textContent = `Next: ${next.title}`;
       forward.append(text);
-      forward.setAttribute('aria-label', `Next: ${linkTitle(next)}`);
+      forward.setAttribute('aria-label', `Next: ${next.title}`);
       nav.append(forward);
     }
 
@@ -305,6 +476,7 @@
     line.remove();
     nav.remove();
     bar = line = nav = null;
+    guideMenu = guideSearch = null;
   };
 
   const updatePhone = () => {
@@ -336,20 +508,24 @@
     else destroyPhone();
   };
 
-  sidebar.classList.add('handbook-nav');
-  sidebar.querySelectorAll('.chapter-number').forEach((number) => {
-    const text = number.textContent.trim();
-    if (/^\d+$/.test(text) && text.length < 2) number.textContent = text.padStart(2, '0');
-  });
-  sidebar.querySelectorAll('.sidebar-link.active').forEach((link) => {
-    if (!link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'page');
-  });
-  sidebar.querySelectorAll(':scope > .sidebar-menu-container > ul > li.sidebar-item-section')
-    .forEach(decorateSection);
-  buildProgress();
-  loadRead();
-  refresh();
-  if (atEnd()) markCurrent();
+  if (isBook) {
+    sidebar.classList.add('handbook-nav');
+    sidebar.querySelectorAll('.chapter-number').forEach((number) => {
+      const text = number.textContent.trim();
+      if (/^\d+$/.test(text) && text.length < 2) number.textContent = text.padStart(2, '0');
+    });
+    sidebar.querySelectorAll('.sidebar-link.active').forEach((link) => {
+      if (!link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'page');
+    });
+    sidebar.querySelectorAll(':scope > .sidebar-menu-container > ul > li.sidebar-item-section')
+      .forEach(decorateSection);
+    buildProgress();
+    loadRead();
+    refresh();
+    if (atEnd()) markCurrent();
+  } else {
+    initGuide();
+  }
   syncPhone();
   PHONE.addEventListener('change', syncPhone);
   window.addEventListener('scroll', onScroll, { passive: true });

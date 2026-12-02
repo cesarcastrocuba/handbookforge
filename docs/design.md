@@ -209,8 +209,8 @@ text/background contrast in both themes.
 ## Book navigation and phone bars
 
 The book reading site keeps the book's own `_quarto.yml` structure; the sidebar does not invent
-parts or editorial groups. `reading-nav.js` enhances Quarto's native sidebar on book pages only
-(the portal has no book sidebar):
+parts or editorial groups. `reading-nav.js` enhances Quarto's native sidebar on book pages and also
+builds the guide rail on the portal's help pages:
 
 - every top-level section gets a small mark from the callout palette, in token order, and a count on
   the right: a plain page count for front matter, `read/total` for chapters, and a letter range for
@@ -222,6 +222,15 @@ parts or editorial groups. `reading-nav.js` enhances Quarto's native sidebar on 
   sent anywhere; without storage the sidebar renders without marks;
 - a `Progress n / total` line with a thin green bar closes the sidebar. Counts and marks carry
   visually hidden text, and Quarto's collapse buttons keep their keyboard behaviour.
+
+The portal guide pages reuse the same rail and phone bars but not the book-only read marks or
+progress. One structure in `portal_quarto.py` defines the groups "Get started" (How the platform
+works, Create your handbook, Work with AI agents), "Publish and contribute" (Publishing and
+withdrawal, Contribute to a handbook) and "Reference" (Under the hood, Design contract, Questions
+and answers). Each group gets the next callout mark and its page count; the current page is
+highlighted, and its level-2 headings appear beneath it as sub-links with a scroll-spy (on the FAQ
+only the topic headings, not every question). The library home and the catalog pages keep no rail.
+On phones the guide rail opens from the same slim top bar, and Back/Next follow the guide order above.
 
 At 768 px and below, the same script reuses Quarto's menu, search and theme controls in a slim fixed
 top bar with the page title, a 2 px reading-progress line, and a fixed bottom bar with Back and

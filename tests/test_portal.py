@@ -1207,14 +1207,15 @@ class QuartoPortalTests(unittest.TestCase):
                         page = context.new_page()
                         page.goto((self.site / 'index.html').as_uri())
                         page.evaluate('document.fonts.ready')
-                        home = page.locator('main').bounding_box()['width']
+                        home = page.locator('#quarto-content').bounding_box()['width']
                         for name in PAGES:
                             with self.subTest(width=width, page=name):
                                 page.goto((self.site / f'{name}.html').as_uri())
                                 page.evaluate('document.fonts.ready')
                                 if width == 1280:
                                     self.assertAlmostEqual(
-                                        page.locator('main').bounding_box()['width'], home, delta=1)
+                                        page.locator('#quarto-content').bounding_box()['width'],
+                                        home, delta=1)
                                 self.assertLessEqual(
                                     page.evaluate('document.documentElement.scrollWidth'), width)
                     finally:
@@ -1229,9 +1230,10 @@ class QuartoPortalTests(unittest.TestCase):
             self.skipTest('Playwright is installed by the edition-preview job')
         from handbook_toolkit.portal_quarto import PAGES
         # The measured library column before change 0094: 947 px at 992 and 1135 px at both
-        # desktop widths.
+        # desktop widths. Guide pages reserve a rail (change 0123) and are checked by
+        # test_guide_pages_share_the_home_width_without_overflow instead.
         expected = {992: 947, 1280: 1135, 1600: 1135}
-        narrow=(('index','design')+PAGES)
+        narrow=('index',)
         with sync_playwright() as playwright:
             browser=playwright.chromium.launch()
             try:
@@ -1571,6 +1573,132 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertEqual(len(tree.find('span',**{'class':'style-swatch'})),len(roles)*3)
         self.assertTrue(any('Note' in node.text() for node in tree.find('div')))
         self.assertFalse(list(self.root.glob('.portal-*')))
+
+
+    def test_guide_sidebar_has_groups_current_sections_and_no_book_marks(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        expected = {
+            'how-it-works': 'How the platform works',
+            'create': 'Create your handbook',
+            'agents': 'Work with AI agents',
+            'publishing': 'Publishing and withdrawal',
+            'contribute': 'Contribute to a handbook',
+            'stack': 'Under the hood',
+            'design': 'Design contract',
+            'faq': 'Questions and answers',
+        }
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context = browser.new_context(viewport={'width': 1280, 'height': 900},
+                                              reduced_motion='reduce', color_scheme='light')
+                page = context.new_page()
+                page.goto(f'{base}/agents.html')
+                page.evaluate('document.fonts.ready')
+                self.assertEqual(page.locator('#handbook-guide-sidebar').count(), 1)
+                self.assertEqual(
+                    page.locator('.handbook-guide-title > span:nth-child(2)').all_text_contents(),
+                    ['Get started', 'Publish and contribute', 'Reference'])
+                self.assertEqual(
+                    page.locator('.handbook-guide-title .handbook-nav-count').all_text_contents(),
+                    ['3', '2', '3'])
+                self.assertEqual(
+                    page.locator('.handbook-guide-items > li > a.active').inner_text(),
+                    'Work with AI agents')
+                self.assertEqual(
+                    page.locator('.handbook-guide-items > li > a.active').get_attribute('aria-current'),
+                    'page')
+                sections = page.locator('.handbook-guide-sections a')
+                self.assertEqual(sections.count(), 4)
+                self.assertTrue(sections.first.evaluate("e => e.classList.contains('active')"))
+                self.assertEqual(page.locator('.handbook-nav-progress').count(), 0)
+                self.assertEqual(page.locator('.handbook-nav-dot').count(), 0)
+                page.evaluate(
+                    "document.querySelectorAll('#quarto-document-content h2')[2].scrollIntoView()")
+                page.wait_for_timeout(300)
+                self.assertEqual(
+                    page.locator('.handbook-guide-sections a.active').inner_text(),
+                    'One relay, three checks.')
+                for name, title in expected.items():
+                    page.goto(f'{base}/{name}.html')
+                    page.evaluate('document.fonts.ready')
+                    with self.subTest(page=name):
+                        self.assertEqual(
+                            page.locator('.handbook-guide-items > li > a.active').inner_text(), title)
+                        self.assertGreater(
+                            page.locator('.handbook-guide-sections a').count(), 0)
+                page.goto(f'{base}/faq.html')
+                page.evaluate('document.fonts.ready')
+                self.assertEqual(
+                    page.locator('.handbook-guide-sections a').all_text_contents(),
+                    ['Reading', 'Writing', 'Publishing', 'AI and formats', 'Licensing'])
+                page.goto(f'{base}/index.html')
+                page.evaluate('document.fonts.ready')
+                self.assertEqual(page.locator('#handbook-guide-sidebar').count(), 0)
+                page.set_viewport_size({'width': 800, 'height': 900})
+                page.goto(f'{base}/agents.html')
+                page.evaluate('document.fonts.ready')
+                self.assertFalse(page.locator('#handbook-guide-sidebar').is_visible())
+                self.assertEqual(page.locator('#handbook-phone-bar').count(), 0)
+                context.close()
+            finally:
+                browser.close()
+
+    def test_guide_phone_bars_follow_the_guide_order(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        steps = (
+            ('how-it-works', None, 'Create your handbook'),
+            ('create', 'How the platform works', 'Work with AI agents'),
+            ('agents', 'Create your handbook', 'Publishing and withdrawal'),
+            ('publishing', 'Work with AI agents', 'Contribute to a handbook'),
+            ('contribute', 'Publishing and withdrawal', 'Under the hood'),
+            ('stack', 'Contribute to a handbook', 'Design contract'),
+            ('design', 'Under the hood', 'Questions and answers'),
+            ('faq', 'Design contract', None),
+        )
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                for width in (320, 390, 768):
+                    context = browser.new_context(viewport={'width': width, 'height': 844},
+                                                  reduced_motion='reduce', color_scheme='light')
+                    page = context.new_page()
+                    for name, previous, following in steps:
+                        page.goto(f'{base}/{name}.html')
+                        page.evaluate('document.fonts.ready')
+                        with self.subTest(width=width, page=name):
+                            self.assertEqual(page.locator('#handbook-phone-bar').count(), 1)
+                            self.assertLessEqual(
+                                page.evaluate('document.documentElement.scrollWidth'), width)
+                            back = page.locator('.handbook-phone-back')
+                            forward = page.locator('.handbook-phone-next')
+                            self.assertEqual(back.count(), 0 if previous is None else 1)
+                            if previous:
+                                self.assertEqual(back.get_attribute('aria-label'),
+                                                 f'Back: {previous}')
+                            self.assertEqual(forward.count(), 0 if following is None else 1)
+                            if following:
+                                self.assertEqual(forward.inner_text(), f'Next: {following}')
+                    page.goto(f'{base}/agents.html')
+                    page.evaluate('document.fonts.ready')
+                    page.locator('.handbook-guide-menu').click()
+                    page.wait_for_selector('#handbook-guide-sidebar.handbook-guide-open')
+                    page.keyboard.press('Escape')
+                    page.wait_for_function(
+                        "!document.querySelector('#handbook-guide-sidebar').classList.contains('handbook-guide-open')")
+                    if width == 390:
+                        page.locator('#handbook-phone-bar .quarto-search-button').click()
+                        page.wait_for_selector('.search-palette:not([hidden])')
+                        page.keyboard.press('Escape')
+                    context.close()
+            finally:
+                browser.close()
 
 
 class PortalSearchMetadataUnitTests(unittest.TestCase):
