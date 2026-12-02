@@ -265,15 +265,20 @@ Callout title contrast is validated on its actual tint in every scheme. The ligh
 accent is now #CE3901 (4.57:1 on #FDF3F0); its previous accent measured 4.24:1 for small title text.
 
 Once-only reveals and a scroll-timeline progress bar are progressive CSS. Cross-document page
-transitions and their render-blocking metadata were removed in 0.11 after Owner preview feedback. The
-theme toggle is the only view transition: when View Transitions exist and reduced motion is not
-requested, the new scheme is revealed by a 450 ms circle growing from the toggle button; otherwise
-the switch is instant. It is a root transition, not a page transition. All motion declarations are
-inside prefers-reduced-motion: no-preference; unsupported browsers keep static, visible content.
-Durations and easing come from the motion tokens. The packaged reading stylesheet provides visible
-keyboard focus; Quarto supplies the skip link and native tab order. No third-party script, library
-or external font/image is added; the packaged table-scroller and theme-transition scripts are the
-only custom scripts.
+transitions were removed in 0.11 after Owner preview feedback because that one animated the whole
+page. `HUB-DEC-050` restores a content-only transition: the main content area is the only named
+view-transition group, it fades and slides out in 150 ms and in from the opposite offset in 220 ms
+with `ease`, and the root snapshot stays still, so the header, sidebar and margin TOC do not
+crossfade. It runs only for same-origin cross-document navigations, not for in-page hash links,
+downloads or external links; reduced motion disables it. The theme toggle is a separate same-document root
+transition: when View Transitions exist and reduced motion is not requested, the new scheme is
+revealed by a 450 ms circle growing from the button; otherwise the switch is instant. All animation
+declarations are inside prefers-reduced-motion: no-preference; the only reduce-only rule is the
+`@view-transition { navigation: none; }` override, and unsupported browsers keep static, visible
+content. Durations and easing come from the motion tokens. The packaged reading stylesheet
+provides visible keyboard focus; Quarto supplies the skip link and native tab order. No third-party
+script, library or external font/image is added; the reading site's only custom scripts are the
+packaged table-scroller and transition scripts, and the portal also inlines its filter script.
 
 The original favicon is generated from accent_solid/on_solid. The template's original SVG diagram
 is generated from print canvas/text values, so it remains portable in Typst and Word. System CSS

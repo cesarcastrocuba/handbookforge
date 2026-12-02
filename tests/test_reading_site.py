@@ -30,7 +30,15 @@ def motion_violations(css):
             if rule.type == 'at-rule':
                 condition = tinycss2.serialize(rule.prelude).strip()
                 nested = allowed or (rule.at_keyword == 'media' and condition == '(prefers-reduced-motion: no-preference)')
-                if rule.at_keyword in {'view-transition', 'keyframes'} and not allowed:
+                if rule.at_keyword == 'view-transition' and not allowed:
+                    navigation = next(
+                        (tinycss2.serialize(declaration.value).strip()
+                         for declaration in tinycss2.parse_declaration_list(rule.content or '')
+                         if declaration.type == 'declaration' and declaration.name == 'navigation'),
+                        '')
+                    if navigation != 'none':
+                        violations.append(rule.at_keyword)
+                elif rule.at_keyword == 'keyframes' and not allowed:
                     violations.append(rule.at_keyword)
                 if rule.content and rule.at_keyword in {'media', 'supports', 'keyframes', 'starting-style'}:
                     walk(tinycss2.parse_rule_list(rule.content), nested)
@@ -173,6 +181,7 @@ class ReadingSiteTests(unittest.TestCase):
                 self.assertEqual(motion_violations(path.read_text()), [])
         self.assertEqual(motion_violations('a {transition: color 1s}'), ['transition'])
         self.assertEqual(motion_violations('@view-transition {navigation:auto}'), ['view-transition'])
+        self.assertEqual(motion_violations('@view-transition {navigation:none}'), [])
 
     def test_motion_contract_is_complete_bounded_and_drives_shared_rules(self):
         import copy
@@ -180,8 +189,13 @@ class ReadingSiteTests(unittest.TestCase):
         css = design.reading_css()
         self.assertNotIn('{{', css)
         self.assertEqual(motion_violations(css), [])
-        self.assertNotIn('@view-transition', css)
-        self.assertIn('::view-transition-old(root)', css)
+        self.assertIn('@view-transition { navigation: auto; }', css)
+        self.assertIn('view-transition-name: handbook-content', css)
+        self.assertIn('handbook-page-out', css)
+        self.assertIn('handbook-page-in', css)
+        self.assertIn('220ms', css)
+        self.assertIn('@view-transition { navigation: none; }', css)
+        self.assertIn('::view-transition-new(root)', css)
         self.assertIn('mix-blend-mode: normal', css)
         self.assertIn('play-once', css)
         self.assertIn('trigger-scope', css)
@@ -379,6 +393,11 @@ class NativeMotionBrowserTests(unittest.TestCase):
                 top=page.locator('#target').evaluate('e=>e.getBoundingClientRect().top+scrollY')
                 page.evaluate('top=>scrollTo(0,top-innerHeight+8)',top);page.wait_for_timeout(30)
                 if preference=='no-preference':
+                    page.wait_for_function('''() => {
+                      const target = document.querySelector('#target');
+                      return getComputedStyle(target).position === 'relative'
+                        && target.getAnimations().some(animation => animation.playState === 'running');
+                    }''', timeout=2000)
                     self.assertTrue(page.locator('#target').evaluate('e=>e.getAnimations().some(a=>a.playState==="running")'))
                     self.assertEqual(page.locator('#target').evaluate('e=>getComputedStyle(e).position'),'relative')
                 page.wait_for_timeout(motion['reveal_ms']+50)
@@ -603,13 +622,16 @@ class ThemeTransitionBrowserTests(unittest.TestCase):
         style = design.book_theme_css() + design.book_layout_css() + design.reading_css()
         config = {
             'project': {'type': 'website', 'output-dir': '_site'},
-            'website': {'title': 'Theme fixture'},
+            'website': {'title': 'Theme fixture',
+                        'navbar': {'title': 'Theme fixture'}},
             'format': {'html': {
                 'theme': {'light': ['cosmo'], 'dark': ['darkly']},
                 'include-in-header': [{'text': '<style>' + style + '</style>'}],
                 'include-after-body': [{
                     'text': '<script id="handbook-theme-transition">'
-                            + design.theme_transition_js() + '</script>'}],
+                            + design.theme_transition_js() + '</script>'},
+                    {'text': '<script id="handbook-page-transition">'
+                             + design.page_transition_js() + '</script>'}],
             }},
         }
         (root / '_quarto.yml').write_text(
@@ -621,10 +643,14 @@ class ThemeTransitionBrowserTests(unittest.TestCase):
             'stroke="#00665f" stroke-width="4"/></svg>', encoding='utf-8')
         (root / 'index.qmd').write_text(
             '# Theme fixture\n\nA cream reading page with a figure.\n\n'
-            '<figure class="quarto-figure handbook-raster">'
+            '<a id="next-page" href="next.html">Next page</a> '
+            '<a id="hash-anchor" href="#figure">Figure</a>\n\n'
+            '<figure id="figure" class="quarto-figure handbook-raster">'
             '<img src="figure.svg" class="handbook-raster" alt="A figure">'
             '<figcaption>Figure 1. A cream figure.</figcaption></figure>\n',
             encoding='utf-8')
+        (root / 'next.qmd').write_text(
+            '# Next page\n\n[Moved content](index.html).\n', encoding='utf-8')
         subprocess.run(['quarto', 'render', '.', '--to', 'html', '--no-execute'],
                        cwd=root, check=True, capture_output=True)
         cls.site = root / '_site'
@@ -639,6 +665,37 @@ class ThemeTransitionBrowserTests(unittest.TestCase):
               return original.apply(this, args);
             };
           }""")
+
+    @staticmethod
+    def page_transition_instrument(page):
+        page.add_init_script("""window.__pageReveal = null;
+          window.__pageAnims = [];
+          window.__themeTransitionCalls = 0;
+          const original = Document.prototype.startViewTransition;
+          if (original) {
+            Document.prototype.startViewTransition = function (...args) {
+              window.__themeTransitionCalls += 1;
+              return original.apply(this, args);
+            };
+          }
+          addEventListener('pagereveal', (event) => {
+            window.__pageReveal = event.viewTransition ? 'vt' : 'none';
+            const seen = {};
+            let attempts = 0;
+            const capture = () => {
+              for (const animation of document.getAnimations({subtree:true})) {
+                const pseudo = animation.effect.pseudoElement;
+                if (pseudo && pseudo.startsWith('::view-transition-')) seen[pseudo] = {
+                  pseudo: pseudo,
+                  name: animation.animationName,
+                  duration: animation.effect.getTiming().duration,
+                };
+              }
+              window.__pageAnims = Object.values(seen);
+              if (++attempts < 20) setTimeout(capture, 10);
+            };
+            capture();
+          });""")
 
     @staticmethod
     def light(page):
@@ -666,10 +723,17 @@ class ThemeTransitionBrowserTests(unittest.TestCase):
                 toggle = page.locator('.quarto-color-scheme-toggle').first
                 toggle.click()
                 page.wait_for_function('window.__themeTransitionCalls === 1')
+                self.assertTrue(page.evaluate(
+                    'document.documentElement.classList.contains("handbook-theme-transition")'))
+                self.assertEqual(page.evaluate(
+                    'getComputedStyle(document.querySelector("#quarto-document-content"))'
+                    '.viewTransitionName'), 'none')
                 page.wait_for_function('document.body.classList.contains("quarto-dark")')
                 self.assertTrue(page.evaluate('document.body.classList.contains("quarto-dark")'))
                 self.assertEqual(toggle.get_attribute('aria-checked'), 'true')
                 page.wait_for_timeout(600)
+                page.wait_for_function(
+                    '!document.documentElement.classList.contains("handbook-theme-transition")')
                 page.reload()
                 page.evaluate('document.fonts.ready')
                 self.assertTrue(page.evaluate('document.body.classList.contains("quarto-dark")'))
@@ -680,7 +744,8 @@ class ThemeTransitionBrowserTests(unittest.TestCase):
                 page.wait_for_function('window.__themeTransitionCalls === 1')
                 page.wait_for_function('!document.body.classList.contains("quarto-dark")')
                 self.assertFalse(page.evaluate('document.body.classList.contains("quarto-dark")'))
-                page.wait_for_timeout(600)
+                page.wait_for_function(
+                    '!document.documentElement.classList.contains("handbook-theme-transition")')
                 page.keyboard.press('Space')
                 page.wait_for_function('window.__themeTransitionCalls === 2')
                 page.wait_for_function('document.body.classList.contains("quarto-dark")')
@@ -697,6 +762,128 @@ class ThemeTransitionBrowserTests(unittest.TestCase):
                 page.wait_for_function('document.body.classList.contains("quarto-dark")')
                 self.assertEqual(page.evaluate('window.__themeTransitionCalls'), 0)
                 reduced.close()
+            finally:
+                browser.close()
+
+    def test_content_only_page_transition_and_theme_after_navigation(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context = browser.new_context(viewport={'width': 1280, 'height': 900},
+                                              color_scheme='light')
+                page = context.new_page()
+                self.page_transition_instrument(page)
+                page.goto(f'{base}/index.html')
+                self.assertEqual(page.evaluate(
+                    'getComputedStyle(document.querySelector("#quarto-document-content"))'
+                    '.viewTransitionName'), 'handbook-content')
+                self.assertEqual(page.evaluate(
+                    'getComputedStyle(document.querySelector(".navbar"))'
+                    '.viewTransitionName'), 'none')
+                page.locator('#next-page').click()
+                page.wait_for_url('**/next.html')
+                page.wait_for_function('window.__pageReveal === "vt"')
+                page.wait_for_function('window.__pageAnims.length > 0')
+                animations = page.evaluate('window.__pageAnims')
+                by_pseudo = {item['pseudo']: item for item in animations}
+                self.assertEqual(by_pseudo['::view-transition-old(handbook-content)']['name'],
+                                 'handbook-page-out')
+                self.assertEqual(by_pseudo['::view-transition-old(handbook-content)']['duration'],
+                                 150)
+                self.assertNotIn('::view-transition-old(root)', by_pseudo)
+                self.assertNotIn('::view-transition-new(root)', by_pseudo)
+                before = page.evaluate('document.body.classList.contains("quarto-dark")')
+                page.locator('.quarto-color-scheme-toggle').first.click()
+                page.wait_for_function('window.__themeTransitionCalls === 1')
+                page.wait_for_function(
+                    f'document.body.classList.contains("quarto-dark") === {str(not before).lower()}')
+                context.close()
+
+                reduced = browser.new_context(viewport={'width': 390, 'height': 844},
+                                               color_scheme='light', reduced_motion='reduce')
+                page = reduced.new_page()
+                self.page_transition_instrument(page)
+                page.goto(f'{base}/index.html')
+                page.locator('#next-page').click()
+                page.wait_for_url('**/next.html')
+                page.wait_for_function('window.__pageReveal === "none"')
+                page.wait_for_timeout(100)
+                self.assertEqual(page.evaluate('window.__pageAnims'), [])
+                self.assertEqual(page.evaluate(
+                    'getComputedStyle(document.querySelector("#quarto-document-content"))'
+                    '.viewTransitionName'), 'none')
+                reduced.close()
+
+                firefox = playwright.firefox.launch()
+                try:
+                    context = firefox.new_context(viewport={'width': 390, 'height': 844})
+                    page = context.new_page()
+                    self.page_transition_instrument(page)
+                    page.goto(f'{base}/index.html')
+                    page.locator('#next-page').click()
+                    page.wait_for_url('**/next.html')
+                    self.assertEqual(page.locator('h1').inner_text(), 'Next page')
+                    self.assertIsNone(page.evaluate('window.__pageReveal'))
+                    context.close()
+                finally:
+                    firefox.close()
+            finally:
+                browser.close()
+
+    def test_hash_link_does_not_start_a_page_transition(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context = browser.new_context(viewport={'width': 390, 'height': 844})
+                page = context.new_page()
+                self.page_transition_instrument(page)
+                page.goto(f'{base}/index.html')
+                page.locator('#hash-anchor').click()
+                page.wait_for_url('**/#figure')
+                page.wait_for_load_state('load')
+                self.assertIn(page.evaluate('window.__pageReveal'), (None, 'none'))
+                self.assertEqual(page.evaluate('window.__pageAnims'), [])
+                context.close()
+            finally:
+                browser.close()
+
+    def test_throwing_view_transition_resets_the_guard(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context = browser.new_context(viewport={'width': 390, 'height': 844},
+                                              color_scheme='light')
+                page = context.new_page()
+                page.add_init_script("""window.__throwOnce = true;
+                  const original = Document.prototype.startViewTransition;
+                  Document.prototype.startViewTransition = function (...args) {
+                    if (window.__throwOnce) {
+                      window.__throwOnce = false;
+                      throw new Error('no transition');
+                    }
+                    return original.apply(this, args);
+                  };""")
+                page.goto(f'{base}/index.html')
+                self.light(page)
+                page.locator('.quarto-color-scheme-toggle').first.click()
+                page.wait_for_function('document.body.classList.contains("quarto-dark")')
+                self.assertFalse(page.evaluate(
+                    'document.documentElement.classList.contains("handbook-theme-transition")'))
+                page.locator('.quarto-color-scheme-toggle').first.click()
+                page.wait_for_function('!document.body.classList.contains("quarto-dark")')
+                context.close()
             finally:
                 browser.close()
 
@@ -1197,10 +1384,20 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
                 'respect-user-color-scheme': True}},
         }
         body = 'Long paragraph. ' * 120
+        (root / 'figure.svg').write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="150" '
+            'viewBox="0 0 300 150"><rect width="300" height="150" fill="#ffffff"/>'
+            '<rect x="40" y="30" width="220" height="90" fill="#f4f1ea" '
+            'stroke="#00665f" stroke-width="4"/></svg>', encoding='utf-8')
+        figure = ('<figure id="cream-figure" class="quarto-figure handbook-raster">'
+                  '<img src="figure.svg" class="handbook-raster" alt="A cream figure">'
+                  '<figcaption>Figure 1. A cream figure.</figcaption></figure>\n\n')
         for name in ('index', 'front', 'intro', 'one', 'two', 'three', 'a', 'b', 'c'):
-            (root / f'{name}.qmd').write_text(f'# {name}\n\n{body}\n\n## Section\n\n{body}\n',
+            start = f'# {name}\n\n' + (figure if name == 'three' else '')
+            (root / f'{name}.qmd').write_text(f'{start}{body}\n\n## Section\n\n{body}\n',
                                               encoding='utf-8')
-        (root / 'references.qmd').write_text('# references\n\nShort page.\n', encoding='utf-8')
+        (root / 'references.qmd').write_text(
+            '# references\n\nShort page.\n\n## Section\n\nShort section.\n', encoding='utf-8')
         style = design.book_theme_css() + design.book_layout_css() + design.reading_css()
         nav = (support.SRC / 'handbook_toolkit/render_data/html/reading-nav.js').read_text()
         palette = (support.SRC / 'handbook_toolkit/render_data/html/search-palette.js').read_text()
@@ -1209,6 +1406,8 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
             {'text': '<script id="handbook-reading-nav">' + nav + '</script>'},
             {'text': '<script id="handbook-search-palette">' + palette + '</script>'},
             {'text': '<script id="handbook-theme-transition">' + design.theme_transition_js()
+                     + '</script>'},
+            {'text': '<script id="handbook-page-transition">' + design.page_transition_js()
                      + '</script>'},
         ]
         (root / '_quarto.yml').write_text(yaml.safe_dump(config, sort_keys=True), encoding='utf-8')
@@ -1446,6 +1645,108 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
                 self.assertEqual(
                     page.evaluate("localStorage.getItem('quarto-color-scheme')"), 'alternate')
                 context.close()
+            finally:
+                browser.close()
+
+    def test_page_transition_keeps_sidebar_and_phone_bars_still(self):
+        from playwright.sync_api import sync_playwright
+        tokens = design.load_tokens()['color']['canvas']
+        canvas = [tuple(int(tokens[scheme][index:index + 2], 16) for index in (1, 3, 5))
+                  for scheme in ('light', 'dark')]
+        instrument = """window.__pageReveal = null;
+          window.__pageAnims = [];
+          addEventListener('pagereveal', (event) => {
+            window.__pageReveal = event.viewTransition ? 'vt' : 'none';
+            const seen = {};
+            let attempts = 0;
+            const capture = () => {
+              for (const animation of document.getAnimations({subtree:true})) {
+                const pseudo = animation.effect.pseudoElement;
+                if (pseudo && pseudo.startsWith('::view-transition-')) seen[pseudo] = {
+                  pseudo: pseudo,
+                  name: animation.animationName,
+                  duration: animation.effect.getTiming().duration,
+                };
+              }
+              window.__pageAnims = Object.values(seen);
+              if (++attempts < 20) setTimeout(capture, 10);
+            };
+            capture();
+          });"""
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                for width in (1280, 390):
+                    context = browser.new_context(viewport={'width': width, 'height': 844},
+                                                  reduced_motion='no-preference')
+                    context.add_init_script(
+                        "try{localStorage.setItem('quarto-color-scheme','default')}catch(e){}")
+                    page = context.new_page()
+                    page.add_init_script(instrument)
+                    page.goto(f'{base}/three.html')
+                    page.evaluate('document.fonts.ready')
+                    selectors = ['#quarto-header']
+                    if width == 390:
+                        self.assertEqual(page.locator('#handbook-phone-bar').count(), 1)
+                        self.assertEqual(page.locator('#handbook-phone-nav').count(), 1)
+                        selectors += ['#handbook-phone-bar', '#handbook-phone-nav']
+                        next_link = page.locator('.handbook-phone-next')
+                    else:
+                        selectors += ['#quarto-sidebar', '#quarto-margin-sidebar']
+                        next_link = page.locator('.nav-page-next a')
+                    for selector in selectors:
+                        self.assertEqual(page.evaluate(
+                            f'getComputedStyle(document.querySelector("{selector}"))'
+                            '.viewTransitionName'), 'none')
+                    self.assertEqual(page.evaluate(
+                        "getComputedStyle(document.querySelector('#quarto-document-content'))"
+                        ".viewTransitionName"), 'handbook-content')
+                    before = {selector: page.locator(selector).bounding_box()
+                              for selector in selectors}
+                    figure = None
+                    if width == 390:
+                        figure = page.locator('#cream-figure').bounding_box()
+                        client = context.new_cdp_session(page)
+                        client.send('Animation.enable')
+                        client.send('Animation.setPlaybackRate', {'playbackRate': 0.1})
+                    next_link.click()
+                    if width == 390:
+                        page.wait_for_timeout(300)
+                        shot = page.screenshot(clip={'x': figure['x'] + 12, 'y': figure['y'] + 12,
+                                                     'width': 1, 'height': 1})
+                        pixel = tuple(png_pixels(shot)[:3])
+                        self.assertTrue(
+                            any(all(abs(a - b) <= 8 for a, b in zip(pixel, expected))
+                                for expected in canvas),
+                            f'{pixel} is not the cream or dark canvas {canvas}')
+                    page.wait_for_url('**/references.html')
+                    page.wait_for_function('window.__pageReveal === "vt"')
+                    page.wait_for_function('window.__pageAnims.length > 0')
+                    animations = page.evaluate('window.__pageAnims')
+                    by_pseudo = {item['pseudo']: item for item in animations}
+                    self.assertEqual(
+                        by_pseudo['::view-transition-old(handbook-content)']['name'],
+                        'handbook-page-out')
+                    self.assertEqual(
+                        by_pseudo['::view-transition-old(handbook-content)']['duration'], 150)
+                    self.assertNotIn('::view-transition-old(root)', by_pseudo)
+                    self.assertNotIn('::view-transition-new(root)', by_pseudo)
+                    self.assertNotIn('::view-transition-group(root)', by_pseudo)
+                    for selector in selectors:
+                        after = page.locator(selector).bounding_box()
+                        if before[selector] is None:
+                            self.assertIsNone(after, selector)
+                            continue
+                        for key in ('x', 'y', 'width', 'height'):
+                            self.assertAlmostEqual(after[key], before[selector][key], delta=1,
+                                                   msg=f'{selector} {key}')
+                    if width == 390:
+                        self.assertEqual(page.locator('#handbook-phone-bar').count(), 1)
+                        self.assertEqual(page.locator('#handbook-phone-nav').count(), 1)
+                    else:
+                        self.assertEqual(page.locator('#quarto-sidebar').count(), 1)
+                        self.assertEqual(page.locator('#quarto-margin-sidebar').count(), 1)
+                    context.close()
             finally:
                 browser.close()
 
