@@ -1758,6 +1758,48 @@ class QuartoPortalTests(unittest.TestCase):
             finally:
                 browser.close()
 
+    def test_phone_drawer_opens_up_to_768_px_and_is_out_of_focus_when_closed(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright is installed by the edition-preview job')
+        inside = "() => Boolean(document.activeElement && document.activeElement.closest('#handbook-guide-sidebar'))"
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                for name in ('index', 'agents'):
+                    for width in (390, 768):
+                        with self.subTest(page=name, width=width):
+                            context = browser.new_context(viewport={'width': width, 'height': 844})
+                            page = context.new_page()
+                            page.goto(f'{base}/{name}.html')
+                            page.evaluate('document.fonts.ready')
+                            drawer = page.locator('#handbook-guide-sidebar')
+                            menu = page.locator('[data-handbook-drawer]')
+                            # Closed: no Tab from the theme control reaches the drawer.
+                            page.locator('.handbook-phone-theme').first.focus()
+                            for _ in range(6):
+                                page.keyboard.press('Tab')
+                                self.assertFalse(page.evaluate(inside))
+                            menu.click()
+                            page.wait_for_function(
+                                "() => getComputedStyle(document.getElementById('handbook-guide-sidebar')).visibility === 'visible'")
+                            page.wait_for_timeout(400)
+                            box = drawer.bounding_box()
+                            self.assertIsNotNone(box)
+                            self.assertEqual(box['x'], 0)
+                            self.assertGreater(box['width'], 0)
+                            drawer.locator('a').first.focus()
+                            self.assertTrue(page.evaluate(inside))
+                            page.keyboard.press('Escape')
+                            self.assertEqual(menu.get_attribute('aria-expanded'), 'false')
+                            self.assertTrue(page.evaluate("() => document.activeElement.hasAttribute('data-handbook-drawer')"))
+                            page.wait_for_function(
+                                "() => getComputedStyle(document.getElementById('handbook-guide-sidebar')).visibility === 'hidden'")
+                            context.close()
+            finally:
+                browser.close()
+
     def test_guide_phone_bars_follow_the_guide_order(self):
         try:
             from playwright.sync_api import sync_playwright

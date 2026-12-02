@@ -610,6 +610,10 @@ footer.footer .nav-footer a { color: var(--accent); }
     transform: translateX(-100%);
     z-index: var(--z-drawer);
   }
+  /* A closed drawer is out of the focus order and the accessibility tree. */
+  .handbook-guide-sidebar:not(.handbook-guide-open) {
+    visibility: hidden;
+  }
   .handbook-guide-sidebar.handbook-guide-open {
     transform: none;
   }
@@ -617,7 +621,7 @@ footer.footer .nav-footer a { color: var(--accent); }
     display: inline-grid;
   }
 }
-@media (min-width: {{nav-phone-max}}) {
+@media (min-width: {{guide-tablet-min}}) {
   .handbook-guide-menu,
   .handbook-guide-drawer-only {
     display: none;
@@ -626,5 +630,11 @@ footer.footer .nav-footer a { color: var(--accent); }
 @media (prefers-reduced-motion: no-preference) {
   .handbook-guide-sidebar {
     transition: transform {{motion-normal-ms}} {{motion-easing}};
+  }
+  /* Closing hides the drawer only after it has slid out; opening shows it at once. */
+  @media (max-width: {{nav-phone-max}}) {
+    .handbook-guide-sidebar:not(.handbook-guide-open) {
+      transition: transform {{motion-normal-ms}} {{motion-easing}}, visibility 0s linear {{motion-normal-ms}};
+    }
   }
 }
