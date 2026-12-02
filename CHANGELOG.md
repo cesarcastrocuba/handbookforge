@@ -7,7 +7,7 @@ semantic versioning once the toolkit is published.
 
 ## [1.11.0] - 2026-12-02
 
-Template release prepared by change `0125`. Template `1.11.0` pins toolkit `0.18.0`: hub commit
+Template release prepared by change `0125` and published as `template-v1.11.0` (tag object `81b8b71`, mirror commit `df43b4b`, exported from hub `b96ad3a`; change `0126`). Template `1.11.0` pins toolkit `0.18.0`: hub commit
 `76e6cbdefc73d6b521a79d79c3e5836f15bd3a86`, the merge of PR 197 (change `0124`) and the
 `toolkit-v0.18.0` tag the Owner approved on 2026-12-02 (`HUB-DEC-051`). The standard profile stays
 `1.1.0`. `publishing/_quarto.yml` carries the search options of change `0119` (overlay, 50 results,
@@ -16,7 +16,7 @@ so a book that keeps the older `search: true` gets the palette as well. A book c
 gets the reading-site changes of `0.18.0`: the theme reveal, the search palette, sidebar option A
 with read marks, the phone bars, the content-only page transition and the chapter header. The
 release changes no PDF, Word or Markdown builder (see change `0124` for the per-change evidence), so it needs no desktop Word
-check. The tag `template-v1.11.0` waits for the Owner's approval.
+check. The Owner approved the tag on 2026-12-02 ("Apruebo las tres", `HUB-DEC-051`).
 
 ## [0.18.0] - 2026-12-02
 

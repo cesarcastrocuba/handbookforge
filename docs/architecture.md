@@ -1,6 +1,6 @@
 # Architecture
 
-**Date:** 2026-12-02. **Scope:** the platform at toolkit `0.18.0` (tag `toolkit-v0.18.0` at `76e6cbd`), template `1.11.0` (release prepared; tag pending)
+**Date:** 2026-12-02. **Scope:** the platform at toolkit `0.18.0` (tag `toolkit-v0.18.0` at `76e6cbd`), template `1.11.0` (tag `template-v1.11.0`, mirror commit `df43b4b`)
 and the two books listed in `catalog/catalog.json`. Current status lives in
 [`STATUS.md`](../STATUS.md); decisions live in [`decisions.md`](decisions.md).
 
