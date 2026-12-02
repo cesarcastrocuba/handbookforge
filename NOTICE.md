@@ -32,13 +32,14 @@ are reproducible. They are not covered by this repository's MIT or CC BY-SA lice
 | Resource | Version and upstream | License |
 | --- | --- | --- |
 | JetBrains Mono Regular, Bold and Italic | 2.304, <https://github.com/JetBrains/JetBrainsMono/releases/tag/v2.304> | SIL Open Font License 1.1, `fonts/jetbrains-mono/OFL.txt` |
-| Inter Regular, Bold, Italic and Bold Italic | 4.1, <https://github.com/rsms/inter/releases/tag/v4.1> | SIL Open Font License 1.1, `fonts/inter/OFL.txt` |
+| Inter Regular, SemiBold, Bold, Italic and Bold Italic | 4.1, <https://github.com/rsms/inter/releases/tag/v4.1> | SIL Open Font License 1.1, `fonts/inter/OFL.txt` |
 | `typst/typst-show.typ` | Portions adapted from the Quarto `typst-show` partial, © 2020-2024 Posit Software, PBC | MIT, notice kept in the file header |
 
 Inter is © 2016 The Inter Project Authors (https://github.com/rsms/inter); JetBrains Mono is © The
 JetBrains Mono Project Authors. Neither declares a Reserved Font Name. The fonts are used as
-typography only and imply no endorsement. The TTF files are the unmodified upstream files; the PDF
-embeds subsets of them and the DOCX embeds them whole as obfuscated font parts. The WOFF2 files in
+typography only and imply no endorsement. The TTF files are the unmodified upstream files. The PDF
+embeds subsets of the Regular, Bold, Italic and Bold Italic files, and the DOCX embeds those four
+whole as obfuscated font parts; SemiBold is used on the web only. The WOFF2 files in
 the same directories are subsetted derivatives for the web: Inter keeps its family name, the
 JetBrains Mono subset is named `Handbook Mono`, the upstream `OFL.txt` files travel with them in
 every published site, and the name table keeps the license text and URL. The Inter rights review is

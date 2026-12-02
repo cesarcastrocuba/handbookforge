@@ -292,7 +292,7 @@ def css_variables(scheme: str) -> str:
     return "\n".join(declarations)
 
 
-# The shared scale (change 0129, docs/design.md "Shared scale"). Rules written from 0.19.0 on use
+# The shared scale (change 0129, docs/design.md "Shared scale"). Rules written from change 0129 on use
 # these custom properties; the role names in BOOK_METRICS and READING_METRICS are the released
 # geometry and move onto the scale when their component is redesigned.
 SCALE = {

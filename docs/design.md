@@ -147,7 +147,9 @@ use the scale, not a new metric:
 | Weight | `--weight-regular` 400, `--weight-medium` 600, `--weight-bold` 700 |
 | Layer | `--z-raised` 1, `--z-drawer-backdrop` 1050, `--z-drawer` 1055, `--z-bar` 1100, `--z-progress` 2000, `--z-dialog` 3000 |
 
-Rules for the shared chrome (header, phone bars, sidebar, search palette, chapter header):
+Rules for the shared chrome (header, phone bars, sidebar, search palette, chapter header). They are
+the target: a component follows them when it moves onto the scale, and the component sections below
+describe the released state until then:
 
 - **Type.** Interface text is Inter. The monospace face is for code only, never for counters,
   section numbers, keyboard hints or labels; numbers that line up use
