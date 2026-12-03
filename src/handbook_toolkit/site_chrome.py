@@ -73,7 +73,10 @@ THEME_BUTTON = ('<button type="button" role="switch" aria-checked="false" '
 
 
 def phone_bar(title: str, home: str | None, kind: str) -> str:
-    """Top bar: menu, page title, search and theme.
+    """Top bar: menu, page title, theme and search.
+
+    The order matches the desktop navbar, where search is the last tool; the most used action
+    sits at the right edge, within thumb reach (change 0136).
 
     The title links to the site's first page when the site has one (the navbar brand's target); a
     build without a cover, such as a single-chapter pilot, gets plain text, never a dead link.
@@ -85,7 +88,7 @@ def phone_bar(title: str, home: str | None, kind: str) -> str:
     return ('<header id="handbook-phone-bar" class="handbook-phone-bar">'
             + menu_button(kind)
             + heading
-            + SEARCH_BUTTON + THEME_BUTTON + '</header>'
+            + THEME_BUTTON + SEARCH_BUTTON + '</header>'
             '<div id="handbook-phone-progress" class="handbook-phone-progress" aria-hidden="true"></div>')
 
 
@@ -106,11 +109,56 @@ def phone_nav(previous: tuple[str, str] | None, following: tuple[str, str] | Non
     return "".join(parts)
 
 
+SITE_LINK_ICONS = (("github", "bi-github"), ("hub", "bi-house"), ("source", "bi-github"), ("download", "bi-download"),
+                   ("guide", "bi-book"), ("design", "bi-palette"), ("library", "bi-collection"))
+
+
+def _site_icon(text: str) -> str:
+    """A small line icon for a known navbar or drawer link (change 0136); others stay text only."""
+    words = re.findall(r"[a-z]+", text.lower())
+    for key, icon in SITE_LINK_ICONS:
+        if any(word.startswith(key) for word in words):
+            return f'<i class="bi {icon}" aria-hidden="true"></i>'
+    return ""
+
+
+_NAV_LINK = re.compile(r'(<a class="nav-link[^"]*"[^>]*>)(\s*)(<span class="menu-text">)(.*?)(</span>)', re.S)
+_SOURCE_TOOL = re.compile(r'\s*<a href="[^"]*" title="Source Code" class="quarto-navigation-tool[^"]*" '
+                          r'aria-label="Source Code"><i class="bi bi-github"></i></a>')
+
+
+def navbar_icons(html: str) -> str:
+    """The desktop navbar links take the drawer's icons, and one repository link remains.
+
+    Each text link gets the same small line icon as in the phone drawer (change 0136). When the
+    navbar has the ``.source-link`` repository link, Quarto's separate GitHub icon, which opens
+    the same repository, is removed.
+    """
+    start = html.find('<ul class="navbar-nav')
+    if start < 0:
+        return html
+    end = _balanced(html, start, "ul")
+    if end < 0:
+        return html
+
+    def decorate(match: re.Match[str]) -> str:
+        if '<i class="bi' in match.group(1) + match.group(2):
+            return match.group(0)
+        return match.group(1) + match.group(2) + _site_icon(plain_text(match.group(4))) + match.group(3) + match.group(4) + match.group(5)
+
+    nav = _NAV_LINK.sub(decorate, html[start:end])
+    html = html[:start] + nav + html[end:]
+    if 'class="source-link"' in nav:
+        html = _SOURCE_TOOL.sub("", html, count=1)
+    return html
+
+
 def site_links(links: Sequence[tuple[str, str]], label: str = "Site") -> str:
     """Links that live in the desktop navbar, repeated at the top of the phone drawer."""
     if not links:
         return ""
-    items = "".join(f'<li><a href="{_attr(href)}">{escape(text)}</a></li>' for text, href in links)
+    items = "".join(f'<li><a href="{_attr(href)}">{_site_icon(text)}<span>{escape(text)}</span></a></li>'
+                    for text, href in links)
     return (f'<div class="handbook-site-links"><p class="handbook-site-links-label">{escape(label)}</p>'
             f'<ul>{items}</ul></div>')
 
@@ -160,15 +208,15 @@ def _with_phone_nav(html: str, markup: str) -> str:
 
 
 def _navbar_links(html: str) -> list[tuple[str, str]]:
-    """The navbar's text links (Handbook Hub, Source, Downloads), without the star link."""
+    """The navbar's text links (Handbook Hub, Source, Downloads), repeated in the phone drawer."""
     start = html.find('<ul class="navbar-nav')
     if start < 0:
         return []
     end = _balanced(html, start, "ul")
     links = []
     for href, body in re.findall(r'<a class="nav-link[^"]*" href="([^"]+)"[^>]*>(.*?)</a>', html[start:end], re.S):
-        if "star-link" in body:
-            continue
+        # The drawer shows the visible label: hidden names and the star count stay in the navbar.
+        body = re.sub(r'<span class="(?:visually-hidden|star-count)"[^>]*>.*?</span>', "", body, flags=re.S)
         text = plain_text(body)
         if text:
             links.append((text, unescape(href)))
@@ -208,8 +256,22 @@ def _is_local(href: str) -> bool:
     return not re.match(r"^[a-z][a-z0-9+.-]*:|^//|^#", href, re.I)
 
 
-def _decorate_section(section: str, index: int) -> str:
-    """Mark, count and hidden label on one top-level sidebar section."""
+def _collapse_section(section: str) -> str:
+    """Close one top-level section: its toggle reports collapsed and its list loses ``show``."""
+    section = re.sub(r'(<button type="button" class="sidebar-item-text sidebar-item-toggle[^>]*?aria-expanded=")true(")',
+                     r"\1false\2", section, count=1)
+    return re.sub(r'(<ul id="quarto-sidebar-section-\d+"[^>]*class="collapse[^"]*?) show(")', r"\1\2",
+                  section, count=1)
+
+
+def _decorate_section(section: str, index: int, expand: bool = True) -> str:
+    """Mark, count and hidden label on one top-level sidebar section.
+
+    Only the section that holds the current page stays open (change 0136); a reader opens any
+    other one with its toggle, and a page outside every section (the cover) opens the chapters.
+    """
+    if not expand:
+        section = _collapse_section(section)
     label_match = re.search(r'<span class="menu-text" id="[^"]*">(.*?)</span>', section, re.S)
     if not label_match:
         return section
@@ -269,17 +331,26 @@ def enhance_book_sidebar(sidebar: str, site: Sequence[tuple[str, str]]) -> str:
     sidebar = re.sub(r'<a href="([^"]+)" class="sidebar-item-text sidebar-link[^"]*"[^>]*>.*?</a>', dot, sidebar, flags=re.S)
 
     # Top-level sections are the direct children of the first list.
-    pieces, position, index = [], 0, 0
+    spans, position = [], 0
     for match in re.finditer(r'<li class="sidebar-item sidebar-item-section">', sidebar):
         if match.start() < position:
             continue
         end = _balanced(sidebar, match.start(), "li")
         if end < 0:
             break
-        pieces.append(sidebar[position:match.start()])
-        pieces.append(_decorate_section(sidebar[match.start():end], index))
-        index += 1
+        spans.append((match.start(), end))
         position = end
+    current = [i for i, (a, b) in enumerate(spans) if 'sidebar-link active' in sidebar[a:b]]
+    if not current:
+        labels = [re.search(r'<span class="menu-text" id="[^"]*">(.*?)</span>', sidebar[a:b], re.S)
+                  for a, b in spans]
+        current = [i for i, label in enumerate(labels)
+                   if label and _section_kind(plain_text(label.group(1))) == "chapters"][:1]
+    pieces, position = [], 0
+    for index, (a, b) in enumerate(spans):
+        pieces.append(sidebar[position:a])
+        pieces.append(_decorate_section(sidebar[a:b], index, expand=not current or index in current))
+        position = b
     pieces.append(sidebar[position:])
     sidebar = "".join(pieces)
 
@@ -294,10 +365,93 @@ def enhance_book_sidebar(sidebar: str, site: Sequence[tuple[str, str]]) -> str:
     return sidebar[:opening] + site_links(site, "Handbook") + sidebar[opening:]
 
 
+_FIGURE_IMG = re.compile(r"<img\b(?![^>]*\balt=)[^>]*>", re.I)
+_CAPTION_LABEL = re.compile(r"^(Figure|Fig\.)\s+[A-Z0-9][\w.-]*\s*[:.—-]\s*", re.I)
+
+
+def figure_alts(html: str) -> str:
+    """Give an image inside a captioned figure its caption as text alternative (change 0136).
+
+    A figure image without ``alt`` is announced by file name. The caption is the author's own
+    description of the figure, so it is the honest fallback; ``check_figure_alts`` still reports
+    the figure so the book can write a proper alternative.
+    """
+    out, position = [], 0
+    for match in re.finditer(r"<figure\b", html):
+        if match.start() < position:
+            continue
+        end = _balanced(html, match.start(), "figure")
+        if end < 0:
+            break
+        block = html[match.start():end]
+        caption = re.search(r"<figcaption\b[^>]*>(.*?)</figcaption>", block, re.S)
+        if caption and _FIGURE_IMG.search(block):
+            text = _CAPTION_LABEL.sub("", plain_text(caption.group(1)))
+            block = _FIGURE_IMG.sub(lambda img: img.group(0)[:4] + f' alt="{_attr(text)}"' + img.group(0)[4:], block)
+        out.append(html[position:match.start()])
+        out.append(block)
+        position = end
+    out.append(html[position:])
+    return "".join(out)
+
+
+OFFLINE_RUNTIME = "quarto-offline.js"
+_QUARTO_MODULE = re.compile(r'<script src="([^"]*)site_libs/quarto-html/quarto\.js" type="module"></script>')
+
+
+def _offline_loader(html: str) -> str:
+    """After Quarto's module script, load its classic bundle when the page is opened from disk.
+
+    Browsers refuse ES modules from ``file://``, so a downloaded HTML edition lost Quarto's page
+    runtime (table of contents, tabs, tooltips). The classic bundle is the same code without
+    ``import``; on a web server the module runs and the loader does nothing (change 0136).
+    """
+    match = _QUARTO_MODULE.search(html)
+    if not match or OFFLINE_RUNTIME in html:
+        return html
+    src = f"{match.group(1)}site_libs/quarto-html/{OFFLINE_RUNTIME}"
+    loader = ('<script id="handbook-offline-runtime">if(location.protocol==="file:")document.write('
+              f"'<script src=\"{_attr(src)}\" defer><\\/script>')</script>")
+    return html[:match.end()] + loader + html[match.end():]
+
+
+def offline_runtime(quarto_html: Path) -> str | None:
+    """Bundle ``quarto.js`` and the modules it imports into one classic script.
+
+    Returns ``None`` when the runtime has a shape this bundler does not know, so a Quarto upgrade
+    fails the offline check instead of shipping a broken bundle.
+    """
+    main = (quarto_html / "quarto.js").read_text(encoding="utf-8")
+    imports = re.findall(r'^import \* as (\w+) from "\./([\w/.-]+)";\s*$', main, re.M)
+    if not imports or re.search(r"^\s*(import|export)\b", re.sub(
+            r'^import \* as \w+ from "[^"]+";\s*$', "", main, flags=re.M), re.M):
+        return None
+    parts = ['/* Generated by handbook-toolkit from Quarto\'s quarto.js for file:// reading. */',
+             "(function () {", "'use strict';"]
+    for name, relative in imports:
+        module = (quarto_html / relative).read_text(encoding="utf-8")
+        if re.search(r"^\s*import\b", module, re.M):
+            return None
+        names = re.findall(r"^export (?:async )?(?:function\*?|const|let|class)\s+(\w+)", module, re.M)
+        body = re.sub(r"^export (?=(?:async )?(?:function|const|let|class)\b)", "", module, flags=re.M)
+        if re.search(r"^\s*export\b", body, re.M):
+            return None
+        parts.append(f"const {name} = (function () {{\n{body}\nreturn {{ {', '.join(names)} }};\n}})();")
+    parts.append(re.sub(r'^import \* as \w+ from "[^"]+";\s*$', "", main, flags=re.M))
+    parts.append("})();")
+    return "\n".join(parts) + "\n"
+
+
+def search_index_script(search_json: str) -> str:
+    """``search.json`` as a classic script, which a page opened from disk may load (change 0136)."""
+    return "window.handbookSearchIndex = " + search_json.strip() + ";\n"
+
+
 def apply_book_chrome(html: str) -> str:
     """Write the phone bars and the enhanced sidebar into one rendered book page."""
     if CHROME_MARKER in html or 'id="quarto-sidebar"' not in html:
         return html
+    html = navbar_icons(_offline_loader(figure_alts(html)))
     start = html.find('<nav id="quarto-sidebar"')
     end = _balanced(html, start, "nav")
     if end < 0:
@@ -314,7 +468,16 @@ def apply_book_chrome(html: str) -> str:
 def apply_book_site(directory: Path) -> int:
     """Apply the book chrome to every rendered page that has Quarto's book sidebar."""
     updated = 0
-    for path in sorted(Path(directory).rglob("*.html")):
+    root = Path(directory)
+    runtime_dir = root / "site_libs" / "quarto-html"
+    if (runtime_dir / "quarto.js").is_file() and not (runtime_dir / OFFLINE_RUNTIME).exists():
+        bundle = offline_runtime(runtime_dir)
+        if bundle is not None:
+            (runtime_dir / OFFLINE_RUNTIME).write_text(bundle, encoding="utf-8")
+    if (root / "search.json").is_file():
+        (root / "search-index.js").write_text(
+            search_index_script((root / "search.json").read_text(encoding="utf-8")), encoding="utf-8")
+    for path in sorted(root.rglob("*.html")):
         html = path.read_text(encoding="utf-8")
         changed = apply_book_chrome(html)
         if changed != html:
@@ -407,11 +570,26 @@ def guide_sidebar(groups: Iterable[tuple[str, Sequence[tuple[str, str]]]], curre
     return "".join(parts)
 
 
+_TITLE_BLOCK = re.compile(r'\s*<header id="title-block-header"[^>]*>.*?</header>', re.S)
+
+
+def home_title(html: str) -> str:
+    """The library home's hero carries the page's one h1; Quarto's title block is removed (0136).
+
+    ``title-block-style: none`` still leaves Quarto's banner title in website pages, which would
+    give the home two level-1 headings.
+    """
+    if 'class="home-hero"' not in html:
+        return html
+    return _TITLE_BLOCK.sub("", html)
+
+
 def apply_portal_chrome(html: str, *, current: str | None, groups, order: Sequence[tuple[str, str]],
                         site: Sequence[tuple[str, str]]) -> str:
     """Phone bars and the guide rail (or the home drawer) for one rendered portal page."""
     if CHROME_MARKER in html:
         return html
+    html = navbar_icons(home_title(html))
     content = re.search(r'<div id="quarto-content" class="([^"]*)">', html)
     if not content:
         return html

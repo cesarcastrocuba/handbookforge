@@ -80,14 +80,14 @@ footer.footer .nav-footer a { color: var(--accent); }
   input, select {
     transition: outline-offset {{motion-fast-ms}} {{motion-easing}}, box-shadow {{motion-fast-ms}} {{motion-easing}};
   }
-  main a:not(.btn):not(.fmt):not(.anchorjs-link):not(.guide-card) {
+  main a:not(.btn):not(.fmt):not(.anchorjs-link):not(.guide-card):not(.handbook-track-item > a) {
     background-image: linear-gradient(currentColor, currentColor);
     background-position: left bottom;
     background-repeat: no-repeat;
     background-size: 0 {{motion-underline-px}};
     transition: color {{motion-fast-ms}} {{motion-easing}}, background-size {{motion-fast-ms}} {{motion-easing}};
   }
-  main a:not(.btn):not(.fmt):not(.anchorjs-link):not(.guide-card):is(:hover, :focus-visible) { background-size: 100% {{motion-underline-px}}; }
+  main a:not(.btn):not(.fmt):not(.anchorjs-link):not(.guide-card):not(.handbook-track-item > a):is(:hover, :focus-visible) { background-size: 100% {{motion-underline-px}}; }
   main :is(.btn, .fmt, button):is(:hover, :focus-visible) { translate: 0 calc(-1 * {{motion-lift-px}}); }
   .sidebar-item-container a, #TOC a {
     transition: color {{motion-fast-ms}} {{motion-easing}}, background-color {{motion-fast-ms}} {{motion-easing}},
@@ -216,7 +216,9 @@ footer.footer .nav-footer a { color: var(--accent); }
 }
 .handbook-nav .handbook-nav-count {
   flex: none;
+  min-width: {{nav-sidebar-count-w}};
   margin-left: auto;
+  text-align: right;
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-size: {{nav-sidebar-count}};
@@ -225,14 +227,22 @@ footer.footer .nav-footer a { color: var(--accent); }
 }
 .handbook-nav .sidebar-section {
   margin: {{nav-sidebar-gap}} 0 {{nav-sidebar-gap}} {{nav-sidebar-indent}};
-  padding-left: {{nav-sidebar-pad}};
-  border-left: {{nav-phone-border}} solid var(--border);
+  padding-left: 0;
+  border-left: 0;
 }
+/* Every sidebar row is at least a 24 px target (WCAG 2.5.8) and wraps long titles inside the
+   drawer instead of running past its edge (change 0136). */
 .handbook-nav .sidebar-link {
   display: flex;
   align-items: center;
   gap: {{nav-sidebar-gap}};
+  min-height: {{nav-target-min}};
   border-radius: {{nav-sidebar-radius}};
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.handbook-nav .sidebar-item-toggle {
+  min-height: {{nav-target-min}};
 }
 .handbook-nav .sidebar-link .chapter-number {
   font-family: var(--font-sans);
@@ -250,17 +260,30 @@ footer.footer .nav-footer a { color: var(--accent); }
   padding-left: {{nav-sidebar-gap}};
   font-weight: 700;
 }
+/* Only read pages carry a mark, a small check (change 0136); unread pages keep the slot empty, so
+   the column stays aligned without a row of grey rings. */
 .handbook-nav .sidebar-link .handbook-nav-dot {
   flex: none;
-  width: {{nav-sidebar-dot}};
-  height: {{nav-sidebar-dot}};
+  display: grid;
+  place-items: center;
+  width: {{nav-sidebar-check}};
+  height: {{nav-sidebar-check}};
   margin-left: auto;
-  border: {{nav-sidebar-dot-border}} solid var(--border);
   border-radius: 50%;
+  visibility: hidden;
 }
 .handbook-nav .handbook-nav-read .handbook-nav-dot {
+  visibility: visible;
   background: var(--callout-tip-accent);
-  border-color: var(--callout-tip-accent);
+}
+.handbook-nav .handbook-nav-read .handbook-nav-dot::after {
+  content: "";
+  width: {{nav-sidebar-tick-w}};
+  height: {{nav-sidebar-tick-h}};
+  margin-top: calc({{nav-sidebar-tick-w}} / -2);
+  border: solid var(--on-solid);
+  border-width: 0 {{nav-sidebar-dot-border}} {{nav-sidebar-dot-border}} 0;
+  transform: rotate(45deg);
 }
 .handbook-nav .handbook-nav-progress {
   display: flex;
@@ -332,11 +355,17 @@ footer.footer .nav-footer a { color: var(--accent); }
 }
 .handbook-site-links {
   margin: 0 0 {{nav-sidebar-progress-pad}};
-  padding: 0 0 {{nav-sidebar-progress-pad}};
+  padding: 0 0 {{nav-sidebar-gap}};
   border-bottom: {{nav-phone-border}} solid var(--border);
 }
+@media (max-width: {{nav-phone-max}}) {
+  .handbook-site-links {
+    display: grid;
+    row-gap: var(--space-1);
+  }
+}
 .handbook-site-links-label {
-  margin: 0 0 var(--space-1);
+  margin: 0;
   color: var(--muted);
   font-family: var(--font-sans);
   font-size: var(--text-xs);
@@ -344,31 +373,29 @@ footer.footer .nav-footer a { color: var(--accent); }
   letter-spacing: {{guide-tracking}};
   text-transform: uppercase;
 }
+/* Two columns: the GitHub source link and the star share the last row (change 0136). */
 .handbook-site-links ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
+/* Plain links with a small icon, no frame (change 0136); each keeps a 44 px touch height. */
 .handbook-site-links a {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-1);
   min-height: {{nav-phone-target}};
-  padding: 0 var(--space-2);
-  border: {{nav-phone-border}} solid var(--border);
-  border-radius: {{nav-sidebar-radius}};
-  color: var(--text);
+  color: var(--accent);
   font-family: var(--font-sans);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   text-decoration: none;
 }
-.handbook-site-links li:first-child a {
-  border-color: var(--accent-solid);
-  color: var(--accent);
-}
+.handbook-site-links a:hover { text-decoration: underline; text-underline-offset: {{underline-offset}}; }
+.handbook-site-links .bi { font-size: {{nav-site-icon}}; }
 .handbook-phone-bar {
   position: fixed;
   top: 0;
@@ -399,7 +426,7 @@ footer.footer .nav-footer a { color: var(--accent); }
 .handbook-phone-bar .bi {
   font-size: {{nav-phone-icon}};
 }
-.handbook-phone-bar .quarto-color-scheme-toggle .bi::before {
+:is(.handbook-phone-bar, #quarto-header) .quarto-color-scheme-toggle .bi::before {
   content: "";
   display: inline-block;
   width: {{nav-phone-icon}};
@@ -409,8 +436,10 @@ footer.footer .nav-footer a { color: var(--accent); }
   background: linear-gradient(90deg, currentColor 50%, transparent 50%);
 }
 .handbook-phone-title {
+  display: block;
   flex: 1;
   min-width: 0;
+  line-height: {{nav-phone-target}};
   overflow: hidden;
   color: var(--heading);
   text-decoration: none;
@@ -548,7 +577,6 @@ footer.footer .nav-footer a { color: var(--accent); }
   list-style: none;
   margin: 0;
   padding: 0 0 0 {{guide-pad}};
-  border-left: {{nav-phone-border}} solid var(--border);
 }
 .handbook-guide-items li {
   margin: 0;
@@ -565,7 +593,6 @@ footer.footer .nav-footer a { color: var(--accent); }
   list-style: none;
   margin: 0 0 {{nav-sidebar-gap}};
   padding: 0 0 0 {{guide-sub-indent}};
-  border-left: {{nav-phone-border}} solid var(--border);
 }
 .handbook-guide-sections a {
   display: block;
@@ -637,4 +664,80 @@ footer.footer .nav-footer a { color: var(--accent); }
       transition: transform {{motion-normal-ms}} {{motion-easing}}, visibility {{motion-normal-ms}} step-end;
     }
   }
+}
+
+
+/* Desktop navbar tools match the phone bar (change 0136): the same 18 px line icons in the text
+   colour, each a 44 px target, and the half-moon theme mark instead of Bootstrap's toggle pill. */
+#quarto-header .quarto-navbar-tools :is(.quarto-navigation-tool, .quarto-color-scheme-toggle),
+#quarto-header #quarto-search .aa-DetachedSearchButton {
+  display: inline-grid;
+  place-items: center;
+  min-width: {{nav-phone-target}};
+  min-height: {{nav-phone-target}};
+  margin-block: {{nav-tool-overhang}};
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+}
+#quarto-header .quarto-navbar-tools .bi { font-size: {{nav-phone-icon}}; color: var(--text); }
+/* Navbar text links carry the drawer's line icons (change 0136); the star count is quiet. */
+#quarto-header .navbar-nav .nav-link:has(> .bi) { display: inline-flex; align-items: center; }
+#quarto-header .navbar-nav .nav-link > .bi { margin-right: var(--space-1); font-size: {{nav-site-icon}}; line-height: 1; }
+#quarto-header .navbar-nav .star-count { margin-left: var(--space-1); color: var(--muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+#quarto-header #quarto-search .aa-DetachedSearchButtonIcon { width: auto; color: var(--text); }
+#quarto-header #quarto-search .aa-DetachedSearchButtonIcon svg { width: {{nav-phone-icon}}; height: {{nav-phone-icon}}; }
+#quarto-header #quarto-search .aa-DetachedSearchButtonPlaceholder { display: none; }
+#quarto-header .quarto-color-scheme-toggle .bi::before {
+  content: "";
+  display: inline-block;
+  width: {{nav-phone-icon}};
+  height: {{nav-phone-icon}};
+  border: {{nav-phone-border}} solid currentColor;
+  border-radius: 50%;
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+#quarto-header .quarto-navbar-tools :is(.quarto-navigation-tool, .quarto-color-scheme-toggle):hover,
+#quarto-header #quarto-search .aa-DetachedSearchButton:hover { color: var(--accent); }
+#quarto-header .quarto-navbar-tools :is(.quarto-navigation-tool, .quarto-color-scheme-toggle):hover .bi { color: var(--accent); }
+
+/* Side panels scroll with a thin bar (change 0136). The thumb is the muted text colour, over 3:1
+   against the canvas (WCAG 1.4.11), and the gutter is reserved so content never shifts. The
+   page itself keeps the browser's own scrollbar: it is the reader's main position cue. */
+#quarto-sidebar,
+#quarto-margin-sidebar,
+.handbook-guide-sidebar,
+.search-palette-panel {
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) transparent;
+  scrollbar-gutter: stable;
+}
+
+@media (max-width: {{nav-phone-max}}) {
+  /* An anchor jump stops below the fixed phone bar, not under it (change 0136). */
+  html:has(#handbook-phone-bar) {
+    scroll-padding-top: calc({{nav-phone-top}} + {{nav-sidebar-progress-pad}} + env(safe-area-inset-top));
+  }
+  /* The drawer uses the page canvas, like the desktop sidebar (change 0136). */
+  body:has(#handbook-phone-bar) #quarto-sidebar.quarto-sidebar-collapse-item,
+  .handbook-guide-sidebar {
+    background: var(--canvas);
+  }
+  body:has(#handbook-phone-bar) #quarto-sidebar.quarto-sidebar-collapse-item {
+    overflow-x: hidden;
+  }
+}
+
+/* Printing a web page prints the reading column only (change 0136). The PDF edition stays the
+   designed print format; this keeps a browser print usable. */
+@media print {
+  #quarto-header, #quarto-sidebar, #quarto-margin-sidebar, .handbook-phone-bar,
+  .handbook-phone-progress, .handbook-phone-nav, .handbook-guide-sidebar,
+  .handbook-guide-backdrop, .page-navigation, .search-palette, .handbook-chapter-card,
+  footer.footer, #quarto-back-to-top { display: none !important; }
+  body::before { display: none !important; }
+  body { padding: 0 !important; }
+  #quarto-content, main.content { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  main .callout, main figure, main table, main section.level2 { opacity: 1 !important; top: 0 !important; }
 }

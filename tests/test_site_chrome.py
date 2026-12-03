@@ -21,8 +21,12 @@ BOOK_PAGE = """<!DOCTYPE html>
 <a class="navbar-brand" href="../index.html"><span class="navbar-title">Probe Book</span></a>
 <ul class="navbar-nav navbar-nav-scroll ms-auto">
 <li class="nav-item"><a class="nav-link" href="https://example.org/hub/"><span class="menu-text">Handbook Hub</span></a></li>
-<li class="nav-item"><a class="nav-link" href="https://github.com/x/y"><span class="star-link">Star</span></a></li>
-</ul></nav></header>
+<li class="nav-item"><a class="nav-link" href="https://github.com/x/y" aria-label="Source on GitHub"><span class="menu-text"><span class="source-link">Source</span></span></a></li>
+</ul>
+<div class="quarto-navbar-tools">
+    <a href="https://github.com/x/y" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+</nav></header>
 <div id="quarto-content" class="quarto-container page-columns">
 <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
 <div class="sidebar-menu-container">
@@ -91,10 +95,10 @@ class SharedMarkupTests(unittest.TestCase):
             self.assertIn('aria-label="Open navigation"', markup)
             self.assertNotIn(" btn ", markup)
 
-    def test_phone_bar_has_menu_title_search_and_theme_in_that_order(self):
+    def test_phone_bar_has_menu_title_theme_and_search_in_the_desktop_order(self):
         bar = site_chrome.phone_bar('A <b> "title"', "index.html", "book")
         order = [bar.find(token) for token in
-                 ("handbook-phone-menu", "handbook-phone-title", "data-handbook-search", "quarto-color-scheme-toggle")]
+                 ("handbook-phone-menu", "handbook-phone-title", "quarto-color-scheme-toggle", "data-handbook-search")]
         self.assertEqual(order, sorted(order))
         self.assertIn("A &lt;b&gt; &quot;title&quot;", bar)
         self.assertIn('id="handbook-phone-progress"', bar)
@@ -108,7 +112,12 @@ class SharedMarkupTests(unittest.TestCase):
 
     def test_site_links_are_omitted_when_there_are_none(self):
         self.assertEqual(site_chrome.site_links([]), "")
-        self.assertIn('<a href="index.html#library">Library</a>', site_chrome.site_links(SITE))
+        links = site_chrome.site_links(SITE)
+        self.assertIn('<a href="index.html#library"><i class="bi bi-collection" aria-hidden="true"></i>'
+                      '<span>Library</span></a>', links)
+        # The GitHub link gets the GitHub mark even though its text also names the hub.
+        self.assertIn('<i class="bi bi-github" aria-hidden="true"></i><span>Handbook Hub on GitHub</span>', links)
+        self.assertEqual(site_chrome.site_links([("Elsewhere", "x.html")]).count("<i "), 0)
 
 
 class BookChromeTests(unittest.TestCase):
@@ -142,9 +151,31 @@ class BookChromeTests(unittest.TestCase):
         self.assertIn('class="handbook-nav-count" data-handbook-read-count aria-hidden="true">0/2</span>', sidebar)
         self.assertIn("0 of 2 read", sidebar)
         self.assertIn('class="handbook-nav-progress-count" aria-hidden="true">0 / 2</span>', sidebar)
-        # The navbar text links, not the star, reach the phone drawer.
-        self.assertIn('<a href="https://example.org/hub/">Handbook Hub</a>', sidebar)
-        self.assertNotIn("github.com/x/y", sidebar)
+        # The navbar links reach the phone drawer with their icons (change 0136).
+        self.assertIn('<a href="https://example.org/hub/"><i class="bi bi-house" aria-hidden="true"></i>'
+                      '<span>Handbook Hub</span></a>', sidebar)
+        self.assertIn('<a href="https://github.com/x/y"><i class="bi bi-github" aria-hidden="true"></i>'
+                      '<span>Source</span></a>', sidebar)
+
+    def test_the_desktop_navbar_gets_icons_and_one_repository_link(self):
+        header = self.html[self.html.find('<header id="quarto-header"'):self.html.find('</header>')]
+        self.assertIn('<i class="bi bi-house" aria-hidden="true"></i><span class="menu-text">Handbook Hub', header)
+        self.assertIn('<i class="bi bi-github" aria-hidden="true"></i><span class="menu-text"><span class="source-link">', header)
+        # Quarto's own GitHub icon opened the same repository as Source.
+        self.assertNotIn('title="Source Code"', header)
+        self.assertEqual(site_chrome.navbar_icons(self.html), self.html)
+
+    def test_the_home_keeps_one_level_one_heading(self):
+        page = ('<header id="title-block-header" class="quarto-title-block"><h1 class="title">T</h1></header>'
+                '<header id="title-block-header">\n</header><section class="home-hero"><h1>T</h1></section>')
+        self.assertEqual(site_chrome.home_title(page), '<section class="home-hero"><h1>T</h1></section>')
+        guide = '<header id="title-block-header"><h1>Guide</h1></header>'
+        self.assertEqual(site_chrome.home_title(guide), guide)
+
+    def test_site_icons_match_whole_words(self):
+        self.assertIn("bi-github", site_chrome._site_icon("Source ★ 12"))
+        self.assertIn("bi-download", site_chrome._site_icon("Downloads"))
+        self.assertEqual(site_chrome._site_icon("Get started"), "")
 
     def test_a_site_without_a_brand_link_gets_a_plain_title(self):
         """A single-chapter pilot has no cover: the title must not link to a missing index.html."""
@@ -204,3 +235,99 @@ class PortalChromeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+TWO_SECTIONS = """<nav id="quarto-sidebar" class="sidebar collapse">
+<div class="sidebar-menu-container"><ul class="list-unstyled mt-1">
+<li class="sidebar-item sidebar-item-section">
+<div class="sidebar-item-container">
+<button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+<span class="menu-text" id="f-label">Front matter</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+</div>
+<ul id="quarto-sidebar-section-1" aria-labelledby="f-label" class="collapse list-unstyled sidebar-section depth1 show">
+<li class="sidebar-item"><div class="sidebar-item-container"><a href="./intro.html" class="sidebar-item-text sidebar-link{front}"><span class="menu-text">Intro</span></a></div></li>
+</ul></li>
+<li class="sidebar-item sidebar-item-section">
+<div class="sidebar-item-container">
+<button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+<span class="menu-text" id="c-label">Chapters</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+</div>
+<ul id="quarto-sidebar-section-2" aria-labelledby="c-label" class="collapse list-unstyled sidebar-section depth1 show">
+<li class="sidebar-item"><div class="sidebar-item-container"><a href="./one.html" class="sidebar-item-text sidebar-link{chapter}"><span class="menu-text">One</span></a></div></li>
+</ul></li>
+</ul></div></nav>"""
+
+
+class AccordionTests(unittest.TestCase):
+    """Only the section that holds the current page is open (change 0136)."""
+
+    @staticmethod
+    def state(sidebar: str) -> dict[str, bool]:
+        lists = re.findall(r'<ul id="quarto-sidebar-section-(\d)"[^>]*class="([^"]*)"', sidebar)
+        buttons = re.findall(r'data-bs-target="#quarto-sidebar-section-(\d)"[^>]*aria-expanded="(\w+)"', sidebar)
+        opened = {number: " show" in classes for number, classes in lists}
+        for number, expanded in buttons:
+            assert (expanded == "true") == opened[number], (number, expanded, opened)
+        return opened
+
+    def test_current_section_stays_open_and_the_others_close(self):
+        chapter = site_chrome.enhance_book_sidebar(TWO_SECTIONS.format(front="", chapter=" active"), [])
+        self.assertEqual(self.state(chapter), {"1": False, "2": True})
+        front = site_chrome.enhance_book_sidebar(TWO_SECTIONS.format(front=" active", chapter=""), [])
+        self.assertEqual(self.state(front), {"1": True, "2": False})
+
+    def test_a_page_outside_every_section_opens_the_chapters(self):
+        cover = site_chrome.enhance_book_sidebar(TWO_SECTIONS.format(front="", chapter=""), [])
+        self.assertEqual(self.state(cover), {"1": False, "2": True})
+
+
+class FigureAltTests(unittest.TestCase):
+    def test_caption_becomes_the_alternative_only_when_alt_is_missing(self):
+        html = ('<figure class="quarto-float-fig"><div><img src="a.svg"></div>'
+                '<figcaption>Figure 7.1: Context &amp; <em>scope</em></figcaption></figure>'
+                '<figure><img src="b.svg" alt="Own text"><figcaption>Figure 7.2: Other</figcaption></figure>'
+                '<p><img src="c.svg"></p>')
+        out = site_chrome.figure_alts(html)
+        self.assertIn('<img alt="Context &amp; scope" src="a.svg">', out)
+        self.assertIn('alt="Own text"', out)
+        self.assertNotIn('alt="Other"', out)
+        self.assertIn('<p><img src="c.svg"></p>', out)
+        self.assertEqual(site_chrome.figure_alts(out), out)
+
+
+class OfflineTests(unittest.TestCase):
+    """A downloaded HTML edition opened from disk keeps Quarto's runtime and search (change 0136)."""
+
+    def test_loader_follows_the_module_and_only_acts_on_file_urls(self):
+        page = '<head><script src="../../site_libs/quarto-html/quarto.js" type="module"></script></head>'
+        out = site_chrome._offline_loader(page)
+        self.assertIn('location.protocol==="file:"', out)
+        self.assertIn('../../site_libs/quarto-html/quarto-offline.js', out)
+        self.assertLess(out.find("quarto.js"), out.find("quarto-offline.js"))
+        self.assertEqual(site_chrome._offline_loader(out), out)
+
+    def test_runtime_bundle_inlines_imported_modules_without_module_syntax(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "tabsets").mkdir()
+            (root / "quarto.js").write_text('import * as tabsets from "./tabsets/tabsets.js";\n'
+                                            "tabsets.init();\n", encoding="utf-8")
+            (root / "tabsets" / "tabsets.js").write_text(
+                "export function init() { window.ran = true; }\nconst inner = 1;\n", encoding="utf-8")
+            bundle = site_chrome.offline_runtime(root)
+            self.assertIsNotNone(bundle)
+            self.assertNotRegex(bundle, r"(?m)^\s*(import|export)\b")
+            self.assertIn("return { init };", bundle)
+            (root / "quarto.js").write_text('import { init } from "./tabsets/tabsets.js";\n', encoding="utf-8")
+            self.assertIsNone(site_chrome.offline_runtime(root))
+
+    def test_site_gets_the_index_script_and_the_runtime(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            runtime = root / "site_libs" / "quarto-html"
+            runtime.mkdir(parents=True)
+            (runtime / "quarto.js").write_text("window.q = 1;\n", encoding="utf-8")
+            (root / "search.json").write_text('[{"title": "A"}]', encoding="utf-8")
+            site_chrome.apply_book_site(root)
+            self.assertEqual((root / "search-index.js").read_text(encoding="utf-8"),
+                             'window.handbookSearchIndex = [{"title": "A"}];\n')

@@ -68,12 +68,11 @@ def stage_theme(workspace: Path) -> dict[str, Any]:
                                    {'text':'<script id="handbook-reading-nav">'+files('handbook_toolkit').joinpath('render_data/html/reading-nav.js').read_text(encoding='utf-8')+'</script>'}]}
 
 
-def hub_star_item() -> dict[str, str]:
-    """Navbar link to star the hub repository, with the count baked in at build time."""
+def hub_source_item() -> dict[str, str]:
+    """Navbar link to the hub repository, with the star count baked in at build time."""
     from .portal import HUB_URL
     repository = stars.github_repository(HUB_URL)
-    count = stars.star_count(repository)
-    return {'text': stars.navbar_markup(count), 'href': HUB_URL}
+    return stars.source_item(HUB_URL, repository, stars.star_count(repository))
 
 
 def _prefetch_star_counts(books: list[dict[str, Any]]) -> None:
@@ -97,9 +96,12 @@ def apply_site_chrome(site: Path) -> None:
     guides = {slug for slug, _title in GUIDE_ORDER}
     for path in sorted(site.glob('*.html')):
         name = path.stem
-        if name != 'index' and name not in guides:
-            continue
         html = path.read_text(encoding='utf-8')
+        if name != 'index' and name not in guides:
+            changed = site_chrome.navbar_icons(html)
+            if changed != html:
+                path.write_text(changed, encoding='utf-8')
+            continue
         changed = site_chrome.apply_portal_chrome(
             html, current=None if name == 'index' else name, groups=GUIDE_GROUPS,
             order=GUIDE_ORDER, site=links)
@@ -124,14 +126,14 @@ def stage_site(workspace: Path, books: list[dict[str, Any]], *, design_only: boo
         (workspace/'design.qmd').write_text(design_page(),encoding='utf-8')
         navigation=[{'text':'Library','href':'index.qmd'},
                     {'text':'Guides','menu':[{'href':name+'.qmd'} for name in PAGES]},
-                    {'text':'Design','href':'design.qmd'}, hub_star_item()]
+                    {'text':'Design','href':'design.qmd'}, hub_source_item()]
     (workspace/'llms.txt').write_text(llms_text(books),encoding='utf-8')
     (workspace/'og-image.png').write_bytes(
         files('handbook_toolkit').joinpath('render_data/portal/og-image.png').read_bytes())
     website={'title':'Handbook Hub','description':SITE_DESCRIPTION,
              'site-url':SITE_URL,'favicon':f'{RENDER_DIRECTORY}/html/favicon.svg','open-graph':True,
              'image':'og-image.png','image-alt':IMAGE_ALT,
-             'twitter-card':{'card-style':'summary_large_image'},'navbar':{'right':navigation,'tools':[{'icon':'github','text':'Handbook Hub on GitHub','href':HUB_URL,'aria-label':'Handbook Hub source code on GitHub'}]},
+             'twitter-card':{'card-style':'summary_large_image'},'navbar':{'right':navigation},
              'search':{'type':'overlay','limit':50,'collapse-after':0,'show-item-context':'parent','keyboard-shortcut':[]},
              'page-footer':{'center':resource('footer.html')}}
     config={'project':{'type':'website','output-dir':'_site','resources':['llms.txt','fonts/**',f'{RENDER_DIRECTORY}/fonts/**']},

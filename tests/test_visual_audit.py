@@ -36,6 +36,7 @@ def _page(**overrides):
         "navRenderBlocked": True,
         "sidebarFirst": "Document Control", "brand": "Probe Book", "sidebarEnhanced": True,
         "scrollWidth": 390,
+        "accessibility": {"contrast": [], "small": [], "targets": [], "alts": []},
     }
     page.update(overrides)
     return page
@@ -55,6 +56,10 @@ def _measure(**pages):
     for name in ("book-chapter", "portal-guide"):
         for viewport in ("desktop", "phone"):
             measure[f"palette/{name}/{viewport}"] = {"markPadding": 0, "titleSize": 16, "bodySize": 15, "mono": []}
+    for name in ("book-chapter", "portal-guide"):
+        measure[f"drawer/{name}"] = {"menu": True, "opened": True, "focusInside": True,
+                                     "closed": True, "focusBack": True}
+    measure["anchor/phone"] = {"heading": 60, "bar": 49}
     for key, value in pages.items():
         measure[key].update(value)
     return measure
@@ -88,6 +93,16 @@ class CheckTests(unittest.TestCase):
             "D1-no-mono-in-palette": {"palette/book-chapter/desktop": {"mono": ["search-palette-close: esc"]}},
             "E2-sidebar-no-duplicate-title": {"book-home/desktop/light": {"sidebarFirst": "Probe Book"}},
             "G-no-horizontal-scroll-on-phone": {"book-chapter/phone/light": {"scrollWidth": 420}},
+            "H1-text-contrast": {"book-chapter/desktop/light": {"accessibility": {
+                "contrast": ['.callout-title-container "Common Pitfall" 3.19'], "small": [], "targets": [], "alts": []}}},
+            "H2-text-at-least-12px": {"book-chapter/phone/dark": {"accessibility": {
+                "contrast": [], "small": ['span.handbook-nav-count "0/19" 11.5px'], "targets": [], "alts": []}}},
+            "H3-targets-at-least-24px": {"book-home/desktop/light": {"accessibility": {
+                "contrast": [], "small": [], "targets": ['a.sidebar-link "Intro" 181x16'], "alts": []}}},
+            "H4-figure-alternatives": {"book-next/desktop/dark": {"accessibility": {
+                "contrast": [], "small": [], "targets": [], "alts": ["figure.svg"]}}},
+            "H5-drawer-focus-and-escape": {"drawer/book-chapter": {"closed": False}},
+            "H6-anchor-below-phone-bar": {"anchor/phone": {"heading": 0, "bar": 49}},
         }
         for check, change in cases.items():
             with self.subTest(check=check):

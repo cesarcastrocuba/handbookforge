@@ -5,7 +5,46 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Fixed
+
+- Change `0136`: usability and accessibility floor from the audit of the published sites
+  (`HUB-DEC-053`).
+  - **Contrast.** Callout titles and title-block labels are back above 4.5:1 (Quarto dimmed them),
+    and section numbers use `muted`.
+  - **Text and targets.** Text is at least 12 px; sidebar rows, navbar tools, heading anchors and
+    the phone title are at least 24 px targets.
+  - **Phone menu.** Escape closes the book's phone menu, and focus moves into it when it opens.
+  - **Anchors.** Anchor jumps on a phone stop below the bar.
+  - **Tables.** Portal tables that scroll take keyboard focus. Decision tables close with one line.
+  - **Diagrams.** Dark-mode raster diagrams keep the canvas behind them.
+  - **Long URLs** wrap at 320 px.
+  - **Offline.** The downloaded HTML edition works from disk: search through `search-index.js`,
+    and Quarto's runtime through the classic `quarto-offline.js`.
+
 ### Changed
+
+- Change `0136`: reading chrome follows the Owner's review.
+  - **Sidebar.** Only the sidebar section of the current page is open. The sidebars have no
+    vertical guide lines, and long titles wrap.
+  - **Phone drawer.** Plain icon links in two columns instead of framed buttons, on the page
+    canvas.
+  - **Desktop navbar.** The icons match the phone bar, the text links carry the drawer's icons, the
+    background takes the phone bar's tone, and theme then search come in the same order on both.
+  - **One repository link** (`HUB-DEC-054`). "Source" with the GitHub icon and the star count
+    replaces the "★ Star" link and Quarto's GitHub icon, which opened the same page; the catalog
+    card does the same.
+  - **Library home.** A two-column hero beside the catalog covers, three facts read from the
+    catalog, and a strip of three paths instead of the illustrated doors. Guide cards drop their
+    thumbnails. A card has one "Read handbook" button, a "Download" row and a quiet link line, and
+    its cover no longer splits "ARCHITECTURE". Author, search and sort appear from six books.
+  - **Sidebar marks.** Only read pages carry a mark, a small check; the counts line up.
+  - **Chapter card.** The section list and the rail share the card evenly.
+  - **Search.** The search field and results use the body size, and matches start at a word.
+  - **Scrollbars.** Side panels scroll with a thin bar; the page keeps the native one.
+  - **"In this chapter".** The hover underlines the title only.
+  - **Printing.** A browser print prints the reading column.
+  - **Design audit.** It gains the WCAG checks `H1`–`H6`, and a missing figure `alt` falls back to
+    the caption.
 
 - Change `0135`: template `1.12.0` pins toolkit `0.19.0` at `1b13cf3` (`toolkit-v0.19.0`), with no
   other template change. A book copied from `1.12.0` gets the reading-site changes of `0.19.0`

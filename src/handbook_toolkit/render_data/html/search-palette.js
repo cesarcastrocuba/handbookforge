@@ -34,15 +34,25 @@
 
   const tokensOf = (query) => normalize(query).toLocaleLowerCase().split(' ').filter(Boolean);
 
+  /* A token matches at the start of a word only, so "adr" finds "ADR" and "ADRs" but not
+     "headroom" (change 0136). Letters and digits make up a word in every script. */
+  const wordChar = /[\p{L}\p{N}]/u;
+  const wordAt = (lower, token, from = 0) => {
+    let at = lower.indexOf(token, from);
+    while (at > 0 && wordChar.test(lower[at - 1])) at = lower.indexOf(token, at + 1);
+    return at;
+  };
+  const hasWord = (lower, token) => wordAt(lower, token) >= 0;
+
   const matchScore = (record, tokens) => {
     const title = (record.paletteSection || record.paletteTitle).toLocaleLowerCase();
     const section = record.paletteSection.toLocaleLowerCase();
     const text = record.paletteText.toLocaleLowerCase();
     let score = 0;
     for (const token of tokens) {
-      if (title.includes(token)) score += 6;
-      else if (section.includes(token)) score += 4;
-      else if (text.includes(token)) score += 2;
+      if (hasWord(title, token)) score += 6;
+      else if (hasWord(section, token)) score += 4;
+      else if (hasWord(text, token)) score += 2;
       else return -1;
     }
     return score;
@@ -56,7 +66,7 @@
     }
     if (!text) return '';
     const lower = text.toLocaleLowerCase();
-    const found = tokens.map((token) => lower.indexOf(token)).filter((index) => index >= 0);
+    const found = tokens.map((token) => wordAt(lower, token)).filter((index) => index >= 0);
     const at = found.length ? Math.min(...found) : 0;
     const start = Math.max(0, at - 36);
     const end = Math.min(text.length, start + 132);
@@ -70,7 +80,7 @@
       let best = -1;
       let length = 0;
       for (const token of tokens) {
-        const at = lower.indexOf(token, position);
+        const at = wordAt(lower, token, position);
         if (at >= 0 && (best < 0 || at < best)) {
           best = at;
           length = token.length;
@@ -111,6 +121,7 @@
     if (root) return;
     root = document.createElement('div');
     root.className = rootClass;
+    root.id = 'handbook-search-dialog';
     root.hidden = true;
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
@@ -124,7 +135,10 @@
     const icon = document.createElement('span');
     icon.className = 'search-palette-icon';
     icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = '⌕';
+    /* The same magnifier as the navbar and phone bar (Bootstrap Icons "search", MIT). */
+    icon.innerHTML = '<svg viewBox="0 0 16 16" width="1em" height="1em" fill="currentColor" focusable="false">'
+      + '<path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 '
+      + '1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/></svg>';
     input = document.createElement('input');
     input.className = 'search-palette-input';
     input.type = 'search';
@@ -174,13 +188,31 @@
     root.addEventListener('keydown', onPaletteKey);
   };
 
+  /* A page opened from disk may not fetch() search.json, but it may load a classic script: the
+     build writes the same index as search-index.js next to it (change 0136). */
+  const fromScript = () => new Promise((resolve, reject) => {
+    if (Array.isArray(window.handbookSearchIndex)) {
+      resolve(window.handbookSearchIndex);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = new URL(offset() + 'search-index.js', document.baseURI).href;
+    script.onload = () => (Array.isArray(window.handbookSearchIndex)
+      ? resolve(window.handbookSearchIndex)
+      : reject(new Error('search-index.js has no index')));
+    script.onerror = () => reject(new Error('search-index.js did not load'));
+    document.head.append(script);
+  });
+
+  const fromJson = () => fetch(new URL(offset() + 'search.json', document.baseURI))
+    .then((response) => {
+      if (!response.ok) throw new Error(`search index returned ${response.status}`);
+      return response.json();
+    });
+
   const loadIndex = () => {
     if (!indexPromise) {
-      indexPromise = fetch(new URL(offset() + 'search.json', document.baseURI))
-        .then((response) => {
-          if (!response.ok) throw new Error(`search index returned ${response.status}`);
-          return response.json();
-        })
+      indexPromise = (window.location.protocol === 'file:' ? fromScript() : fromJson())
         .then((rows) => {
           records = (Array.isArray(rows) ? rows : []).map((record) => ({
             ...record,

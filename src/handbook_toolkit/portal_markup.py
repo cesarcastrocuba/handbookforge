@@ -69,12 +69,13 @@ def card(book: dict[str, Any]) -> str:
                   authors_line=f'<p class="authors">By {byline}</p>' if byline else '',
                   tags=''.join(template('tag.html', category=text(category.title())) for category in book['categories']),
                   archived=resource('archived.html') if book['status']=='archived' else '',
-                  source=link(repository, 'Source and issues') if repository else '',
                   release_url=text(release['url']), manifest_url=text(release['manifest_url']),
                   checksums_url=text(release['checksums_url']))
     owner_name = stars.github_repository(repository)
-    values['star'] = (stars.star_link(repository, owner_name, stars.star_count(owner_name))
-                      if repository and owner_name else '')
+    if repository and owner_name:
+        values['source'] = stars.source_link(repository, owner_name, stars.star_count(owner_name))
+    else:
+        values['source'] = link(repository, 'Source and issues') if repository else ''
     assets = release.get('assets', {})
     editions = ''.join(link(assets[role], label, css='fmt', accessible=f'Download {book["title"]} as {label}')
                        for role, label in FORMATS.items() if role in assets)
@@ -89,6 +90,9 @@ def card(book: dict[str, Any]) -> str:
     return template('card.html', **values)
 
 
+TOOLS_MIN_BOOKS = 6
+
+
 def library_page(books: list[dict[str, Any]]) -> str:
     from .portal import CATEGORIES
     categories = sorted({category for book in books for category in book['categories']})
@@ -98,8 +102,11 @@ def library_page(books: list[dict[str, Any]]) -> str:
                               key=lambda value: (value.casefold(), value))
         author_options = ''.join(template('author.html', author=text(name), label=text(name))
                                  for name in author_names)
-        content = '```{=html}\n' + template('library.html', categories=controls,
-                       authors=author_options,
+        # Author, search and sort help from TOOLS_MIN_BOOKS books on; with fewer they are noise and
+        # the topic buttons stay alone (change 0136).
+        tools = (template('tools.html', authors=author_options)
+                 if len(books) >= TOOLS_MIN_BOOKS else '')
+        content = '```{=html}\n' + template('library.html', categories=controls, tools=tools,
                        count=str(len(books)), noun='handbook' if len(books)==1 else 'handbooks',
                        cards=''.join(map(card, books))) + '\n```'
     else:
@@ -108,4 +115,28 @@ def library_page(books: list[dict[str, Any]]) -> str:
     note = '**Planned topics (not listed books):** ' + ', '.join(category.title() for category in planned) if planned else ''
     if note:
         note = '::: {.planned}\n\n' + note + '\n\n:::'
-    return resource('index.qmd').replace('{{library}}', content).replace('{{planned}}', note)
+    return (resource('index.qmd').replace('{{facts}}', hero_facts(books)).replace('{{shelf}}', shelf(books))
+            .replace('{{library}}', content).replace('{{planned}}', note))
+
+
+def hero_facts(books: list[dict[str, Any]]) -> str:
+    """Three facts under the home hero, all read from the catalog and the toolkit (change 0136)."""
+    from .portal import FORMATS
+    facts = [(str(len(books)), 'handbook' if len(books) == 1 else 'handbooks'),
+             (str(len(FORMATS)), 'formats per edition'), ('SHA-256', 'for every file')]
+    return ''.join(f'<li><b>{text(value)}</b>{text(label)}</li>' for value, label in facts)
+
+
+def shelf(books: list[dict[str, Any]]) -> str:
+    """Up to three catalog covers fanned beside the home hero; decorative, so hidden from AT."""
+    from .portal import authors_text
+    covers = []
+    for index, book in enumerate(books[:3]):
+        authors = list(book.get('authors', []))
+        byline = f'<span class="cover-author">{text(authors_text(authors))}</span>' if authors else ''
+        covers.append(
+            f'<div class="shelf-book shelf-{index}"><div class="cover" data-tone="{text(book["categories"][0])}">'
+            f'<span class="cover-kicker">{text(book["categories"][0])}</span>'
+            f'<span class="cover-title">{text(book["title"])}</span>{byline}'
+            f'<span class="cover-foot">Handbooks Hub · v{text(book["latest_release"]["version"])}</span></div></div>')
+    return ''.join(covers)
