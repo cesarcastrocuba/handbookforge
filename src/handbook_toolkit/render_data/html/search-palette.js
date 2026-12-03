@@ -78,6 +78,11 @@
     if (end < text.length) {
       const space = text.lastIndexOf(' ', end);
       if (space > at) end = space;
+      else {
+        // The match sits in one long token (a URL): keep the whole token.
+        const after = text.indexOf(' ', end);
+        end = after < 0 ? text.length : after;
+      }
     }
     return `${start > 0 ? '… ' : ''}${text.slice(start, end).trim()}${end < text.length ? ' …' : ''}`;
   };
