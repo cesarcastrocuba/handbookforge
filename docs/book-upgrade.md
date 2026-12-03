@@ -3,6 +3,18 @@
 Books pin exact toolkit and profile versions. Upgrades are deliberate changes reviewed like any
 other contribution; nothing upgrades automatically.
 
+## Example: toolkit 0.19.0 to 0.20.0
+
+1. Set `toolkit: "0.20.0"` in `book.yaml` and pin `3c2c87287e5f689f82c27c51f4594712e04e114a`
+   (`toolkit-v0.20.0`) in `requirements.txt`. The profile stays `1.1.0`.
+2. The reading site changes (change `0136`): contrast, text-size and target fixes; the HTML edition
+   works from disk; the navbar keeps one "Source" link to the repository, with the GitHub icon and the
+   star count, and the desktop links carry icons. The build replaces the book's own `Source` navbar
+   item, so `publishing/_quarto.yml` needs no edit. Rebuild once and check a chapter at 1280 and
+   390 px in both themes.
+3. No PDF or Word builder changed (change `0137`), so this upgrade needs no desktop Word check.
+   `HUB-DEC-055` records the Owner's approval of both editions on `0.20.0`.
+
 ## Example: toolkit 0.18.0 to 0.19.0
 
 1. Set `toolkit: "0.19.0"` in `book.yaml` and pin `1b13cf321a15efd18ae80182e4185727611d3b33`
