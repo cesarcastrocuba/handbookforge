@@ -68,8 +68,22 @@
     const lower = text.toLocaleLowerCase();
     const found = tokens.map((token) => wordAt(lower, token)).filter((index) => index >= 0);
     const at = found.length ? Math.min(...found) : 0;
-    const start = Math.max(0, at - 36);
-    const end = Math.min(text.length, start + 132);
+    // Cut at whole words only, so an excerpt never opens or closes on part of a word (change 0139).
+    let start = Math.max(0, at - 36);
+    let end = Math.min(text.length, start + 132);
+    if (start > 0) {
+      const space = text.lastIndexOf(' ', start);
+      start = space >= 0 ? space + 1 : 0;
+    }
+    if (end < text.length) {
+      const space = text.lastIndexOf(' ', end);
+      if (space > at) end = space;
+      else {
+        // The match sits in one long token (a URL): keep the whole token.
+        const after = text.indexOf(' ', end);
+        end = after < 0 ? text.length : after;
+      }
+    }
     return `${start > 0 ? '… ' : ''}${text.slice(start, end).trim()}${end < text.length ? ' …' : ''}`;
   };
 
@@ -392,6 +406,43 @@
     const tag = element.tagName.toLowerCase();
     return element.isContentEditable || tag === 'input' || tag === 'textarea' || tag === 'select';
   };
+
+  // Quarto marks the query with <mark> on the page a result opens (?q=). Inside a flex or grid row each text
+  // node becomes its own item, so a mark split a word with the row gap ("Licen   sing"). The run
+  // of inline nodes around each mark is wrapped in one span, which keeps the word whole (change 0139).
+  const inline = (node) => node.nodeType === Node.TEXT_NODE
+    || (node.nodeType === Node.ELEMENT_NODE && getComputedStyle(node).display === 'inline');
+  const keepMarkedWordsWhole = () => {
+    document.querySelectorAll('#quarto-document-content mark').forEach((mark) => {
+      const parent = mark.parentElement;
+      if (!parent || !/flex|grid/.test(getComputedStyle(parent).display)) return;
+      let first = mark;
+      let last = mark;
+      while (first.previousSibling && inline(first.previousSibling)) first = first.previousSibling;
+      while (last.nextSibling && inline(last.nextSibling)) last = last.nextSibling;
+      const run = document.createElement('span');
+      run.className = 'search-match-run';
+      parent.insertBefore(run, first);
+      let node = first;
+      while (node) {
+        const next = node.nextSibling;
+        run.append(node);
+        if (node === last) break;
+        node = next;
+      }
+    });
+  };
+  // Quarto drops ?q= from the address once it has read it, so the marks are watched for a few
+  // seconds after every load rather than only when the parameter is still there.
+  const observer = new MutationObserver(keepMarkedWordsWhole);
+  const watchMarks = () => {
+    keepMarkedWordsWhole();
+    observer.observe(document.body, { childList: true, subtree: true });
+    window.setTimeout(() => observer.disconnect(), 3000);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchMarks);
+  else watchMarks();
+  window.addEventListener('load', keepMarkedWordsWhole);
 
   document.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === 'k') {

@@ -268,7 +268,7 @@ def _decorate_section(section: str, index: int, expand: bool = True) -> str:
     """Mark, count and hidden label on one top-level sidebar section.
 
     Only the section that holds the current page stays open (change 0136); a reader opens any
-    other one with its toggle, and a page outside every section (the cover) opens the chapters.
+    other one with its toggle, and a page outside every section (the cover) opens the first section.
     """
     if not expand:
         section = _collapse_section(section)
@@ -342,10 +342,9 @@ def enhance_book_sidebar(sidebar: str, site: Sequence[tuple[str, str]]) -> str:
         position = end
     current = [i for i, (a, b) in enumerate(spans) if 'sidebar-link active' in sidebar[a:b]]
     if not current:
-        labels = [re.search(r'<span class="menu-text" id="[^"]*">(.*?)</span>', sidebar[a:b], re.S)
-                  for a, b in spans]
-        current = [i for i, label in enumerate(labels)
-                   if label and _section_kind(plain_text(label.group(1))) == "chapters"][:1]
+        # The cover belongs to no section; it opens the first one, where its Next link leads
+        # (front matter in a book that has one). Change 0139 replaced 0136's "open the chapters".
+        current = [0] if spans else []
     pieces, position = [], 0
     for index, (a, b) in enumerate(spans):
         pieces.append(sidebar[position:a])

@@ -25,6 +25,7 @@ ICONS = {
     'door': '<path d="M5 21V4a1 1 0 0 1 1-1h8v18"/><path d="M14 3l5 2v16l-5 1"/><circle cx="11" cy="12" r="1"/><path d="M3 21h17"/>',
     'home': '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
     'pencil': '<path d="M4 20h4L20 8l-4-4L4 16z"/>',
+    'chevron': '<path d="M9 6l6 6-6 6"/>',
     'star': '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',
 }
 ICON = re.compile(r'\{\{icon:([a-z]+)\}\}')
@@ -66,8 +67,7 @@ def card(book: dict[str, Any]) -> str:
                   category=text(book['categories'][0]), category_keys=' '.join(book['categories']),
                   authors_attr=text(' | '.join(authors)),
                   cover_author=f'<span class="cover-author">{byline}</span>' if byline else '',
-                  authors_line=f'<p class="authors">By {byline}</p>' if byline else '',
-                  tags=''.join(template('tag.html', category=text(category.title())) for category in book['categories']),
+                  authors_line=f'<span class="authors">By {byline}</span>' if byline else '',
                   archived=resource('archived.html') if book['status']=='archived' else '',
                   release_url=text(release['url']), manifest_url=text(release['manifest_url']),
                   checksums_url=text(release['checksums_url']))
@@ -77,7 +77,7 @@ def card(book: dict[str, Any]) -> str:
     else:
         values['source'] = link(repository, 'Source and issues') if repository else ''
     assets = release.get('assets', {})
-    editions = ''.join(link(assets[role], label, css='fmt', accessible=f'Download {book["title"]} as {label}')
+    editions = ' '.join(link(assets[role], label, css='fmt', accessible=f'Download {book["title"]} as {label}')
                        for role, label in FORMATS.items() if role in assets)
     extras = release.get('extras')
     if extras:

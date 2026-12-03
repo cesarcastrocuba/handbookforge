@@ -1227,6 +1227,14 @@ class PhoneTableBrowserTests(unittest.TestCase):
                                         table.evaluate('e=>getComputedStyle(e).fontSize'), '13px')
                                     self.assertEqual(
                                         table.evaluate('e=>getComputedStyle(e).display'), 'table')
+                                    # The scroller hugs its table and scrolls only sideways, so no
+                                    # band or scrollbar can hide the last row (change 0139).
+                                    hug = table.evaluate(
+                                        "e=>{const s=e.closest('.handbook-table-scroller');if(!s)return null;"
+                                        "return [Math.round(s.getBoundingClientRect().bottom-e.getBoundingClientRect().bottom),"
+                                        "getComputedStyle(s).overflowY]}")
+                                    if hug is not None:
+                                        self.assertEqual(hug, [0, 'hidden'])
                                     cell = table.locator('td').first
                                     self.assertEqual(
                                         cell.evaluate('e=>getComputedStyle(e).overflowWrap'),

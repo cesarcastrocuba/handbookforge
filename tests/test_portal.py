@@ -579,7 +579,6 @@ class QuartoPortalTests(unittest.TestCase):
                         self.assertEqual(computed('.btn', 'fontSize'), '14px')
                         self.assertEqual(computed('.btn', 'borderRadius'), '6px')
                         self.assertEqual(computed('.btn', 'padding'), '10px 16px')
-                        self.assertEqual(computed('.tag', 'fontSize'), '12px')
                         self.assertEqual(computed('.fmt', 'fontSize'), '12px')
                         self.assertEqual(computed('.book', 'borderRadius'), '8px')
                         for selector in ('.btn', '.fmt', '[data-filter]', '#search', '#sort'):
@@ -674,6 +673,14 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertFalse(source.find('span',**{'class':'star-count'}))
         read=[a for a in article.find('a') if 'read' in a.attrs.get('class','').split()]
         self.assertEqual([a.attrs['href'] for a in read],[book['reading_url']])
+        # Compact card (change 0139): no topic tags, one byline with the version, the release
+        # evidence and the licence note behind one disclosure.
+        self.assertFalse(article.find('span',**{'class':'tag'}))
+        self.assertIn('v'+book['latest_release']['version'],article.find('p',**{'class':'byline'})[0].text())
+        release=article.find('details',**{'class':'release'})[0]
+        self.assertEqual(release.find('summary')[0].text().strip(),'Release details')
+        self.assertEqual({a.attrs['href'] for a in release.find('a')}>={book['latest_release']['url'],book['latest_release']['manifest_url'],book['latest_release']['checksums_url']},True)
+        self.assertIn('Licence declared in the',release.text())
         navbar=[node for node in page.find('a',**{'class':'nav-link'}) if 'Source' in node.text()]
         self.assertEqual([node.attrs['href'] for node in navbar],['https://github.com/cesarcastrocuba/handbooks-hub'])
         for path in self.site.rglob('*.html'):
