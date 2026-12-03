@@ -73,7 +73,10 @@ THEME_BUTTON = ('<button type="button" role="switch" aria-checked="false" '
 
 
 def phone_bar(title: str, home: str | None, kind: str) -> str:
-    """Top bar: menu, page title, search and theme.
+    """Top bar: menu, page title, theme and search.
+
+    The order matches the desktop navbar, where search is the last tool; the most used action
+    sits at the right edge, within thumb reach (change 0136).
 
     The title links to the site's first page when the site has one (the navbar brand's target); a
     build without a cover, such as a single-chapter pilot, gets plain text, never a dead link.
@@ -85,7 +88,7 @@ def phone_bar(title: str, home: str | None, kind: str) -> str:
     return ('<header id="handbook-phone-bar" class="handbook-phone-bar">'
             + menu_button(kind)
             + heading
-            + SEARCH_BUTTON + THEME_BUTTON + '</header>'
+            + THEME_BUTTON + SEARCH_BUTTON + '</header>'
             '<div id="handbook-phone-progress" class="handbook-phone-progress" aria-hidden="true"></div>')
 
 
@@ -106,17 +109,48 @@ def phone_nav(previous: tuple[str, str] | None, following: tuple[str, str] | Non
     return "".join(parts)
 
 
-SITE_LINK_ICONS = (("github", "bi-github"), ("hub", "bi-house"), ("source", "bi-code-slash"), ("download", "bi-download"),
+SITE_LINK_ICONS = (("github", "bi-github"), ("hub", "bi-house"), ("source", "bi-github"), ("download", "bi-download"),
                    ("guide", "bi-book"), ("design", "bi-palette"), ("library", "bi-collection"))
 
 
 def _site_icon(text: str) -> str:
-    """A small line icon for a known drawer link (change 0136); unknown links stay text only."""
-    lowered = text.lower()
+    """A small line icon for a known navbar or drawer link (change 0136); others stay text only."""
+    words = re.findall(r"[a-z]+", text.lower())
     for key, icon in SITE_LINK_ICONS:
-        if key in lowered:
+        if any(word.startswith(key) for word in words):
             return f'<i class="bi {icon}" aria-hidden="true"></i>'
     return ""
+
+
+_NAV_LINK = re.compile(r'(<a class="nav-link[^"]*"[^>]*>)(\s*)(<span class="menu-text">)(.*?)(</span>)', re.S)
+_SOURCE_TOOL = re.compile(r'\s*<a href="[^"]*" title="Source Code" class="quarto-navigation-tool[^"]*" '
+                          r'aria-label="Source Code"><i class="bi bi-github"></i></a>')
+
+
+def navbar_icons(html: str) -> str:
+    """The desktop navbar links take the drawer's icons, and one repository link remains.
+
+    Each text link gets the same small line icon as in the phone drawer (change 0136). When the
+    navbar has the ``.source-link`` repository link, Quarto's separate GitHub icon, which opens
+    the same repository, is removed.
+    """
+    start = html.find('<ul class="navbar-nav')
+    if start < 0:
+        return html
+    end = _balanced(html, start, "ul")
+    if end < 0:
+        return html
+
+    def decorate(match: re.Match[str]) -> str:
+        if '<i class="bi' in match.group(1) + match.group(2):
+            return match.group(0)
+        return match.group(1) + match.group(2) + _site_icon(plain_text(match.group(4))) + match.group(3) + match.group(4) + match.group(5)
+
+    nav = _NAV_LINK.sub(decorate, html[start:end])
+    html = html[:start] + nav + html[end:]
+    if 'class="source-link"' in nav:
+        html = _SOURCE_TOOL.sub("", html, count=1)
+    return html
 
 
 def site_links(links: Sequence[tuple[str, str]], label: str = "Site") -> str:
@@ -174,15 +208,15 @@ def _with_phone_nav(html: str, markup: str) -> str:
 
 
 def _navbar_links(html: str) -> list[tuple[str, str]]:
-    """The navbar's text links (Handbook Hub, Source, Downloads), without the star link."""
+    """The navbar's text links (Handbook Hub, Source, Downloads), repeated in the phone drawer."""
     start = html.find('<ul class="navbar-nav')
     if start < 0:
         return []
     end = _balanced(html, start, "ul")
     links = []
     for href, body in re.findall(r'<a class="nav-link[^"]*" href="([^"]+)"[^>]*>(.*?)</a>', html[start:end], re.S):
-        if "star-link" in body:
-            continue
+        # The drawer shows the visible label: hidden names and the star count stay in the navbar.
+        body = re.sub(r'<span class="(?:visually-hidden|star-count)"[^>]*>.*?</span>', "", body, flags=re.S)
         text = plain_text(body)
         if text:
             links.append((text, unescape(href)))
@@ -417,7 +451,7 @@ def apply_book_chrome(html: str) -> str:
     """Write the phone bars and the enhanced sidebar into one rendered book page."""
     if CHROME_MARKER in html or 'id="quarto-sidebar"' not in html:
         return html
-    html = _offline_loader(figure_alts(html))
+    html = navbar_icons(_offline_loader(figure_alts(html)))
     start = html.find('<nav id="quarto-sidebar"')
     end = _balanced(html, start, "nav")
     if end < 0:
@@ -536,11 +570,26 @@ def guide_sidebar(groups: Iterable[tuple[str, Sequence[tuple[str, str]]]], curre
     return "".join(parts)
 
 
+_TITLE_BLOCK = re.compile(r'\s*<header id="title-block-header"[^>]*>.*?</header>', re.S)
+
+
+def home_title(html: str) -> str:
+    """The library home's hero carries the page's one h1; Quarto's title block is removed (0136).
+
+    ``title-block-style: none`` still leaves Quarto's banner title in website pages, which would
+    give the home two level-1 headings.
+    """
+    if 'class="home-hero"' not in html:
+        return html
+    return _TITLE_BLOCK.sub("", html)
+
+
 def apply_portal_chrome(html: str, *, current: str | None, groups, order: Sequence[tuple[str, str]],
                         site: Sequence[tuple[str, str]]) -> str:
     """Phone bars and the guide rail (or the home drawer) for one rendered portal page."""
     if CHROME_MARKER in html:
         return html
+    html = navbar_icons(home_title(html))
     content = re.search(r'<div id="quarto-content" class="([^"]*)">', html)
     if not content:
         return html

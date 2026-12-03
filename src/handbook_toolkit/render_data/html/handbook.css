@@ -99,9 +99,10 @@ figcaption, .figure-caption {
   padding-left: {{gap-lg}};
   padding-right: {{gap-lg}};
 }
+/* The navbar uses the surface tone of the phone bar, so both headers read as one (change 0136). */
 #quarto-header .navbar,
 #quarto-header .navbar[data-bs-theme="dark"] {
-  background: var(--canvas);
+  background: var(--surface);
   color: var(--text);
   min-height: {{navbar-height}};
   border-bottom: {{rule}} solid var(--border);
@@ -132,18 +133,18 @@ figcaption, .figure-caption {
   color: var(--text);
   font-size: {{text-nav}};
 }
-/* The navbar star is a 44 px touch target. In the collapsed menu it keeps the full-width row;
+/* The repository link is a 44 px touch target. In the collapsed menu it keeps the full-width row;
    from 992 px the box grows into the navbar padding and the negative margin returns the extra
    height to the flex line, so the navbar keeps its height. */
 @media (max-width: {{bp-navbar-collapse}}) {
-  #quarto-header .navbar .nav-link:has(.star-link) {
+  #quarto-header .navbar .nav-link:has(.source-link) {
     display: flex;
     align-items: center;
     min-height: {{touch-target}};
   }
 }
 @media (min-width: {{bp-navbar-wide}}) {
-  #quarto-header .navbar .nav-link:has(.star-link) {
+  #quarto-header .navbar .nav-link:has(.source-link) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -490,7 +491,8 @@ body.search-palette-open { overflow: hidden; }
 .handbook-chapter-meta { display: flex; flex-wrap: wrap; align-items: center; gap: {{gap-xs}} {{gap-md}}; margin: {{gap-sm}} 0 {{gap-md}}; color: var(--muted); font-size: {{text-small}}; font-variant-numeric: tabular-nums; }
 .handbook-meta-item { display: inline-flex; align-items: center; gap: {{gap-xs}}; }
 .handbook-meta-item svg { width: {{icon-sm}}; height: {{icon-sm}}; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.handbook-chapter-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, {{chapter-rail-width}}); gap: {{gap-lg}}; padding: {{gap-md}} {{pad-tight}}; border: {{rule}} solid var(--border); border-radius: var(--card-radius); background: var(--canvas); }
+/* The track and the rail share the card evenly; the rail never narrows below its width token (change 0136). */
+.handbook-chapter-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax({{chapter-rail-width}}, 1fr); gap: {{gap-lg}}; padding: {{gap-md}} {{pad-tight}}; border: {{rule}} solid var(--border); border-radius: var(--card-radius); background: var(--canvas); }
 .handbook-chapter-card > :only-child { grid-column: 1 / -1; }
 .handbook-chapter-track { min-width: 0; }
 .handbook-chapter-track-head { display: flex; justify-content: space-between; gap: {{gap-sm}}; color: var(--muted); font-size: {{text-small}}; font-weight: 700; letter-spacing: {{tracking-label}}; text-transform: uppercase; }

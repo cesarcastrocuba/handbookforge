@@ -34,12 +34,10 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .archived { color: var(--muted); font-weight: 700; }
 #title-block-header .subtitle { font-size: var(--web-format-px); text-transform: uppercase; letter-spacing: {{eyebrow-tracking}}; font-weight: 700; color: var(--accent); margin: 0 0 {{inset}}; }
 .guide-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,{{guide-min}}),1fr)); gap: {{link-gap}}; margin-block: {{guide-space}}; }
-#quarto-document-content .guide-card { display: grid; grid-template-columns: {{guide-thumb}} minmax(0,1fr) auto; align-items: center; gap: {{rhythm}} {{toolbar-space}}; padding: {{card-padding}}; border: {{rule}} solid var(--border); border-radius: var(--card-radius); background: var(--surface); text-decoration: none; }
-.guide-thumb { grid-column: 1; grid-row: 1 / 3; width: {{guide-thumb}}; height: {{guide-thumb-height}}; display: grid; place-items: center; overflow: hidden; border: {{rule}} solid var(--border); border-radius: var(--control-radius); background: var(--canvas); }
-.guide-thumb svg { display: block; width: 100%; height: 100%; }
-.guide-title { grid-column: 2; font-family: var(--font-display); font-size: var(--web-card-title-px); font-weight: 700; color: var(--heading); }
-.guide-description { grid-column: 2; font-size: var(--web-button-px); color: var(--muted); }
-.guide-arrow { grid-column: 3; grid-row: 1 / 3; align-self: center; }
+#quarto-document-content .guide-card { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: {{tight}} {{toolbar-space}}; padding: {{card-padding}}; border: {{rule}} solid var(--border); border-radius: var(--card-radius); background: var(--surface); text-decoration: none; }
+.guide-title { grid-column: 1; font-family: var(--font-display); font-size: var(--web-card-title-px); font-weight: 700; color: var(--heading); }
+.guide-description { grid-column: 1; font-size: var(--web-button-px); color: var(--muted); }
+.guide-arrow { grid-column: 2; grid-row: 1 / 3; align-self: center; }
 @media (max-width: {{phone}}) {
   #quarto-document-content { padding-inline: 0; }
   .book { grid-template-columns: {{cover-small}} minmax(0,1fr); gap: {{rhythm}}; padding: {{link-gap}}; }
@@ -236,14 +234,55 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .prompt-code { margin: 0 0 {{guide-space}}; padding: {{rhythm}} {{link-gap}}; max-width: 100%; overflow-x: auto; background: var(--code); border: {{rule}} solid var(--border); border-radius: var(--control-radius); color: var(--text); font-family: var(--font-mono); font-size: var(--web-format-px); line-height: 1.7; }
 .prompt-code:focus-visible { outline: {{focus-width}} solid var(--accent); outline-offset: {{focus-offset}}; }
 
-/* Home doors: three illustrated links under the hero. */
-.doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: {{link-gap}}; margin-block: {{guide-space}}; }
-.door { display: block; overflow: hidden; color: inherit; text-decoration: none; background: var(--canvas); border: {{rule}} solid var(--border); border-radius: var(--card-radius); }
-.door svg { display: block; width: 100%; height: {{door-art}}; }
-.door b { display: block; padding: {{rhythm}} {{toolbar-space}} {{tag-inset}}; font-family: var(--font-display); font-size: var(--web-card-title-px); color: var(--heading); }
-.door span { display: block; padding: 0 {{toolbar-space}} {{toolbar-space}}; color: var(--muted); font-size: var(--web-button-px); line-height: 1.4; }
-.door:hover, .door:focus-visible { border-color: var(--accent); }
-.door:focus-visible { outline: {{focus-width}} solid var(--accent); outline-offset: {{focus-offset}}; }
+/* Home hero (change 0136): the headline and its facts beside the catalog's own covers, then a
+   slim strip of three paths. The covers are decorative; the library below is the real list. */
+.portal-home main.content { padding-top: 0; }
+.home-hero { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: center; gap: {{hero-gap}}; padding: {{hero-top}} 0 {{hero-bottom}}; }
+.hero-eyebrow { margin: 0 0 {{toolbar-space}}; font-size: var(--web-format-px); font-weight: 700; letter-spacing: {{eyebrow-tracking}}; text-transform: uppercase; color: var(--accent); }
+#quarto-document-content .hero-title { margin: 0; padding: 0; border: 0; font-family: var(--font-display); font-size: clamp({{hero-title-min}}, {{hero-title-fluid}}, {{hero-title-max}}); line-height: 1.05; letter-spacing: {{hero-title-tracking}}; font-weight: 600; color: var(--heading); text-wrap: balance; }
+.hero-title span { display: block; color: var(--accent); }
+.hero-lede { margin: {{gap}} 0 0; max-width: {{hero-lede-measure}}; font-size: {{lead}}; line-height: var(--body-line); color: var(--muted); }
+#quarto-document-content .hero-actions { margin: {{hero-space}} 0 0; }
+.hero-facts { display: flex; flex-wrap: wrap; gap: {{inset}} {{hero-fact-gap}}; margin: {{hero-space}} 0 0; padding: {{gap}} 0 0; list-style: none; border-top: {{rule}} solid var(--border); color: var(--muted); font-size: var(--web-small-px); }
+.hero-facts li { margin: 0; }
+.hero-facts b { display: block; color: var(--heading); font-family: var(--font-display); font-size: {{hero-fact}}; font-variant-numeric: tabular-nums; }
+.hero-shelf { position: relative; height: {{shelf-height}}; }
+.shelf-book { position: absolute; width: {{shelf-book}}; filter: drop-shadow(0 {{shelf-shadow-y}} {{shelf-shadow-blur}} color-mix(in srgb, var(--text) 22%, transparent)); }
+.shelf-book .cover { width: 100%; padding: {{shelf-cover-padding}}; }
+.shelf-book .cover-title { font-size: {{shelf-title}}; }
+.shelf-0 { left: 0; top: {{shelf-drop}}; transform: rotate(-7deg); z-index: 1; }
+.shelf-0 .cover { background: color-mix(in srgb, var(--accent-solid) 62%, black); }
+.shelf-1 { left: 46%; top: 0; transform: rotate(4deg); z-index: 2; }
+.shelf-2 { left: 24%; top: {{shelf-lift}}; transform: rotate(-1deg); z-index: 3; }
+.paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: {{inset}} 0 {{guide-space}}; border: {{rule}} solid var(--border); border-radius: var(--card-radius); background: var(--surface); overflow: hidden; }
+#quarto-document-content .paths a { display: grid; grid-template-columns: {{path-icon}} minmax(0, 1fr) auto; gap: {{link-gap}}; align-items: start; min-height: {{action-height}}; padding: {{path-padding}}; color: inherit; text-decoration: none; background-image: none; }
+.paths a + a { border-left: {{rule}} solid var(--border); }
+.paths a:is(:hover, :focus-visible) b { color: var(--accent); text-decoration: underline; text-underline-offset: {{underline-offset}}; }
+.paths a:focus-visible { outline: {{focus-width}} solid var(--accent); outline-offset: calc(-1 * {{focus-width}}); }
+.path-icon { width: {{path-icon}}; height: {{path-icon}}; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.paths b { display: block; font-family: var(--font-display); font-size: var(--web-card-title-px); color: var(--heading); }
+.paths small { display: block; margin-top: {{tag-inset}}; color: var(--muted); font-size: var(--web-button-px); line-height: 1.45; }
+.paths i { font-style: normal; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .paths i { transition: transform {{path-motion}} ease; }
+  .paths a:hover i { transform: translateX({{path-nudge}}); color: var(--accent); }
+}
+@media (max-width: {{hero-split}}) {
+  .home-hero { grid-template-columns: minmax(0, 1fr); padding-top: {{hero-space}}; gap: {{inset}}; }
+  .hero-shelf { display: none; }
+  .hero-facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: {{tight}} {{gap}}; }
+  .hero-facts b { font-size: {{hero-fact-phone}}; }
+  .paths { grid-template-columns: minmax(0, 1fr); }
+  .paths a + a { border-left: 0; border-top: {{rule}} solid var(--border); }
+}
+
+/* Book card (change 0136): one Read button, a Download row and a quiet line of repository links. */
+.book .actions { margin-block: {{rhythm}} 0; }
+.formats { align-items: center; }
+.formats-label { margin-inline-end: {{tag-inset}}; color: var(--muted); font-size: var(--web-format-px); font-weight: 700; letter-spacing: {{tracking}}; text-transform: uppercase; }
+.links .source { gap: {{star-gap}}; }
+.links .source .icon { width: {{star-icon}}; height: {{star-icon}}; }
+.cover-kicker { overflow-wrap: normal; letter-spacing: {{kicker-tracking}}; }
 
 .guide-note { padding: {{card-padding}}; border-radius: var(--card-radius); background: var(--surface); border: {{rule}} solid var(--border); border-inline-start: {{rule-strong}} solid var(--accent); margin-block: {{guide-space}}; }
 @media (max-width: {{stack}}) {
@@ -274,8 +313,10 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
   .edition-files > li::before { display: none; }
   .owner-strip { grid-template-columns: minmax(0, 1fr); }
   .owner-zone + .owner-zone { border-left: 0; }
-  .doors { grid-template-columns: minmax(0, 1fr); }
-  .door svg { height: auto; }
+  .book .cover-kicker { display: none; }
+  /* A small cover fits a long word such as "Architecture" whole, or hyphenates it (change 0136). */
+  .book .cover { padding: {{cover-padding-small}}; }
+  .book .cover-title { font-size: var(--web-tag-px); overflow-wrap: normal; hyphens: auto; }
 }
 .feature-mark .icon, .star .icon { display: block; }
 .star .icon { width: {{star-icon}}; height: {{star-icon}}; }

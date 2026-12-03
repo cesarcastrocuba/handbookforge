@@ -12,7 +12,8 @@ accepted in `HUB-DEC-041`. Browser-only rules added later (star links, guide gri
 per-page metadata) are recorded in the change records named in `CHANGELOG.md`. Change `0107`
 replaced the guide grids with the transit line, edition fan, automation split, annotated starter
 tree, home doors and ownership strip; those components reuse this contract's colour tokens and
-`PORTAL_METRICS` geometry.
+`PORTAL_METRICS` geometry. Change `0136` replaced the home doors with a hero beside the catalog
+covers and a strip of three paths, and the guide cards dropped their illustrated thumbnails.
 
 **Date:** 2026-12-01
 
@@ -282,8 +283,9 @@ A chapter shows `Chapters / Chapter N of M`; an appendix shows `Appendices / App
 letter taken from its position. Since change `0131` the header is one column: the breadcrumb, the
 title and one grey metadata line (`n min read`, `k sections` and, only when at least one exists, the
 worked-example count), each item with a small icon in the accent colour and no box. Below it one card
-holds the section list on the left and the rail on the right; at 860 px and below the rail moves
-under the list. The list is vertical at every width, as on a phone in 0122: every level-2 section
+holds the section list on the left and the rail on the right, sharing the width evenly with the rail
+never narrower than 250 px (change `0136`); at 860 px and below the rail moves under the list.
+Hovering a section underlines its title and rings its number, never the whole row. The list is vertical at every width, as on a phone in 0122: every level-2 section
 with its number and full title, each item a real in-page link with focusable order following the
 sections, so no label is cut and nothing scrolls sideways. Step numbers and the position label use the
 sans face with tabular figures. A packaged script marks the section passing a quarter of the viewport as current, gives that
@@ -329,11 +331,12 @@ bottom bar, the progress line and the section spy.
   title, is dropped;
 
 - every top-level section gets a small mark from the callout palette, in token order, and a count on
-  the right: a plain page count for front matter, `read/total` for chapters, and a letter range for
-  appendices;
+  the right, right-aligned in one column: a plain page count for front matter, `read/total` for
+  chapters, and a letter range for appendices;
 - chapter and appendix numbers use the sans face with tabular figures, the current page gets a
-  tint, accent text, a 3 px inset accent bar and `aria-current="page"`, and a ring on the right
-  fills when the page is read;
+  tint, accent text, a 3 px inset accent bar and `aria-current="page"`, and a read page shows a
+  small green check on the right; unread pages keep that slot empty, so no row of grey rings
+  competes with the titles (change `0136`);
 - a page is read when the reader has scrolled 90% of its scrollable range. The set of read page paths is stored in
   `localStorage` under a key scoped to the book's site path, every access is guarded, and nothing is
   sent anywhere; without storage the sidebar renders without marks;
@@ -355,11 +358,15 @@ menu opens the same guide list as a drawer. On phones the guide rail opens from 
 bar, and Back/Next follow the guide order above.
 
 At 768 px and below every book and portal page shows the same top bar: menu, the page title (a link
-to the site's first page), search and theme, then a 2 px reading-progress line. A fixed bottom bar
+to the site's first page), theme and search, in the desktop navbar's order with search at the right
+edge, then a 2 px reading-progress line. A fixed bottom bar
 shows Back and `Next: <title>`, taken from Quarto's page navigation on book pages and from the guide
 order on the portal. The Quarto header is hidden at that width, so the links it carries (Handbook
 Hub, Source, Downloads; Library, Design contract and the hub repository on the portal) open at the
-top of the drawer, as plain links with a small line icon on the label's row. The drawer uses the
+top of the drawer, as plain links with a small line icon in two columns under the label; the
+Source link takes the GitHub icon. The desktop navbar links carry the same icons, the navbar
+background is the surface tone of the phone bar, and one "Source" link with the star count replaces
+the former star link and Quarto's GitHub icon (`HUB-DEC-054`). The drawer uses the
 page canvas, like the desktop sidebar, and the desktop navbar tools use the same 18 px icons and
 44 px targets as the phone bar (change `0136`). The bottom bar hides while scrolling down and returns on scroll up or at the end;
 the content and the offcanvas sidebar clear both bars, touch targets are at least 44 px, safe-area

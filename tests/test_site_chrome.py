@@ -21,8 +21,12 @@ BOOK_PAGE = """<!DOCTYPE html>
 <a class="navbar-brand" href="../index.html"><span class="navbar-title">Probe Book</span></a>
 <ul class="navbar-nav navbar-nav-scroll ms-auto">
 <li class="nav-item"><a class="nav-link" href="https://example.org/hub/"><span class="menu-text">Handbook Hub</span></a></li>
-<li class="nav-item"><a class="nav-link" href="https://github.com/x/y"><span class="star-link">Star</span></a></li>
-</ul></nav></header>
+<li class="nav-item"><a class="nav-link" href="https://github.com/x/y" aria-label="Source on GitHub"><span class="menu-text"><span class="source-link">Source</span></span></a></li>
+</ul>
+<div class="quarto-navbar-tools">
+    <a href="https://github.com/x/y" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+</nav></header>
 <div id="quarto-content" class="quarto-container page-columns">
 <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
 <div class="sidebar-menu-container">
@@ -91,10 +95,10 @@ class SharedMarkupTests(unittest.TestCase):
             self.assertIn('aria-label="Open navigation"', markup)
             self.assertNotIn(" btn ", markup)
 
-    def test_phone_bar_has_menu_title_search_and_theme_in_that_order(self):
+    def test_phone_bar_has_menu_title_theme_and_search_in_the_desktop_order(self):
         bar = site_chrome.phone_bar('A <b> "title"', "index.html", "book")
         order = [bar.find(token) for token in
-                 ("handbook-phone-menu", "handbook-phone-title", "data-handbook-search", "quarto-color-scheme-toggle")]
+                 ("handbook-phone-menu", "handbook-phone-title", "quarto-color-scheme-toggle", "data-handbook-search")]
         self.assertEqual(order, sorted(order))
         self.assertIn("A &lt;b&gt; &quot;title&quot;", bar)
         self.assertIn('id="handbook-phone-progress"', bar)
@@ -147,10 +151,31 @@ class BookChromeTests(unittest.TestCase):
         self.assertIn('class="handbook-nav-count" data-handbook-read-count aria-hidden="true">0/2</span>', sidebar)
         self.assertIn("0 of 2 read", sidebar)
         self.assertIn('class="handbook-nav-progress-count" aria-hidden="true">0 / 2</span>', sidebar)
-        # The navbar text links, not the star, reach the phone drawer.
+        # The navbar links reach the phone drawer with their icons (change 0136).
         self.assertIn('<a href="https://example.org/hub/"><i class="bi bi-house" aria-hidden="true"></i>'
                       '<span>Handbook Hub</span></a>', sidebar)
-        self.assertNotIn("github.com/x/y", sidebar)
+        self.assertIn('<a href="https://github.com/x/y"><i class="bi bi-github" aria-hidden="true"></i>'
+                      '<span>Source</span></a>', sidebar)
+
+    def test_the_desktop_navbar_gets_icons_and_one_repository_link(self):
+        header = self.html[self.html.find('<header id="quarto-header"'):self.html.find('</header>')]
+        self.assertIn('<i class="bi bi-house" aria-hidden="true"></i><span class="menu-text">Handbook Hub', header)
+        self.assertIn('<i class="bi bi-github" aria-hidden="true"></i><span class="menu-text"><span class="source-link">', header)
+        # Quarto's own GitHub icon opened the same repository as Source.
+        self.assertNotIn('title="Source Code"', header)
+        self.assertEqual(site_chrome.navbar_icons(self.html), self.html)
+
+    def test_the_home_keeps_one_level_one_heading(self):
+        page = ('<header id="title-block-header" class="quarto-title-block"><h1 class="title">T</h1></header>'
+                '<header id="title-block-header">\n</header><section class="home-hero"><h1>T</h1></section>')
+        self.assertEqual(site_chrome.home_title(page), '<section class="home-hero"><h1>T</h1></section>')
+        guide = '<header id="title-block-header"><h1>Guide</h1></header>'
+        self.assertEqual(site_chrome.home_title(guide), guide)
+
+    def test_site_icons_match_whole_words(self):
+        self.assertIn("bi-github", site_chrome._site_icon("Source ★ 12"))
+        self.assertIn("bi-download", site_chrome._site_icon("Downloads"))
+        self.assertEqual(site_chrome._site_icon("Get started"), "")
 
     def test_a_site_without_a_brand_link_gets_a_plain_title(self):
         """A single-chapter pilot has no cover: the title must not link to a missing index.html."""

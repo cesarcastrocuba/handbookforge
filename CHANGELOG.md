@@ -26,8 +26,19 @@ semantic versioning once the toolkit is published.
 - Change `0136`: reading chrome follows the Owner's review.
   - **Sidebar.** Only the sidebar section of the current page is open. The sidebars have no
     vertical guide lines, and long titles wrap.
-  - **Phone drawer.** Plain icon links instead of framed buttons, on the page canvas.
-  - **Desktop navbar.** The icons match the phone bar.
+  - **Phone drawer.** Plain icon links in two columns instead of framed buttons, on the page
+    canvas.
+  - **Desktop navbar.** The icons match the phone bar, the text links carry the drawer's icons, the
+    background takes the phone bar's tone, and theme then search come in the same order on both.
+  - **One repository link** (`HUB-DEC-054`). "Source" with the GitHub icon and the star count
+    replaces the "★ Star" link and Quarto's GitHub icon, which opened the same page; the catalog
+    card does the same.
+  - **Library home.** A two-column hero beside the catalog covers, three facts read from the
+    catalog, and a strip of three paths instead of the illustrated doors. Guide cards drop their
+    thumbnails. A card has one "Read handbook" button, a "Download" row and a quiet link line, and
+    its cover no longer splits "ARCHITECTURE". Author, search and sort appear from six books.
+  - **Sidebar marks.** Only read pages carry a mark, a small check; the counts line up.
+  - **Chapter card.** The section list and the rail share the card evenly.
   - **Search.** The search field and results use the body size, and matches start at a word.
   - **Scrollbars.** Side panels scroll with a thin bar; the page keeps the native one.
   - **"In this chapter".** The hover underlines the title only.

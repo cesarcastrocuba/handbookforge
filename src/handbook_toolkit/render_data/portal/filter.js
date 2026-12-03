@@ -9,8 +9,9 @@ if(grid){
  let category='all';
  let authorName='all';
  function update(){
-  const mode=document.querySelector('#sort').value;
-  const words=normalize(search.value).split(/\s+/).filter(Boolean);
+  const sort=document.querySelector('#sort');
+  const mode=sort?sort.value:'az';
+  const words=search?normalize(search.value).split(/\s+/).filter(Boolean):[];
   cards.sort((a,b)=>mode==='latest'?b.dataset.date.localeCompare(a.dataset.date)||a.dataset.title.localeCompare(b.dataset.title,'en'):mode==='za'?b.dataset.title.localeCompare(a.dataset.title,'en'):a.dataset.title.localeCompare(b.dataset.title,'en'));
   let shown=0;
   for(const card of cards){
@@ -23,7 +24,8 @@ if(grid){
  for(const button of document.querySelectorAll('[data-filter]')){
   button.addEventListener('click',()=>{category=button.dataset.filter;for(const item of document.querySelectorAll('[data-filter]'))item.setAttribute('aria-pressed',String(item===button));update();});
  }
- document.querySelector('#sort').addEventListener('change',update);
+ const sort=document.querySelector('#sort');
+ if(sort)sort.addEventListener('change',update);
  if(author)author.addEventListener('change',()=>{authorName=author.value;update();});
- search.addEventListener('input',update);
+ if(search)search.addEventListener('input',update);
 }

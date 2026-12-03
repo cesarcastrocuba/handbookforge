@@ -537,7 +537,7 @@ READING_METRICS = {"focus-width": "3px", "focus-offset": "3px", "progress-height
                    "nav-sidebar-mark-w": "14px", "nav-sidebar-mark-h": "12px",
                    "nav-sidebar-radius": "3px", "nav-sidebar-gap": "6px",
                    "nav-sidebar-count": "12px", "nav-sidebar-number": ".75rem",
-                   "nav-sidebar-dot": "8px", "nav-sidebar-dot-border": "1.5px",
+                   "nav-sidebar-dot": "8px", "nav-sidebar-dot-border": "1.5px", "nav-sidebar-check": "14px", "nav-sidebar-tick-w": "4px", "nav-sidebar-tick-h": "7px", "nav-sidebar-count-w": "3ch",
                    "nav-sidebar-current": "3px", "nav-sidebar-progress": "6px",
                    "nav-sidebar-progress-radius": "3px",
                    "nav-sidebar-progress-pad": "10px",
@@ -621,14 +621,14 @@ def _callout_contrast_issues(tokens: dict[str, Any]) -> list[Issue]:
 
 
 PORTAL_METRICS = {'rule': '1px', 'column': '1180px', 'gutter': '24px', 'gap': '20px',
-                  'cover': '130px', 'cover-small': '104px', 'cover-padding': '14px 12px',
+                  'cover': '130px', 'cover-small': '104px', 'cover-padding': '14px 12px', 'cover-padding-small': '12px 8px',
                   'card-padding': '20px', 'card-min': '30rem', 'control': '28px',
                   'phone': '600px', 'cover-title': '14px',
                   'tracking': '.12em', 'eyebrow-tracking': '.14em', 'title-top': '10px', 'chip-gap': '6px', 'rhythm': '12px', 'link-gap': '14px', 'toolbar-space': '16px', 'inset': '8px', 'control-inset': '3px', 'target': '24px', 'tag-inset': '2px', 'guide-min': '18rem', 'guide-space': '28px',
                   'action-gap': '10px', 'action-height': '44px', 'icon-shift': '-4px', 'rule-strong': '3px', 'star-gap': '6px',
                   'tag-inset-x': '6px', 'feature-min': '10.5rem', 'owner-min': '10rem', 'edition-min': '8rem',
                   'step-min': '8rem', 'mark': '32px', 'lead': '17px', 'star-icon': '14px', 'navbar-collapse': '991.98px',
-                  'columns-three': '880px', 'columns-four': '1140px', 'guide-thumb': '56px', 'guide-thumb-height': '44px', 'band-wide': '900px',
+                  'columns-three': '880px', 'columns-four': '1140px', 'band-wide': '900px',
                   'journey-wide': '1100px',
                   'wide': '992px', 'stack': '700px', 'tight': '4px', 'rule-thin': '2px',
                   'transit-track-top': '27px', 'transit-track': '6px', 'transit-track-radius': '3px',
@@ -640,7 +640,15 @@ PORTAL_METRICS = {'rule': '1px', 'column': '1180px', 'gutter': '24px', 'gap': '2
                   'edition-line': '40px', 'check-column': '22px', 'check-box': '20px',
                   'check-radius': '5px', 'check-tick': '9px', 'check-tick-short': '5px',
                   'check-tick-stroke': '2.5px', 'tree-gap': '18px', 'tree-marker': '20px',
-                  'tree-marker-font': '11px', 'door-art': '120px',
+                  'tree-marker-font': '11px',
+                  'hero-top': '56px', 'hero-bottom': '40px', 'hero-gap': '40px', 'hero-split': '860px',
+                  'hero-title-min': '2rem', 'hero-title-fluid': '3.75vw', 'hero-title-max': '3rem',
+                  'hero-title-tracking': '-.025em', 'hero-space': '28px', 'hero-fact': '1.25rem',
+                  'hero-fact-phone': '1.05rem', 'hero-fact-gap': '28px', 'shelf-height': '340px',
+                  'shelf-book': '190px', 'shelf-drop': '34px', 'shelf-lift': '60px', 'shelf-shadow-y': '18px',
+                  'shelf-shadow-blur': '28px', 'shelf-cover-padding': '18px 16px', 'shelf-title': '1.05rem',
+                  'path-icon': '24px', 'path-padding': '20px 22px', 'path-nudge': '3px',
+                  'kicker-tracking': '.06em', 'underline-offset': '.2em', 'path-motion': '.2s', 'hero-lede-measure': '46ch',
                   'focus-width': '3px', 'focus-offset': '3px'}
 
 

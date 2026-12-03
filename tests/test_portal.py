@@ -172,6 +172,19 @@ class PortalTests(unittest.TestCase):
         self.assertFalse(article.find('script'))
         self.assertIn('Handbooks Hub — an independent publisher of open handbooks', page.text())
 
+    def test_library_tools_appear_from_six_books(self):
+        """Author, search and sort are noise with a short list; the topic buttons stay (change 0136)."""
+        from handbook_toolkit import portal_markup
+        books = self.with_authors(['Zoe Author'], ['Álvaro Author'])['books']
+        short = portal_markup.library_page(books)
+        self.assertNotIn('id="author"', short)
+        self.assertNotIn('id="search"', short)
+        self.assertIn('data-filter="all"', short)
+        long = portal_markup.library_page(books * 3)
+        self.assertIn('id="author"', long)
+        self.assertIn('id="search"', long)
+        self.assertIn('id="sort"', long)
+
     def test_author_select_lists_each_distinct_author_once(self):
         document = self.with_authors(['Zoe Author', 'Álvaro Author'], ['Zoe Author'])
         page = self.build(document)
@@ -299,7 +312,8 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertTrue({extras['archive'], extras['checksums_url']} <= links)
         self.assertIn('Extras', article.text())
         self.assertIn('Extras checksums', article.text())
-        self.assertEqual(len(page.find('input',id='search')),1)
+        # Author, search and sort appear from six books; this catalog lists fewer (change 0136).
+        self.assertEqual(len(page.find('input',id='search')),0)
         self.assertTrue(page.find('a',id='quarto-skip-link'))
         self.assertTrue(page.find('link',rel='canonical'))
         self.assertIn('Handbooks Hub — an independent publisher of open handbooks',page.text())
@@ -613,7 +627,10 @@ class QuartoPortalTests(unittest.TestCase):
         document['books'].append(second)
         catalog = self.root / 'authors.json'
         support.write_json(catalog, document)
-        site = build_portal(catalog, self.root / 'authors-site', engine='quarto').parent
+        from unittest import mock
+        from handbook_toolkit import portal_markup
+        with mock.patch.object(portal_markup, 'TOOLS_MIN_BOOKS', 1):
+            site = build_portal(catalog, self.root / 'authors-site', engine='quarto').parent
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
@@ -637,7 +654,7 @@ class QuartoPortalTests(unittest.TestCase):
     def _legacy_llms(self):
         return (build_portal(self.catalog,self.root/'legacy').parent/'llms.txt').read_bytes()
 
-    def test_cover_opens_the_reading_site_and_star_links_the_repository(self):
+    def test_cover_opens_the_reading_site_and_source_links_the_repository(self):
         book=self.document['books'][0]
         page=Document((self.site/'index.html').read_text()).root
         article=page.find('article')[0]
@@ -647,13 +664,17 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertEqual(cover.attrs['tabindex'],'-1')
         self.assertEqual(cover.attrs['aria-hidden'],'true')
         self.assertTrue(cover.find('div',**{'class':'cover'}))
-        star=article.find('a',**{'class':'star'})[0]
+        # One repository link: Source and the star count, never a second link to the same place.
+        source=article.find('a',**{'class':'source'})[0]
         repository=book['latest_release']['url'].split('/releases/')[0]
-        self.assertEqual(star.attrs['href'],repository)
+        self.assertEqual(source.attrs['href'],repository)
+        self.assertEqual([a for a in article.find('a') if a.attrs.get('href')==repository],[source])
         # Built without HANDBOOK_STARS=fetch: no number, never a failure.
-        self.assertTrue(star.attrs['aria-label'].startswith('Star '))
-        self.assertFalse(star.find('span',**{'class':'star-count'}))
-        navbar=[node for node in page.find('a',**{'class':'nav-link'}) if 'Star' in node.text()]
+        self.assertEqual(source.attrs['aria-label'],'Source and issues on GitHub')
+        self.assertFalse(source.find('span',**{'class':'star-count'}))
+        read=[a for a in article.find('a') if 'read' in a.attrs.get('class','').split()]
+        self.assertEqual([a.attrs['href'] for a in read],[book['reading_url']])
+        navbar=[node for node in page.find('a',**{'class':'nav-link'}) if 'Source' in node.text()]
         self.assertEqual([node.attrs['href'] for node in navbar],['https://github.com/cesarcastrocuba/handbooks-hub'])
         for path in self.site.rglob('*.html'):
             self.assertNotIn('api.github.com',path.read_text(),path.name)
@@ -675,13 +696,14 @@ class QuartoPortalTests(unittest.TestCase):
                             page = context.new_page()
                             page.goto((self.site / 'index.html').as_uri())
                             page.evaluate('document.fonts.ready')
+                            # One repository link: the navbar's Source link with the GitHub icon
+                            # replaced the separate icon and star links (change 0136).
                             icon = page.locator(
-                                '#quarto-header .quarto-navbar-tools '
-                                f'a.quarto-navigation-tool[href="{HUB_URL}"]')
-                            star = page.locator(
-                                '#quarto-header .navbar-nav a.nav-link:has(.star-link)')
+                                f'#quarto-header .navbar-nav a.nav-link[href="{HUB_URL}"]')
                             with self.subTest(scheme=scheme, width=width):
                                 self.assertEqual(icon.count(), 1)
+                                self.assertEqual(
+                                    page.locator(f'#quarto-header a[href="{HUB_URL}"]').count(), 1)
                                 if width == 390:
                                     # The phone bar replaces the Quarto header (change 0130); the
                                     # hub link moves to the drawer, as in the books (finding A4).
@@ -693,24 +715,11 @@ class QuartoPortalTests(unittest.TestCase):
                                     self.assertGreaterEqual(hub.bounding_box()['height'], 44)
                                     continue
                                 self.assertTrue(icon.is_visible())
+                                self.assertEqual(icon.locator('i.bi-github').count(), 1)
                                 box = icon.bounding_box()
                                 self.assertGreaterEqual(box['width'], 44)
                                 self.assertGreaterEqual(box['height'], 44)
-                                label = icon.get_attribute('aria-label') or ''
-                                self.assertIn('GitHub', label)
-                                self.assertFalse(icon.evaluate(
-                                    "e=>!!e.closest('#navbarCollapse')"))
-                                self.assertEqual(star.count(), 1)
-                                # The books show the top-bar icon and the star menu item.
-                                self.assertTrue(star.is_visible())
-                                self.assertEqual(
-                                    page.locator(
-                                        '#quarto-header .quarto-navbar-tools '
-                                        f'a[href="{HUB_URL}"]').count(), 1)
-                                self.assertEqual(
-                                    page.locator(
-                                        '#quarto-header .navbar-nav '
-                                        f'a[href="{HUB_URL}"]').count(), 1)
+                                self.assertIn('on GitHub', icon.inner_text() + icon.text_content())
                         finally:
                             context.close()
             finally:
@@ -743,7 +752,7 @@ class QuartoPortalTests(unittest.TestCase):
                                 continue
                             if width < 992:
                                 page.locator('.navbar-toggler').click()
-                            star = page.locator('#quarto-header .navbar a.nav-link:has(.star-link)')
+                            star = page.locator('#quarto-header .navbar a.nav-link:has(.source-link)')
                             self.assertEqual(star.count(), 1)
                             box = star.bounding_box()
                             navbar = page.locator('#quarto-header .navbar').bounding_box()['height']
@@ -1023,7 +1032,7 @@ class QuartoPortalTests(unittest.TestCase):
             finally:
                 browser.close()
 
-    def test_home_doors_lead_to_library_create_and_help(self):
+    def test_home_paths_lead_to_library_create_and_help(self):
         try:
             from playwright.sync_api import sync_playwright
         except ImportError:
@@ -1051,21 +1060,22 @@ class QuartoPortalTests(unittest.TestCase):
                                 self.assertEqual(
                                     page.evaluate('getComputedStyle(document.body).backgroundColor'),
                                     rgb(tokens['color']['canvas'][scheme]))
-                                doors = page.locator('.doors a')
-                                self.assertEqual(doors.count(), 3)
+                                # Three slim paths replace the illustrated doors (change 0136).
+                                paths = page.locator('nav.paths a')
+                                self.assertEqual(paths.count(), 3)
                                 self.assertEqual(
-                                    [doors.nth(index).get_attribute('href') for index in range(3)],
+                                    [paths.nth(index).get_attribute('href') for index in range(3)],
                                     ['#library', 'create.html', 'contribute.html'])
                                 for index in range(3):
-                                    door = doors.nth(index)
-                                    self.assertGreaterEqual(door.bounding_box()['height'], 44)
-                                    self.assertNotEqual(door.evaluate(
-                                        'e=>getComputedStyle(e).backgroundColor'), 'rgba(0, 0, 0, 0)')
-                                    self.assertEqual(door.locator('svg').get_attribute('aria-hidden'), 'true')
-                                    if width <= 600:
-                                        drawing = door.locator('svg').bounding_box()
-                                        self.assertAlmostEqual(
-                                            drawing['height'], drawing['width'] * 120 / 300, delta=1)
+                                    path = paths.nth(index)
+                                    self.assertGreaterEqual(path.bounding_box()['height'], 44)
+                                    self.assertEqual(path.locator('svg').get_attribute('aria-hidden'), 'true')
+                                    icon = path.locator('svg').bounding_box()
+                                    self.assertAlmostEqual(icon['width'], 24, delta=0.5)
+                                shelf = page.locator('.hero-shelf')
+                                self.assertEqual(shelf.get_attribute('aria-hidden'), 'true')
+                                self.assertEqual(shelf.is_visible(), width > 860)
+                                self.assertEqual(page.locator('main h1').count(), 1)
                         finally:
                             context.close()
             finally:
@@ -1549,11 +1559,8 @@ class QuartoPortalTests(unittest.TestCase):
                                 self.assertEqual(
                                     [cards.nth(i).locator('.guide-title').inner_text() for i in range(7)],
                                     guide_names)
-                                for index in range(7):
-                                    thumb = cards.nth(index).locator('.guide-thumb')
-                                    self.assertEqual(thumb.count(), 1)
-                                    self.assertEqual(thumb.locator('svg').count(), 1)
-                                    self.assertEqual(thumb.get_attribute('aria-hidden'), 'true')
+                                # Text cards: the illustrated thumbnails were removed (change 0136).
+                                self.assertEqual(page.locator('nav.guide-grid .guide-thumb').count(), 0)
                             page.goto((self.site / 'faq.html').as_uri())
                             page.evaluate('document.fonts.ready')
                             with self.subTest(page='faq', width=width, scheme=scheme):
@@ -1641,7 +1648,7 @@ class QuartoPortalTests(unittest.TestCase):
                             gaps=page.evaluate(gaps_script)
                             self.assertTrue(gaps)
                             self.assertGreaterEqual(min(gaps),8)
-                            for button in page.locator('#quarto-document-content .btn, .links a.star').all():
+                            for button in page.locator('#quarto-document-content .btn').all():
                                 self.assertGreaterEqual(button.bounding_box()['height'],44)
                             self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),width)
                     context.close()
@@ -1649,7 +1656,7 @@ class QuartoPortalTests(unittest.TestCase):
                 page=context.new_page()
                 page.route(reading+'**',lambda route: route.fulfill(body='<title>reading</title>',content_type='text/html'))
                 page.goto((self.site/'index.html').as_uri())
-                page.locator('.cover').first.click()
+                page.locator('.cover-link .cover').first.click()
                 page.wait_for_url(reading+'**')
                 context.close()
             finally:
