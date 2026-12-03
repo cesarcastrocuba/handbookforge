@@ -5,7 +5,35 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Fixed
+
+- Change `0136`: usability and accessibility floor from the audit of the published sites
+  (`HUB-DEC-053`).
+  - **Contrast.** Callout titles and title-block labels are back above 4.5:1 (Quarto dimmed them),
+    and section numbers use `muted`.
+  - **Text and targets.** Text is at least 12 px; sidebar rows, navbar tools, heading anchors and
+    the phone title are at least 24 px targets.
+  - **Phone menu.** Escape closes the book's phone menu, and focus moves into it when it opens.
+  - **Anchors.** Anchor jumps on a phone stop below the bar.
+  - **Tables.** Portal tables that scroll take keyboard focus. Decision tables close with one line.
+  - **Diagrams.** Dark-mode raster diagrams keep the canvas behind them.
+  - **Long URLs** wrap at 320 px.
+  - **Offline.** The downloaded HTML edition works from disk: search through `search-index.js`,
+    and Quarto's runtime through the classic `quarto-offline.js`.
+
 ### Changed
+
+- Change `0136`: reading chrome follows the Owner's review.
+  - **Sidebar.** Only the sidebar section of the current page is open. The sidebars have no
+    vertical guide lines, and long titles wrap.
+  - **Phone drawer.** Plain icon links instead of framed buttons, on the page canvas.
+  - **Desktop navbar.** The icons match the phone bar.
+  - **Search.** The search field and results use the body size, and matches start at a word.
+  - **Scrollbars.** Side panels scroll with a thin bar; the page keeps the native one.
+  - **"In this chapter".** The hover underlines the title only.
+  - **Printing.** A browser print prints the reading column.
+  - **Design audit.** It gains the WCAG checks `H1`–`H6`, and a missing figure `alt` falls back to
+    the caption.
 
 - Change `0135`: template `1.12.0` pins toolkit `0.19.0` at `1b13cf3` (`toolkit-v0.19.0`), with no
   other template change. A book copied from `1.12.0` gets the reading-site changes of `0.19.0`
