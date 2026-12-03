@@ -17,10 +17,10 @@ subtitle: "Optional help · the same rules"
 <li class="feature"><span class="feature-mark" aria-hidden="true">ED</span><span class="tag">Required</span><span class="feature-title">Any editor</span><span class="feature-text">Chapters are Quarto Markdown. Use your editor or the GitHub web editor; the checks do not depend on one.</span></li>
 <li class="feature"><span class="feature-mark" aria-hidden="true">TPL</span><span class="tag">Required</span><span class="feature-title">The template</span><span class="feature-text">A working repository with the reading site, the five editions, the checks and the release workflow.</span></li>
 <li class="feature"><span class="feature-mark" aria-hidden="true">Q</span><span class="tag">Local build</span><span class="feature-title">Quarto 1.11.9</span><span class="feature-text">Renders the reading site, PDF, Word and Markdown editions. GitHub Actions installs it for releases.</span></li>
-<li class="feature"><span class="feature-mark" aria-hidden="true">TK</span><span class="tag">Required</span><span class="feature-title">Pinned toolkit 0.19.0</span><span class="feature-text">Validates the manuscript and builds and verifies every edition. The book pins one exact version, never a range.</span></li>
+<li class="feature"><span class="feature-mark" aria-hidden="true">TK</span><span class="tag">Required</span><span class="feature-title">Pinned toolkit 0.20.0</span><span class="feature-text">Validates the manuscript and builds and verifies every edition. The book pins one exact version, never a range.</span></li>
 <li class="feature"><span class="feature-mark" aria-hidden="true">AI</span><span class="tag">Optional</span><span class="feature-title">An AI coding agent</span><span class="feature-text">Can prepare a chapter or a fix. The platform never requires one and the rules do not name any.</span></li>
 </ul>
-<p class="split-note">Versions are the real pins: Quarto <code>1.11.9</code> and toolkit <code>0.19.0</code> with standard profile <code>1.1.0</code>. See the template README and the hub setup guide for the tested environment.</p>
+<p class="split-note">Versions are the real pins: Quarto <code>1.11.9</code> and toolkit <code>0.20.0</code> with standard profile <code>1.1.0</code>. See the template README and the hub setup guide for the tested environment.</p>
 
 <p class="section-kicker">A small change record</p>
 <h2>Write the change down in four steps.</h2>
