@@ -4,7 +4,7 @@ The visual language of the platform is data, not taste applied per pull request.
 document defines the colour roles, type roles, spacing and contrast floors that the portal, the book
 HTML, the Typst/PDF edition and the DOCX edition must share.
 
-**Status:** Implemented and current for toolkit `0.20.0` (tag `toolkit-v0.20.0` at `3c2c872`), template `1.13.0` (release prepared; tag `template-v1.13.0` pending) and catalog schema `1.2`.
+**Status:** Implemented and current for toolkit `0.21.0` (release prepared; tag `toolkit-v0.21.0` pending), template `1.13.0` (tag `template-v1.13.0`, mirror commit `00b7a6f`) and catalog schema `1.2`.
 The portal, the book stylesheet, the Typst theme and the DOCX reference document take their values
 from this contract; the template exposes search, repository actions and a light/dark book theme. The
 sections below keep the version history from `0.9` onward; the deployed surface is the Quarto portal
