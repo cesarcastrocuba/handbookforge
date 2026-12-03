@@ -342,7 +342,7 @@ bottom bar, the progress line and the section spy.
   sent anywhere; without storage the sidebar renders without marks;
 - a `Progress n / total` line with a thin green bar closes the sidebar. Counts and marks carry
   visually hidden text, and Quarto's collapse buttons keep their keyboard behaviour;
-- only the section that holds the current page is open; the cover opens the chapters, and a reader
+- only the section that holds the current page is open; the cover opens the first section (front matter), where its Next link leads, and a reader
   opens any other section with its toggle (change `0136`);
 - sections have no vertical guide lines, rows are at least 24 px tall and long titles wrap inside
   the drawer instead of running past its edge (change `0136`).

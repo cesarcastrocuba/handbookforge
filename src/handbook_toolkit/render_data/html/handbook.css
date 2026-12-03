@@ -357,6 +357,9 @@ body:not(.portal-guide) #quarto-document-content .callout .handbook-table-scroll
     display: block;
     width: 100%;
     overflow-x: auto;
+    /* Only sideways: a table a few pixels too wide (a fallback font) showed a scrollbar, and a
+       vertical scroll box then cut its last row under the bar (change 0139). */
+    overflow-y: hidden;
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
     border-radius: var(--card-radius);
@@ -388,6 +391,22 @@ body:not(.portal-guide) #quarto-document-content .callout .handbook-table-scroll
   }
   body:not(.portal-guide) #quarto-document-content .handbook-table-scroller tbody :is(td, th) {
     background: transparent;
+  }
+  /* The scroller hugs its table: no inner padding or table margin leaves an empty band under the
+     last row, and the wrapper's rounded corners clip the table's own (change 0139). */
+  /* :not(#…) adds an id's weight, so these outrank the callout table rules above. */
+  body:not(.portal-guide) #quarto-document-content .handbook-table-scroller:not(#handbook-no-scroller) {
+    padding-block-end: 0;
+  }
+  body:not(.portal-guide) #quarto-document-content .handbook-table-scroller:not(#handbook-no-scroller) > table {
+    margin-block-end: 0;
+    padding-block-end: 0;
+  }
+  body:not(.portal-guide) #quarto-document-content .callout .handbook-table-scroller:not(#handbook-no-scroller):not(:last-child) {
+    margin-block-end: {{gap-lg}};
+  }
+  body:not(.portal-guide) #quarto-document-content .callout .handbook-table-scroller:not(#handbook-no-scroller):last-child {
+    margin-block-end: {{gap-sm}};
   }
   body:not(.portal-guide) #quarto-document-content table tbody :is(td, th) {
     padding: {{pad-phone-cell-y}} {{gap-2xs}};
@@ -473,6 +492,8 @@ body.search-palette-open { overflow: hidden; }
 .search-palette-title { color: var(--heading); font-family: var(--font-sans); font-size: var(--text-base); font-weight: var(--weight-medium); line-height: 1.3; }
 .search-palette-where { color: var(--muted); font-size: {{text-small}}; }
 .search-palette-excerpt { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: {{text-caption}}; line-height: {{text-list-heading}}; }
+/* The page a search result opens marks the query like the palette does: no inset, so a word stays whole. */
+#quarto-document-content mark, mark.search-match { padding: 0; border-radius: 0; background: var(--callout-warning-tint); color: inherit; }
 .search-palette-mark { padding: 0; border-radius: 0; background: var(--callout-warning-tint); color: var(--text); font-weight: var(--weight-medium); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .search-palette-footer { display: flex; justify-content: space-between; gap: {{gap-sm}}; padding: {{gap-sm}} {{gap-lg}}; border-top: {{rule}} solid var(--border); color: var(--muted); font-variant-numeric: tabular-nums; font-size: {{text-small}}; }
 @media (max-width: {{bp-phone}}) {
@@ -542,3 +563,14 @@ body.search-palette-open { overflow: hidden; }
 
 /* Section numbers in headings read as text: muted at full contrast (change 0136). */
 #quarto-document-content .header-section-number { color: var(--muted); }
+
+/* Space at the end of a page (change 0139). Quarto reserves a fixed row for Back/Next even where
+   there is none (the portal) or it is hidden (phones), keeps empty footer columns, and on phones
+   adds a gap above the footer text; the row now takes its content's height and the gaps go. */
+#quarto-content.page-rows-contents {
+  grid-template-rows: [content-top] minmax(max-content, 1fr) [content-bottom] max-content [page-bottom];
+}
+.nav-footer > :is(.nav-footer-left, .nav-footer-right):not(:has(*)) { display: none; }
+@media (max-width: {{bp-phone}}) {
+  .nav-footer .nav-footer-center { margin-block-start: 0; min-height: 0; }
+}

@@ -276,9 +276,9 @@ class AccordionTests(unittest.TestCase):
         front = site_chrome.enhance_book_sidebar(TWO_SECTIONS.format(front=" active", chapter=""), [])
         self.assertEqual(self.state(front), {"1": True, "2": False})
 
-    def test_a_page_outside_every_section_opens_the_chapters(self):
+    def test_a_page_outside_every_section_opens_the_first_section(self):
         cover = site_chrome.enhance_book_sidebar(TWO_SECTIONS.format(front="", chapter=""), [])
-        self.assertEqual(self.state(cover), {"1": False, "2": True})
+        self.assertEqual(self.state(cover), {"1": True, "2": False})
 
 
 class FigureAltTests(unittest.TestCase):

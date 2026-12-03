@@ -5,6 +5,27 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Fixed
+
+- Change `0139`: the Owner's last details after the 0.20.0 editions (`HUB-DEC-056`).
+  - **Search.** The page a result opens keeps a marked word whole: in a flex row (the questions and
+    answers page) a `<mark>` split it with the row gap ("Licen   sing"). Marks have no inset, and
+    palette excerpts start and end on whole words.
+  - **Phone tables.** The scroller of a table scrolls only sideways and hugs the table: no empty
+    band under the last row, and a table a few pixels too wide no longer has its last row cut under
+    a scrollbar.
+  - **Cover page.** A book's cover opens the first sidebar section (front matter), where its Next
+    link leads, instead of the chapters.
+  - **End of page.** The Back/Next row takes its content's height, empty footer columns are hidden,
+    and phones drop Quarto's gap above the footer.
+
+### Changed
+
+- Change `0139`: compact book card. One line with the authors, version and date; "Read handbook"
+  beside the GitHub link; one row of download links; Release, Manifest, Checksums and the licence
+  note behind "Release details". The topic tags left the card. A card title has no anchor icon,
+  which pushed short titles onto a second line.
+
 ## [1.13.0] - 2026-12-03
 
 Template release prepared by change `0138`. Template `1.13.0` pins toolkit `0.20.0` (`toolkit-v0.20.0` at `3c2c872`).
