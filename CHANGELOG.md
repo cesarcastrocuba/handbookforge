@@ -5,6 +5,15 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-03
+
+Minor release prepared by change `0137`. It carries change `0136` (PR 211, merge `7b44ba3`): the
+usability and accessibility floor from the audit of the published sites (`HUB-DEC-053`) and the
+Owner's second review (`HUB-DEC-054`). The changes are HTML, CSS and JavaScript. The PDF and Word
+builders are unchanged: the sample DOCX built by PR 211's CI differs from the published `v0.6.3`
+only in the edition table's version and status text, and `styles.xml` and `settings.xml` are
+identical.
+
 ### Fixed
 
 - Change `0136`: usability and accessibility floor from the audit of the published sites
