@@ -343,7 +343,8 @@ bottom bar, the progress line and the section spy.
 - a `Progress n / total` line with a thin green bar closes the sidebar. Counts and marks carry
   visually hidden text, and Quarto's collapse buttons keep their keyboard behaviour;
 - only the section that holds the current page is open; the cover opens the first section (front matter), where its Next link leads, and a reader
-  opens any other section with its toggle (change `0136`);
+  opens any other section with its toggle (change `0136`). The cover's "Start reading" opens the first front-matter page that is not
+  Document Control, usually the Introduction; a book whose front matter is only that page starts at its first chapter (change `0142`);
 - sections have no vertical guide lines, rows are at least 24 px tall and long titles wrap inside
   the drawer instead of running past its edge (change `0136`).
 
@@ -372,6 +373,15 @@ page canvas, like the desktop sidebar, and the desktop navbar tools use the same
 the content and the offcanvas sidebar clear both bars, touch targets are at least 44 px, safe-area
 insets apply, and the layout does not scroll horizontally from 320 px. Desktop keeps the Quarto
 header.
+
+On a chapter or appendix at that width, once the "In this chapter" card has scrolled above the top
+bar, a row of numbered section dots stays fixed under it (change `0142`): the current section is
+filled, sections already passed are tinted, the current title follows the row, and a tap jumps to
+the section, which stops below the row. Each dot is a 28 px pill with the section number and an
+accessible name with its title; the row scrolls sideways when the chapter has many sections and
+keeps the current dot in view. The build writes the row into the page and the chapter script shows
+it; without the script it stays hidden and the card is the only section list. The drawer and its
+backdrop cover it. Desktop keeps the card only.
 
 During a page transition each bar is a view-transition group of its own with no animation, so the
 new bars replace the old ones in place while only the content fades and slides beneath them. The
@@ -414,7 +424,7 @@ button and table-header links use on_solid on accent_solid. Footer copy uses mut
 Callout title contrast is validated on its actual tint in every scheme. The light/print warning
 accent is now #CE3901 (4.57:1 on #FDF3F0); its previous accent measured 4.24:1 for small title text.
 
-Once-only reveals and a scroll-timeline progress bar are progressive CSS. Cross-document page
+Once-only reveals and a scroll-timeline progress bar are progressive CSS. Callouts, figures and captioned tables are revealed; whole sections are not, because a view trigger holds its element at the first, transparent frame until it fires, and a jump that missed the trigger left a whole section invisible. After a hash jump, a resize or the end of a scroll, the page script finishes every reveal in or above the viewport (change `0142`). Cross-document page
 transitions were removed in 0.11 after Owner preview feedback because that one animated the whole
 page. `HUB-DEC-050` restores a content-only transition: the main content area is the only named
 view-transition group, it fades and slides out in 150 ms and in from the opposite offset in 220 ms

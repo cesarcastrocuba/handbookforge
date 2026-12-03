@@ -1,5 +1,5 @@
 <article class="book" data-title="$title" data-date="$date" data-categories="$category_keys" data-authors="$authors_attr">
 <a class="cover-link" href="$reading_url" tabindex="-1" aria-hidden="true"><div class="cover" data-tone="$category"><span class="cover-kicker">$category</span><span class="cover-title">$title</span>$cover_author<span class="cover-foot">Handbooks Hub · v$version</span></div></a>
-<div class="details">$archived<h2>$title</h2><p class="byline">$authors_line<span>v$version</span><time datetime="$date">$date</time></p><p class="summary">$summary</p>
-<div class="actions"><a class="btn btn-primary read" href="$reading_url">Read handbook</a>$source</div>$formats
-<details class="release"><summary>{{icon:chevron}}Release details</summary> <div class="links"><a href="$release_url">Release</a> <a href="$manifest_url">Manifest</a> <a href="$checksums_url">Checksums</a> $extras_checksums</div> <p class="licence">Licence declared in the <a href="$reading_url">handbook</a>.</p></details></div></article>
+<div class="details">$archived<h2><a class="read" href="$reading_url">$title</a></h2><p class="byline">$authors_line<span>v$version</span><time datetime="$date">$date</time></p><p class="summary">$summary</p>
+$formats
+<div class="card-foot">$source<details class="release"><summary>{{icon:chevron}}Release details</summary> <div class="links"><a href="$release_url">Release</a> <a href="$manifest_url">Manifest</a> <a href="$checksums_url">Checksums</a> $extras_checksums</div> <p class="licence">Licence declared in the <a href="$reading_url">handbook</a>.</p></details></div></div></article>

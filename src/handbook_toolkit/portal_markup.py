@@ -26,6 +26,7 @@ ICONS = {
     'home': '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
     'pencil': '<path d="M4 20h4L20 8l-4-4L4 16z"/>',
     'chevron': '<path d="M9 6l6 6-6 6"/>',
+    'download': '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>',
     'star': '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',
 }
 ICON = re.compile(r'\{\{icon:([a-z]+)\}\}')

@@ -1,5 +1,6 @@
-/* Mark the current section on the built chapter track and the sections already read. No layout
-   depends on this script: without it, every track link still navigates. */
+/* Mark the current section on the built chapter track and the sections already read, and show the
+   phone section dots once the chapter card has scrolled away (change 0142). No layout depends on
+   this script: without it, every track link still navigates and the dots stay hidden. */
 (() => {
   'use strict';
   const tracks = Array.from(document.querySelectorAll('.handbook-chapter-track'));
@@ -13,6 +14,12 @@
       return document.getElementById(id);
     });
     const position = track.querySelector('[data-current]');
+    const dots = document.querySelector('.handbook-section-dots');
+    const dotLinks = dots ? Array.from(dots.querySelectorAll('a')) : [];
+    const dotTitle = dots ? dots.querySelector('.handbook-section-dots-title') : null;
+    const bar = document.getElementById('handbook-phone-bar');
+    const dotsTop = () => (bar ? bar.getBoundingClientRect().bottom : 0);
+    let lastDot = -1;
     if (!links.length || sections.some((section) => !section)) return;
 
     let scheduled = false;
@@ -33,6 +40,26 @@
       if (position) {
         const number = links[current].querySelector('i');
         if (number) position.textContent = number.textContent;
+      }
+      if (dots) {
+        const card = track.closest('.handbook-chapter-card') || track;
+        const shown = card.getBoundingClientRect().bottom <= dots.getBoundingClientRect().height + dotsTop();
+        dots.classList.toggle('is-shown', shown);
+        dotLinks.forEach((link, index) => {
+          link.classList.toggle('is-done', index < current);
+          if (index === current) link.setAttribute('aria-current', 'step');
+          else link.removeAttribute('aria-current');
+        });
+        if (dotTitle) dotTitle.textContent = links[current].querySelector('span')?.textContent || '';
+        if (shown && current !== lastDot) {
+          lastDot = current;
+          const row = dotLinks[current].closest('ol');
+          const item = dotLinks[current];
+          const left = item.offsetLeft - row.offsetLeft;
+          if (left < row.scrollLeft || left + item.offsetWidth > row.scrollLeft + row.clientWidth) {
+            row.scrollLeft = left - (row.clientWidth - item.offsetWidth) / 2;
+          }
+        }
       }
     };
     const schedule = () => {

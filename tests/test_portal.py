@@ -659,7 +659,7 @@ class QuartoPortalTests(unittest.TestCase):
         article=page.find('article')[0]
         cover=article.find('a',**{'class':'cover-link'})[0]
         self.assertEqual(cover.attrs['href'],book['reading_url'])
-        # A pointer shortcut only: the visible "Read handbook" link stays the single tab stop.
+        # A pointer shortcut only: the title link stays the single tab stop to the book.
         self.assertEqual(cover.attrs['tabindex'],'-1')
         self.assertEqual(cover.attrs['aria-hidden'],'true')
         self.assertTrue(cover.find('div',**{'class':'cover'}))
@@ -673,6 +673,17 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertFalse(source.find('span',**{'class':'star-count'}))
         read=[a for a in article.find('a') if 'read' in a.attrs.get('class','').split()]
         self.assertEqual([a.attrs['href'] for a in read],[book['reading_url']])
+        # Change 0142: the title is the link to the book, with no separate Read button; the
+        # download row starts with an icon, and the repository link sits beside Release details.
+        self.assertEqual(article.find('h2')[0].find('a')[0].attrs['href'],book['reading_url'])
+        self.assertFalse([a for a in article.find('a') if 'btn' in a.attrs.get('class','').split()])
+        label=article.find('span',**{'class':'formats-label'})[0]
+        self.assertTrue(label.find('svg'))
+        self.assertEqual(label.text().strip(),'')
+        self.assertEqual(article.find('div',**{'class':'formats'})[0].attrs['aria-label'],'Download')
+        foot=article.find('div',**{'class':'card-foot'})[0]
+        self.assertTrue(foot.find('a',**{'class':'source'}))
+        self.assertTrue(foot.find('details',**{'class':'release'}))
         # Compact card (change 0139): no topic tags, one byline with the version, the release
         # evidence and the licence note behind one disclosure.
         self.assertFalse(article.find('span',**{'class':'tag'}))

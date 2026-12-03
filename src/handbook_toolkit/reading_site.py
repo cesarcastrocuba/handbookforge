@@ -12,6 +12,7 @@ import yaml
 from .build_types import BuildError
 from .build_identity import validation_version
 from .print_layout import (
+    DOCUMENT_CONTROL,
     document_control_table,
     has_document_control_table,
     license_label,
@@ -105,8 +106,22 @@ def cover_status(version: str, preview: bool) -> str:
     return "Pre-release edition" if "-" in version else "Released edition"
 
 
+def first_reading_page(workspace: Path, groups: dict[str, list[str]]) -> str:
+    """The page "Start reading" opens: the first front-matter page that is not Document Control.
+
+    Document Control (and a title page that carries it) is an administrative record, so the
+    reader starts on the next front-matter page, usually the Introduction. A book whose front
+    matter is only that record, or has none, starts on its first chapter.
+    """
+    for entry in groups.get("front", []):
+        path = workspace / entry
+        if path.is_file() and not DOCUMENT_CONTROL.search(path.read_text(encoding="utf-8")):
+            return entry
+    return groups["chapters"][0]
+
+
 def _write_cover(workspace: Path, book: dict[str, Any], metadata: dict[str, Any],
-                 first_chapter: str, author: str, version: str, date: str,
+                 first_page: str, author: str, version: str, date: str,
                  status: str, license_text: str, downloads: dict[str, str]) -> None:
     subtitle = str(metadata.get("subtitle") or "")
     summary = str(book["catalog"]["summary"])
@@ -117,7 +132,7 @@ def _write_cover(workspace: Path, book: dict[str, Any], metadata: dict[str, Any]
         lines += [_literal(summary), ""]
     lines += [f"**Edition {_literal(version)}** · {_literal(date)} · {_literal(status)}", "",
              _literal(license_text), "", "::: {.cover-actions}",
-             f'<a class="btn btn-primary" href="{escape(quote(first_chapter.removesuffix(".qmd") + ".html", safe="/"), quote=True)}">Start reading</a>']
+             f'<a class="btn btn-primary" href="{escape(quote(first_page.removesuffix(".qmd") + ".html", safe="/"), quote=True)}">Start reading</a>']
     for role, url in downloads.items():
         lines.append(f'<a class="btn btn-outline-primary" href="{escape(url, quote=True)}">{EDITION_LABELS[role]}</a>')
     lines += [":::", ":::", ""]
@@ -178,7 +193,7 @@ def prepare_reading_site(workspace: Path, config: dict[str, Any], book: dict[str
     license_text = license_label(book["license"]["content"])
     status = cover_status(version, preview)
     release, downloads = release_links(metadata, preview)
-    _write_cover(workspace, book, metadata, groups["chapters"][0], author, version, date,
+    _write_cover(workspace, book, metadata, first_reading_page(workspace, groups), author, version, date,
                  status, license_text, downloads)
     bc = config["book"]
     bc["chapters"] = chapters
@@ -447,7 +462,7 @@ def chapter_header_html(html: str, *, kind: str, number: int, total: int) -> str
         meta.append(_meta_item("worked", f"{worked} worked {'example' if worked == 1 else 'examples'}"))
     meta_html = '<p class="handbook-chapter-meta">' + "".join(meta) + "</p>"
 
-    track = ""
+    track = dots_nav = ""
     if sections:
         first = sections[0]["number"] or "1"
         last = sections[-1]["number"] or str(len(sections))
@@ -469,6 +484,19 @@ def chapter_header_html(html: str, *, kind: str, number: int, total: int) -> str
                  f'{escape(first)}</span> of <span>{escape(last)}</span></span></div>'
                  '<div class="handbook-track-viewport">'
                  f'<ol class="handbook-track">{"".join(items)}</ol></div></div>')
+        # The phone keeps the same sections as a row of numbered dots fixed under the top bar
+        # once the card has scrolled away (change 0142). It is hidden until the chapter script
+        # shows it, so a page without JavaScript keeps only the card.
+        dots = []
+        for index, section in enumerate(sections):
+            number = section["number"] or str(index + 1)
+            current = ' aria-current="step"' if index == 0 else ""
+            dots.append(f'<li><a href="#{escape(section["id"], quote=True)}"{current} '
+                        f'aria-label="{escape(number + " " + section["title"], quote=True)}">'
+                        f'{escape(number)}</a></li>')
+        dots_nav = ('<nav class="handbook-section-dots" aria-label="Sections in this chapter">'
+                  f'<ol>{"".join(dots)}</ol><span class="handbook-section-dots-title" aria-hidden="true">'
+                  f'{escape(sections[0]["title"])}</span></nav>')
 
     rail = ""
     if rail_items:
@@ -479,7 +507,7 @@ def chapter_header_html(html: str, *, kind: str, number: int, total: int) -> str
 
     # One column (crumb, title, metadata), then one card with the sections beside the rail
     # (audit finding C2): the text column is too narrow for a horizontal track and a side rail.
-    card = f'<div class="handbook-chapter-card">{track}{rail}</div>' if track or rail else ""
+    card = f'<div class="handbook-chapter-card">{track}{rail}</div>{dots_nav}' if track or rail else ""
     replacement = (f'<div class="handbook-chapter-head"><div class="handbook-chapter-intro">'
                    f'{crumb}{title.group(0)}{meta_html}</div>{card}</div>')
     return html[:title.start()] + replacement + html[title.end():]

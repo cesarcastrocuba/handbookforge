@@ -276,23 +276,24 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
   .paths a + a { border-left: 0; border-top: {{rule}} solid var(--border); }
 }
 
-/* Book card (change 0136): one Read button, a Download row and a quiet line of repository links. */
-.book .actions { margin-block: {{rhythm}} 0; }
+/* Book card (changes 0139 and 0142): the title opens the book, one byline row, one row of
+   download links behind a download icon, then the repository link beside the release evidence. */
 .formats { align-items: center; }
-.formats-label { margin-inline-end: {{tag-inset}}; color: var(--muted); font-size: var(--web-format-px); font-weight: 700; letter-spacing: {{tracking}}; text-transform: uppercase; }
-/* Compact book card (change 0139): one byline row, the read button with the repository link, one
-   row of download links, and the release evidence behind a disclosure. */
+.formats-label { display: inline-flex; align-items: center; color: var(--muted); }
+.formats-label .icon { width: {{star-icon}}; height: {{star-icon}}; }
 .book .byline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 {{inset}}; margin: 0 0 {{chip-gap}}; color: var(--muted); font-size: var(--web-small-px); font-variant-numeric: tabular-nums; }
 .book .byline > * + *::before { content: "·"; margin-inline-end: {{inset}}; }
 .book .byline .authors { margin: 0; }
 /* A card title is not a section: its anchor icon only pushed short titles onto a second line. */
 #quarto-document-content .book h2 .anchorjs-link { display: none; }
-.book .actions { gap: {{rhythm}}; }
+#quarto-document-content .book h2 .read { color: var(--accent); text-decoration: none; }
+#quarto-document-content .book h2 .read:hover { text-decoration: underline; text-underline-offset: {{underline-offset}}; }
+.book .card-foot { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 {{rhythm}}; margin-block-start: {{chip-gap}}; }
 .book .source { display: inline-flex; align-items: center; gap: {{star-gap}}; min-height: {{target}}; font-size: var(--web-small-px); }
 .book .source .icon { width: {{star-icon}}; height: {{star-icon}}; }
 .book .formats { gap: 0 {{inset}}; margin-block-start: {{chip-gap}}; }
 .book .formats .fmt { border: 0; background: none; padding: 0; border-radius: 0; color: var(--accent); text-decoration: underline; text-underline-offset: {{underline-offset}}; }
-.book .release { margin-block-start: {{chip-gap}}; font-size: var(--web-small-px); color: var(--muted); }
+.book .release { flex: 1 1 auto; min-width: 0; font-size: var(--web-small-px); color: var(--muted); }
 .book .release > summary { display: inline-flex; align-items: center; gap: {{tag-inset}}; color: inherit; min-height: {{target}}; cursor: pointer; list-style: none; }
 .book .release > summary::-webkit-details-marker { display: none; }
 .book .release > summary .icon { width: {{star-icon}}; height: {{star-icon}}; }

@@ -533,6 +533,7 @@ READING_METRICS = {"focus-width": "3px", "focus-offset": "3px", "progress-height
                    "nav-phone-title": "13px", "nav-phone-font": "13px",
                    "nav-phone-icon": "18px", "nav-phone-bottom": "64px",
                    "nav-phone-blur": "6px",
+                   "nav-dots-height": "28px", "nav-dots-pad": "6px", "nav-dots-font": "12px",
                    "nav-target-min": "24px", "nav-site-icon": "16px", "nav-tool-overhang": "-4px", "underline-offset": ".2em",
                    "nav-sidebar-mark-w": "14px", "nav-sidebar-mark-h": "12px",
                    "nav-sidebar-radius": "3px", "nav-sidebar-gap": "6px",
