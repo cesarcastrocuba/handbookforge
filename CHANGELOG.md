@@ -5,6 +5,14 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-03
+
+Minor release prepared by change `0143`. It carries change `0142` (PR 220, merge `d1d9545`,
+`HUB-DEC-058`): the book card with the title as its link, a download icon and GitHub beside Release
+details; Start reading at the first front page after Document Control; the phone section dots; and
+no invisible section after a jump. The changes are HTML, CSS and JavaScript; the PDF and Word
+builders are unchanged (`HUB-DEC-059`).
+
 ### Changed
 
 - Change `0142` (`HUB-DEC-058`): reader polish after the 0.21.0 editions.
