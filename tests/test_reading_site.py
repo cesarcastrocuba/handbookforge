@@ -19,7 +19,8 @@ from handbook_toolkit import design, site_chrome
 from handbook_toolkit.artifact_optimize import png_pixels
 from handbook_toolkit.build import BuildError
 from handbook_toolkit.reading_site import (
-    _add_star_link, cover_status, mark_table_scrollers_html, prepare_reading_site, release_links, site_url,
+    _add_star_link, chapter_header_html, cover_status, first_reading_page, mark_table_scrollers_html,
+    prepare_reading_site, release_links, site_url,
 )
 
 
@@ -291,6 +292,18 @@ class ReadingSiteTests(unittest.TestCase):
         again, count = mark_table_scrollers_html(marked)
         self.assertEqual(count, 0)
         self.assertEqual(again, marked)
+
+    def test_start_reading_opens_the_first_front_page_after_document_control(self):
+        # Change 0142: the cover's Start reading skips the administrative Document Control page.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'title.qmd').write_text('# Document Control {.unnumbered}\n\n| Field | Value |\n', encoding='utf-8')
+            (root / 'intro.qmd').write_text('# Introduction\n\nText.\n', encoding='utf-8')
+            (root / 'one.qmd').write_text('# One\n', encoding='utf-8')
+            groups = {'front': ['title.qmd', 'intro.qmd'], 'chapters': ['one.qmd']}
+            self.assertEqual(first_reading_page(root, groups), 'intro.qmd')
+            self.assertEqual(first_reading_page(root, {'front': ['title.qmd'], 'chapters': ['one.qmd']}), 'one.qmd')
+            self.assertEqual(first_reading_page(root, {'front': [], 'chapters': ['one.qmd']}), 'one.qmd')
 
 
 @unittest.skipUnless(shutil.which('quarto'), 'Quarto renders the reading-site navbar')
@@ -1429,6 +1442,10 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
             start = f'# {name}\n\n' + (figure if name == 'three' else '')
             (root / f'{name}.qmd').write_text(f'{start}{body}\n\n## Section\n\n{body}\n',
                                               encoding='utf-8')
+        # Page two is a chapter with five sections, each with a callout (change 0142).
+        callout = '::: {.callout-note}\n## Note\n\nA callout that the scroll reveal animates.\n:::\n\n'
+        (root / 'two.qmd').write_text('# two\n\n' + ''.join(
+            f'## Part {n}\n\n{body}\n\n{callout}{body}\n\n' for n in range(1, 6)), encoding='utf-8')
         (root / 'references.qmd').write_text(
             '# references\n\nShort page.\n\n## Section\n\nShort section.\n', encoding='utf-8')
         style = design.book_theme_css() + design.book_layout_css() + design.reading_css()
@@ -1450,6 +1467,11 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
                        cwd=root, check=True, capture_output=True)
         cls.site = root / '_site'
         site_chrome.apply_book_site(cls.site)
+        two = cls.site / 'two.html'
+        track = (support.SRC / 'handbook_toolkit/render_data/html/chapter-header.js').read_text()
+        two.write_text(chapter_header_html(two.read_text(encoding='utf-8'), kind='chapter', number=2, total=3)
+                       .replace('</body>', f'<script id="handbook-chapter-track">{track}</script></body>'),
+                       encoding='utf-8')
 
     @classmethod
     def tearDownClass(cls):
@@ -1463,6 +1485,60 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
         page.goto(f'{base}/{name}')
         page.evaluate('document.fonts.ready')
         return context, page
+
+    def test_phone_section_dots_follow_the_reader_and_a_jump_never_hides_text(self):
+        # Change 0142: the dots appear under the phone bar once the chapter card has scrolled
+        # away, follow the current section, and a jump after a resize leaves nothing invisible.
+        # The experimental flag turns on the view-trigger reveal that Chrome and Edge ship.
+        from playwright.sync_api import sync_playwright
+        hidden = """() => [...document.querySelectorAll('main section, main .callout, main p')]
+            .filter((element) => { const box = element.getBoundingClientRect();
+              if (box.bottom <= 0 || box.top >= innerHeight || !box.width) return false;
+              let alpha = 1; for (let node = element; node; node = node.parentElement)
+                alpha *= +getComputedStyle(node).opacity;
+              return alpha < 0.99; }).length"""
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch(args=['--enable-experimental-web-platform-features'])
+            try:
+                context, page = self._page(browser, base, name='two.html', width=1280,
+                                           reduced='no-preference')
+                try:
+                    dots = page.locator('.handbook-section-dots')
+                    self.assertEqual(dots.locator('a').count(), 5)
+                    self.assertFalse(dots.is_visible())
+                    page.set_viewport_size({'width': 390, 'height': 844})
+                    page.wait_for_timeout(300)
+                    self.assertEqual(dots.evaluate('e => getComputedStyle(e).visibility'), 'hidden')
+                    for index in range(5):
+                        page.evaluate('window.scrollTo(0, 0)')
+                        page.wait_for_timeout(200)
+                        page.locator('.handbook-track-item a').nth(index).click()
+                        page.wait_for_timeout(700)
+                        self.assertEqual(page.evaluate(hidden), 0, f'track link {index}')
+                    page.wait_for_timeout(300)
+                    self.assertEqual(dots.evaluate('e => getComputedStyle(e).visibility'), 'visible')
+                    for index in (1, 3):
+                        dots.locator('a').nth(index).click()
+                        page.wait_for_timeout(700)
+                        self.assertEqual(page.evaluate(hidden), 0, f'dot {index}')
+                        self.assertEqual(dots.locator('a[aria-current]').inner_text(), dots.locator('a').nth(index).inner_text())
+                        heading = page.evaluate(
+                            '(i) => { const link = document.querySelectorAll(".handbook-section-dots a")[i];'
+                            ' const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));'
+                            ' return (target.querySelector("h2") || target).getBoundingClientRect().top; }', index)
+                        self.assertGreaterEqual(heading, dots.bounding_box()['y'] + dots.bounding_box()['height'])
+                    current = dots.locator('a[aria-current]')
+                    self.assertNotEqual(current.evaluate('e => getComputedStyle(e).color'),
+                                        current.evaluate('e => getComputedStyle(e).backgroundColor'))
+                    box = dots.locator('a').first.bounding_box()
+                    self.assertGreaterEqual(min(box['width'], box['height']), 24)
+                    page.evaluate('window.scrollTo(0, 0)')
+                    page.wait_for_timeout(400)
+                    self.assertEqual(dots.evaluate('e => getComputedStyle(e).visibility'), 'hidden')
+                finally:
+                    context.close()
+            finally:
+                browser.close()
 
     def test_sidebar_marks_counts_current_and_progress(self):
         from playwright.sync_api import sync_playwright

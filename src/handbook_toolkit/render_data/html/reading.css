@@ -118,7 +118,9 @@ footer.footer .nav-footer a { color: var(--accent); }
     }
   }
 
-  /* View progress triggers play a clock animation once; scrolling back cannot rewind it. */
+  /* View progress triggers play a clock animation once; scrolling back cannot rewind it. A whole
+     section is never revealed (change 0142): until its trigger fires it is held at its first frame,
+     so a jump that the trigger missed left every paragraph of the section invisible. */
   @supports (animation-timeline: view()) and (animation-trigger: --handbook-reveal play-once) {
     @property --handbook-reveal-alpha { syntax: "<number>"; inherits: false; initial-value: 1; }
     @property --handbook-reveal-offset { syntax: "<number>"; inherits: false; initial-value: 0; }
@@ -130,18 +132,18 @@ footer.footer .nav-footer a { color: var(--accent); }
       from { opacity: 0; transform: translateY({{motion-entry-px}}); }
       to { opacity: 1; transform: translateY(0); }
     }
-    main section.level2, main .callout, main figure, main table:has(caption), .card {
+    main .callout, main figure, main table:has(caption), .card {
       trigger-scope: --handbook-reveal;
       timeline-trigger: --handbook-reveal view() cover 0% cover 100%;
       animation: handbook-reveal {{motion-reveal-ms}} {{motion-enter-easing}};
       animation-trigger: --handbook-reveal play-once;
     }
     /* Position only during entry; positioned mobile callouts lost outside list markers at rest. */
-    main .callout, main figure, main table:has(caption), main section.level2, #book-grid > .book {
+    main .callout, main figure, main table:has(caption), #book-grid > .book {
       opacity: var(--handbook-reveal-alpha);
       top: calc({{motion-entry-px}} * var(--handbook-reveal-offset));
     }
-    main .callout, main figure, main table:has(caption), main section.level2 { animation-name: handbook-object-reveal; }
+    main .callout, main figure, main table:has(caption) { animation-name: handbook-object-reveal; }
     .card { animation-fill-mode: forwards; }
     #book-grid > .book { animation: handbook-object-reveal {{motion-reveal-ms}} {{motion-enter-easing}} backwards; }
     @supports (animation-delay: calc(sibling-index() * {{motion-stagger-ms}})) {
@@ -719,6 +721,10 @@ footer.footer .nav-footer a { color: var(--accent); }
   html:has(#handbook-phone-bar) {
     scroll-padding-top: calc({{nav-phone-top}} + {{nav-sidebar-progress-pad}} + env(safe-area-inset-top));
   }
+  /* On a chapter the jump also clears the section dots (change 0142): a dot jump shows them. */
+  html:has(#handbook-phone-bar):has(.handbook-section-dots) {
+    scroll-padding-top: calc({{nav-phone-top}} + {{nav-dots-height}} + 2 * {{nav-dots-pad}} + {{nav-sidebar-progress-pad}} + env(safe-area-inset-top));
+  }
   /* The drawer uses the page canvas, like the desktop sidebar (change 0136). */
   body:has(#handbook-phone-bar) #quarto-sidebar.quarto-sidebar-collapse-item,
   .handbook-guide-sidebar {
@@ -740,4 +746,83 @@ footer.footer .nav-footer a { color: var(--accent); }
   body { padding: 0 !important; }
   #quarto-content, main.content { max-width: none !important; margin: 0 !important; padding: 0 !important; }
   main .callout, main figure, main table, main section.level2 { opacity: 1 !important; top: 0 !important; }
+}
+
+/* Section dots (change 0142). On a phone, once the chapter card has scrolled away, the chapter's
+   sections stay reachable as a row of numbered dots fixed under the top bar. The chapter script
+   adds is-shown; without it the row stays hidden and the card above is the only section list.
+   It sits below the drawer and its backdrop, so the open sidebar still covers it. */
+.handbook-section-dots { display: none; }
+@media (max-width: {{nav-phone-max}}) {
+  body:has(#handbook-phone-bar) .handbook-section-dots {
+    position: fixed;
+    top: calc({{nav-phone-top}} + env(safe-area-inset-top));
+    right: 0;
+    left: 0;
+    z-index: calc(var(--z-drawer-backdrop) - 1);
+    display: flex;
+    align-items: center;
+    gap: {{nav-sidebar-gap}};
+    box-sizing: border-box;
+    padding: {{nav-dots-pad}} max({{nav-phone-pad}}, env(safe-area-inset-right)) {{nav-dots-pad}} max({{nav-phone-pad}}, env(safe-area-inset-left));
+    border-bottom: {{nav-phone-border}} solid var(--border);
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur({{nav-phone-blur}});
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  body:has(#handbook-phone-bar) .handbook-section-dots.is-shown {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+}
+.handbook-section-dots ol {
+  display: flex;
+  flex: 0 1 auto;
+  gap: {{nav-sidebar-gap}};
+  min-width: 0;
+  margin: calc(-1 * {{focus-width}});
+  padding: {{focus-width}};
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+.handbook-section-dots li { flex: none; }
+.handbook-section-dots a {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: {{nav-dots-height}};
+  min-height: {{nav-dots-height}};
+  padding: 0 {{nav-sidebar-gap}};
+  border: {{nav-sidebar-dot-border}} solid var(--accent);
+  border-radius: calc({{nav-dots-height}} / 2);
+  color: var(--accent);
+  font-family: var(--font-sans);
+  font-size: {{nav-dots-font}};
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+.handbook-section-dots a.is-done { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+/* The id-weight :not() beats the content link colour, which painted the number in the fill. */
+.handbook-section-dots a[aria-current]:not(#handbook-no-dots) { background: var(--accent-solid); border-color: var(--accent-solid); color: var(--on-solid); }
+.handbook-section-dots a:focus-visible { outline: {{focus-width}} solid var(--accent); outline-offset: 0; }
+.handbook-section-dots-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: {{nav-dots-font}};
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .handbook-section-dots {
+    transition: transform {{motion-fast-ms}} {{motion-easing}}, opacity {{motion-fast-ms}} {{motion-easing}},
+                visibility {{motion-fast-ms}} {{motion-easing}};
+  }
 }

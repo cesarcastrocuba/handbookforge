@@ -5,6 +5,26 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- Change `0142` (`HUB-DEC-058`): reader polish after the 0.21.0 editions.
+  - **Book card.** The title is the link to the book and the "Read handbook" button is gone; a
+    download icon replaces the "Download" label before one line of formats (the group keeps the
+    accessible name "Download"); the GitHub link sits beside "Release details", aligned with it.
+  - **Start reading.** The cover's button opens the first front-matter page that is not Document
+    Control (the Introduction in both books), not the first chapter.
+  - **Section dots.** On a phone, once the "In this chapter" card has scrolled away, a row of
+    numbered section dots stays under the top bar: current section filled, passed sections tinted,
+    the current title beside them, a tap jumps below the row. Hidden without JavaScript.
+
+### Fixed
+
+- Change `0142`: on Chrome and Edge, a section link used after narrowing the window left the whole
+  section invisible until the window was resized. The view-triggered reveal held the section at its
+  transparent first frame because the jump never fired the trigger. Whole sections are no longer
+  revealed, and after a jump, a resize or the end of a scroll the page script finishes every reveal
+  in or above the viewport.
+
 ## [1.14.0] - 2026-12-03
 
 Template release prepared by change `0141`. Template `1.14.0` pins toolkit `0.21.0` (`toolkit-v0.21.0` at `745a099`).
