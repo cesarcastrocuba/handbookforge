@@ -5,6 +5,13 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-03
+
+Minor release prepared by change `0140`. It carries change `0139` (PR 216, merge `f195db9`,
+`HUB-DEC-056`): whole search marks and excerpts, phone table scrollers that hug their table, the
+cover opening the first sidebar section, less empty space at the end of pages and the compact book
+card. The changes are HTML, CSS and JavaScript; the PDF and Word builders are unchanged.
+
 ### Fixed
 
 - Change `0139`: the Owner's last details after the 0.20.0 editions (`HUB-DEC-056`).
