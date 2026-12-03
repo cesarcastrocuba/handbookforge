@@ -181,8 +181,9 @@ figcaption, .figure-caption {
   max-width: {{subtitle-measure}};
 }
 #title-block-header .quarto-title-meta-heading {
+  opacity: 1;
   color: var(--muted);
-  font-size: {{text-label}};
+  font-size: {{text-min}};
   letter-spacing: {{tracking-label}};
   text-transform: uppercase;
 }
@@ -203,7 +204,7 @@ figcaption, .figure-caption {
 .sidebar-title,
 #toc-title {
   color: var(--muted);
-  font-size: {{text-label}};
+  font-size: {{text-min}};
   letter-spacing: {{tracking-label}};
   text-transform: uppercase;
   font-weight: 700;
@@ -277,6 +278,9 @@ div.callout.review { border-left-color: var(--callout-review-accent); background
 .callout-important .callout-title { color: var(--callout-important-accent); }
 .callout.review .callout-title-container,
 .callout.review .callout-title { color: var(--callout-review-accent); }
+/* Quarto dims simple callout headers to 75 %, which drops the token title colours (each checked
+   at 4.5:1 on its tint) to about 3.2:1; keep them at full strength (change 0136). */
+.callout.callout-style-simple > div.callout-header { opacity: 1; }
 .callout-note .callout-body-container,
 .callout-tip .callout-body-container,
 .callout-warning .callout-body-container,
@@ -319,6 +323,13 @@ div.callout.review { border-left-color: var(--callout-review-accent); background
 body:not(.portal-guide) #quarto-document-content .callout .handbook-table-scroller--bare:not(:last-child) > table {
   padding-bottom: 0;
   margin-bottom: {{gap-lg}};
+}
+/* A table that closes a callout: Quarto's last-child padding would sit inside the table border
+   and draw a second closing line under the last row (change 0136), so the gap moves outside. */
+body:not(.portal-guide) #quarto-document-content .callout .callout-body-container > :is(table, .handbook-table-scroller--bare:last-child > table, .handbook-table-scroller:last-child > table):last-child,
+body:not(.portal-guide) #quarto-document-content .callout .handbook-table-scroller--bare:last-child > table {
+  padding-bottom: 0;
+  margin-bottom: {{gap-sm}};
 }
 
 @media (max-width: {{bp-phone}}) {
@@ -422,8 +433,8 @@ body:has(.list-of-tables) #title-block-header .title { margin-bottom: {{gap-md}}
   /* The scroll reveal makes a figure translucent, which isolates its raster from
      the page: give the figure the canvas so the multiply still meets cream and the
      image never shows white first. A figure in a callout keeps the callout tint. */
-  body.quarto-light main figure:has(img.handbook-raster):not(.callout figure),
-  body.quarto-light main .quarto-figure.handbook-raster:not(.callout *) {
+  body:is(.quarto-light, .quarto-dark) main figure:has(img.handbook-raster):not(.callout figure),
+  body:is(.quarto-light, .quarto-dark) main .quarto-figure.handbook-raster:not(.callout *) {
     background-color: var(--canvas);
   }
   body.quarto-dark .quarto-figure img.handbook-raster,
@@ -440,8 +451,14 @@ body.search-palette-open { overflow: hidden; }
 .search-palette[hidden] { display: none; }
 .search-palette-dialog { display: flex; flex-direction: column; width: min({{palette-width}}, 100%); max-height: {{palette-max-height}}; margin-top: 8vh; overflow: hidden; background: var(--surface); border: {{rule}} solid var(--border); border-radius: var(--card-radius); box-shadow: 0 {{gap-sm}} {{gap-lg}} color-mix(in srgb, var(--text) 22%, transparent); }
 .search-palette-form { display: flex; align-items: center; gap: {{gap-sm}}; padding: {{gap-md}} {{gap-lg}}; border-bottom: {{rule}} solid var(--border); }
-.search-palette-icon { color: var(--muted); font-size: {{gap-lg}}; }
-.search-palette-input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font-family: var(--font-sans); font-size: {{gap-lg}}; }
+.search-palette-icon { display: inline-grid; place-items: center; flex: none; width: var(--text-lg); color: var(--muted); font-size: var(--text-lg); }
+.search-palette-input { flex: 1; min-width: 0; min-height: {{touch-target}}; border: 0; outline: 0; background: transparent; color: var(--text); font-family: var(--font-sans); font-size: var(--text-md); }
+/* The dialog's form shows the focus ring once, around the whole field (change 0136). */
+/* The shared focus rule reaches the input through an id inside :is() (1,2,1); this selector is
+   (1,3,1), so the field keeps the single ring on its form. */
+:root #handbook-search-dialog input.search-palette-input:focus-visible { outline: 0; box-shadow: none; }
+.search-palette-form:has(.search-palette-input:focus-visible) { box-shadow: inset 0 0 0 {{rule-strong}} var(--accent); }
+.search-palette-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 .search-palette-input::placeholder { color: var(--muted); }
 .search-palette-close { min-width: {{touch-target}}; min-height: {{touch-target}}; border: {{rule}} solid var(--border); border-radius: var(--control-radius); background: var(--canvas); color: var(--muted); font-family: var(--font-sans); font-size: {{text-small}}; cursor: pointer; }
 .search-palette-close:focus-visible, .search-palette-result:focus-visible { outline: {{rule-strong}} solid var(--accent); outline-offset: {{edge}}; }
@@ -452,7 +469,7 @@ body.search-palette-open { overflow: hidden; }
 .search-palette-count { font-variant-numeric: tabular-nums; }
 .search-palette-result { display: grid; gap: {{gap-xs}}; padding: {{pad-cell-x}} {{gap-lg}}; color: var(--text); text-decoration: none; border-inline-start: {{rule-strong}} solid transparent; }
 .search-palette-result.is-active { background: color-mix(in srgb, var(--callout-note-accent) 12%, var(--surface)); border-inline-start-color: var(--accent); }
-.search-palette-title { color: var(--heading); font-family: var(--font-sans); font-size: var(--text-md); font-weight: var(--weight-medium); line-height: 1.3; }
+.search-palette-title { color: var(--heading); font-family: var(--font-sans); font-size: var(--text-base); font-weight: var(--weight-medium); line-height: 1.3; }
 .search-palette-where { color: var(--muted); font-size: {{text-small}}; }
 .search-palette-excerpt { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: {{text-caption}}; line-height: {{text-list-heading}}; }
 .search-palette-mark { padding: 0; border-radius: 0; background: var(--callout-warning-tint); color: var(--text); font-weight: var(--weight-medium); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
@@ -482,8 +499,11 @@ body.search-palette-open { overflow: hidden; }
 .handbook-track { list-style: none; margin: {{gap-sm}} 0 0; padding: 0; display: grid; gap: {{gap-xs}}; position: relative; }
 .handbook-track::before { content: ""; position: absolute; left: {{icon-sm}}; top: {{icon-sm}}; bottom: {{icon-sm}}; border-left: {{rule-strong}} solid var(--border); }
 .handbook-track-item { position: relative; z-index: var(--z-raised); min-width: 0; }
-.handbook-track-item a { display: grid; grid-template-columns: calc({{icon-sm}} * 2) minmax(0, 1fr); align-items: center; gap: {{pad-cell-x}}; color: var(--muted); font-size: {{text-small}}; line-height: 1.3; text-decoration: none; }
-.handbook-track-item i { width: calc({{icon-sm}} * 2); height: calc({{icon-sm}} * 2); display: grid; place-items: center; border: {{rule-strong}} solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text); font: 700 {{text-label}} var(--font-sans); font-style: normal; font-variant-numeric: tabular-nums; }
+.handbook-track-item a { display: grid; grid-template-columns: calc({{icon-sm}} * 2) minmax(0, 1fr); align-items: center; gap: {{pad-cell-x}}; min-height: {{touch-target-min}}; color: var(--muted); font-size: {{text-caption}}; line-height: 1.3; text-decoration: none; border: 0; box-shadow: none; }
+/* Hover marks the title and its number only, never the whole row (change 0136). */
+.handbook-track-item a:hover span { color: var(--accent); text-decoration: underline; text-underline-offset: {{underline-offset}}; }
+.handbook-track-item a:hover i { border-color: var(--accent); }
+.handbook-track-item i { width: calc({{icon-sm}} * 2); height: calc({{icon-sm}} * 2); display: grid; place-items: center; border: {{rule-strong}} solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text); font: 700 {{text-min}} var(--font-sans); font-style: normal; font-variant-numeric: tabular-nums; }
 .handbook-track-item span { overflow-wrap: break-word; hyphens: auto; }
 .handbook-track-item.is-done i { border-color: var(--callout-tip-accent); background: color-mix(in srgb, var(--callout-tip-accent) 18%, var(--surface)); }
 .handbook-track-item.is-current a { color: var(--text); font-weight: 700; }
@@ -500,3 +520,23 @@ body.search-palette-open { overflow: hidden; }
 }
 /* A rail without a track has nothing to separate from. */
 .handbook-chapter-card > .handbook-chapter-rail:only-child { padding: 0; border: 0; }
+
+/* Quarto dims title-block labels to 80 %, below 4.5:1 for small muted text (change 0136). */
+#title-block-header.quarto-title-block.default .quarto-title-meta-heading, #title-block-header .quarto-title-meta-heading { opacity: 1; }
+/* The margin "Report an issue" link is a 24 px target. */
+.toc-actions a.toc-action { display: inline-flex; align-items: center; min-height: {{touch-target-min}}; }
+
+/* Quarto's heading anchors appear on hover; each is a 24 px target (WCAG 2.5.8, change 0136). */
+#quarto-document-content .anchorjs-link {
+  display: inline-grid;
+  place-items: center;
+  min-width: {{touch-target-min}};
+  min-height: {{touch-target-min}};
+  vertical-align: middle;
+}
+
+/* Long URLs in references wrap inside a 320 px column instead of overflowing (change 0136). */
+#quarto-document-content a.uri, .csl-entry a { overflow-wrap: anywhere; }
+
+/* Section numbers in headings read as text: muted at full contrast (change 0136). */
+#quarto-document-content .header-section-number { color: var(--muted); }

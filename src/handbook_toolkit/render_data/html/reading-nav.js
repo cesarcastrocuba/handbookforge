@@ -123,6 +123,10 @@
       if (!open && drawerButton && guideSidebar.contains(document.activeElement)) {
         drawerButton.focus({ preventScroll: true });
       }
+      if (open) {
+        const target = guideSidebar.querySelector('a.active, a[aria-current="page"]') || guideSidebar.querySelector('a[href]');
+        if (target) target.focus({ preventScroll: true });
+      }
     };
     if (drawerButton && guideSidebar) {
       drawerButton.addEventListener('click', () => setDrawer(!guideSidebar.classList.contains('handbook-guide-open')));
@@ -133,6 +137,24 @@
       guideSidebar.addEventListener('click', (event) => {
         const link = event.target.closest && event.target.closest('a[href]');
         if (link && inPage(link)) setDrawer(false);
+      });
+    }
+
+    /* Book drawer on a phone (change 0136): Quarto's collapse opens it; opening moves focus to
+       the current page's link and Escape closes it and returns focus to the menu button. */
+    const bookMenu = document.querySelector('.handbook-phone-menu[data-bs-toggle="collapse"]');
+    if (bookSidebar && bookMenu) {
+      const drawerOpen = () => bookSidebar.classList.contains('show')
+        && window.getComputedStyle(bookMenu).display !== 'none';
+      bookSidebar.addEventListener('shown.bs.collapse', () => {
+        if (window.getComputedStyle(bookMenu).display === 'none') return;
+        const target = bookSidebar.querySelector('a.sidebar-link.active') || bookSidebar.querySelector('a[href]');
+        if (target) target.focus({ preventScroll: false });
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !drawerOpen()) return;
+        bookMenu.click();
+        bookMenu.focus({ preventScroll: true });
       });
     }
 
@@ -187,6 +209,20 @@
         spy();
       });
     };
+
+    /* Portal guide tables become their own scroll box on a phone; one that overflows is a tab
+       stop so a keyboard can scroll it (WCAG 2.1.1, change 0136). Book tables have their own
+       wrapper script. */
+    const guideTables = Array.from(document.querySelectorAll('body.portal-guide #quarto-document-content table'));
+    const markTables = () => guideTables.forEach((table) => {
+      const scrolls = window.getComputedStyle(table).overflowX !== 'visible' && table.scrollWidth > table.clientWidth + 1;
+      if (scrolls) table.setAttribute('tabindex', '0');
+      else table.removeAttribute('tabindex');
+    });
+    if (guideTables.length) {
+      markTables();
+      window.addEventListener('resize', markTables, { passive: true });
+    }
 
     if (bookSidebar) {
       loadRead();

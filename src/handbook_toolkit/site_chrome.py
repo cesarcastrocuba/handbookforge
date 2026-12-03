@@ -106,11 +106,25 @@ def phone_nav(previous: tuple[str, str] | None, following: tuple[str, str] | Non
     return "".join(parts)
 
 
+SITE_LINK_ICONS = (("github", "bi-github"), ("hub", "bi-house"), ("source", "bi-code-slash"), ("download", "bi-download"),
+                   ("guide", "bi-book"), ("design", "bi-palette"), ("library", "bi-collection"))
+
+
+def _site_icon(text: str) -> str:
+    """A small line icon for a known drawer link (change 0136); unknown links stay text only."""
+    lowered = text.lower()
+    for key, icon in SITE_LINK_ICONS:
+        if key in lowered:
+            return f'<i class="bi {icon}" aria-hidden="true"></i>'
+    return ""
+
+
 def site_links(links: Sequence[tuple[str, str]], label: str = "Site") -> str:
     """Links that live in the desktop navbar, repeated at the top of the phone drawer."""
     if not links:
         return ""
-    items = "".join(f'<li><a href="{_attr(href)}">{escape(text)}</a></li>' for text, href in links)
+    items = "".join(f'<li><a href="{_attr(href)}">{_site_icon(text)}<span>{escape(text)}</span></a></li>'
+                    for text, href in links)
     return (f'<div class="handbook-site-links"><p class="handbook-site-links-label">{escape(label)}</p>'
             f'<ul>{items}</ul></div>')
 
@@ -208,8 +222,22 @@ def _is_local(href: str) -> bool:
     return not re.match(r"^[a-z][a-z0-9+.-]*:|^//|^#", href, re.I)
 
 
-def _decorate_section(section: str, index: int) -> str:
-    """Mark, count and hidden label on one top-level sidebar section."""
+def _collapse_section(section: str) -> str:
+    """Close one top-level section: its toggle reports collapsed and its list loses ``show``."""
+    section = re.sub(r'(<button type="button" class="sidebar-item-text sidebar-item-toggle[^>]*?aria-expanded=")true(")',
+                     r"\1false\2", section, count=1)
+    return re.sub(r'(<ul id="quarto-sidebar-section-\d+"[^>]*class="collapse[^"]*?) show(")', r"\1\2",
+                  section, count=1)
+
+
+def _decorate_section(section: str, index: int, expand: bool = True) -> str:
+    """Mark, count and hidden label on one top-level sidebar section.
+
+    Only the section that holds the current page stays open (change 0136); a reader opens any
+    other one with its toggle, and a page outside every section (the cover) opens the chapters.
+    """
+    if not expand:
+        section = _collapse_section(section)
     label_match = re.search(r'<span class="menu-text" id="[^"]*">(.*?)</span>', section, re.S)
     if not label_match:
         return section
@@ -269,17 +297,26 @@ def enhance_book_sidebar(sidebar: str, site: Sequence[tuple[str, str]]) -> str:
     sidebar = re.sub(r'<a href="([^"]+)" class="sidebar-item-text sidebar-link[^"]*"[^>]*>.*?</a>', dot, sidebar, flags=re.S)
 
     # Top-level sections are the direct children of the first list.
-    pieces, position, index = [], 0, 0
+    spans, position = [], 0
     for match in re.finditer(r'<li class="sidebar-item sidebar-item-section">', sidebar):
         if match.start() < position:
             continue
         end = _balanced(sidebar, match.start(), "li")
         if end < 0:
             break
-        pieces.append(sidebar[position:match.start()])
-        pieces.append(_decorate_section(sidebar[match.start():end], index))
-        index += 1
+        spans.append((match.start(), end))
         position = end
+    current = [i for i, (a, b) in enumerate(spans) if 'sidebar-link active' in sidebar[a:b]]
+    if not current:
+        labels = [re.search(r'<span class="menu-text" id="[^"]*">(.*?)</span>', sidebar[a:b], re.S)
+                  for a, b in spans]
+        current = [i for i, label in enumerate(labels)
+                   if label and _section_kind(plain_text(label.group(1))) == "chapters"][:1]
+    pieces, position = [], 0
+    for index, (a, b) in enumerate(spans):
+        pieces.append(sidebar[position:a])
+        pieces.append(_decorate_section(sidebar[a:b], index, expand=not current or index in current))
+        position = b
     pieces.append(sidebar[position:])
     sidebar = "".join(pieces)
 
@@ -294,10 +331,93 @@ def enhance_book_sidebar(sidebar: str, site: Sequence[tuple[str, str]]) -> str:
     return sidebar[:opening] + site_links(site, "Handbook") + sidebar[opening:]
 
 
+_FIGURE_IMG = re.compile(r"<img\b(?![^>]*\balt=)[^>]*>", re.I)
+_CAPTION_LABEL = re.compile(r"^(Figure|Fig\.)\s+[A-Z0-9][\w.-]*\s*[:.—-]\s*", re.I)
+
+
+def figure_alts(html: str) -> str:
+    """Give an image inside a captioned figure its caption as text alternative (change 0136).
+
+    A figure image without ``alt`` is announced by file name. The caption is the author's own
+    description of the figure, so it is the honest fallback; ``check_figure_alts`` still reports
+    the figure so the book can write a proper alternative.
+    """
+    out, position = [], 0
+    for match in re.finditer(r"<figure\b", html):
+        if match.start() < position:
+            continue
+        end = _balanced(html, match.start(), "figure")
+        if end < 0:
+            break
+        block = html[match.start():end]
+        caption = re.search(r"<figcaption\b[^>]*>(.*?)</figcaption>", block, re.S)
+        if caption and _FIGURE_IMG.search(block):
+            text = _CAPTION_LABEL.sub("", plain_text(caption.group(1)))
+            block = _FIGURE_IMG.sub(lambda img: img.group(0)[:4] + f' alt="{_attr(text)}"' + img.group(0)[4:], block)
+        out.append(html[position:match.start()])
+        out.append(block)
+        position = end
+    out.append(html[position:])
+    return "".join(out)
+
+
+OFFLINE_RUNTIME = "quarto-offline.js"
+_QUARTO_MODULE = re.compile(r'<script src="([^"]*)site_libs/quarto-html/quarto\.js" type="module"></script>')
+
+
+def _offline_loader(html: str) -> str:
+    """After Quarto's module script, load its classic bundle when the page is opened from disk.
+
+    Browsers refuse ES modules from ``file://``, so a downloaded HTML edition lost Quarto's page
+    runtime (table of contents, tabs, tooltips). The classic bundle is the same code without
+    ``import``; on a web server the module runs and the loader does nothing (change 0136).
+    """
+    match = _QUARTO_MODULE.search(html)
+    if not match or OFFLINE_RUNTIME in html:
+        return html
+    src = f"{match.group(1)}site_libs/quarto-html/{OFFLINE_RUNTIME}"
+    loader = ('<script id="handbook-offline-runtime">if(location.protocol==="file:")document.write('
+              f"'<script src=\"{_attr(src)}\" defer><\\/script>')</script>")
+    return html[:match.end()] + loader + html[match.end():]
+
+
+def offline_runtime(quarto_html: Path) -> str | None:
+    """Bundle ``quarto.js`` and the modules it imports into one classic script.
+
+    Returns ``None`` when the runtime has a shape this bundler does not know, so a Quarto upgrade
+    fails the offline check instead of shipping a broken bundle.
+    """
+    main = (quarto_html / "quarto.js").read_text(encoding="utf-8")
+    imports = re.findall(r'^import \* as (\w+) from "\./([\w/.-]+)";\s*$', main, re.M)
+    if not imports or re.search(r"^\s*(import|export)\b", re.sub(
+            r'^import \* as \w+ from "[^"]+";\s*$', "", main, flags=re.M), re.M):
+        return None
+    parts = ['/* Generated by handbook-toolkit from Quarto\'s quarto.js for file:// reading. */',
+             "(function () {", "'use strict';"]
+    for name, relative in imports:
+        module = (quarto_html / relative).read_text(encoding="utf-8")
+        if re.search(r"^\s*import\b", module, re.M):
+            return None
+        names = re.findall(r"^export (?:async )?(?:function\*?|const|let|class)\s+(\w+)", module, re.M)
+        body = re.sub(r"^export (?=(?:async )?(?:function|const|let|class)\b)", "", module, flags=re.M)
+        if re.search(r"^\s*export\b", body, re.M):
+            return None
+        parts.append(f"const {name} = (function () {{\n{body}\nreturn {{ {', '.join(names)} }};\n}})();")
+    parts.append(re.sub(r'^import \* as \w+ from "[^"]+";\s*$', "", main, flags=re.M))
+    parts.append("})();")
+    return "\n".join(parts) + "\n"
+
+
+def search_index_script(search_json: str) -> str:
+    """``search.json`` as a classic script, which a page opened from disk may load (change 0136)."""
+    return "window.handbookSearchIndex = " + search_json.strip() + ";\n"
+
+
 def apply_book_chrome(html: str) -> str:
     """Write the phone bars and the enhanced sidebar into one rendered book page."""
     if CHROME_MARKER in html or 'id="quarto-sidebar"' not in html:
         return html
+    html = _offline_loader(figure_alts(html))
     start = html.find('<nav id="quarto-sidebar"')
     end = _balanced(html, start, "nav")
     if end < 0:
@@ -314,7 +434,16 @@ def apply_book_chrome(html: str) -> str:
 def apply_book_site(directory: Path) -> int:
     """Apply the book chrome to every rendered page that has Quarto's book sidebar."""
     updated = 0
-    for path in sorted(Path(directory).rglob("*.html")):
+    root = Path(directory)
+    runtime_dir = root / "site_libs" / "quarto-html"
+    if (runtime_dir / "quarto.js").is_file() and not (runtime_dir / OFFLINE_RUNTIME).exists():
+        bundle = offline_runtime(runtime_dir)
+        if bundle is not None:
+            (runtime_dir / OFFLINE_RUNTIME).write_text(bundle, encoding="utf-8")
+    if (root / "search.json").is_file():
+        (root / "search-index.js").write_text(
+            search_index_script((root / "search.json").read_text(encoding="utf-8")), encoding="utf-8")
+    for path in sorted(root.rglob("*.html")):
         html = path.read_text(encoding="utf-8")
         changed = apply_book_chrome(html)
         if changed != html:

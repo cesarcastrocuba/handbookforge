@@ -168,7 +168,7 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .owner-zone + .owner-zone { border-left: {{rule}} dashed var(--border); }
 .owner-zone b { display: block; font-family: var(--font-display); font-size: var(--web-card-title-px); color: var(--heading); margin-bottom: {{tight}}; }
 .owner-zone span { display: block; color: var(--muted); font-size: var(--web-button-px); line-height: 1.4; }
-.owner-zone i { display: block; margin-top: {{inset}}; font-style: normal; font-size: var(--web-format-px); font-weight: 700; color: var(--c); }
+.owner-zone i { display: block; margin-top: {{inset}}; font-style: normal; font-size: var(--web-format-px); font-weight: 700; color: color-mix(in srgb, var(--c) 80%, var(--text)); }
 .zone-author { --c: var(--callout-note-accent); }
 .zone-toolkit { --c: var(--callout-tip-accent); }
 .zone-release { --c: var(--accent); }

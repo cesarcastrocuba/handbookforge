@@ -565,7 +565,7 @@ class QuartoPortalTests(unittest.TestCase):
                         self.assertEqual(computed('.btn', 'fontSize'), '14px')
                         self.assertEqual(computed('.btn', 'borderRadius'), '6px')
                         self.assertEqual(computed('.btn', 'padding'), '10px 16px')
-                        self.assertEqual(computed('.tag', 'fontSize'), '11px')
+                        self.assertEqual(computed('.tag', 'fontSize'), '12px')
                         self.assertEqual(computed('.fmt', 'fontSize'), '12px')
                         self.assertEqual(computed('.book', 'borderRadius'), '8px')
                         for selector in ('.btn', '.fmt', '[data-filter]', '#search', '#sort'):
