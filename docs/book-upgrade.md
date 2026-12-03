@@ -3,6 +3,16 @@
 Books pin exact toolkit and profile versions. Upgrades are deliberate changes reviewed like any
 other contribution; nothing upgrades automatically.
 
+## Example: toolkit 0.20.0 to 0.21.0
+
+1. Set `toolkit: "0.21.0"` in `book.yaml` and pin `745a09992be9c187b6b6a5e5e26c0b097a1d395e`
+   (`toolkit-v0.21.0`) in `requirements.txt`. The profile stays `1.1.0`.
+2. The reading site changes (change `0139`): a search result keeps the marked word whole, phone
+   tables hug their scroller, the cover opens the first sidebar section and pages end closer to
+   the footer. Rebuild once and check a chapter at 1280 and 390 px in both themes.
+3. No PDF or Word builder changed (change `0140`), so this upgrade needs no desktop Word check.
+   `HUB-DEC-057` records the Owner's approval of both editions on `0.21.0`.
+
 ## Example: toolkit 0.19.0 to 0.20.0
 
 1. Set `toolkit: "0.20.0"` in `book.yaml` and pin `3c2c87287e5f689f82c27c51f4594712e04e114a`

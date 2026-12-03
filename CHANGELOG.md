@@ -5,6 +5,11 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-03
+
+Template release prepared by change `0141`. Template `1.14.0` pins toolkit `0.21.0` (`toolkit-v0.21.0` at `745a099`).
+No other template file changes (`HUB-DEC-057`).
+
 ## [0.21.0] - 2026-12-03
 
 Minor release prepared by change `0140`. It carries change `0139` (PR 216, merge `f195db9`,
