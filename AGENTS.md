@@ -40,7 +40,8 @@ silently rewrite the change under review.
 - Generated artifacts (HTML, PDF, DOCX, source bundles, manifests, checksums) are built from an
   approved commit, verified and published; they are not edited or committed as source.
 - The catalog lists approved releases only. A catalog entry must point to an immutable release.
-- `solutions-architecture-handbook` is read-only reference material. Do not modify it and do not
+- `handbook-solutions-architecture-private` (renamed on 2026-12-03 from `solutions-architecture-handbook`,
+  which stays the book's catalog slug) is read-only reference material. Do not modify it and do not
   migrate it without a separate owner decision.
 
 ## Content rules
