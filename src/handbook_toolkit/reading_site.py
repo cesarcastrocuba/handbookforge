@@ -203,7 +203,11 @@ def prepare_reading_site(workspace: Path, config: dict[str, Any], book: dict[str
 
 
 def _add_star_link(bc: dict[str, Any]) -> None:
-    """Add a star link for the book repository to the navbar, count baked in (issue 141)."""
+    """Make the navbar's repository link carry the star count (issue 141, change 0136).
+
+    The book's own "Source" link becomes that link; a book without one gets it. The separate
+    star link and Quarto's GitHub icon both opened the same repository, so neither is shown.
+    """
 
     url = bc.get("repo-url")
     repository = stars.github_repository(url)
@@ -214,7 +218,13 @@ def _add_star_link(bc: dict[str, Any]) -> None:
     right = navbar.setdefault("right", [])
     if not isinstance(right, list):
         return
-    right.append({"text": stars.navbar_markup(count), "href": f"https://github.com/{repository}"})
+    base = f"https://github.com/{repository}".lower()
+    for index, item in enumerate(right):
+        if (isinstance(item, dict) and str(item.get("text", "")).strip().lower() == "source"
+                and str(item.get("href", "")).lower().startswith(base)):
+            right[index] = stars.source_item(item["href"], repository, count, str(item["text"]).strip())
+            return
+    right.append(stars.source_item(f"https://github.com/{repository}", repository, count))
 
 
 _TABLE_CAPTION = re.compile(

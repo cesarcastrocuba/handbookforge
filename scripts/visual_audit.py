@@ -168,6 +168,84 @@ MEASURE = """(args) => {
   return out;
 }"""
 
+# Accessibility floor (change 0136): WCAG 2.2 AA text contrast with the real opacity and
+# background stack, a 12 px text floor, 24 px pointer targets (2.5.8) and figure alternatives.
+ACCESSIBILITY = """() => {
+  const visible = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none'
+      && e.checkVisibility({checkOpacity: false}) && !e.closest('.visually-hidden, .visually-hidden-focusable, [aria-hidden="true"]'); };
+  const rgba = (value) => { const m = value.match(/rgba?\\(([^)]+)\\)/); if (!m) return null;
+    const parts = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+    return [parts[0], parts[1], parts[2], parts.length > 3 ? parts[3] : 1]; };
+  const over = (top, under) => { const a = top[3]; return [0, 1, 2].map(i => top[i] * a + under[i] * (1 - a)).concat(1); };
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const background = (e) => { const stack = [];
+    for (let n = e; n; n = n.parentElement) { const s = getComputedStyle(n);
+      if (s.backgroundImage !== 'none' && !/gradient/.test(s.backgroundImage)) return null;
+      const c = rgba(s.backgroundColor); if (c && c[3] > 0) { stack.push(c); if (c[3] >= 1) break; } }
+    let base = [255, 255, 255, 1]; for (let i = stack.length - 1; i >= 0; i--) base = over(stack[i], base); return base; };
+  // The scroll reveal fades objects in once; a page measured mid-reveal is not a contrast defect.
+  const reveal = 'main section.level2, main .callout, main figure, main table:has(caption), .card, #book-grid > .book';
+  const opacity = (e) => { let o = 1; for (let n = e; n; n = n.parentElement) if (!n.matches(reveal)) o *= parseFloat(getComputedStyle(n).opacity); return o; };
+  const name = (e) => (e.id ? '#' + e.id : e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\\s+/)[0] : ''))
+    + ' "' + (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 24) + '"';
+  const out = {contrast: [], small: [], targets: [], alts: []};
+  const seen = new Set();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+    const e = t.parentElement; if (!t.textContent.trim() || !e || seen.has(e) || !visible(e)) continue;
+    seen.add(e);
+    if (e.closest('svg, code, pre, .search-palette:not(:has(.search-palette-input:focus)), mark')) continue;
+    const s = getComputedStyle(e), size = parseFloat(s.fontSize);
+    if (size < 11.95 && !e.closest('sup, sub')) out.small.push(name(e) + ' ' + size + 'px');
+    const bg = background(e), fg = rgba(s.color); if (!bg || !fg) continue;
+    const ink = over([fg[0], fg[1], fg[2], fg[3] * opacity(e)], bg);
+    const large = size >= 24 || (size >= 18.66 && parseInt(s.fontWeight, 10) >= 700);
+    const value = ratio(ink, bg);
+    if (value < (large ? 3 : 4.5) - 0.01) out.contrast.push(name(e) + ' ' + value.toFixed(2));
+  }
+  for (const e of document.querySelectorAll('a[href], button, input, select, summary, [role="button"], [tabindex]:not([tabindex="-1"])')) {
+    if (!visible(e)) continue;
+    const s = getComputedStyle(e);
+    // WCAG 2.5.8 exempts a target inside a sentence: an inline link beside running text.
+    if (s.display === 'inline' && [...e.parentElement.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+    const r = e.getBoundingClientRect();
+    if (r.width < 23.5 || r.height < 23.5) out.targets.push(name(e) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+  }
+  out.alts = [...document.querySelectorAll('main img')].filter(i => !i.hasAttribute('alt')).map(i => i.getAttribute('src'));
+  out.contrast = [...new Set(out.contrast)].slice(0, 12);
+  out.small = [...new Set(out.small)].slice(0, 12);
+  out.targets = [...new Set(out.targets)].slice(0, 12);
+  return out;
+}"""
+
+DRAWER_ESCAPE = """async () => {
+  const visible = (e) => { if (!e) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  const menu = document.querySelector('#handbook-phone-bar .handbook-phone-menu');
+  if (!visible(menu)) return {menu: false};
+  const drawer = document.getElementById(menu.getAttribute('aria-controls'));
+  menu.click();
+  await new Promise(r => setTimeout(r, 700));
+  const opened = visible(drawer) && drawer.getBoundingClientRect().right > 10;
+  const focusInside = drawer.contains(document.activeElement);
+  document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+  await new Promise(r => setTimeout(r, 700));
+  const closed = !visible(drawer) || drawer.getBoundingClientRect().right <= 1;
+  return {menu: true, opened, focusInside, closed, focusBack: document.activeElement === menu};
+}"""
+
+ANCHOR = """() => {
+  const bar = document.getElementById('handbook-phone-bar');
+  const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (!bar || !target) return null;
+  const heading = target.matches('h1, h2, h3, h4') ? target : target.querySelector('h1, h2, h3, h4') || target;
+  return {heading: Math.round(heading.getBoundingClientRect().top), bar: Math.round(bar.getBoundingClientRect().bottom)};
+}"""
+
+
 MARK_MENU = """() => {
   const visible = (e) => { if (!e) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e);
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
@@ -418,6 +496,21 @@ def evaluate_checks(measure: dict) -> list[dict]:
                  and value.get("sidebarFirst") == value.get("brand")}
     check("E2-sidebar-no-duplicate-title", not duplicate, duplicate)
 
+    pages_measured = {key: value for key, value in measure.items()
+                      if isinstance(value, dict) and "accessibility" in value}
+    for check_id, field in (("H1-text-contrast", "contrast"), ("H2-text-at-least-12px", "small"),
+                            ("H3-targets-at-least-24px", "targets"), ("H4-figure-alternatives", "alts")):
+        found = {key: value["accessibility"][field] for key, value in pages_measured.items()
+                 if value["accessibility"][field]}
+        check(check_id, bool(pages_measured) and not found, found)
+    drawers = {key: value for key, value in measure.items() if key.startswith("drawer/")}
+    check("H5-drawer-focus-and-escape",
+          bool(drawers) and all(value.get("menu") and value.get("opened") and value.get("focusInside")
+                                and value.get("closed") and value.get("focusBack") for value in drawers.values()),
+          drawers)
+    anchor = measure.get("anchor/phone")
+    check("H6-anchor-below-phone-bar", bool(anchor) and anchor["heading"] >= anchor["bar"], anchor)
+
     wide = {key: value.get("scrollWidth") for key, value in measure.items()
             if "/phone/" in key and isinstance(value, dict) and value.get("scrollWidth", 0) > 390}
     check("G-no-horizontal-scroll-on-phone", not wide, wide)
@@ -449,6 +542,7 @@ def capture(book: Path, portal: Path, output: Path) -> dict:
                         tab.screenshot(path=str(output / "screenshots" / f"{name}.{viewport}.{scheme}.png"))
                         measure[f"{name}/{viewport}/{scheme}"] = tab.evaluate(
                             MEASURE, {"scope": None, "monoAllowed": MONO_ALLOWED, "hubHost": HUB_HOST})
+                        measure[f"{name}/{viewport}/{scheme}"]["accessibility"] = tab.evaluate(ACCESSIBILITY)
                         if viewport == "phone" and scheme == "light":
                             measure[f"{name}/{viewport}/{scheme}"]["hubReachable"] = hub_reachable(tab)
                     context.close()
@@ -471,6 +565,20 @@ def capture(book: Path, portal: Path, output: Path) -> dict:
                     tab.screenshot(path=str(output / "screenshots" / f"palette-{name}.{viewport}.light.png"))
                     measure[f"palette/{name}/{viewport}"] = tab.evaluate(PALETTE, {})
                 context.close()
+                if viewport == "phone":
+                    context = _context(browser, width, height, "light")
+                    tab = context.new_page()
+                    for name in ("book-chapter", "portal-guide"):
+                        tab.goto(base + pages[name], wait_until="networkidle")
+                        _settle(tab)
+                        measure[f"drawer/{name}"] = tab.evaluate(DRAWER_ESCAPE)
+                    tab.goto(base + pages["book-chapter"], wait_until="networkidle")
+                    section = tab.evaluate("[...document.querySelectorAll('main section.level2[id]')][1]?.id")
+                    if section:
+                        tab.goto(base + pages["book-chapter"] + "#" + section, wait_until="networkidle")
+                        tab.wait_for_timeout(600)
+                        measure["anchor/phone"] = tab.evaluate(ANCHOR)
+                    context.close()
                 measure[f"transition/{viewport}"] = navigation_frames(
                     browser, base, pages["book-chapter"], pages["book-next"], width, height, compositor,
                     output / "screenshots" / f"transition.{viewport}.png")

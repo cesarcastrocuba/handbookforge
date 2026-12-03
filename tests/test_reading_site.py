@@ -331,7 +331,7 @@ class NavbarStarBrowserTests(unittest.TestCase):
                             page.evaluate('document.fonts.ready')
                             if width < 992:
                                 page.locator('.navbar-toggler').click()
-                            star = page.locator('#quarto-header .navbar a.nav-link:has(.star-link)')
+                            star = page.locator('#quarto-header .navbar a.nav-link:has(.source-link)')
                             self.assertEqual(star.count(), 1)
                             box = star.bounding_box()
                             navbar = page.locator('#quarto-header .navbar').bounding_box()['height']
@@ -1426,15 +1426,17 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
         style = design.book_theme_css() + design.book_layout_css() + design.reading_css()
         nav = (support.SRC / 'handbook_toolkit/render_data/html/reading-nav.js').read_text()
         palette = (support.SRC / 'handbook_toolkit/render_data/html/search-palette.js').read_text()
-        config['format']['html']['include-in-header'] = [{'text': '<style>' + style + '</style>'}]
-        config['format']['html']['include-after-body'] = [
-            {'text': '<script id="handbook-reading-nav">' + nav + '</script>'},
-            {'text': '<script id="handbook-search-palette">' + palette + '</script>'},
-            {'text': '<script id="handbook-theme-transition">' + design.theme_transition_js()
-                     + '</script>'},
-            {'text': '<script id="handbook-page-transition">' + design.page_transition_js()
-                     + '</script>'},
-        ]
+        # Files, not inline text: Quarto passes inline includes to Pandoc as one argument, and the
+        # whole chrome passes the operating system's per-argument limit.
+        (root / 'chrome-head.html').write_text('<style>' + style + '</style>', encoding='utf-8')
+        (root / 'chrome-body.html').write_text(
+            '<script id="handbook-reading-nav">' + nav + '</script>'
+            + '<script id="handbook-search-palette">' + palette + '</script>'
+            + '<script id="handbook-theme-transition">' + design.theme_transition_js() + '</script>'
+            + '<script id="handbook-page-transition">' + design.page_transition_js() + '</script>',
+            encoding='utf-8')
+        config['format']['html']['include-in-header'] = [{'file': 'chrome-head.html'}]
+        config['format']['html']['include-after-body'] = [{'file': 'chrome-body.html'}]
         (root / '_quarto.yml').write_text(yaml.safe_dump(config, sort_keys=True), encoding='utf-8')
         subprocess.run(['quarto', 'render', '.', '--to', 'html', '--no-execute'],
                        cwd=root, check=True, capture_output=True)

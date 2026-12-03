@@ -79,16 +79,18 @@ class StarTests(unittest.TestCase):
                                                    opener=opener_for({}, calls)))
         self.assertEqual(calls, [])
 
-    def test_the_reading_site_navbar_gets_a_star_link(self):
+    def test_the_reading_site_source_link_carries_the_star_count(self):
         from unittest.mock import patch
         from handbook_toolkit.reading_site import _add_star_link
         config = {'repo-url': 'https://github.com/owner/book',
                   'navbar': {'right': [{'text': 'Source', 'href': 'https://github.com/owner/book/tree/main'}]}}
         with patch.dict('os.environ', {'HANDBOOK_STAR_COUNTS': '{"owner/book": 1234}'}, clear=True):
             _add_star_link(config)
-        self.assertEqual(config['navbar']['right'][-1],
-                         {'text': '[★ Star · 1.2k]{.star-link}',
-                          'href': 'https://github.com/owner/book'})
+        # One repository link: the book's Source link takes the count (change 0136).
+        self.assertEqual(config['navbar']['right'],
+                         [{'text': '[Source]{.source-link}[ on GitHub, 1234 stars]{.visually-hidden}'
+                                   ' [★ 1.2k]{.star-count aria-hidden="true"}',
+                           'href': 'https://github.com/owner/book/tree/main'}])
         placeholder = {'repo-url': 'https://github.com/OWNER/REPOSITORY'}
         with patch.dict('os.environ', {}, clear=True):
             _add_star_link(placeholder)
@@ -97,7 +99,8 @@ class StarTests(unittest.TestCase):
         with patch.dict('os.environ', {}, clear=True):
             _add_star_link(bare)
         self.assertEqual(bare['navbar']['right'],
-                         [{'text': '[★ Star]{.star-link}', 'href': 'https://github.com/owner/book'}])
+                         [{'text': '[Source]{.source-link}[ on GitHub]{.visually-hidden}',
+                           'href': 'https://github.com/owner/book'}])
 
     def test_a_redirect_is_refused_so_the_token_never_leaves_the_api_host(self):
         import threading
@@ -193,10 +196,11 @@ class StarTests(unittest.TestCase):
         with patch.dict('os.environ', {'HANDBOOK_STAR_MIN': '1'}):
             self.assertEqual(stars.label('o/r', 1), 'Star o/r on GitHub, 1 star')
         self.assertEqual(stars.label('o/r', 1234), 'Star o/r on GitHub, 1234 stars')
-        self.assertEqual(stars.navbar_text(None), '★ Star')
-        self.assertEqual(stars.navbar_text(1234), '★ Star · 1.2k')
-        self.assertEqual(stars.navbar_markup(None), '[★ Star]{.star-link}')
-        self.assertEqual(stars.navbar_markup(1234), '[★ Star · 1.2k]{.star-link}')
+        self.assertEqual(stars.source_item('u', 'o/r', None)['text'],
+                         '[Source]{.source-link}[ on GitHub]{.visually-hidden}')
+        self.assertEqual(stars.source_item('u', 'o/r', 1234)['text'],
+                         '[Source]{.source-link}[ on GitHub, 1234 stars]{.visually-hidden}'
+                         ' [★ 1.2k]{.star-count aria-hidden="true"}')
 
     def test_star_link_is_a_real_accessible_link(self):
         link = stars.star_link('https://github.com/o/r', 'o/r', 17)
@@ -212,15 +216,15 @@ class StarTests(unittest.TestCase):
             self.assertEqual(stars.minimum_shown(), 10)
             for count in (0, 1, 9):
                 with self.subTest(count=count):
-                    self.assertEqual(stars.navbar_text(count), '★ Star')
+                    self.assertNotIn('star-count', stars.source_item('u', 'o/r', count)['text'])
                     self.assertEqual(stars.label('o/r', count), 'Star o/r on GitHub')
                     self.assertNotIn('star-count', stars.star_link('https://github.com/o/r', 'o/r', count))
-            self.assertEqual(stars.navbar_text(10), '★ Star · 10')
+            self.assertIn('[★ 10]{.star-count', stars.source_item('u', 'o/r', 10)['text'])
         self.assertEqual(stars.minimum_shown({'HANDBOOK_STAR_MIN': '0'}), 0)
         self.assertEqual(stars.minimum_shown({'HANDBOOK_STAR_MIN': 'many'}), 10)
         self.assertEqual(stars.minimum_shown({'HANDBOOK_STAR_MIN': '-3'}), 0)
         with patch.dict('os.environ', {'HANDBOOK_STAR_MIN': '0'}):
-            self.assertEqual(stars.navbar_text(0), '★ Star · 0')
+            self.assertIn('[★ 0]{.star-count', stars.source_item('u', 'o/r', 0)['text'])
 
 
 if __name__ == '__main__':

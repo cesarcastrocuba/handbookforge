@@ -174,19 +174,42 @@ def label(repository: str, count: int | None) -> str:
     return f"Star {repository} on GitHub, {count} {'star' if count == 1 else 'stars'}"
 
 
-def navbar_text(count: int | None) -> str:
-    count = shown(count)
-    return "★ Star" if count is None else f"★ Star · {compact(count)}"
+def source_item(href: str, repository: str, count: int | None, text: str = "Source") -> dict[str, str]:
+    """The navbar link to the repository, with the star count when it is shown (change 0136).
 
-
-def navbar_markup(count: int | None) -> str:
-    """Navbar label with a class Quarto keeps, so CSS can size the star as a touch target.
-
-    Quarto parses a navbar item's text as Markdown, so ``[text]{.star-link}`` becomes a span
-    inside the link; the item itself cannot carry a class.
+    One link replaces the former "Source" and "★ Star" pair, which both opened the repository.
+    Quarto parses the text as Markdown: ``.source-link`` lets CSS size the link as a 44 px touch
+    target and ``.star-count`` carries the baked-in count.
     """
 
-    return f"[{navbar_text(count)}]{{.star-link}}"
+    count = shown(count)
+    hidden = " on GitHub" if count is None else f" on GitHub, {count} {'star' if count == 1 else 'stars'}"
+    number = "" if count is None else f' [★ {compact(count)}]{{.star-count aria-hidden="true"}}'
+    # Quarto drops a navbar item's aria-label when it has no icon, so the name is visually hidden text.
+    return {"text": f"[{text}]{{.source-link}}[{hidden}]{{.visually-hidden}}{number}", "href": href}
+
+
+GITHUB_SVG = ('<svg class="icon github" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="currentColor">'
+              '<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49'
+              '-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82'
+              '.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15'
+              '-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82'
+              ' 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48'
+              ' 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>')
+
+
+def source_link(url: str, repository: str, count: int | None) -> str:
+    """The card's one repository link: GitHub icon and name, and the count when shown (change 0136).
+
+    The card's download row already has a "Source" archive, so this link says "GitHub".
+    """
+
+    count = shown(count)
+    number = "" if count is None else f'<span class="star-count" aria-hidden="true">★ {compact(count)}</span>'
+    name = "Source and issues on GitHub" + (
+        "" if count is None else f", {count} {'star' if count == 1 else 'stars'}")
+    return (f'<a class="source" href="{escape(url, quote=True)}" aria-label="{escape(name, quote=True)}">'
+            f'{GITHUB_SVG}GitHub{number}</a>')
 
 
 def star_link(url: str, repository: str, count: int | None, *, css: str = "star") -> str:

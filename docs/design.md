@@ -12,7 +12,8 @@ accepted in `HUB-DEC-041`. Browser-only rules added later (star links, guide gri
 per-page metadata) are recorded in the change records named in `CHANGELOG.md`. Change `0107`
 replaced the guide grids with the transit line, edition fan, automation split, annotated starter
 tree, home doors and ownership strip; those components reuse this contract's colour tokens and
-`PORTAL_METRICS` geometry.
+`PORTAL_METRICS` geometry. Change `0136` replaced the home doors with a hero beside the catalog
+covers and a strip of three paths, and the guide cards dropped their illustrated thumbnails.
 
 **Date:** 2026-12-01
 
@@ -106,6 +107,39 @@ both canvases. `accent_solid` is the fill of buttons, covers and table headers a
 `on_solid`. In dark mode the solid stays deep enough for a white label (5.28:1) and still separates
 from the canvas (3.33:1); using the light link accent as a fill would have forced a dark label and
 lost that separation.
+
+## Usability floor (change 0136)
+
+Token ratios do not certify a rendered page, so the CI design audit (`tools/scripts/visual_audit.py
+capture --strict`) also measures the built sample site and the portal in both themes, at desktop
+and phone width. It fails on:
+
+- **H1, text contrast.** Visible text below 4.5:1, or below 3:1 for large text. The check uses the
+  real opacity stack and background, so Quarto's own dimming counts too: 75 % on simple callout
+  headers and 80 % on title-block labels both broke the token ratios and are reset to full
+  strength.
+- **H2, small text.** Text below 12 px.
+- **H3, pointer targets.** Targets below 24 × 24 px (WCAG 2.2 SC 2.5.8). Links inside a sentence
+  are exempt, as the criterion allows.
+- **H4, missing alternatives.** A figure image without `alt`. The build gives such an image its
+  caption, without the "Figure n:" label, as an honest fallback; the book still owes a written
+  alternative.
+- **H5, phone menu.** Opening the menu must move focus into it, Escape must close it and return
+  focus to the menu button.
+- **H6, anchors.** An anchor jump on a phone must land below the fixed top bar.
+
+Each rule has a usability reason, and cosmetic changes do not override it:
+
+- **Scrollbars.** The page keeps the browser's own scrollbar, the reader's main position cue. Only
+  the side panels and the search results get a thin bar. Its thumb is the muted colour, over 3:1
+  against the canvas, and its gutter is reserved so the content does not shift.
+- **Search.** The palette matches at the start of a word. "adr" finds "ADR" and "ADRs" but not
+  "headroom".
+- **Offline.** A downloaded HTML edition works from disk. The build writes `search-index.js` next
+  to `search.json`, and `quarto-offline.js` beside Quarto's module runtime. A one-line loader runs
+  that classic bundle only for `file:` pages, so search, the table of contents and tabs work
+  without a server.
+- **Printing.** A browser print of a web page prints the reading column only.
 
 ## Type and layout roles
 
@@ -226,7 +260,9 @@ The palette uses only the contract's tokens: `surface` and `canvas` for the dial
 warning tint for the matched term. The dialog is 46 rem wide and 70 vh tall on a desktop; below
 600 px it fills the viewport with the input at the top and the results scrolling inside. Every
 result shows its title, its chapter/page context and a one-line excerpt, and the footer carries the
-key hints and the total. Since change `0132` the palette follows the chrome rules of the shared
+key hints and the total. Since change `0136` the input and the result titles use the body size, the
+magnifier is the same line icon as the navbar and the phone bar, and the focus ring is drawn once.
+Since change `0132` the palette follows the chrome rules of the shared
 scale: result titles are Inter at the `--text-md` size and medium weight, the matched term is
 tinted without padding so the word keeps its spacing, and the close key, the group counts and the
 footer use the sans face with tabular figures instead of the monospace face. The browser test runs in Chromium, Firefox and WebKit and asserts the
@@ -247,8 +283,9 @@ A chapter shows `Chapters / Chapter N of M`; an appendix shows `Appendices / App
 letter taken from its position. Since change `0131` the header is one column: the breadcrumb, the
 title and one grey metadata line (`n min read`, `k sections` and, only when at least one exists, the
 worked-example count), each item with a small icon in the accent colour and no box. Below it one card
-holds the section list on the left and the rail on the right; at 860 px and below the rail moves
-under the list. The list is vertical at every width, as on a phone in 0122: every level-2 section
+holds the section list on the left and the rail on the right, sharing the width evenly with the rail
+never narrower than 250 px (change `0136`); at 860 px and below the rail moves under the list.
+Hovering a section underlines its title and rings its number, never the whole row. The list is vertical at every width, as on a phone in 0122: every level-2 section
 with its number and full title, each item a real in-page link with focusable order following the
 sections, so no label is cut and nothing scrolls sideways. Step numbers and the position label use the
 sans face with tabular figures. A packaged script marks the section passing a quarter of the viewport as current, gives that
@@ -294,16 +331,21 @@ bottom bar, the progress line and the section spy.
   title, is dropped;
 
 - every top-level section gets a small mark from the callout palette, in token order, and a count on
-  the right: a plain page count for front matter, `read/total` for chapters, and a letter range for
-  appendices;
+  the right, right-aligned in one column: a plain page count for front matter, `read/total` for
+  chapters, and a letter range for appendices;
 - chapter and appendix numbers use the sans face with tabular figures, the current page gets a
-  tint, accent text, a 3 px inset accent bar and `aria-current="page"`, and a ring on the right
-  fills when the page is read;
+  tint, accent text, a 3 px inset accent bar and `aria-current="page"`, and a read page shows a
+  small green check on the right; unread pages keep that slot empty, so no row of grey rings
+  competes with the titles (change `0136`);
 - a page is read when the reader has scrolled 90% of its scrollable range. The set of read page paths is stored in
   `localStorage` under a key scoped to the book's site path, every access is guarded, and nothing is
   sent anywhere; without storage the sidebar renders without marks;
 - a `Progress n / total` line with a thin green bar closes the sidebar. Counts and marks carry
-  visually hidden text, and Quarto's collapse buttons keep their keyboard behaviour.
+  visually hidden text, and Quarto's collapse buttons keep their keyboard behaviour;
+- only the section that holds the current page is open; the cover opens the chapters, and a reader
+  opens any other section with its toggle (change `0136`);
+- sections have no vertical guide lines, rows are at least 24 px tall and long titles wrap inside
+  the drawer instead of running past its edge (change `0136`).
 
 The portal guide pages reuse the same rail and phone bars but not the book-only read marks or
 progress. One structure in `portal_quarto.py` defines the groups "Get started" (How the platform
@@ -316,11 +358,17 @@ menu opens the same guide list as a drawer. On phones the guide rail opens from 
 bar, and Back/Next follow the guide order above.
 
 At 768 px and below every book and portal page shows the same top bar: menu, the page title (a link
-to the site's first page), search and theme, then a 2 px reading-progress line. A fixed bottom bar
+to the site's first page), theme and search, in the desktop navbar's order with search at the right
+edge, then a 2 px reading-progress line. A fixed bottom bar
 shows Back and `Next: <title>`, taken from Quarto's page navigation on book pages and from the guide
 order on the portal. The Quarto header is hidden at that width, so the links it carries (Handbook
 Hub, Source, Downloads; Library, Design contract and the hub repository on the portal) open at the
-top of the drawer. The bottom bar hides while scrolling down and returns on scroll up or at the end;
+top of the drawer, as plain links with a small line icon in two columns under the label; the
+Source link takes the GitHub icon. The desktop navbar links carry the same icons, the navbar
+background is the surface tone of the phone bar, and one "Source" link with the star count replaces
+the former star link and Quarto's GitHub icon (`HUB-DEC-054`). The drawer uses the
+page canvas, like the desktop sidebar, and the desktop navbar tools use the same 18 px icons and
+44 px targets as the phone bar (change `0136`). The bottom bar hides while scrolling down and returns on scroll up or at the end;
 the content and the offcanvas sidebar clear both bars, touch targets are at least 44 px, safe-area
 insets apply, and the layout does not scroll horizontally from 320 px. Desktop keeps the Quarto
 header.

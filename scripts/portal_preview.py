@@ -18,6 +18,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
 from handbook_toolkit import design
 from handbook_toolkit.portal import build_portal, _repository_url
 from handbook_toolkit.portal_catalog import read_catalog
+from handbook_toolkit.portal_markup import TOOLS_MIN_BOOKS
 
 
 class Links(HTMLParser):
@@ -155,14 +156,14 @@ def browser_checks(root: Path,fixture: bool) -> dict:
                             context.route('**/*',guard)
                             tab=context.new_page();tab.goto(base+'fixture-'+engine+'/index.html',wait_until='networkidle');tab.evaluate('document.fonts.ready')
                             if engine=='quarto' and tab.evaluate('document.documentElement.scrollWidth')>width:
-                                raise ValueError(f'two-book mobile overflow: {scheme}')
+                                raise ValueError(f'fixture mobile overflow: {scheme}')
                             tab.screenshot(path=str(screens/f'fixture.{engine}.{label}.{scheme}.png'))
                             context.close()
                     page=browser.new_page(viewport={'width':1440,'height':1800})
                     page.route('**/*',guard)
                     page.goto(base+'fixture-'+engine+'/index.html',wait_until='networkidle')
                     counts=[]
-                    for query,expected in [('cafe',1),('CAFÉ',1),('zurich security',1),('missing',0),('',2)]:
+                    for query,expected in [('cafe',1),('CAFÉ',1),('zurich security',1),('missing',0),('',TOOLS_MIN_BOOKS)]:
                         page.locator('#search').fill(query);actual=page.locator('article.book:visible').count();counts.append(actual)
                         if actual!=expected:raise ValueError(f'case/accent/multiword search failed: {engine} {query}')
                     page.locator('[data-filter=security]').click()
@@ -172,7 +173,7 @@ def browser_checks(root: Path,fixture: bool) -> dict:
                     page.locator('#search').fill('');page.locator('[data-filter=all]').click()
                     page.locator('#sort').select_option('za')
                     titles=page.locator('article.book:visible').evaluate_all('(nodes)=>nodes.map(n=>n.dataset.title)')
-                    if titles!=['Zürich Security','Café Authoring']:raise ValueError('descending title sort failed')
+                    if titles[:2]!=['Zürich Security','Café Authoring']:raise ValueError('descending title sort failed')
                     page.locator('#sort').select_option('latest')
                     if page.locator('article.book:visible').first.get_attribute('data-title')!='Zürich Security':raise ValueError('latest sort failed')
                     result[engine+':fixture']={'counts':counts,'category':True,'sort':True}
@@ -180,6 +181,15 @@ def browser_checks(root: Path,fixture: bool) -> dict:
             if remote:raise ValueError('external resources requested: '+str(sorted(set(remote))))
         finally:browser.close()
     return result
+
+
+def rehome(book: dict,repository: str) -> None:
+    """Move a fixture book's release links to another repository, so catalog URLs stay unique."""
+    release=book['latest_release'];old=_repository_url(release['url'])
+    assert old is not None
+    for key in ('url','manifest_url','checksums_url'):release[key]=release[key].replace(old,repository)
+    release['assets']={key:value.replace(old,repository) for key,value in release.get('assets',{}).items()}
+    if 'extras' in release:release['extras']={key:value.replace(old,repository) for key,value in release['extras'].items()}
 
 
 def preview(catalog: Path,output: Path) -> dict:
@@ -193,14 +203,17 @@ def preview(catalog: Path,output: Path) -> dict:
         first['latest_release']['published_at']='2026-01-01'
         second=deepcopy(first);second.update(id='security-fixture',slug='security-fixture',title='Zürich Security',categories=['security'],reading_url='https://example.org/security/')
         second['latest_release']['published_at']='2026-01-02'
-        old_repository=_repository_url(second['latest_release']['url'])
-        assert old_repository is not None
-        for key in ('url','manifest_url','checksums_url'):
-            second['latest_release'][key]=second['latest_release'][key].replace(old_repository,'https://github.com/portal-fixtures/security')
-        second['latest_release']['assets']={key:value.replace(old_repository,'https://github.com/portal-fixtures/security') for key,value in second['latest_release'].get('assets',{}).items()}
-        if 'extras' in second['latest_release']:
-            second['latest_release']['extras']={key:value.replace(old_repository,'https://github.com/portal-fixtures/security') for key,value in second['latest_release']['extras'].items()}
-        path=output/'fixture.json';path.write_text(json.dumps({'schema_version':'1.1','books':[first,second]}))
+        rehome(second,'https://github.com/portal-fixtures/security')
+        # The library shows author, search and sort only from TOOLS_MIN_BOOKS books on (change 0136),
+        # so older filler books bring the fixture to that size and the browser checks reach the tools.
+        fillers=[]
+        for number in range(1,TOOLS_MIN_BOOKS-1):
+            filler=deepcopy(first);slug=f'filler-{number}'
+            filler.update(id=slug,slug=slug,title=f'Atlas Notes {number}',reading_url=f'https://example.org/{slug}/')
+            filler['latest_release']['published_at']=f'2025-01-{number:02d}'
+            rehome(filler,f'https://github.com/portal-fixtures/{slug}');fillers.append(filler)
+        fixture_books=sorted([first,second,*fillers],key=lambda book:book['slug'])
+        path=output/'fixture.json';path.write_text(json.dumps({'schema_version':'1.1','books':fixture_books}))
         for engine in ('legacy','quarto'):build_portal(path,output/('fixture-'+engine),engine=engine)
     before=weights(output/'legacy');after=weights(output/'quarto')
     report={'links':link_parity(output/'legacy',output/'quarto'),
