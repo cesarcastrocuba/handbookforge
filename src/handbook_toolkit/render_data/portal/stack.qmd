@@ -57,7 +57,7 @@ subtitle: "The stack · the journey · the trust boundaries"
 </ul></article>
 <article class="stack-group"><h3>Design</h3>
 <ul class="stack-tools">
-<li class="stack-tool"><b>Template</b><span class="stack-version">1.15.0</span><span class="stack-what">The starter repository, workflows and initialize action.</span></li>
+<li class="stack-tool"><b>Template</b><span class="stack-version">1.15.1</span><span class="stack-what">The starter repository, workflows and initialize action.</span></li>
 <li class="stack-tool"><b>Inter</b><span class="stack-version">4.1</span><span class="stack-what">Self-hosted WOFF2 subsets and embedded TTF subsets; SIL OFL 1.1.</span></li>
 <li class="stack-tool"><b>JetBrains Mono</b><span class="stack-tag">OFL</span><span class="stack-what">Monospace text in both themes; SIL OFL 1.1.</span></li>
 <li class="stack-tool"><b>Design tokens</b><span class="stack-tag">shared</span><span class="stack-what">Colour, type and spacing shared by every edition and the portal.</span></li>
