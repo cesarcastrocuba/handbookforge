@@ -3,6 +3,16 @@
 Books pin exact toolkit and profile versions. Upgrades are deliberate changes reviewed like any
 other contribution; nothing upgrades automatically.
 
+## Example: toolkit 0.22.0 to 0.22.1
+
+1. Set `toolkit: "0.22.1"` in `book.yaml` and pin `e6b83b6322ad88dfcc1a643716eca992d68c9524`
+   (`toolkit-v0.22.1`) in `requirements.txt`. The profile stays `1.1.0`.
+2. The reading site change (change `0145`): a search result that marks a word in the "Use this
+   chapter when" rail keeps the item on its lines. Rebuild once and open a chapter from a search
+   whose word appears in the rail, at 1280 and 390 px.
+3. No PDF or Word builder changed (change `0146`), so this upgrade needs no desktop Word check.
+   `HUB-DEC-060` records the Owner's approval of both editions on `0.22.1`.
+
 ## Example: toolkit 0.21.0 to 0.22.0
 
 1. Set `toolkit: "0.22.0"` in `book.yaml` and pin `15146e18a77bb97f4b2927de0c8cc356c35bb617`
