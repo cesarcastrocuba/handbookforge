@@ -280,6 +280,47 @@ format:
             finally:
                 browser.close()
 
+    def test_search_highlight_keeps_the_rail_text_whole(self) -> None:
+        # Change 0145: a search result opened on a phone marked a word in "Use this chapter
+        # when"; the run that keeps marked words whole was a bare span, which the rail styled
+        # as its square box, so the item shrank to one word per line over the next item.
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest("Playwright is installed by the edition-preview job")
+        palette = (support.SRC / "handbook_toolkit/render_data/html/search-palette.js").read_text(encoding="utf-8")
+        with support.serve(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                page = browser.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+                page.goto(base + "ch1.html")
+                page.add_script_tag(content=palette)
+                # Quarto's highlighter splits the text node and wraps the match in <mark>.
+                page.evaluate("""() => document.querySelectorAll('.handbook-chapter-rail li').forEach((item) => {
+                    const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
+                    const node = walker.nextNode();
+                    const at = node.textContent.indexOf(' ') + 1;
+                    const rest = node.splitText(at); rest.splitText(3);
+                    const mark = document.createElement('mark'); rest.replaceWith(mark); mark.append(rest);
+                })""")
+                page.wait_for_timeout(300)
+                self.assertEqual(page.locator(".handbook-chapter-rail mark").count(), 2)
+                rows = page.locator(".handbook-chapter-rail li").evaluate_all("""items => items.map((li) => {
+                    const box = li.firstElementChild.getBoundingClientRect();
+                    const text = li.lastElementChild.getBoundingClientRect();
+                    return {children: li.children.length, box: Math.round(box.width),
+                            share: text.width / li.getBoundingClientRect().width};
+                })""")
+                for row in rows:
+                    self.assertEqual(row["children"], 2, row)
+                    self.assertGreater(row["share"], 0.7, row)
+                    self.assertLess(row["box"], 30, row)
+                # Nothing inside the text is styled as the box.
+                self.assertEqual(page.locator(".handbook-chapter-rail li > :last-child *").evaluate_all(
+                    "nodes => nodes.filter(n => parseFloat(getComputedStyle(n).borderTopWidth) > 0).length"), 0)
+            finally:
+                browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()
