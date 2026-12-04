@@ -294,7 +294,9 @@ without the script every link still navigates.
 
 The rail reuses the chapter's existing "When to Use This Chapter" callout: the build moves its list
 items into the rail and removes the callout, so the text appears once and nothing is invented. A
-chapter without that callout gets no rail. The rail title is a label (`p`), not a heading, so the
+chapter without that callout gets no rail. Each item is a box element and a text element, and only
+the box is styled, so the search highlight's marks and runs inside the text keep it one line of
+prose (change `0145`). The rail title is a label (`p`), not a heading, so the
 page's heading rules cannot enlarge it and it stays out of the outline; the rail is a named
 `complementary` region.
 

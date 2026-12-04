@@ -5,6 +5,14 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Fixed
+
+- Change `0145`: a search result opened on a chapter page no longer breaks the "Use this chapter
+  when" rail. The search highlight wraps the text around a match in a `span` (change `0139`), and
+  the rail styled every `span` in its items as the square box, so a marked item shrank to one word
+  per line and overlapped the next one. The box and the text are now named elements
+  (`handbook-chapter-rail-box`, `handbook-chapter-rail-text`) and only the box is styled.
+
 ## [1.15.0] - 2026-12-03
 
 Template release prepared by change `0144`. Template `1.15.0` pins toolkit `0.22.0` (`toolkit-v0.22.0` at `15146e1`).

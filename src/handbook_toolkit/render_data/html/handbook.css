@@ -536,7 +536,7 @@ body.search-palette-open { overflow: hidden; }
 .handbook-chapter-rail-title { margin: 0 0 {{gap-sm}}; color: var(--muted); font-size: {{text-small}}; font-weight: 700; letter-spacing: {{tracking-label}}; line-height: 1.3; text-transform: uppercase; }
 .handbook-chapter-rail ul { list-style: none; margin: 0; padding: 0; display: grid; gap: {{pad-cell-x}}; }
 .handbook-chapter-rail li { display: grid; grid-template-columns: calc({{icon-sm}} + {{gap-xs}}) minmax(0, 1fr); gap: {{gap-sm}}; }
-.handbook-chapter-rail li span { width: {{icon-sm}}; height: {{icon-sm}}; margin-top: {{gap-xs}}; border: {{rule-strong}} solid var(--accent); border-radius: var(--control-radius); }
+.handbook-chapter-rail-box { width: {{icon-sm}}; height: {{icon-sm}}; margin-top: {{gap-xs}}; border: {{rule-strong}} solid var(--accent); border-radius: var(--control-radius); }
 @media (max-width: {{bp-chapter-stack}}) {
   .handbook-chapter-card { grid-template-columns: minmax(0, 1fr); }
   .handbook-chapter-rail { padding: {{gap-md}} 0 0; border-left: 0; border-top: {{rule}} solid var(--border); }

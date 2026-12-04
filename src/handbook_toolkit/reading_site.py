@@ -498,11 +498,15 @@ def chapter_header_html(html: str, *, kind: str, number: int, total: int) -> str
                   f'<ol>{"".join(dots)}</ol><span class="handbook-section-dots-title" aria-hidden="true">'
                   f'{escape(sections[0]["title"])}</span></nav>')
 
+    # The box and the text are each one named element: the search highlight adds <mark> and
+    # <span> runs inside the text, which a bare "li span" rule turned into boxes (change 0145).
     rail = ""
     if rail_items:
         rail = ('<div class="handbook-chapter-rail" role="complementary" aria-label="Use this chapter when">'
                 '<p class="handbook-chapter-rail-title">Use this chapter when</p><ul>'
-                + "".join(f'<li><span aria-hidden="true"></span>{escape(item)}</li>' for item in rail_items)
+                + "".join(f'<li><span class="handbook-chapter-rail-box" aria-hidden="true"></span>'
+                          f'<span class="handbook-chapter-rail-text">{escape(item)}</span></li>'
+                          for item in rail_items)
                 + '</ul></div>')
 
     # One column (crumb, title, metadata), then one card with the sections beside the rail
