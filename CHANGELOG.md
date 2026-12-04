@@ -5,6 +5,11 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-04
+
+Patch release prepared by change `0146` (`HUB-DEC-060`). It carries change `0145` (PR 224, merge
+`8dbcaca`). The PDF and Word builders are unchanged.
+
 ### Fixed
 
 - Change `0145`: a search result opened on a chapter page no longer breaks the "Use this chapter
