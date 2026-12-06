@@ -5,6 +5,12 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Fixed
+
+- Change `0150`: read marks are stored per site, not per folder. A page read at the site root no
+  longer shows as unread from a page in a subfolder (seen on DocForge's sites, where pages sit in
+  `concepts/`, `packs/` and other folders). Marks saved under a folder key are merged on load.
+
 ## [1.15.1] - 2026-12-04
 
 Template release prepared by change `0147`. Template `1.15.1` pins toolkit `0.22.1` (`toolkit-v0.22.1` at `e6b83b6`).

@@ -340,7 +340,8 @@ bottom bar, the progress line and the section spy.
   small green check on the right; unread pages keep that slot empty, so no row of grey rings
   competes with the titles (change `0136`);
 - a page is read when the reader has scrolled 90% of its scrollable range. The set of read page paths is stored in
-  `localStorage` under a key scoped to the book's site path, every access is guarded, and nothing is
+  `localStorage` under one key per site (the site root that Quarto's `quarto:offset` names, so a page
+  in a subfolder shares it; change `0150`), every access is guarded, and nothing is
   sent anywhere; without storage the sidebar renders without marks;
 - a `Progress n / total` line with a thin green bar closes the sidebar. Counts and marks carry
   visually hidden text, and Quarto's collapse buttons keep their keyboard behaviour;

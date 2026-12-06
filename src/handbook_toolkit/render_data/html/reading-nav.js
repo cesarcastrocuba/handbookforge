@@ -21,7 +21,20 @@
        page with a hash. */
     const inPage = (link) => Boolean(link.hash) && pagePath(link.href) === pagePath(window.location.href);
 
-    const siteKey = () => STORE + window.location.pathname.slice(0, window.location.pathname.lastIndexOf('/') + 1);
+    /* One key per site, not per folder (change 0150): a page in a subfolder reads and writes the
+       marks of the whole site. Quarto names the way back to the site root in quarto:offset; a
+       page without it keeps the folder, as before. */
+    const folder = () => window.location.pathname.slice(0, window.location.pathname.lastIndexOf('/') + 1);
+    const siteRoot = () => {
+      const meta = document.querySelector('meta[name="quarto:offset"]');
+      if (!meta) return folder();
+      try {
+        return new URL(meta.getAttribute('content') || './', window.location.href).pathname;
+      } catch (error) {
+        return folder();
+      }
+    };
+    const siteKey = () => STORE + siteRoot();
 
     const pagePath = (href) => {
       try {
@@ -43,13 +56,24 @@
     });
     const uniquePaths = (links) => [...new Set(links.map((link) => pagePath(link.href)))];
 
-    const loadRead = () => {
+    const readKey = (key) => {
       try {
-        const parsed = JSON.parse(window.localStorage.getItem(siteKey()) || '[]');
-        if (Array.isArray(parsed)) parsed.forEach((path) => { if (typeof path === 'string') read.add(path); });
+        const parsed = JSON.parse(window.localStorage.getItem(key) || '[]');
+        return Array.isArray(parsed) ? parsed.filter((path) => typeof path === 'string') : [];
       } catch (error) {
-        /* Storage is unavailable: the sidebar keeps its built, unread state. */
+        /* Storage is unavailable or the entry is not ours: nothing is read from it. */
+        return [];
       }
+    };
+
+    const loadRead = () => {
+      readKey(siteKey()).forEach((path) => read.add(path));
+      /* Marks saved before change 0150 sit under this page's folder: they move to the site's key. */
+      const legacy = STORE + folder();
+      if (legacy === siteKey()) return;
+      const before = read.size;
+      readKey(legacy).forEach((path) => read.add(path));
+      if (read.size > before) saveRead();
     };
 
     const saveRead = () => {
