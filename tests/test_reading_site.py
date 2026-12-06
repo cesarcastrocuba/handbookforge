@@ -1423,13 +1423,15 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
                     {'part': 'Chapters', 'chapters': ['one.qmd', 'two.qmd', 'three.qmd']},
                     'references.qmd',
                 ],
-                'appendices': ['a.qmd', 'b.qmd', 'c.qmd'],
+                # Appendix c lives in a subfolder: read marks are per site, not per folder (0150).
+                'appendices': ['a.qmd', 'b.qmd', 'more/c.qmd'],
             },
             'format': {'html': {
                 'theme': {'light': ['cosmo'], 'dark': ['darkly']},
                 'respect-user-color-scheme': True}},
         }
         body = 'Long paragraph. ' * 120
+        (root / 'more').mkdir()
         (root / 'figure.svg').write_text(
             '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="150" '
             'viewBox="0 0 300 150"><rect width="300" height="150" fill="#ffffff"/>'
@@ -1438,7 +1440,7 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
         figure = ('<figure id="cream-figure" class="quarto-figure handbook-raster">'
                   '<img src="figure.svg" class="handbook-raster" alt="A cream figure">'
                   '<figcaption>Figure 1. A cream figure.</figcaption></figure>\n\n')
-        for name in ('index', 'front', 'intro', 'one', 'two', 'three', 'a', 'b', 'c'):
+        for name in ('index', 'front', 'intro', 'one', 'two', 'three', 'a', 'b', 'more/c'):
             start = f'# {name}\n\n' + (figure if name == 'three' else '')
             (root / f'{name}.qmd').write_text(f'{start}{body}\n\n## Section\n\n{body}\n',
                                               encoding='utf-8')
@@ -1632,6 +1634,28 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
                     stored = page.evaluate(f'JSON.parse(localStorage.getItem({key}))')
                     self.assertTrue(any(path.endswith('/index.html') for path in stored), stored)
                     self.assertEqual(page.locator('.handbook-nav-read').count(), 0)
+                finally:
+                    context.close()
+            finally:
+                browser.close()
+
+    def test_a_page_in_a_subfolder_shows_the_marks_of_the_whole_site(self):
+        # Change 0150: the marks were stored per folder, so a page read at the root showed as
+        # unread from a page in a subfolder, and its mark seemed to vanish.
+        from playwright.sync_api import sync_playwright
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context, page = self._page(browser, base)
+                try:
+                    page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
+                    page.wait_for_function("document.querySelectorAll('.handbook-nav-read').length === 1")
+                    page.goto(f'{base}/more/c.html')
+                    page.wait_for_function("document.querySelectorAll('.handbook-nav-read').length >= 1")
+                    read = page.locator('.handbook-nav-read a.sidebar-link').first.get_attribute('href')
+                    self.assertTrue(read.endswith('three.html'), read)
+                    keys = page.evaluate("Object.keys(localStorage).filter((k) => k.startsWith('handbook-read:'))")
+                    self.assertEqual(len(keys), 1, keys)
                 finally:
                     context.close()
             finally:
