@@ -56,18 +56,24 @@
     });
     const uniquePaths = (links) => [...new Set(links.map((link) => pagePath(link.href)))];
 
-    const loadRead = () => {
+    const readKey = (key) => {
       try {
-        const keys = [siteKey()];
-        /* Marks saved before change 0150 sit under this page's folder; they join the site's. */
-        if (STORE + folder() !== siteKey()) keys.push(STORE + folder());
-        keys.forEach((key) => {
-          const parsed = JSON.parse(window.localStorage.getItem(key) || '[]');
-          if (Array.isArray(parsed)) parsed.forEach((path) => { if (typeof path === 'string') read.add(path); });
-        });
+        const parsed = JSON.parse(window.localStorage.getItem(key) || '[]');
+        return Array.isArray(parsed) ? parsed.filter((path) => typeof path === 'string') : [];
       } catch (error) {
-        /* Storage is unavailable: the sidebar keeps its built, unread state. */
+        /* Storage is unavailable or the entry is not ours: nothing is read from it. */
+        return [];
       }
+    };
+
+    const loadRead = () => {
+      readKey(siteKey()).forEach((path) => read.add(path));
+      /* Marks saved before change 0150 sit under this page's folder: they move to the site's key. */
+      const legacy = STORE + folder();
+      if (legacy === siteKey()) return;
+      const before = read.size;
+      readKey(legacy).forEach((path) => read.add(path));
+      if (read.size > before) saveRead();
     };
 
     const saveRead = () => {

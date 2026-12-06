@@ -1661,6 +1661,29 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
             finally:
                 browser.close()
 
+    def test_marks_saved_under_a_folder_key_move_to_the_site_key(self):
+        # Change 0150 review: a reader's marks from before the change are kept and moved.
+        from playwright.sync_api import sync_playwright
+        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            try:
+                context, page = self._page(browser, base, name='more/c.html')
+                try:
+                    page.evaluate("localStorage.clear(); localStorage.setItem("
+                                  "'handbook-read:/more/', JSON.stringify(['/three.html']))")
+                    page.reload()
+                    page.wait_for_function("localStorage.getItem('handbook-read:/') !== null")
+                    self.assertIn('/three.html', page.evaluate(
+                        "JSON.parse(localStorage.getItem('handbook-read:/'))"))
+                    page.goto(f'{base}/one.html')
+                    page.wait_for_function("document.querySelectorAll('.handbook-nav-read').length >= 1")
+                    read = page.locator('.handbook-nav-read a.sidebar-link').first.get_attribute('href')
+                    self.assertTrue(read.endswith('three.html'), read)
+                finally:
+                    context.close()
+            finally:
+                browser.close()
+
     def test_blocked_storage_renders_without_marks_or_errors(self):
         from playwright.sync_api import sync_playwright
         with support.serve_directory(self.site) as base, sync_playwright() as playwright:
