@@ -5,6 +5,11 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.22.2] - 2026-12-06
+
+Patch release prepared by change `0151` (`HUB-DEC-061`). It carries change `0150` (PR 231, merge
+`f515854`). The PDF and Word builders are unchanged.
+
 ### Fixed
 
 - Change `0150`: read marks are stored per site, not per folder. A page read at the site root no
