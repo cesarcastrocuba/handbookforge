@@ -1,7 +1,7 @@
 # Architecture
 
 **Date:** 2026-12-06. **Scope:** the platform at toolkit `0.22.2` (release prepared; tag `toolkit-v0.22.2` pending), template `1.15.1` (tag `template-v1.15.1`)
-and the two books listed in `catalog/catalog.json`. Current status lives in
+and the books listed in `catalog/catalog.json`. Current status lives in
 [`STATUS.md`](../STATUS.md); decisions live in [`decisions.md`](decisions.md).
 
 ## Context
