@@ -288,7 +288,7 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 #quarto-document-content .book h2 .anchorjs-link { display: none; }
 #quarto-document-content .book h2 .read { color: var(--accent); text-decoration: none; }
 #quarto-document-content .book h2 .read:hover { text-decoration: underline; text-underline-offset: {{underline-offset}}; }
-.book .card-foot .github-edition { white-space: nowrap; }
+.book .card-foot .github-edition { display: inline-flex; align-items: center; min-height: {{target}}; font-size: var(--web-small-px); white-space: nowrap; }
 .book .card-foot { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 {{rhythm}}; margin-block-start: {{chip-gap}}; }
 .book .source { display: inline-flex; align-items: center; gap: {{star-gap}}; min-height: {{target}}; font-size: var(--web-small-px); }
 .book .source .icon { width: {{star-icon}}; height: {{star-icon}}; }
