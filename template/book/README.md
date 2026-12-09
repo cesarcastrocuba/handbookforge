@@ -30,7 +30,7 @@ working cross-references, starting at the branch's `README.md`. Link it from the
 | `Makefile` | `check`, `build` and `full` targets |
 | `LICENSE`, `LICENSE-CODE`, `NOTICE.md` | Licensing and attribution |
 | `AGENTS.md` | Book-owned contributor rules |
-| `.github/workflows/` | `ci.yml` (fast checks), `release.yml` (guarded release and Pages), `initialize-book.yml` (one-time identity rewrite) |
+| `.github/workflows/` | `ci.yml` (fast checks), `release.yml` (guarded release and Pages), `initialize-book.yml` (one-time identity rewrite), `template-release.yml` (tags the template mirror; does nothing in a book) |
 | `.github/ISSUE_TEMPLATE/` | Plain-language forms for a content correction and a content proposal |
 | `.github/scripts/initialize_book.py` | Book-owned bootstrap rewrite used by `initialize-book.yml` |
 | `.gitignore` | Ignores build output, Quarto caches, Python caches and virtualenvs |

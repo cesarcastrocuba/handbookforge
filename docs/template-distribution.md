@@ -38,9 +38,19 @@ diff -r /tmp/handbooks-template /tmp/handbooks-template-mirror --exclude .git
 git -C /tmp/handbooks-template-mirror add -A
 git -C /tmp/handbooks-template-mirror commit -m "chore(template): publish template 1.1.1"
 git -C /tmp/handbooks-template-mirror push origin HEAD:main
-git -C /tmp/handbooks-template-mirror tag -a template-v1.1.1 -m "Template 1.1.1"
-git -C /tmp/handbooks-template-mirror push origin template-v1.1.1
 ```
+
+Then create the tag and its release with the mirror's `template-release` workflow (change `0159`),
+dispatched from `main` after the Owner has approved the tag:
+
+```bash
+gh workflow run template-release.yml --repo cesarcastrocuba/handbooks-template --ref main \
+  -f version=1.1.1 -f dry_run=false
+```
+
+It checks that `README.md` at the commit says `# Book template X.Y.Z` and that the tag does not
+exist; a tag is never moved. Its job runs only while the repository is marked as a GitHub template,
+so a book created from the mirror carries the file but the workflow does nothing there.
 
 `diff -r` must print nothing. A mirror commit that differs from the export is a defect: discard it
 and export again from the reviewed hub commit.
@@ -92,7 +102,7 @@ A template distribution is complete when:
 
 1. `python3 tools/scripts/export_template.py` succeeds and reports the expected file count.
 2. `diff -r` between the export and the mirror prints nothing.
-3. The mirror commit is tagged `template-vX.Y.Z` and the tag is pushed.
+3. The mirror commit is tagged `template-vX.Y.Z` with its release by the `template-release` workflow.
 4. The mirror is marked as a template by the Owner.
 5. A throwaway repository created from the mirror passes `make check`; the initialize workflow is
    exercised there before the template is announced.

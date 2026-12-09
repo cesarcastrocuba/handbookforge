@@ -22,6 +22,12 @@ Template release prepared by change `0157` (`HUB-DEC-063`).
 - Change `0155`: the release workflow writes the GitHub edition and, with every final edition,
   replaces the book repository's `read` branch with it; the README explains the branch.
 
+### Added
+
+- Change `0159` (`HUB-DEC-064`): `template-release.yml` creates the tag `template-vX.Y.Z` and its
+  GitHub release in the template mirror after checking the `README.md` heading; its job runs only
+  in a repository marked as a GitHub template, so it does nothing in a book.
+
 ## [0.23.0] - 2026-12-09
 
 Minor release prepared by change `0156` (`HUB-DEC-063`). It carries change `0155` (PR 237). The PDF,
