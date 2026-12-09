@@ -197,6 +197,17 @@ class PortalTests(unittest.TestCase):
         label = page.find('label', **{'for': 'author'})[0]
         self.assertEqual(label.text().split()[0], 'Author')
 
+    def test_a_book_with_a_github_edition_links_it_and_one_without_does_not(self):
+        """The GitHub edition (Markdown on the read branch) is a link of the card (change 0161)."""
+        document = document_with_assets()
+        url = 'https://github.com/example/example-book/blob/read/README.md'
+        document['books'][0]['github_edition'] = url
+        article = self.build(document).find('article')[0]
+        links = [node for node in article.find('a') if node.attrs.get('href') == url]
+        self.assertEqual([node.text() for node in links], ['Read on GitHub'])
+        from handbook_toolkit import portal_markup
+        self.assertNotIn('Read on GitHub', portal_markup.card(document_with_assets()['books'][0]))
+
     def test_a_catalog_without_authors_keeps_the_card_clean(self):
         page = self.build(document_with_assets())
         article = page.find('article')[0]

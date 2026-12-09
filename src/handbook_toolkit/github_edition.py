@@ -307,9 +307,8 @@ def write_github_edition(
         target = output / figure
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
-    contents = "\n".join(
-        f"{index + 1}. [{name}]({path})" for index, (name, path) in enumerate(zip(titles, paths))
-    )
+    # Bullets, not a numbered list: chapter titles carry their own numbers (owner review, 2026-12-09).
+    contents = "\n".join(f"- [{name}]({path})" for name, path in zip(titles, paths))
     readme = (
         f"# {title}\n\n{document_control_table([*fields, ('Commit', commit)])}\n\n"
         f"{EDITION_NOTE.format(commit=commit[:7])}\n\n## Contents\n\n{contents}\n"
