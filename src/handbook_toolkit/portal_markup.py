@@ -77,6 +77,10 @@ def card(book: dict[str, Any]) -> str:
         values['source'] = stars.source_link(repository, owner_name, stars.star_count(owner_name))
     else:
         values['source'] = link(repository, 'Source and issues') if repository else ''
+    # The GitHub edition: the book as Markdown, one file per chapter, on its repository's `read` branch.
+    github = book.get('github_edition')
+    values['github'] = (link(github, 'Read on GitHub', css='github-edition',
+                             accessible=f'Read {book["title"]} on GitHub') if github else '')
     assets = release.get('assets', {})
     editions = ' '.join(link(assets[role], label, css='fmt', accessible=f'Download {book["title"]} as {label}')
                        for role, label in FORMATS.items() if role in assets)

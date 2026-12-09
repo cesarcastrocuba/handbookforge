@@ -149,7 +149,8 @@ class WriteEditionTest(unittest.TestCase):
         self.assertTrue((output / "assets/diagrams/rendered/two.png").is_file())
         readme = (output / "README.md").read_text(encoding="utf-8")
         self.assertIn("# Book", readme)
-        self.assertIn("1. [1. One](manuscript/chapters/ch01.md)", readme)
+        self.assertIn("- [1. One](manuscript/chapters/ch01.md)", readme)
+        self.assertNotIn("1. [1. One]", readme)
         self.assertIn("`0123456`", readme)
 
     def test_cross_references_and_figures_render_for_github(self) -> None:

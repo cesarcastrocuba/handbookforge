@@ -54,6 +54,11 @@
             "type": "string",
             "pattern": "^https://[^\\s]+$"
           },
+          "github_edition": {
+            "description": "Optional: the book's GitHub edition, the Markdown on its repository's read branch (change 0161).",
+            "type": "string",
+            "pattern": "^https://github\\.com/[^\\s]+$"
+          },
           "categories": {
             "type": "array",
             "minItems": 1,

@@ -204,6 +204,8 @@ def _card(book: dict) -> str:
         if repository
         else ''
     )
+    if book.get('github_edition'):
+        source = f'<a href="{escape(book["github_edition"], quote=True)}">Read on GitHub</a>' + source
     owner_name = stars.github_repository(repository)
     star = (stars.star_link(repository, owner_name, stars.star_count(owner_name))
             if repository and owner_name else '')

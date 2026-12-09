@@ -5,6 +5,13 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- Change `0161` (owner review, 2026-12-09): the GitHub edition's contents list uses bullets, since the
+  chapter titles carry their own numbers; a cover's hover ring takes the cover's own colour
+  (`--cover`) instead of the site accent; the catalog takes an optional `github_edition` per book,
+  and the portal card links it as "Read on GitHub". The four listed books have one.
+
 ### Fixed
 
 - Change `0160`: `toolkit-release` and `template-release` failed with exit code 141 on their first

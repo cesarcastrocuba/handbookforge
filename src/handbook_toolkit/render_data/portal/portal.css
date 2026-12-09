@@ -65,7 +65,7 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 
 /* The cover opens the reading site; the visible "Read handbook" link stays the keyboard target. */
 .cover-link { display: block; align-self: start; color: inherit; text-decoration: none; border-radius: var(--cover-spine-px) var(--cover-edge-px) var(--cover-edge-px) var(--cover-spine-px); }
-.cover-link:hover .cover { box-shadow: 0 0 0 {{rule-strong}} var(--accent); }
+.cover-link:hover .cover { box-shadow: 0 0 0 {{rule-strong}} var(--cover, var(--accent-solid)); }
 .cover-link .cover { cursor: pointer; }
 .star { display: inline-flex; align-items: center; gap: {{star-gap}}; }
 #quarto-document-content .links a.star { min-height: {{action-height}}; }
@@ -288,6 +288,7 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 #quarto-document-content .book h2 .anchorjs-link { display: none; }
 #quarto-document-content .book h2 .read { color: var(--accent); text-decoration: none; }
 #quarto-document-content .book h2 .read:hover { text-decoration: underline; text-underline-offset: {{underline-offset}}; }
+.book .card-foot .github-edition { white-space: nowrap; }
 .book .card-foot { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 {{rhythm}}; margin-block-start: {{chip-gap}}; }
 .book .source { display: inline-flex; align-items: center; gap: {{star-gap}}; min-height: {{target}}; font-size: var(--web-small-px); }
 .book .source .icon { width: {{star-icon}}; height: {{star-icon}}; }
