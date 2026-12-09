@@ -26,6 +26,8 @@ flowchart LR
   subgraph Books[independent book repositories]
     B1[handbook-sample-01]
     B2[handbook-solutions-architecture]
+    B3[handbook-software-architecture]
+    B4[handbook-enterprise-architecture]
   end
   subgraph GH[GitHub]
     REL[immutable Releases]

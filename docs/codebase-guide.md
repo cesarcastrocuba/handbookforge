@@ -1,0 +1,146 @@
+# Codebase guide
+
+This guide describes the hub as the code implements it today. It was written from the source of
+`tools/`, `template/book/`, `profiles/`, `catalog/` and `.github/workflows/`. Where it and an older
+document disagree, the code wins. Decisions and their reasons stay in [`decisions.md`](decisions.md);
+current status stays in [`STATUS.md`](../STATUS.md).
+
+## What the repository is
+
+The hub is a **multi-part publishing platform** with one Python package at its centre:
+
+| Part | Path | Kind |
+| --- | --- | --- |
+| `handbook-toolkit` | `tools/` | Python library and CLI (setuptools, Python 3.11 or later, runtime dependencies `jsonschema` and `PyYAML`) |
+| Standard editorial profile | `profiles/standard/profile.yaml` | Data, validated by the toolkit and packaged inside it |
+| Book template | `template/book/` | A complete book repository, exported to the `handbooks-template` mirror |
+| Catalog | `catalog/catalog.json` | Data: the approved release of each listed book |
+| Portal | `tools/src/handbook_toolkit/render_data/portal/` and `portal*.py` | Static Quarto website built from the catalog |
+| Delivery records | `sdd/`, `docs/decisions.md` | Change records and owner decisions (history, not code) |
+| Automation | `.github/workflows/` | CI, clean-clone matrix, catalog update and portal deployment |
+
+The hub never holds book content. A book repository pins an exact toolkit version in its
+`book.yaml` and installs it from a hub tag (`toolkit-vX.Y.Z`) as a normal package.
+
+## Directory overview
+
+```text
+handbooks-hub/
+  tools/
+    pyproject.toml            package metadata and the toolkit version
+    src/handbook_toolkit/     the package (about 50 modules)
+      schemas/                JSON Schemas: book, catalog, profile, design tokens,
+                              publication manifest, index vocabulary
+      profile_data/           packaged snapshots of approved profiles
+      design/                 design tokens every renderer consumes
+      render_data/            Lua filters, Typst, DOCX reference, HTML/CSS/JS,
+                              fonts, figures and the portal pages
+    scripts/                  maintainer scripts (template export, catalog update,
+                              previews, audits, font subsetting)
+    tests/                    unittest suite
+  template/book/              the book template (exported to handbooks-template)
+  profiles/standard/          the standard editorial profile
+  catalog/catalog.json        approved releases
+  docs/                       contracts, guides, architecture and decisions
+  sdd/changes/                one folder per change record
+  .github/workflows/          ci, clean-clone, catalog-update, portal-pages
+  Makefile                    check, full, test, verify, verify-full
+```
+
+## The command-line interface
+
+`handbook_toolkit/cli.py` builds an `argparse` parser with two global options placed **before** the
+subcommand, `--root` (repository root, default the current directory) and `--schemas` (schema
+directory override, default the packaged schemas).
+
+| Subcommand | Implemented in | What it does |
+| --- | --- | --- |
+| `verify` (`--full`) | `repository.py`, `validation.py`, `catalog.py`, `profiles.py`, `books.py`, `doc_currency.py` | Runs every repository check of the hub: required files, packaged schemas, catalog, profile, the template descriptor and, with `--full`, documentation links and documentation currency |
+| `validate-catalog` | `catalog.py` | Schema plus release invariants of a catalog |
+| `validate-profile` | `profiles.py` | Schema plus structural invariants of an editorial profile |
+| `validate-book` (`--full`) | `books.py` | Book descriptor and reading order |
+| `validate-manuscript` | `manuscript.py` | Structural rules of a section pilot, chapter or appendix against a profile |
+| `validate-references` | `references.py` | Explicit labels, cross-references and local image paths across the reading order |
+| `build-book` | `build.py` and the `build_*` modules | Builds the seven-file publication of one commit, without publishing it |
+| `build-portal` | `portal.py`, `portal_quarto.py` | Builds the offline library portal from the catalog (`--engine legacy` or `quarto`) |
+| `design-preview` | `design.py`, `portal_design.py` | Renders the living design contract |
+| `version` | `__init__.py` | Prints the toolkit version |
+
+Three modules are also run directly with `python -m`: `handbook_toolkit.catalog_verification` (the
+online release gate), `handbook_toolkit.portal` and `handbook_toolkit.site_check` (requests every
+local asset of a deployed site).
+
+## Main execution flow: `build-book`
+
+`build.build_book` is the core of the platform. It refuses to run unless the commit is clean and the
+output directory is new and outside the repository. Then, in a private staging directory:
+
+1. `git archive` writes `book-source.zip` for the exact commit; the archive comment must equal the
+   commit, and the payload is inspected (`artifacts.py`).
+2. The source is extracted into a workspace; PNGs are optimized losslessly (`artifact_optimize.py`).
+3. `book.yaml` is validated; the profile is resolved from the packaged snapshots
+   (`profile_resources.py`); the toolkit pin must equal the running toolkit unless `--preview`.
+4. Staging (`build_staging.py`) reads the reading order, numbers chapters, appendices, figures and
+   tables, and prepares figures (`figure_layout.py`, `print_figures.py`).
+5. Opt-in generated sections: prose cross-reference links (`xref_links.py`) and glossary pointers
+   with the analytic Index (`glossary_index.py`), switched on in `book.yaml`.
+6. The Markdown edition is assembled from the same reading order (`build_markdown.py`).
+7. Print layout inputs (`print_layout.py`, `page_geometry.py`): cover, Contents, Document Control.
+8. Quarto renders HTML, Typst/PDF and DOCX with the packaged resources (`render_resources.py`,
+   `render_data/`); the reading site gets its cover, navigation, chrome, search and social metadata
+   (`reading_site.py`, `site_chrome.py`, `book_seo.py`, `web_lists.py`, `stars.py`).
+9. Word post-processing (`docx_post.py`, `docx_tables.py`, `docx_fields.py`, `docx_pages.py`,
+   `docx_fonts.py`, `docx_figure_place.py`) and validation (`docx_validation.py`); the PDF is
+   compacted with qpdf.
+10. Every payload is inspected, a manifest and `SHA256SUMS.txt` are written (`publication.py`,
+    `build_identity.py`) and the staging directory is renamed into place in one step.
+
+The seven files are `book-html.zip`, `book.pdf`, `book.docx`, `book.md`, `book-source.zip`,
+`publication-manifest.json` and `SHA256SUMS.txt` (`build_types.PAYLOADS`).
+
+## Configuration model
+
+| File | Owner | Read by |
+| --- | --- | --- |
+| `book.yaml` | each book | `books.py`, `build.py` (schema `book.schema.json`): identity, exact toolkit and profile pins, licences, manuscript root and reading order, opt-in generated sections, formats, catalog metadata, repository |
+| `manuscript/book.yml` | each book | reading order: front matter, chapters, appendices, back matter |
+| `publishing/metadata.yaml` | each book | edition version, status, author, language, banners |
+| `publishing/_quarto.yml` | each book | Quarto project settings |
+| `profiles/standard/profile.yaml` | hub | `profiles.py`; packaged under `profile_data/` |
+| `catalog/catalog.json` | hub | `catalog.py`, `catalog_verification.py`, the portal |
+| `tools/src/handbook_toolkit/design/` | hub | `design.py`: tokens every renderer consumes |
+
+Environment variables the toolkit reads:
+
+| Variable | Read by | Effect |
+| --- | --- | --- |
+| `SOURCE_DATE_EPOCH` | `build_identity.py`, `book_seo.py` | Fixes the build time when `--epoch` is not given, for reproducible payloads |
+| `QPDF` | `artifact_optimize.py` | Path of the qpdf binary used to compact the PDF |
+| `HANDBOOK_STARS` | `stars.py` | `fetch` reads the repository's GitHub star count at build time |
+| `GITHUB_TOKEN` or `GH_TOKEN` | `stars.py`, `catalog_verification.py` | Authenticates GitHub API requests; its value is never written |
+
+## Tests
+
+`tools/tests/` holds about 60 `unittest` modules. `make test` runs them all; `make verify` and
+`make verify-full` run the CLI against this repository. Tests that need Quarto, LibreOffice, qpdf or
+Playwright are run by the CI jobs that install them (`publication-build`, `clean-clone`).
+`support.py` and `html_support.py` are shared fixtures.
+
+## Extension points
+
+- **A new check**: a function returning `CheckResult` (`validation.py`) wired into `verify` in
+  `cli.py`.
+- **A new generated section**: a staging step in `build_staging.py` or its own module, switched on by
+  a `book.yaml` field declared in `book.schema.json`.
+- **A new profile version**: a new snapshot under `profile_data/` and a validated profile under
+  `profiles/`; books opt in by changing their pin.
+- **A new portal page**: a `.qmd` under `render_data/portal/`, listed in the package data.
+
+## Recommended reading order
+
+1. [`AGENTS.md`](../AGENTS.md), then [`architecture.md`](architecture.md).
+2. `tools/src/handbook_toolkit/cli.py`, then `build.py`.
+3. The contracts: [`publication-contract.md`](publication-contract.md),
+   [`catalog-contract.md`](catalog-contract.md), [`editorial-contract.md`](editorial-contract.md).
+4. [`publication-build.md`](publication-build.md) and [`template-distribution.md`](template-distribution.md).
+5. [`operations-runbook.md`](operations-runbook.md) before any release.
