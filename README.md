@@ -5,7 +5,7 @@ shared contracts, the versioned Python toolkit, the standard editorial profile, 
 the catalog of approved releases and the static portal. Each book repository owns its canonical
 manuscript and publishes its own reading site and release downloads.
 
-Current versions: toolkit `0.22.2` (tag `toolkit-v0.22.2`) and template `1.15.1` (tag
+Current versions: toolkit `0.23.0` (release prepared; `0.22.2` tagged `toolkit-v0.22.2`) and template `1.15.1` (tag
 `template-v1.15.1`). Current status is in [`STATUS.md`](STATUS.md); decisions are in
 [`docs/decisions.md`](docs/decisions.md).
 
