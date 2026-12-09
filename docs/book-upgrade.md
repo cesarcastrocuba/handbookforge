@@ -3,6 +3,15 @@
 Books pin exact toolkit and profile versions. Upgrades are deliberate changes reviewed like any
 other contribution; nothing upgrades automatically.
 
+## Example: toolkit 0.22.x to 0.23.0
+
+1. Set `toolkit: "0.23.0"` in `book.yaml` and pin `7bbb285c507274f32ec2dbfaca16f191687f571e` in
+   `requirements.txt`. The profile stays `1.1.0`.
+2. Copy the two release-workflow changes of template `1.16.0` (change `0155`): the build passes
+   `--github-edition` when the toolkit offers it, and a final release replaces the `read` branch
+   with the GitHub edition. Link `https://github.com/<owner>/<repo>/tree/read` from the README.
+3. No PDF or Word builder changed, so this upgrade needs no desktop Word check (`HUB-DEC-063`).
+
 ## Example: toolkit 0.22.0 to 0.22.1
 
 1. Set `toolkit: "0.22.1"` in `book.yaml` and pin `e6b83b6322ad88dfcc1a643716eca992d68c9524`

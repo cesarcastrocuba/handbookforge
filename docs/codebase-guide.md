@@ -17,7 +17,7 @@ The hub is a **multi-part publishing platform** with one Python package at its c
 | Catalog | `catalog/catalog.json` | Data: the approved release of each listed book |
 | Portal | `tools/src/handbook_toolkit/render_data/portal/` and `portal*.py` | Static Quarto website built from the catalog |
 | Delivery records | `sdd/`, `docs/decisions.md` | Change records and owner decisions (history, not code) |
-| Automation | `.github/workflows/` | CI, clean-clone matrix, catalog update and portal deployment |
+| Automation | `.github/workflows/` | CI, clean-clone matrix, catalog update, portal deployment and toolkit release |
 
 The hub never holds book content. A book repository pins an exact toolkit version in its
 `book.yaml` and installs it from a hub tag (`toolkit-vX.Y.Z`) as a normal package.
@@ -43,7 +43,7 @@ handbooks-hub/
   catalog/catalog.json        approved releases
   docs/                       contracts, guides, architecture and decisions
   sdd/changes/                one folder per change record
-  .github/workflows/          ci, clean-clone, catalog-update, portal-pages
+  .github/workflows/          ci, clean-clone, catalog-update, portal-pages, toolkit-release
   Makefile                    check, full, test, verify, verify-full
 ```
 

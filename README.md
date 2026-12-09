@@ -5,8 +5,8 @@ shared contracts, the versioned Python toolkit, the standard editorial profile, 
 the catalog of approved releases and the static portal. Each book repository owns its canonical
 manuscript and publishes its own reading site and release downloads.
 
-Current versions: toolkit `0.23.0` (release prepared; `0.22.2` tagged `toolkit-v0.22.2`) and template `1.15.1` (tag
-`template-v1.15.1`). Current status is in [`STATUS.md`](STATUS.md); decisions are in
+Current versions: toolkit `0.23.0` (merge `7bbb285`; tag `toolkit-v0.23.0` pending) and template `1.16.0`
+(release prepared; `1.15.1` tagged `template-v1.15.1`). Current status is in [`STATUS.md`](STATUS.md); decisions are in
 [`docs/decisions.md`](docs/decisions.md).
 
 ## Why it exists
@@ -48,7 +48,7 @@ commit. Readers find the books through one portal; authors start from one templa
 | `catalog/catalog.json` | Approved release of each listed book |
 | `docs/` | Guides, contracts, architecture and decisions ([index below](#documentation)) |
 | `sdd/` | Change records (specification-driven delivery) |
-| `.github/workflows/` | `ci`, `clean-clone`, `catalog-update` and `portal-pages` |
+| `.github/workflows/` | `ci`, `clean-clone`, `catalog-update`, `portal-pages` and `toolkit-release` |
 
 ## Quick start
 

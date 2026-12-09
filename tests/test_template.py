@@ -220,7 +220,7 @@ class TemplateTests(unittest.TestCase):
 
     def test_template_pins_are_exact_and_current(self) -> None:
         descriptor = _load(TEMPLATE / "book.yaml")
-        self.assertEqual(descriptor["toolkit"], "0.22.1")
+        self.assertEqual(descriptor["toolkit"], "0.23.0")
         self.assertRegex(descriptor["toolkit"], r"^\d+\.\d+\.\d+$")
         self.assertRegex(descriptor["profile"]["version"], r"^\d+\.\d+\.\d+$")
         requirements = (TEMPLATE / "requirements.txt").read_text(encoding="utf-8")
@@ -332,9 +332,26 @@ class TemplateTests(unittest.TestCase):
 
 
 class TemplateWorkflowTests(unittest.TestCase):
-    def test_all_three_workflows_exist(self) -> None:
+    def test_all_four_workflows_exist(self) -> None:
         names = {path.name for path in TEMPLATE_WORKFLOWS.glob("*.yml")}
-        self.assertEqual(names, {"ci.yml", "release.yml", "initialize-book.yml"})
+        self.assertEqual(
+            names, {"ci.yml", "release.yml", "initialize-book.yml", "template-release.yml"}
+        )
+
+    def test_template_release_runs_only_in_the_template_mirror(self) -> None:
+        workflow = _load(TEMPLATE_WORKFLOWS / "template-release.yml")
+        self.assertEqual(set(_triggers(workflow)), {"workflow_dispatch"})
+        self.assertIs(_triggers(workflow)["workflow_dispatch"]["inputs"]["dry_run"]["default"], True)
+        job = workflow["jobs"]["release"]
+        self.assertEqual(job["if"], "github.event.repository.is_template")
+        self.assertEqual(job["permissions"], {"contents": "write"})
+        steps = job["steps"]
+        self.assertIn('"$GITHUB_REF" != "refs/heads/main"', steps[0]["run"])
+        check = next(step for step in steps if step.get("name", "").startswith("Check"))
+        self.assertIn("# Book template", check["run"])
+        self.assertIn("git/ref/tags/template-v$VERSION", check["run"])
+        self.assertEqual(steps[-1]["if"], "${{ !inputs.dry_run }}")
+        self.assertIn('gh release create "template-v$VERSION"', steps[-1]["run"])
 
     def test_actions_are_pinned_to_hub_commit_shas(self) -> None:
         hub_shas = _hub_action_shas()
@@ -763,7 +780,7 @@ class InitializeBookTests(unittest.TestCase):
                 "# Book descriptor. Replace the identifiers and summary before the first commit.",
                 "# Keep toolkit and profile versions exact: ranges are rejected by the schema.",
                 'schema_version: "1.0"',
-                'toolkit: "0.22.1"',
+                'toolkit: "0.23.0"',
                 'version: "1.1.0"',
                 "default_branch: main",
             ):

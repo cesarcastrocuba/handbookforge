@@ -1,0 +1,90 @@
+name: template-release
+
+# Manual only, and only in the template mirror: the job runs when this repository is marked as a
+# GitHub template, so in a book created from it the workflow does nothing. It creates the tag
+# template-vX.Y.Z and its GitHub release on a commit of main whose README.md heading is
+# "# Book template X.Y.Z". A tag that already exists is never moved or replaced.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Template version to release, such as 1.16.0
+        type: string
+        required: true
+      sha:
+        description: Full commit of main to tag (defaults to the head of main)
+        type: string
+        required: false
+      dry_run:
+        description: Check only; create no tag and no release
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: template-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event.repository.is_template
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # create the tag and its release
+    env:
+      VERSION: ${{ inputs.version }}
+      SHA: ${{ inputs.sha }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Refuse a run outside main
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Dispatch this workflow from main."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the version, the commit and the tag
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version must be X.Y.Z"; exit 1; }
+          if [ -n "$SHA" ]; then
+            [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha must be a full 40-character commit"; exit 1; }
+            TARGET="$SHA"
+          else
+            TARGET="$(git rev-parse HEAD)"
+          fi
+          git merge-base --is-ancestor "$TARGET" HEAD || { echo "::error::$TARGET is not on main"; exit 1; }
+          FOUND=$(git show "$TARGET:README.md" | sed -n 's/^# Book template \([0-9.]*\)$/\1/p' | head -1)
+          [ "$FOUND" = "$VERSION" ] || { echo "::error::README.md at $TARGET says template $FOUND, not $VERSION"; exit 1; }
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/template-v$VERSION" > /dev/null 2>&1; then
+            echo "::error::tag template-v$VERSION already exists; tags are never moved"
+            exit 1
+          fi
+          TOOLKIT=$(git show "$TARGET:book.yaml" | sed -n 's/^ *toolkit: *"\{0,1\}\([0-9.]*\)"\{0,1\}.*$/\1/p' | head -1)
+          {
+            echo "Book template $VERSION, pinning toolkit $TOOLKIT."
+            echo
+            echo "Generated from the hub; the changes are in the hub changelog:"
+            echo "https://github.com/cesarcastrocuba/handbooks-hub/blob/main/CHANGELOG.md"
+          } > notes.md
+          echo "TARGET=$TARGET" >> "$GITHUB_ENV"
+          {
+            echo "### template-v$VERSION at \`$TARGET\`"
+            echo
+            cat notes.md
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Create the tag and the release
+        if: ${{ !inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          gh release create "template-v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$TARGET" \
+            --title "Book template $VERSION" --notes-file notes.md --latest
+          echo "Created template-v$VERSION at $TARGET." >> "$GITHUB_STEP_SUMMARY"
