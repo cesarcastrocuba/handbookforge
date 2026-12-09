@@ -47,6 +47,8 @@ Optional arguments:
 - `--preview` allows a `book.yaml` toolkit pin that differs from the builder, only for an explicit
   non-release preview, and also requires a prerelease version. The manifest command records
   `--mode` and `--preview`.
+- `--github-edition DIR` also writes the [GitHub edition](#github-edition) to `DIR`, a new
+  directory outside the source repository. It is not one of the seven assets.
 
 The output directory must not exist and must be outside the source repository.
 
@@ -114,6 +116,30 @@ the reading and print editions. Its limits:
   output directory, source repository or home directory). Book content may still mention paths such
   as `/tmp/` or `file://`; those are not rejected. Paths with fewer than three components are never
   used as needles.
+
+## GitHub edition
+
+`--github-edition DIR` writes the book for reading on github.com, from the same staged sources and
+the same gfm render as `book.md`:
+
+- One Markdown file per manuscript file, at the source path with `.md` for `.qmd`
+  (`manuscript/chapters/ch01-x.qmd` becomes `manuscript/chapters/ch01-x.md`), and a `README.md` with
+  the Document Control fields, the commit and the contents in reading order.
+- The figures each page uses, copied to their source paths, so the manuscript's relative image paths
+  work. Each figure is an image with its caption as alternative text, followed by its caption.
+- Callouts as GitHub alerts (`> [!WARNING]`, `> [!IMPORTANT]`, `> [!TIP]`, `> [!NOTE]`).
+- An `<a id>` anchor for every heading, figure and table identifier, so cross-references link to the
+  right file and anchor. GitHub builds its own heading anchors from the heading text and would not
+  find `#sec-…` otherwise.
+- A link to a page of a toolkit book's reading site
+  (`https://<owner>.github.io/<repo>/manuscript/<path>.html#<anchor>`) becomes a link to that book's
+  GitHub edition (`https://github.com/<owner>/<repo>/blob/read/manuscript/<path>.md#<anchor>`).
+  Other links are kept.
+- Previous, Contents and Next links at the top and bottom of each page.
+
+The template's release workflow builds it with every final edition (not with an `-rc.N`
+pre-release) and replaces the book repository's `read` branch with one generated commit. The branch
+is generated output: do not edit it or open pull requests against it.
 
 The manifest records the exact commit, book version, toolkit/profile versions, build command, source
 epoch, and Quarto/Pandoc/Typst/Python/zlib runtime versions. `build.optimization.pdf` records the

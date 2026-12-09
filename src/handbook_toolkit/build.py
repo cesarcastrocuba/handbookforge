@@ -89,6 +89,7 @@ def build_book(
     preview: bool = False,
     require_page_numbers: bool = False,
     optimize: bool = True,
+    github_edition: Path | None = None,
 ) -> BuildResult:
     """Build a verified seven-file publication directory at *output*.
 
@@ -118,6 +119,17 @@ def build_book(
         pass
     else:
         raise BuildError("output must be outside the source repository")
+    github_target: Path | None = None
+    if github_edition is not None:
+        if Path(github_edition).is_symlink() or Path(github_edition).exists():
+            raise BuildError(f"GitHub edition directory already exists: {github_edition}")
+        github_target = Path(github_edition).resolve()
+        try:
+            github_target.relative_to(repo)
+        except ValueError:
+            pass
+        else:
+            raise BuildError("the GitHub edition directory must be outside the source repository")
     output.parent.mkdir(parents=True, exist_ok=True)
 
     source_epoch = _epoch(repo, commit, epoch)
@@ -252,6 +264,15 @@ def build_book(
             index_entry = stage_glossary_index(workspace, book, groups, navigation, original_texts)
             entries.append(index_entry)
         markdown_source = _markdown_sources(workspace, entries, appendices=appendix_entries)
+        github_source: str | None = None
+        if github_target is not None:
+            from .github_edition import anchor_headings, mark_entries, place_markers
+            unmarked = {entry: (workspace / entry).read_text(encoding="utf-8") for entry in entries}
+            mark_entries(workspace, entries)
+            github_source = anchor_headings(place_markers(
+                _markdown_sources(workspace, entries, appendices=appendix_entries)))
+            for entry, text in unmarked.items():
+                (workspace / entry).write_text(text, encoding="utf-8")
         for entry in entries:
             entry_path = workspace / entry
             content = entry_path.read_text(encoding="utf-8")
@@ -426,6 +447,20 @@ def build_book(
         )
         markdown_path = dist / PAYLOADS["markdown"]
         markdown_path.write_text(markdown_text, encoding="utf-8")
+        github_staging: Path | None = None
+        if github_target is not None and github_source is not None:
+            from .github_edition import write_github_edition
+            github_rendered = _render_markdown(
+                workspace, github_source, resources, quarto, environment,
+                crossref=html_config.get('crossref'), language=language)
+            _reject_local_paths(
+                github_rendered,
+                [repo, given_repo, workspace, staging, output, Path.home(), Path.home().resolve(),
+                 raw_output.absolute(), raw_output.absolute().parent / staging.name],
+            )
+            github_staging = staging / "github-edition"
+            write_github_edition(github_rendered, workspace, github_staging,
+                                 title=str(book.get("title", "")), fields=fields, commit=commit)
         payloads["markdown"] = markdown_path
         for role in ROLES:
             issues = inspect_payload(
@@ -468,6 +503,9 @@ def build_book(
             raise BuildError(f"output appeared during build; refusing to replace: {output}")
 
         os.replace(dist, output)
+        if github_target is not None and github_staging is not None:
+            github_target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(github_staging), str(github_target))
         return BuildResult(output, commit, book_version, source_epoch, tool_versions)
     except BaseException:
         shutil.rmtree(staging, ignore_errors=True)

@@ -135,6 +135,7 @@ def command_build(args: argparse.Namespace) -> int:
             preview=args.preview,
             require_page_numbers=args.require_page_numbers,
             optimize=args.optimize,
+            github_edition=Path(args.github_edition) if args.github_edition else None,
         )
     except (BuildError, DocumentError, OSError, ValueError) as exc:
         print(f"BUILD: FAILED: {exc}", file=sys.stderr)
@@ -144,6 +145,8 @@ def command_build(args: argparse.Namespace) -> int:
     print(f"commit: {result.commit}")
     print(f"version: {result.version}")
     print(f"epoch: {result.epoch}")
+    if args.github_edition:
+        print(f"github edition: {Path(args.github_edition).resolve()}")
     print("tool_versions: " + ", ".join(f"{key}={value}" for key, value in sorted(result.tool_versions.items())))
     return 0
 
@@ -281,6 +284,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_false",
         default=True,
         help="opt out of lossless PNG, ZIP and PDF (qpdf) size optimization",
+    )
+    build.add_argument(
+        "--github-edition",
+        metavar="DIR",
+        help="also write the GitHub edition (one Markdown file per manuscript file, with figures) "
+        "to DIR, a new directory outside the repository; it is not a release payload",
     )
     build.set_defaults(func=command_build)
 

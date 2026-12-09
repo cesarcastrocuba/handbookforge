@@ -11,6 +11,13 @@ book workflow, the first release and the catalog listing request, with no prior 
 The template pins toolkit `0.22.1` and standard profile `1.1.0`. It contains no copied toolkit source
 and never imports a parent hub checkout.
 
+## Reading the book on GitHub
+
+From toolkit 0.23.0, every final release also replaces the repository's `read` branch with the
+GitHub edition: one Markdown file per manuscript file with its figures, callouts as GitHub alerts and
+working cross-references, starting at the branch's `README.md`. Link it from the book's README as
+`https://github.com/<owner>/<repo>/tree/read`. The branch is generated; never edit it.
+
 ## What is included
 
 | Path | Purpose |

@@ -119,13 +119,20 @@ jobs:
           RELEASE_DIR: ${{ runner.temp }}/release
         run: |
           test -z "$(git status --porcelain)"
-          "$RUNNER_TEMP/toolkit-venv/bin/handbook-toolkit" build-book \
+          toolkit="$RUNNER_TEMP/toolkit-venv/bin/handbook-toolkit"
+          # Toolkits from 0.23.0 also write the GitHub edition; an older pin builds without it.
+          github_args=()
+          if "$toolkit" build-book --help | grep -q -- '--github-edition'; then
+            github_args=(--github-edition "$RUNNER_TEMP/github-edition")
+          fi
+          "$toolkit" build-book \
             --repo "$GITHUB_WORKSPACE" \
             --commit "$SOURCE_COMMIT" \
             --output "$RELEASE_DIR" \
             --version "$VERSION" \
             --quarto "$(command -v quarto)" \
-            --require-page-numbers
+            --require-page-numbers \
+            "${github_args[@]}"
 
       - name: Verify every byte in the release directory
         env:
@@ -306,6 +313,26 @@ jobs:
             --notes-file "$notes" \
             "${extra_args[@]}" \
             "$RELEASE_DIR"/*
+
+      - name: Publish the GitHub edition on the read branch
+        # A final edition replaces the read branch with one generated commit: one Markdown file per
+        # manuscript file with its figures, for reading the book on github.com. Pre-releases do not.
+        if: ${{ !contains(inputs.version, '-rc.') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EDITION_DIR: ${{ runner.temp }}/github-edition
+        run: |
+          if [ ! -d "$EDITION_DIR" ]; then
+            echo "The pinned toolkit writes no GitHub edition; the read branch is unchanged."
+            exit 0
+          fi
+          cd "$EDITION_DIR"
+          git init -q -b read
+          git config user.name "github-actions[bot]"
+          git config user.email "41898583+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "GitHub edition $TAG from $SOURCE_COMMIT"
+          git push --force --quiet "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" read
 
   deploy:
     name: Deploy the HTML edition

@@ -95,6 +95,11 @@ output directory is new and outside the repository. Then, in a private staging d
 10. Every payload is inspected, a manifest and `SHA256SUMS.txt` are written (`publication.py`,
     `build_identity.py`) and the staging directory is renamed into place in one step.
 
+With `--github-edition DIR`, the same staged sources are rendered once more with an entry marker
+and heading anchors, and `github_edition.py` writes the GitHub edition to `DIR`: one Markdown file
+per manuscript file, its figures, and links rewritten to files, anchors and other books' GitHub
+editions. It is not one of the seven files.
+
 The seven files are `book-html.zip`, `book.pdf`, `book.docx`, `book.md`, `book-source.zip`,
 `publication-manifest.json` and `SHA256SUMS.txt` (`build_types.PAYLOADS`).
 
