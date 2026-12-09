@@ -1,33 +1,58 @@
 # Handbook Hub
 
-A reusable, agent-neutral platform for publishing independent handbooks. The hub owns the shared
-contracts, the versioned Python toolkit, the standard editorial profile, the book template, the
-catalog and the static portal. Each book repository owns its canonical manuscript and publishes its
-own reading site and release downloads.
+A reusable, agent-neutral platform for publishing independent technical handbooks. The hub owns the
+shared contracts, the versioned Python toolkit, the standard editorial profile, the book template,
+the catalog of approved releases and the static portal. Each book repository owns its canonical
+manuscript and publishes its own reading site and release downloads.
 
-Status: **Phases 1 to 6 complete, with toolkit `0.22.2` prepared (tag `toolkit-v0.22.2` pending; `0.22.1` tagged `toolkit-v0.22.1` at `e6b83b6`) and template `1.15.1` (tag `template-v1.15.1`; `1.15.0` tagged `template-v1.15.0`, mirror commit `9926616`).** See
-[`STATUS.md`](STATUS.md) and the [implementation plan](docs/implementation-plan.md).
+Current versions: toolkit `0.22.2` (tag `toolkit-v0.22.2`) and template `1.15.1` (tag
+`template-v1.15.1`). Current status is in [`STATUS.md`](STATUS.md); decisions are in
+[`docs/decisions.md`](docs/decisions.md).
 
-## Who this is for
+## Why it exists
 
-| Reader | Installation needed? | Start here |
-| --- | --- | --- |
-| Reader of a published handbook | **No** | Use the book's reading site or release downloads. The [catalog](catalog/catalog.json) and the portal list each book's current release. |
-| Contributor to this hub | **Yes** — Git, Python 3.11+, pip, venv | [Quick start](#quick-start-hub-contributors) or [`docs/setup.md`](docs/setup.md) |
-| Hub maintainer | **Yes** — the contributor setup plus `make` and CI knowledge | [`docs/setup.md`](docs/setup.md) |
-| Author of an independent book | **Yes** — Python, venv and the pinned toolkit | [`template/book/README.md`](template/book/README.md) |
+Several handbooks share one way of writing, building, checking and publishing. Keeping that machinery
+in each book would let the books drift apart. The hub keeps it in one tested, versioned package that
+every book pins exactly, so a book upgrades on purpose and a release can always be rebuilt from its
+commit. Readers find the books through one portal; authors start from one template.
 
-The checks need **Python** and the packages in `requirements-dev.txt`: the toolkit with `jsonschema`
-and `PyYAML`, plus `fonttools`, `brotli` and `tinycss2` for the font, archive and CSS tests. Rendering
-ships in the same toolkit: `handbook-toolkit build-book` builds the HTML site, the PDF (Quarto's Typst
-writer), the DOCX edition, the Markdown edition and the source bundle. It needs Quarto `1.11.9`,
-Poppler `pdfinfo` and qpdf 11 or later; a release build with `--require-page-numbers` also needs
-LibreOffice Writer. None of those tools is required to run the checks described here.
+## What it does
 
-## Quick start (hub contributors)
+- **Validates** book descriptors, reading orders, manuscripts, editorial profiles, the catalog and the
+  hub's own documentation (`handbook-toolkit verify`, `validate-*`).
+- **Builds** a book commit into seven verified files: HTML reading site, PDF, Word, Markdown, source
+  archive, manifest and SHA-256 checksums (`handbook-toolkit build-book`).
+- **Generates** cross-reference links, glossary pointers, an analytic Index, Document Control, cover
+  pages, search and social metadata, when a book opts in.
+- **Publishes** through the book's own release workflow from the template: GitHub Release assets and
+  a GitHub Pages reading site, then checks the deployed site.
+- **Lists** approved releases in `catalog/catalog.json`, verifies their published bytes and deploys the
+  portal.
 
-Tested on **Ubuntu 24.04 with Python 3.12**. Native Windows is not tested; see
-[`docs/setup.md`](docs/setup.md) for platform notes.
+## Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Toolkit | Python 3.11 or later, setuptools, `jsonschema`, `PyYAML`; `unittest` for tests |
+| Rendering | Quarto (HTML, Typst/PDF, DOCX) with packaged Lua filters, Typst templates, CSS, JavaScript and fonts |
+| Post-processing | qpdf (PDF compaction), Poppler `pdfinfo`, LibreOffice Writer (Word page numbers), OOXML handled in Python |
+| Delivery | GitHub Actions, GitHub Releases, GitHub Pages |
+
+## Repository structure
+
+| Path | Purpose |
+| --- | --- |
+| `tools/` | The `handbook-toolkit` package, its maintainer scripts and its tests |
+| `template/book/` | The book template, exported to the `handbooks-template` mirror |
+| `profiles/standard/` | The standard editorial profile |
+| `catalog/catalog.json` | Approved release of each listed book |
+| `docs/` | Guides, contracts, architecture and decisions ([index below](#documentation)) |
+| `sdd/` | Change records (specification-driven delivery) |
+| `.github/workflows/` | `ci`, `clean-clone`, `catalog-update` and `portal-pages` |
+
+## Quick start
+
+Tested on Ubuntu 24.04 with Python 3.12.
 
 ```bash
 git clone https://github.com/cesarcastrocuba/handbooks-hub.git
@@ -36,57 +61,77 @@ python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install --upgrade pip
 python3 -m pip install -r requirements-dev.txt
-make check
-make full
+make check    # unit tests and fast validators
+make full     # plus documentation links and documentation currency
 ```
 
-The documented path creates `.venv` **inside the clone**, which `.gitignore` excludes. CI runs this
-exact path; an external temporary venv is a different setup and is not used as proof of this one.
+The checks need no renderer. Building a book needs Quarto, Poppler `pdfinfo` and qpdf 11 or later;
+see [`docs/setup.md`](docs/setup.md) for platforms, the no-`make` path and troubleshooting.
 
-If `make` is unavailable, use the no-make commands in
-[`docs/setup.md`](docs/setup.md#5-no-make-path). For missing `pip`, missing `venv`, platform-specific
-activation and troubleshooting, start with [`docs/setup.md`](docs/setup.md).
+## Typical workflows
 
-## What exists today
-
-| Path | Purpose |
+| You want to | Start with |
 | --- | --- |
-| `docs/` | Architecture, contracts, decisions, assumptions, setup guide and phased plan |
-| `docs/architecture.md` | System context, components, build stack with pinned versions, CI, release, Pages and catalog delivery flow |
-| `docs/design.md` | Design contract: colour roles, contrast floors, the brand typeface and per-surface mapping |
-| `profiles/standard/` | Approved standard editorial profile `1.1.0` with per-rule validation classification |
-| `tools/` | Versioned `handbook-toolkit` package with deterministic validators and tests |
-| `tools/src/handbook_toolkit/schemas/` | JSON Schema contracts for books, profiles and the catalog, shipped inside the toolkit package |
-| `template/book/` | Book template `1.15.1` with publishing config, licenses, workflows, search/contribution actions and `make check`/`build`/`full` |
-| `catalog/` | Catalog of approved book releases |
-| `tools/src/handbook_toolkit/render_data/portal/` | Packaged Quarto guide pages, living Design page and library templates for the deployed portal (`HUB-DEC-041`); the legacy single-page generator remains for rollback |
-| `docs/publication-build.md` | Local seven-file build with staging, payload inspection and atomic finalization |
-| `docs/book-upgrade.md` | Supported toolkit/profile upgrade path for an independent book |
-| `docs/operations-runbook.md` | Upgrade, rollback, release withdrawal and incident procedures |
-| `docs/catalog-automation.md` | Manual catalog-update workflow, its rules and its limits |
-| `docs/adapter-contract.md` | Agent adapters as thin projections of `AGENTS.md` |
-| `docs/clean-clone.md` | Linux and macOS clean-clone matrix and its evidence |
-| `sdd/` | Lightweight specification-driven delivery records |
-| `.github/` | CI and the pull-request template |
+| Read a published handbook | The portal or a book's reading site; no installation |
+| Write a new book | [`docs/author-guide.md`](docs/author-guide.md) and the `handbooks-template` mirror |
+| Build a book locally | [`docs/publication-build.md`](docs/publication-build.md) |
+| Upgrade a book's toolkit or profile | [`docs/book-upgrade.md`](docs/book-upgrade.md) |
+| Change the toolkit or a contract | [`docs/onboarding.md`](docs/onboarding.md), then [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+| Release, roll back or withdraw | [`docs/operations-runbook.md`](docs/operations-runbook.md) |
+| Move a listed book to a new release | [`docs/catalog-automation.md`](docs/catalog-automation.md) |
 
-## Scope and non-goals
+## Documentation
 
-The hub and sample repositories exist on GitHub and their CI has passed. Books own their manuscript,
-their reading site and their release assets; publication runs in the book repository. This repository
-deploys the portal: `portal-pages` builds and deploys the generated site after a catalog change on
-`main`. `catalog-update` moves an already listed book to a newer release, verifies the published
-bytes, pushes a `catalog/batch-<run-id>` branch and triggers `ci.yml` on it; it cannot open the pull
-request, so the Owner opens and merges it (see [`docs/catalog-automation.md`](docs/catalog-automation.md)).
-The hub does not edit the sample book repository or migrate the existing handbook. Pilot approval and
-any release remain owner-gated steps.
+Start here:
+[codebase guide](docs/codebase-guide.md) ·
+[onboarding](docs/onboarding.md) ·
+[architecture](docs/architecture.md) ·
+[glossary](docs/glossary.md)
+
+Contracts: [publication](docs/publication-contract.md) ·
+[catalog](docs/catalog-contract.md) ·
+[editorial](docs/editorial-contract.md) ·
+[design](docs/design.md) ·
+[agent adapters](docs/adapter-contract.md)
+
+Guides: [setup](docs/setup.md) ·
+[author guide](docs/author-guide.md) ·
+[publication build](docs/publication-build.md) ·
+[book upgrade](docs/book-upgrade.md) ·
+[template distribution](docs/template-distribution.md) ·
+[profile distribution](docs/profile-distribution.md) ·
+[shared rendering](docs/shared-rendering.md) ·
+[portal](docs/portal.md) ·
+[catalog automation](docs/catalog-automation.md) ·
+[operations runbook](docs/operations-runbook.md)
+
+Verification: [reference validation](docs/reference-validation.md) ·
+[artifact inspection](docs/artifact-inspection.md) ·
+[publication integrity](docs/publication-integrity.md) ·
+[clean-clone matrix](docs/clean-clone.md)
+
+History and governance: [decisions](docs/decisions.md) ·
+[assumptions](docs/assumptions.md) ·
+[implementation plan](docs/implementation-plan.md) ·
+[change records](sdd/README.md) ·
+[status](STATUS.md) ·
+[changelog](CHANGELOG.md)
+
+## Known limitations
+
+- Native Windows is not tested; Linux and macOS are (`clean-clone`).
+- `catalog-update` cannot open its pull request: it pushes a `catalog/batch-<run-id>` branch and the
+  Owner opens and merges the pull request. The first listing of a book is always a manual pull
+  request.
+- The Markdown edition (`book.md`) is one file and shows figures as their captions only.
 
 ## Licensing
 
-Documentation and editorial material in this hub are licensed under CC BY-SA 4.0
-([`LICENSE`](LICENSE)); software under the MIT License ([`LICENSE-CODE`](LICENSE-CODE)). Scope and
-attribution are recorded in [`NOTICE.md`](NOTICE.md).
+Documentation and editorial material are licensed under CC BY-SA 4.0 ([`LICENSE`](LICENSE)); software
+under the MIT License ([`LICENSE-CODE`](LICENSE-CODE)). Scope and attribution are in
+[`NOTICE.md`](NOTICE.md).
 
-## Contributing and agent use
+## Contributing
 
-Read [`AGENTS.md`](AGENTS.md) first. It applies to every contributor, human or AI, whatever tool
-they use. [`CONTRIBUTING.md`](CONTRIBUTING.md) describes local checks and the pull-request workflow.
+Read [`AGENTS.md`](AGENTS.md) first; it applies to every contributor, human or AI.
+[`CONTRIBUTING.md`](CONTRIBUTING.md) describes the checks and the pull-request workflow.
