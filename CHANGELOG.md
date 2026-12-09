@@ -5,6 +5,10 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.23.1] - 2026-12-09
+
+Toolkit release prepared by change `0162` (`HUB-DEC-065`).
+
 ### Changed
 
 - Change `0161` (owner review, 2026-12-09): the GitHub edition's contents list uses bullets, since the
