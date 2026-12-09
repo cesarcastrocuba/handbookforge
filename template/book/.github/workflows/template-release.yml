@@ -62,13 +62,17 @@ jobs:
             TARGET="$(git rev-parse HEAD)"
           fi
           git merge-base --is-ancestor "$TARGET" HEAD || { echo "::error::$TARGET is not on main"; exit 1; }
-          FOUND=$(git show "$TARGET:README.md" | sed -n 's/^# Book template \([0-9.]*\)$/\1/p' | head -1)
+          # Read files at the commit into a file first: piping `git show` into a reader that stops
+          # early kills it with SIGPIPE, which pipefail turns into exit code 141.
+          git show "$TARGET:README.md" > "$RUNNER_TEMP/README.md"
+          git show "$TARGET:book.yaml" > "$RUNNER_TEMP/book.yaml"
+          FOUND=$(sed -n '/^# Book template /{s/^# Book template \([0-9.]*\)$/\1/p;q}' "$RUNNER_TEMP/README.md")
           [ "$FOUND" = "$VERSION" ] || { echo "::error::README.md at $TARGET says template $FOUND, not $VERSION"; exit 1; }
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/template-v$VERSION" > /dev/null 2>&1; then
             echo "::error::tag template-v$VERSION already exists; tags are never moved"
             exit 1
           fi
-          TOOLKIT=$(git show "$TARGET:book.yaml" | sed -n 's/^ *toolkit: *"\{0,1\}\([0-9.]*\)"\{0,1\}.*$/\1/p' | head -1)
+          TOOLKIT=$(sed -n '/^ *toolkit:/{s/^ *toolkit: *"\{0,1\}\([0-9.]*\)"\{0,1\}.*$/\1/p;q}' "$RUNNER_TEMP/book.yaml")
           {
             echo "Book template $VERSION, pinning toolkit $TOOLKIT."
             echo
