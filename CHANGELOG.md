@@ -5,6 +5,12 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Fixed
+
+- Change `0160`: `toolkit-release` and `template-release` failed with exit code 141 on their first
+  run: `git show` piped into `head -1` was killed by SIGPIPE under `pipefail`. They now write each
+  file at the commit to `$RUNNER_TEMP` and read it from there.
+
 ### Added
 
 - Change `0158` (`HUB-DEC-064`): the manual `toolkit-release` workflow creates the tag
