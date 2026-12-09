@@ -5,6 +5,20 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-09
+
+Minor release prepared by change `0156` (`HUB-DEC-063`). It carries change `0155` (PR 237). The PDF,
+Word, HTML and Markdown payloads are unchanged.
+
+### Added
+
+- Change `0155`: `build-book --github-edition DIR` writes the GitHub edition outside the seven
+  payloads: one Markdown file per manuscript file at its source path, the figures it uses, GitHub
+  alerts for callouts, `<a id>` anchors for every heading, figure and table, cross-references to the
+  right file and links to other toolkit books' GitHub editions on their `read` branch. The template's
+  release workflow publishes it on the `read` branch with every final edition when the pinned
+  toolkit supports it.
+
 ## [0.22.2] - 2026-12-06
 
 Patch release prepared by change `0151` (`HUB-DEC-061`). It carries change `0150` (PR 231, merge

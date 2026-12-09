@@ -33,7 +33,7 @@ subtitle: "The stack · the journey · the trust boundaries"
 </ul></article>
 <article class="stack-group"><h3>Building</h3>
 <ul class="stack-tools">
-<li class="stack-tool"><b>handbook-toolkit</b><span class="stack-version">0.22.2</span><span class="stack-what">Configuration, filters, build orchestration and the portal.</span></li>
+<li class="stack-tool"><b>handbook-toolkit</b><span class="stack-version">0.23.0</span><span class="stack-what">Configuration, filters, build orchestration and the portal.</span></li>
 <li class="stack-tool"><b>Python</b><span class="stack-version">3.12</span><span class="stack-what">CI runtime; the toolkit requires 3.11 or later.</span></li>
 <li class="stack-tool"><b>Typst</b><span class="stack-version">0.15.1</span><span class="stack-what">Bundled with Quarto; the PDF writer behind the packaged theme.</span></li>
 <li class="stack-tool"><b>qpdf</b><span class="stack-version">11+</span><span class="stack-what">Documented minimum; Ubuntu 24.04 ships 11.9.0 and CI fails below 11. Lossless PDF compaction.</span></li>
@@ -41,7 +41,7 @@ subtitle: "The stack · the journey · the trust boundaries"
 </ul></article>
 <article class="stack-group"><h3>Checking</h3>
 <ul class="stack-tools">
-<li class="stack-tool"><b>handbook-toolkit</b><span class="stack-version">0.22.2</span><span class="stack-what">Validators, release verification and <code>site_check</code>.</span></li>
+<li class="stack-tool"><b>handbook-toolkit</b><span class="stack-version">0.23.0</span><span class="stack-what">Validators, release verification and <code>site_check</code>.</span></li>
 <li class="stack-tool"><b>jsonschema</b><span class="stack-tag">resolved</span><span class="stack-what">CI resolves 4.26.0 from <code>&gt;=4.10,&lt;5</code>; book, profile and catalog schemas.</span></li>
 <li class="stack-tool"><b>PyYAML</b><span class="stack-tag">resolved</span><span class="stack-what">CI resolves 6.0.4 from <code>&gt;=6.0,&lt;7</code>; descriptor and configuration parsing.</span></li>
 <li class="stack-tool"><b>Standard profile</b><span class="stack-version">1.1.0</span><span class="stack-what">Required editorial elements, labels and placements.</span></li>
@@ -49,7 +49,7 @@ subtitle: "The stack · the journey · the trust boundaries"
 </ul></article>
 <article class="stack-group"><h3>Publishing</h3>
 <ul class="stack-tools">
-<li class="stack-tool"><b>handbook-toolkit</b><span class="stack-version">0.22.2</span><span class="stack-what"><code>build-book</code>, the manifest and SHA-256 checksums.</span></li>
+<li class="stack-tool"><b>handbook-toolkit</b><span class="stack-version">0.23.0</span><span class="stack-what"><code>build-book</code>, the manifest and SHA-256 checksums.</span></li>
 <li class="stack-tool"><b>GitHub Actions</b><span class="stack-version">ubuntu-24.04</span><span class="stack-what">CI, release and catalog workflows; clean-clone also runs on macOS 15.</span></li>
 <li class="stack-tool"><b>GitHub Releases</b><span class="stack-tag">service</span><span class="stack-what">The seven published files behind an immutable tag.</span></li>
 <li class="stack-tool"><b>GitHub Pages</b><span class="stack-tag">service</span><span class="stack-what">The reading site and this portal, checked after deployment.</span></li>
