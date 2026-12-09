@@ -5,6 +5,23 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- Change `0158` (`HUB-DEC-064`): the manual `toolkit-release` workflow creates the tag
+  `toolkit-vX.Y.Z` and its GitHub release on a commit of `main`, after checking the version in
+  `tools/pyproject.toml` and `handbook_toolkit.__version__`, the `CHANGELOG.md` section (which
+  becomes the release notes) and that the tag does not exist. It defaults to a dry run.
+
+## [1.16.0] - 2026-12-09
+
+Template release prepared by change `0157` (`HUB-DEC-063`).
+
+### Changed
+
+- The template pins toolkit `0.23.0` (merge `7bbb285`).
+- Change `0155`: the release workflow writes the GitHub edition and, with every final edition,
+  replaces the book repository's `read` branch with it; the README explains the branch.
+
 ## [0.23.0] - 2026-12-09
 
 Minor release prepared by change `0156` (`HUB-DEC-063`). It carries change `0155` (PR 237). The PDF,

@@ -1,6 +1,6 @@
 # Architecture
 
-**Date:** 2026-12-09. **Scope:** the platform at toolkit `0.23.0` (release prepared; tag `toolkit-v0.23.0` follows the merge), template `1.15.1` (tag `template-v1.15.1`)
+**Date:** 2026-12-09. **Scope:** the platform at toolkit `0.23.0` (merge `7bbb285`; tag `toolkit-v0.23.0` pending), template `1.16.0` (release prepared; tag `template-v1.16.0` follows the merge)
 and the books listed in `catalog/catalog.json`. Current status lives in
 [`STATUS.md`](../STATUS.md); decisions live in [`decisions.md`](decisions.md).
 
@@ -71,7 +71,7 @@ deliberate upgrade pull request (`docs/template-distribution.md`, `docs/book-upg
 | Book repository | Own canonical Quarto sources, book-specific tests, release workflow and reading site | Copy shared validators, depend on a parent checkout, publish unapproved content |
 | `handbook-toolkit` | Validate book descriptors, profiles, catalog entries, manuscripts and references; build and verify publications; build the portal and reading-site resources | Contain book prose, credentials or hidden network calls |
 | Standard profile `1.1.0` | Declare required editorial elements, labels, placements and exceptions | Encode one book's topic or voice |
-| Template `1.15.1` | Provide a working book repository with CI, release and initialize workflows | Become a second copy of the toolkit |
+| Template `1.16.0` | Provide a working book repository with CI, release and initialize workflows | Become a second copy of the toolkit |
 | Catalog schema `1.2` | List approved books and immutable release pointers, with authors and optional download links | Link to branches, drafts or unverified builds |
 | Portal | Render a static Quarto discovery site from the catalog | Host canonical content or mutate release assets |
 
@@ -149,6 +149,9 @@ Other workflows:
 - `clean-clone.yml` clones and verifies the hub and the public sample from anonymous `git clone` on
   `ubuntu-24.04` and `macos-15`, weekly and on dispatch; it fails on any skipped test.
 - `catalog-update.yml` is the manual catalog update, for one book or a batch, described below.
+- `toolkit-release.yml` is the manual toolkit release: after the Owner's approval it checks the
+  version and changelog at a commit of `main` and creates the tag `toolkit-vX.Y.Z` with its GitHub
+  release (change `0158`).
 - `portal-pages.yml` builds, verifies and deploys the portal, and runs after a catalog or portal
   source change on `main`, on a daily schedule and on manual dispatch.
 
