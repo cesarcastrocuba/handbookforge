@@ -18,6 +18,14 @@ on:
         description: Run the typos spelling check (uses the caller's _typos.toml when present).
         type: boolean
         default: true
+      branch-pattern:
+        description: Extended regular expression every pull request branch must match.
+        type: string
+        default: '^((feat|fix|docs|content|refactor|perf|test|build|ci|chore|release|revert)/[a-z0-9][a-z0-9._-]*|dependabot/.+|claude/.+)$'
+      title-pattern:
+        description: Extended regular expression for pull request titles (Conventional Commits).
+        type: string
+        default: '^(feat|fix|docs|content|refactor|perf|test|build|ci|chore|release|revert)(\([a-z0-9._/-]+\))?!?: [^ ].{2,}$'
 
 permissions: {}
 
@@ -129,3 +137,35 @@ jobs:
           head -200 ec.out
           echo "- editorconfig-checker: exit code ${status} (0 = no findings)" >> "$GITHUB_STEP_SUMMARY"
           if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
+
+  conventions:
+    name: Branch and title conventions
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check the branch name and the pull request title
+        env:
+          ENFORCE: ${{ inputs.enforce }}
+          BRANCH: ${{ github.head_ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BRANCH_PATTERN: ${{ inputs.branch-pattern }}
+          TITLE_PATTERN: ${{ inputs.title-pattern }}
+        run: |
+          status=0
+          if printf '%s' "$BRANCH" | grep -Eq "$BRANCH_PATTERN"; then
+            echo "- branch \`$BRANCH\`: OK" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Branch '$BRANCH' does not follow <type>/<topic> (see sdlc/README.md)."
+            echo "- branch \`$BRANCH\`: does not follow \`<type>/<topic>\`" >> "$GITHUB_STEP_SUMMARY"
+            status=1
+          fi
+          if printf '%s' "$TITLE" | grep -Eq "$TITLE_PATTERN"; then
+            echo "- title: OK" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::The pull request title is not a Conventional Commit, such as 'fix(portal): keep the search box visible'. It becomes the squash commit message."
+            echo "- title: not a Conventional Commit" >> "$GITHUB_STEP_SUMMARY"
+            status=1
+          fi
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit 1; fi

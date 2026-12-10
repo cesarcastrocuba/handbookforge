@@ -9,7 +9,8 @@ semantic versioning once the toolkit is published.
 ### Added
 
 - SDLC baseline, common tier (`sdlc/README.md`): reusable workflow `reusable-hygiene.yml`
-  (actionlint, zizmor, gitleaks, typos, editorconfig-checker; report-only unless `enforce: true`),
+  (branch name and Conventional Commit title, actionlint, zizmor, gitleaks, typos,
+  editorconfig-checker; report-only unless `enforce: true`),
   this repository's `hygiene.yml` caller, Dependabot for actions and pip with a seven-day
   cooldown, `SECURITY.md`, `_typos.toml`, caller and policy templates under `sdlc/templates/`,
   and `sdlc/repo-settings.sh` for the Owner (squash only, branch deletion, security features,
