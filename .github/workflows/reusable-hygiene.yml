@@ -1,0 +1,131 @@
+name: reusable-hygiene
+
+# The common tier of the SDLC baseline (sdlc/README.md), shared by every repository of the
+# project. A caller pins this file by commit; copy sdlc/templates/hygiene.yml.
+#
+# With `enforce: false` every finding is reported as a warning and in the job summary, and the
+# jobs pass. With `enforce: true` a finding fails its job. Tool versions are pinned here; bump
+# them in one pull request and record the change in CHANGELOG.md.
+
+on:
+  workflow_call:
+    inputs:
+      enforce:
+        description: Fail the job when a check finds something (false = report only).
+        type: boolean
+        default: false
+      spelling:
+        description: Run the typos spelling check (uses the caller's _typos.toml when present).
+        type: boolean
+        default: true
+
+permissions: {}
+
+env:
+  ACTIONLINT_PY_VERSION: "1.7.12.25"
+  ZIZMOR_VERSION: "1.33.1"
+  TYPOS_VERSION: "1.53.0"
+  EDITORCONFIG_CHECKER_VERSION: "3.11.1"
+  GITLEAKS_VERSION: "v8.30.1"
+
+jobs:
+  workflows:
+    name: Workflow lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install actionlint and zizmor
+        run: python -m pip install "actionlint-py==${ACTIONLINT_PY_VERSION}" "zizmor==${ZIZMOR_VERSION}"
+      - name: actionlint (syntax, expressions and shell in workflows)
+        env:
+          ENFORCE: ${{ inputs.enforce }}
+        run: |
+          status=0
+          actionlint -format '{{range $err := .}}::warning file={{$err.Filepath}},line={{$err.Line}},col={{$err.Column}}::{{$err.Message}} [{{$err.Kind}}]\n{{end}}' > actionlint.out || status=$?
+          cat actionlint.out
+          count=$(grep -c '^::warning' actionlint.out || true)
+          echo "- actionlint: ${count} finding(s)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
+      - name: zizmor (security of workflows)
+        env:
+          ENFORCE: ${{ inputs.enforce }}
+        run: |
+          status=0
+          zizmor --offline --format github .github/workflows || status=$?
+          echo "- zizmor: exit code ${status} (0 = no findings)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks
+        env:
+          GOTOOLCHAIN: auto
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install "github.com/zricethezav/gitleaks/v8@${GITLEAKS_VERSION}"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: gitleaks (the whole history, findings redacted)
+        env:
+          ENFORCE: ${{ inputs.enforce }}
+        run: |
+          status=0
+          gitleaks git . --no-banner --redact --log-level warn \
+            --report-format json --report-path "$RUNNER_TEMP/gitleaks.json" || status=$?
+          count=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' "$RUNNER_TEMP/gitleaks.json" 2>/dev/null || echo "?")
+          if [ "$status" -ne 0 ]; then
+            echo "::warning::gitleaks found ${count} possible secret(s); see the log above (values are redacted)."
+          fi
+          echo "- gitleaks: ${count} finding(s)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
+
+  text:
+    name: Spelling and editorconfig
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install typos and editorconfig-checker
+        run: python -m pip install "typos==${TYPOS_VERSION}" "editorconfig-checker==${EDITORCONFIG_CHECKER_VERSION}"
+      - name: typos (spelling in code and documentation)
+        if: inputs.spelling
+        env:
+          ENFORCE: ${{ inputs.enforce }}
+        run: |
+          status=0
+          typos --format brief > typos.out || status=$?
+          sed -E 's/^\.?\/?([^:]+):([0-9]+):([0-9]+): (.*)$/::warning file=\1,line=\2,col=\3::\4/' typos.out
+          echo "- typos: $(wc -l < typos.out) finding(s)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
+      - name: editorconfig-checker (only when the repository has .editorconfig)
+        if: hashFiles('.editorconfig') != ''
+        env:
+          ENFORCE: ${{ inputs.enforce }}
+        run: |
+          status=0
+          ec > ec.out 2>&1 || status=$?
+          head -200 ec.out
+          echo "- editorconfig-checker: exit code ${status} (0 = no findings)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi

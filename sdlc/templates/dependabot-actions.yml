@@ -1,0 +1,16 @@
+# SDLC baseline: weekly, grouped updates of the pinned GitHub Actions and reusable workflows.
+# For content repositories (books, template, case sites). The toolkit pin in requirements.txt or
+# docforge.lock is moved by the release process, not by Dependabot.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci

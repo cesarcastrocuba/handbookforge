@@ -19,6 +19,8 @@ WORKFLOW_DIRECTORIES = (
     support.REPO_ROOT / ".github" / "workflows",
     support.REPO_ROOT / "template" / "book" / ".github" / "workflows",
 )
+# A reusable workflow of this repository runs at the caller's commit, so it needs no pin.
+LOCAL_WORKFLOW = re.compile(r"^[ \t]*(?:-[ \t]*)?uses:[ \t]*\./\.github/workflows/[\w.-]+\.ya?ml[ \t]*$")
 USES = re.compile(
     r"^[ \t]*(?:-[ \t]*)?uses:[ \t]*(?P<action>[\w.-]+/[\w./-]+)@(?P<commit>[0-9a-f]{40})"
     r"[ \t]+#[ \t]*(?P<version>\S.*)$"
@@ -35,7 +37,7 @@ def uses_lines() -> list[tuple[Path, int, re.Match[str]]]:
     found: list[tuple[Path, int, re.Match[str]]] = []
     for path in workflow_files():
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
-            if "uses:" not in line:
+            if "uses:" not in line or line.lstrip().startswith("#") or LOCAL_WORKFLOW.match(line):
                 continue
             found.append((path, number, USES.match(line)))
     return found
