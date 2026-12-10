@@ -1,6 +1,6 @@
 # Architecture
 
-**Date:** 2026-12-10. **Scope:** the platform at toolkit `0.24.0` (the first HandbookForge release, `HF-DEC-001`; tag `v0.24.0` follows the merge), template `1.16.0` (tagged `template-v1.16.0`)
+**Date:** 2026-12-10. **Scope:** the platform at toolkit `0.25.0` (the HandbookForge site; `0.24.0` was the first HandbookForge release, `HF-DEC-001`), template `1.16.0` (tagged `template-v1.16.0`)
 and the books listed in `catalog/catalog.json`. Current status lives in
 [`STATUS.md`](../STATUS.md); decisions live in [`decisions.md`](decisions.md).
 
@@ -13,7 +13,7 @@ portal; each book owns its manuscript, its release and its reading site.
 ```mermaid
 flowchart LR
   subgraph Forge[handbookforge]
-    TK[handbook-toolkit 0.24.0]
+    TK[handbook-toolkit 0.25.0]
     SCH[schemas + standard profile]
     TPL[template/book]
   end
@@ -87,7 +87,7 @@ pin through `requirements.txt` and the Quarto pin through its copied workflows.
 | Layer | Tool and version | Used for |
 | --- | --- | --- |
 | Language | Python `>=3.11`; CI runs **3.12** | Toolkit, validators, build orchestration |
-| Toolkit | `handbook-toolkit` **0.24.0** (`pyproject.toml`) | Validators, `build-book`, catalog update, portal and release verification |
+| Toolkit | `handbook-toolkit` **0.25.0** (`pyproject.toml`) | Validators, `build-book`, catalog update, portal and release verification |
 | Toolkit dependencies | `jsonschema >=4.10,<5` (CI resolves 4.26.0), `PyYAML >=6.0,<7` (6.0.4) | Schema and YAML parsing |
 | Test dependencies | `fonttools 4.68.0`, `brotli 1.2.1`, `tinycss2 1.5.1` | Font, archive and CSS tests |
 | Browser tests | Playwright **1.60.0** with Chromium, plus Firefox and WebKit for the phone-table tests | Portal, reading-site and screenshot evidence |
@@ -155,6 +155,9 @@ Other workflows:
 - `release.yml` is the manual release: after the Owner's approval it checks the version and
   changelog at a commit of `main` and creates the tag `vX.Y.Z` with its GitHub release
   ([releasing](releasing.md)).
+- `pages.yml` builds the HandbookForge site (`--site forge`: guides, design contract, Examples) from
+  the live library catalog and deploys it to <https://cesarcastrocuba.github.io/handbookforge/> on
+  portal changes to `main` and daily; a `verify` job runs `site_check` on the deployed site.
 - The hub (`handbooks-hub`) runs `catalog-update.yml` and `portal-pages.yml` with a pinned
   HandbookForge release; they are described below because the toolkit implements them.
 
@@ -186,7 +189,9 @@ Pre-releases are published with `--prerelease --latest=false` and are never list
 - **Portal.** `portal-pages` runs `catalog_verification` (online release gate) before building, then
   renders `handbook_toolkit.portal --engine quarto` into `_site`, configures Pages, uploads the exact
   site and deploys. A `verify` job re-checks the deployed portal from outside; the deployment gate is
-  `HUB-DEC-041`, and the legacy `--engine legacy` generator remains for rollback.
+  `HUB-DEC-041`, and the legacy `--engine legacy` generator remains for rollback. The library site
+  (`--site library`) holds the home, the catalog and `llms.txt`; its old guide URLs are redirect
+  pages to the HandbookForge site, which `--site forge` builds from the same generator.
 - **Catalog verification.** `catalog_verification` reads the GitHub API (authenticated when
   `GITHUB_TOKEN` is set), checks release status, tag-to-commit identity, manifest and checksum bytes,
   every declared asset, and byte parity between the released HTML archive and the live reading site.

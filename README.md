@@ -6,11 +6,13 @@ Each book repository pins one release, owns its manuscript and publishes its own
 downloads. The published books are listed in the library,
 [Handbook Hub](https://cesarcastrocuba.github.io/handbooks-hub/).
 
+**Site:** <https://cesarcastrocuba.github.io/handbookforge/> ·
 **Library:** <https://cesarcastrocuba.github.io/handbooks-hub/> ·
 **Template:** [`handbooks-template`](https://github.com/cesarcastrocuba/handbooks-template) ·
 **Documentation:** [docs/](docs/codebase-guide.md)
 
-Current versions: toolkit `0.24.0` (the first release from this repository, `HF-DEC-001`) and
+Current versions: toolkit `0.25.0` (the HandbookForge site; `0.24.0` was the first release from
+this repository, `HF-DEC-001`) and
 template `1.16.0`. Current status is in [`STATUS.md`](STATUS.md); decisions are in
 [`docs/decisions.md`](docs/decisions.md).
 
