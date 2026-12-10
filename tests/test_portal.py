@@ -565,12 +565,15 @@ class QuartoPortalTests(unittest.TestCase):
                 browser.close()
 
     def test_home_guides_are_whole_card_links(self):
-        page = Document((self.site / 'index.html').read_text()).root
+        # The guide cards live on the HandbookForge home; the library home has none (0.26.0).
+        library = Document((self.site / 'index.html').read_text()).root
+        self.assertEqual(library.find('nav', **{'aria-label': 'Platform guides'}), [])
+        page = Document((self.forge / 'index.html').read_text()).root
         guides = page.find('nav', **{'aria-label': 'Platform guides'})[0]
         cards = guides.find('a', **{'class': 'guide-card'})
         self.assertEqual(len(cards), 7)
         self.assertEqual({card.attrs['href'] for card in cards},
-                         {FORGE_SITE_URL + name + '.html' for name in ('how-it-works', 'create', 'agents', 'publishing', 'contribute', 'stack', 'faq')})
+                         {name + '.html' for name in ('how-it-works', 'create', 'agents', 'publishing', 'contribute', 'stack', 'faq')})
         for card in cards:
             self.assertEqual(len(card.find('a')), 1)  # the card itself; no nested links
             self.assertTrue(card.find('span', **{'class': 'guide-title'})[0].text())
@@ -614,6 +617,7 @@ class QuartoPortalTests(unittest.TestCase):
                         for selector in ('.btn', '.fmt', '[data-filter]', '#search', '#sort'):
                             for target in page.locator(selector).all():
                                 self.assertGreaterEqual(target.bounding_box()['height'], 24)
+                        page.goto((self.forge / 'index.html').as_uri())
                         page.locator('.guide-card').first.focus()
                         self.assertEqual(computed('.guide-card', 'outlineStyle'), 'solid')
                         self.assertEqual(computed('.guide-card', 'outlineWidth'), '3px')
@@ -1532,7 +1536,7 @@ class QuartoPortalTests(unittest.TestCase):
                                                   reduced_motion='reduce')
                     try:
                         page = context.new_page()
-                        page.goto((self.site / 'index.html').as_uri())
+                        page.goto((self.forge / 'index.html').as_uri())
                         page.evaluate('document.fonts.ready')
                         with self.subTest(width=width):
                             first_row = page.evaluate(
