@@ -26,6 +26,10 @@ handbookforge --root . validate-manuscript manuscript/chapters/ch01.qmd --mode c
 handbookforge validate-book --full
 # from the HandbookForge checkout:
 handbookforge validate-book template/book/book.yaml --full
+# cross-book references, from a book repository root (see cross-book-references.md):
+handbookforge --root . xref refs
+handbookforge --root . xref lock
+handbookforge --root . xref check --online
 # local publication build; does not publish
 handbookforge build-book --repo /path/to/book --commit <FULL_SHA> --output /external/release --mode chapter
 ```

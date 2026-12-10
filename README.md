@@ -126,6 +126,7 @@ Guides: [setup](docs/setup.md) ·
 [author guide](docs/author-guide.md) ·
 [publication build](docs/publication-build.md) ·
 [book upgrade](docs/book-upgrade.md) ·
+[cross-book references](docs/cross-book-references.md) ·
 [template distribution](docs/template-distribution.md) ·
 [profile distribution](docs/profile-distribution.md) ·
 [shared rendering](docs/shared-rendering.md) ·

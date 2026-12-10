@@ -13,6 +13,16 @@ semantic versioning once the toolkit is published.
   tests and documentation use the new names. No builder output changes: the DOCX font identifiers,
   the `toolkit` field of `book.yaml` and the manifest key keep their names.
 
+### Added
+
+- Cross-book references (`HF-DEC-003`, [guide](docs/cross-book-references.md)): `{KEY:N.M}`,
+  `{KEY:N}`, `{KEY:A.1}` and `{KEY:#id}` in prose, also as the target of a Markdown link, become links to another
+  book's section. New `xref` command: `index`, `refs`, `lock` (resolves keys through the library's
+  `catalog/xref-books.yaml` and each target's release `book-source.zip`, writes
+  `xrefs.lock.json`) and `check` (offline; `--online` reports drift). `build-book` renders the
+  references from the lock before any edition reads the text, and `validate-book --full` fails on
+  a reference missing from the lock. Books without references are unaffected.
+
 ### Deprecated
 
 - The `handbook-toolkit` command and the `handbook_toolkit` module (also `python -m

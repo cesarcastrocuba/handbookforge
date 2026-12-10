@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 import sys
 from typing import Any
@@ -93,6 +94,13 @@ def command_book(args: argparse.Namespace) -> int:
         return 1
     result = validate_book(path, schema, full=args.full)
     _print_result(result)
+    if args.full and result.ok:
+        from .crossbook import check_book
+
+        crossbook = check_book(path.parent)
+        if crossbook.issues:
+            _print_result(crossbook)
+        return 0 if crossbook.ok else 1
     return 0 if result.ok else 1
 
 
@@ -180,6 +188,52 @@ def command_design_preview(args: argparse.Namespace) -> int:
         print(f"DESIGN PREVIEW: FAILED: {exc}",file=sys.stderr)
         return 1
     return 0
+
+
+def command_xref(args: argparse.Namespace) -> int:
+    from .build_types import BuildError
+    from . import crossbook
+
+    root = Path(args.root).resolve()
+    try:
+        if args.xref_command == "index":
+            document = crossbook.section_index(root)
+            text = json.dumps(document, indent=2, sort_keys=True) + "\n"
+            if args.output:
+                Path(args.output).write_text(text, encoding="utf-8")
+            else:
+                sys.stdout.write(text)
+            return 0
+        if args.xref_command == "refs":
+            for reference, places in sorted(crossbook.book_references(root).items()):
+                print(f"{{{reference}}}\t{len(places)}\t{places[0]}")
+            return 0
+        if args.xref_command == "lock":
+            lock, problems = crossbook.write_lock(root, registry=args.registry or crossbook.DEFAULT_REGISTRY,
+                catalog=args.catalog or crossbook.DEFAULT_CATALOG)
+            for problem in problems:
+                print(f"XREF: {problem}", file=sys.stderr)
+            if problems:
+                print(f"XREF LOCK: FAILED, {len(problems)} problem(s); {crossbook.LOCK_NAME} unchanged",
+                      file=sys.stderr)
+                return 1
+            print(f"XREF LOCK: {len(lock['targets'])} target(s) in {len(lock['books'])} book(s)")
+            return 0
+        result = crossbook.check_book(root)
+        _print_result(result)
+        if not result.ok:
+            return 1
+        if args.online:
+            notes = crossbook.check_drift(root, registry=args.registry or crossbook.DEFAULT_REGISTRY,
+                catalog=args.catalog or crossbook.DEFAULT_CATALOG)
+            for note in notes:
+                print(f"XREF DRIFT: {note}")
+            if notes and args.strict:
+                return 1
+        return 0
+    except (BuildError, OSError, ValueError) as exc:
+        print(f"XREF: FAILED: {exc}", file=sys.stderr)
+        return 1
 
 
 def command_version(_args: argparse.Namespace) -> int:
@@ -301,6 +355,24 @@ def build_parser() -> argparse.ArgumentParser:
     )
     references.add_argument("path", nargs="?", help=f"default: {DEFAULT_BOOK}")
     references.set_defaults(func=command_references)
+
+    xref = subparsers.add_parser(
+        "xref", help="cross-book references: {KEY:N.M} resolved through the library's book registry"
+    )
+    xref_commands = xref.add_subparsers(dest="xref_command", required=True)
+    xref_index = xref_commands.add_parser("index", help="print this book's section index (number -> page, anchor, title)")
+    xref_index.add_argument("--output", help="write the JSON here instead of standard output")
+    xref_commands.add_parser("refs", help="list the keyed references the manuscript uses")
+    for name, text in (("lock", "resolve every reference and write xrefs.lock.json"),
+                       ("check", "fail when a reference is missing from xrefs.lock.json (offline)")):
+        command = xref_commands.add_parser(name, help=text)
+        command.add_argument("--registry", default=None, help="book registry URL or path")
+        command.add_argument("--catalog", default=None, help="library catalog URL or path")
+        if name == "check":
+            command.add_argument("--online", action="store_true",
+                                 help="also report targets that moved since the lock was written")
+            command.add_argument("--strict", action="store_true", help="with --online, fail on drift")
+    xref.set_defaults(func=command_xref)
 
     version = subparsers.add_parser("version", help="print the toolkit version")
     version.set_defaults(func=command_version)
