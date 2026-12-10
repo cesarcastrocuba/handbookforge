@@ -54,6 +54,26 @@ Required status checks are added to the `main` ruleset in the last phase.
 5. Each repository switches to `enforce: true` once it is clean, and the Owner marks the checks
    as required in the `main` ruleset.
 
+## Adopting the baseline in a repository
+
+1. Copy `sdlc/templates/hygiene.yml` to `.github/workflows/hygiene.yml` and set the commit of the
+   HandbookForge release it pins (and its version in the comment).
+2. Copy `sdlc/templates/dependabot-actions.yml` to `.github/dependabot.yml`; a code repository
+   adds its `pip` or `uv` entry.
+3. Copy `sdlc/templates/SECURITY.md` and `sdlc/templates/_typos.toml` to the repository root.
+4. Mention the `hygiene` check in the repository's `CONTRIBUTING.md` or `README.md`.
+
+## From report-only to blocking
+
+1. Open the latest `hygiene` run on `main` and read its job summary: each tool reports its count.
+2. Fix the findings, or add genuine words to `_typos.toml`. Do not silence a secret finding:
+   rotate the secret first, then record the false positive in `.gitleaksignore` with its
+   fingerprint.
+3. When the summary shows zero for every tool, set `enforce: true` in `hygiene.yml` in its own
+   pull request.
+4. After it is merged, the Owner adds the `hygiene` jobs to the required checks of the `main`
+   ruleset.
+
 ## Release conventions
 
 - Semantic versions; tags `vX.Y.Z` (the hub keeps `toolkit-v*` and the template keeps

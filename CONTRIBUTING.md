@@ -31,6 +31,11 @@ make full     # fast checks + full repository validators
 `make check` must pass before every commit. `make full` must pass before review. If a check cannot
 run, say so in the change record; do not claim it passed.
 
+Every pull request also runs the `hygiene` workflow, the common tier of the
+[SDLC baseline](sdlc/README.md): workflow lint, workflow security, secret scan, spelling and
+`.editorconfig`. It reports findings as warnings until the repository switches it to
+`enforce: true`. Add a real word that `typos` flags to `_typos.toml`.
+
 ## Pull requests and changes
 
 - Keep one concern per change and one writer per file.
