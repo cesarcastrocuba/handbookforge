@@ -22,7 +22,8 @@ python3 scripts/export_template.py --output /tmp/handbooks-template
 
 The output contains `book.yaml`, `AGENTS.md`, `Makefile`, `README.md`, `LICENSE`, `LICENSE-CODE`,
 `NOTICE.md`, `requirements.txt`, `manuscript/`, `publishing/`, `docs/AUTHOR_QUICKSTART.md`,
-`docs/figures.md`, `.gitignore`, `.github/workflows/` and `.github/scripts/initialize_book.py`.
+`docs/figures.md`, `.gitignore`, `CONTRIBUTING.md`, `SECURITY.md`, `_typos.toml`, `.github/workflows/`,
+`.github/dependabot.yml` and `.github/scripts/initialize_book.py`.
 
 ## Publish the mirror
 
