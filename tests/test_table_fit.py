@@ -3,15 +3,15 @@
 from pathlib import Path
 import json, re, shutil, subprocess, tempfile, unittest
 import xml.etree.ElementTree as ET
-from handbook_toolkit import design
-from handbook_toolkit.docx_tables import (
+from handbookforge import design
+from handbookforge.docx_tables import (
     candidates,
     keep_rows,
     keep_leadins,
     keep_section_intros,
     unwrap_float_layouts,
 )
-from handbook_toolkit.docx_xml import W
+from handbookforge.docx_xml import W
 from test_figure_layout import png
 
 
@@ -174,7 +174,7 @@ class TableFitTests(unittest.TestCase):
             root = Path(tmp)
             helper = (
                 Path(__file__).resolve().parents[1]
-                / "src/handbook_toolkit/render_data/typst/table-fit.typ"
+                / "src/handbookforge/render_data/typst/table-fit.typ"
             )
             script = """#set page(paper:"a4",margin:(x:2.2cm,y:2.4cm))
 #set table(inset:6pt)
@@ -244,7 +244,7 @@ class TableFitTests(unittest.TestCase):
         # the remaining space instead of moving it to the next page.
         leadins = (
             Path(__file__).resolve().parents[1]
-            / "src/handbook_toolkit/render_data/filters/float-leadins.lua"
+            / "src/handbookforge/render_data/filters/float-leadins.lua"
         )
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "lead.md"
@@ -276,7 +276,7 @@ class TableFitTests(unittest.TestCase):
     def test_a_figure_is_grouped_with_its_lead_in_and_opens_images_from_the_document(self):
         leadins = (
             Path(__file__).resolve().parents[1]
-            / "src/handbook_toolkit/render_data/filters/float-leadins.lua"
+            / "src/handbookforge/render_data/filters/float-leadins.lua"
         )
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "lead.md"
@@ -303,12 +303,12 @@ class TableFitTests(unittest.TestCase):
 
         template = (
             Path(__file__).resolve().parents[1]
-            / "src/handbook_toolkit/render_data/typst/handbook-typst.typ"
+            / "src/handbookforge/render_data/typst/handbook-typst.typ"
         ).read_text()
         self.assertNotIn("placement: auto", template)
         helper = (
             Path(__file__).resolve().parents[1]
-            / "src/handbook_toolkit/render_data/typst/table-fit.typ"
+            / "src/handbookforge/render_data/typst/table-fit.typ"
         )
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -358,7 +358,7 @@ AFTERTEXT
         # This only reads the template: it needs neither Quarto nor Poppler.
         template = (
             Path(__file__).resolve().parents[1]
-            / "src/handbook_toolkit/render_data/typst/handbook-typst.typ"
+            / "src/handbookforge/render_data/typst/handbook-typst.typ"
         ).read_text()
         callout = template[template.index("#let callout("):]
         # "Architecture Review Checklist — Decisions" contains both words.
@@ -368,7 +368,7 @@ AFTERTEXT
         # Source assertion only: it needs neither Quarto nor Poppler.
         template = (
             Path(__file__).resolve().parents[1]
-            / "src/handbook_toolkit/render_data/typst/handbook-typst.typ"
+            / "src/handbookforge/render_data/typst/handbook-typst.typ"
         ).read_text()
         callout = template[template.index("#let callout("):]
         self.assertIn("breakable: false", callout[: callout.index("fill: tint")])
@@ -378,7 +378,7 @@ AFTERTEXT
     def test_a_checklist_on_decisions_prints_the_checklist_tint(self):
         # A real compile, not only the source order: the checklist title also
         # contains "Decision", so the wrong branch paints the important tint.
-        package = Path(__file__).resolve().parents[1] / "src/handbook_toolkit/render_data"
+        package = Path(__file__).resolve().parents[1] / "src/handbookforge/render_data"
         fonts = package / "fonts"
         tokens = design.load_tokens()["callout"]
 
@@ -434,7 +434,7 @@ AFTERTEXT
     def test_the_gap_gate_and_safety_margin_are_pinned(self):
         helper = (
             Path(__file__).resolve().parents[1]
-            / "src/handbook_toolkit/render_data/typst/table-fit.typ"
+            / "src/handbookforge/render_data/typst/table-fit.typ"
         )
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "gaps.typ"
@@ -457,7 +457,7 @@ AFTERTEXT
     def test_the_print_scale_rounds_to_one_before_scaling(self):
         helper = (
             Path(__file__).resolve().parents[1]
-            / "src/handbook_toolkit/render_data/typst/table-fit.typ"
+            / "src/handbookforge/render_data/typst/table-fit.typ"
         )
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "scale.typ"
@@ -478,7 +478,7 @@ AFTERTEXT
     def test_a_group_taller_than_a_page_is_not_wrapped(self):
         helper = (
             Path(__file__).resolve().parents[1]
-            / "src/handbook_toolkit/render_data/typst/table-fit.typ"
+            / "src/handbookforge/render_data/typst/table-fit.typ"
         )
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -514,7 +514,7 @@ LEADTEXT
     def test_a_long_callout_stays_whole(self):
         # The real template's callout, not a grep: a long box is unbreakable, so
         # its first and last lines share a page even when it has to move whole.
-        package = Path(__file__).resolve().parents[1] / "src/handbook_toolkit/render_data"
+        package = Path(__file__).resolve().parents[1] / "src/handbookforge/render_data"
         fonts = package / "fonts"
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -559,7 +559,7 @@ LEADTEXT
 
         helper = (
             Path(__file__).resolve().parents[1]
-            / "src/handbook_toolkit/render_data/typst/table-fit.typ"
+            / "src/handbookforge/render_data/typst/table-fit.typ"
         )
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -602,7 +602,7 @@ LEADTEXT
     def test_heading_and_caption_stay_with_boundary_height_tables(self):
         helper = (
             Path(__file__).resolve().parents[1]
-            / "src/handbook_toolkit/render_data/typst/table-fit.typ"
+            / "src/handbookforge/render_data/typst/table-fit.typ"
         )
         source = f"""#set page(width:160mm,height:120mm,margin:10mm)
 #set table(inset:6pt)

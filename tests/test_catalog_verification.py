@@ -13,7 +13,7 @@ from zipfile import ZipFile
 import zlib
 
 import support
-from handbook_toolkit.catalog_verification import (
+from handbookforge.catalog_verification import (
     _PinnedHTTPSConnection,
     _download,
     _public_addresses,
@@ -21,7 +21,7 @@ from handbook_toolkit.catalog_verification import (
     _verify_book,
     verify_catalog_releases,
 )
-from handbook_toolkit.publication import write_manifest
+from handbookforge.publication import write_manifest
 
 
 class CatalogVerificationTests(unittest.TestCase):
@@ -118,9 +118,9 @@ class CatalogVerificationTests(unittest.TestCase):
                 return {"object": copy.deepcopy(self.target)}
             return copy.deepcopy(self.release)
 
-        with patch("handbook_toolkit.catalog_verification._download", side_effect=download), patch(
-            "handbook_toolkit.catalog_verification._json", side_effect=fetch_json
-        ), patch("handbook_toolkit.catalog_verification.inspect_payload", return_value=[]) as inspect:
+        with patch("handbookforge.catalog_verification._download", side_effect=download), patch(
+            "handbookforge.catalog_verification._json", side_effect=fetch_json
+        ), patch("handbookforge.catalog_verification.inspect_payload", return_value=[]) as inspect:
             result = verify_catalog_releases(self.catalog)
         self.inspections = inspect.call_args_list
         return result
@@ -350,14 +350,14 @@ class CatalogVerificationTests(unittest.TestCase):
 
     def test_empty_catalog_does_not_fetch_remote_data(self):
         support.write_json(self.catalog, {"schema_version": "1.0", "books": []})
-        with patch("handbook_toolkit.catalog_verification._download", side_effect=AssertionError("network not expected")):
+        with patch("handbookforge.catalog_verification._download", side_effect=AssertionError("network not expected")):
             self.assertTrue(verify_catalog_releases(self.catalog).ok)
 
     def test_private_or_mixed_dns_destinations_fail(self):
         for address in ("127.0.0.1", "10.0.0.1", "169.254.169.254", "::1", "224.0.0.1"):
             with self.subTest(address=address):
                 records = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, 443))]
-                with patch("handbook_toolkit.catalog_verification.socket.getaddrinfo", return_value=records):
+                with patch("handbookforge.catalog_verification.socket.getaddrinfo", return_value=records):
                     with self.assertRaises(ValueError):
                         _public_addresses("public-looking.example")
 
@@ -371,8 +371,8 @@ class CatalogVerificationTests(unittest.TestCase):
                     return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (host, 443))]
                 return public
 
-            with patch("handbook_toolkit.catalog_verification.socket.getaddrinfo", side_effect=resolve), patch(
-                "handbook_toolkit.catalog_verification._PinnedHTTPSConnection"
+            with patch("handbookforge.catalog_verification.socket.getaddrinfo", side_effect=resolve), patch(
+                "handbookforge.catalog_verification._PinnedHTTPSConnection"
             ) as connection:
                 response = connection.return_value.getresponse.return_value
                 response.status = 302
@@ -386,8 +386,8 @@ class CatalogVerificationTests(unittest.TestCase):
         destination = Path(self.temp.name) / "not-downloaded"
         with self.assertRaises(ValueError):
             _download("https://user:password@example.com/", destination, 100)
-        with patch("handbook_toolkit.catalog_verification._public_addresses", return_value=["93.184.216.34"]), patch(
-            "handbook_toolkit.catalog_verification._PinnedHTTPSConnection"
+        with patch("handbookforge.catalog_verification._public_addresses", return_value=["93.184.216.34"]), patch(
+            "handbookforge.catalog_verification._PinnedHTTPSConnection"
         ) as connection:
             response = connection.return_value.getresponse.return_value
             response.status = 302
@@ -409,8 +409,8 @@ class CatalogVerificationTests(unittest.TestCase):
     def test_a_redirect_away_from_the_api_drops_the_token(self):
         destination = Path(self.temp.name) / "redirected"
         with patch.dict("os.environ", {"GITHUB_TOKEN": "secret-value"}), patch(
-            "handbook_toolkit.catalog_verification._public_addresses", return_value=["93.184.216.34"]
-        ), patch("handbook_toolkit.catalog_verification._PinnedHTTPSConnection") as connection:
+            "handbookforge.catalog_verification._public_addresses", return_value=["93.184.216.34"]
+        ), patch("handbookforge.catalog_verification._PinnedHTTPSConnection") as connection:
             first, second = MagicMock(), MagicMock()
             connection.return_value.getresponse.side_effect = [first, second]
             first.status = 302
@@ -425,8 +425,8 @@ class CatalogVerificationTests(unittest.TestCase):
 
     def test_an_exhausted_rate_limit_is_named_with_its_host_and_remedy(self):
         destination = Path(self.temp.name) / "limited"
-        with patch("handbook_toolkit.catalog_verification._public_addresses", return_value=["93.184.216.34"]), patch(
-            "handbook_toolkit.catalog_verification._PinnedHTTPSConnection"
+        with patch("handbookforge.catalog_verification._public_addresses", return_value=["93.184.216.34"]), patch(
+            "handbookforge.catalog_verification._PinnedHTTPSConnection"
         ) as connection:
             response = connection.return_value.getresponse.return_value
             response.status = 403
@@ -449,9 +449,9 @@ class CatalogVerificationTests(unittest.TestCase):
 
     def test_a_transient_server_error_is_retried(self):
         destination = Path(self.temp.name) / "retried"
-        with patch("handbook_toolkit.catalog_verification._public_addresses", return_value=["93.184.216.34"]), patch(
-            "handbook_toolkit.catalog_verification._PinnedHTTPSConnection"
-        ) as connection, patch("handbook_toolkit.catalog_verification._sleep") as sleep:
+        with patch("handbookforge.catalog_verification._public_addresses", return_value=["93.184.216.34"]), patch(
+            "handbookforge.catalog_verification._PinnedHTTPSConnection"
+        ) as connection, patch("handbookforge.catalog_verification._sleep") as sleep:
             success = MagicMock()
             success.status = 200
             success.read.side_effect = [b"bytes", b""]
@@ -463,9 +463,9 @@ class CatalogVerificationTests(unittest.TestCase):
 
     def test_transient_retry_honours_a_numeric_retry_after(self):
         destination = Path(self.temp.name) / "retry-after"
-        with patch("handbook_toolkit.catalog_verification._public_addresses", return_value=["93.184.216.34"]), patch(
-            "handbook_toolkit.catalog_verification._PinnedHTTPSConnection"
-        ) as connection, patch("handbook_toolkit.catalog_verification._sleep") as sleep:
+        with patch("handbookforge.catalog_verification._public_addresses", return_value=["93.184.216.34"]), patch(
+            "handbookforge.catalog_verification._PinnedHTTPSConnection"
+        ) as connection, patch("handbookforge.catalog_verification._sleep") as sleep:
             success = MagicMock()
             success.status = 200
             success.read.side_effect = [b"bytes", b""]
@@ -477,9 +477,9 @@ class CatalogVerificationTests(unittest.TestCase):
 
     def test_four_transient_errors_fail_with_the_existing_message(self):
         destination = Path(self.temp.name) / "never-written"
-        with patch("handbook_toolkit.catalog_verification._public_addresses", return_value=["93.184.216.34"]), patch(
-            "handbook_toolkit.catalog_verification._PinnedHTTPSConnection"
-        ) as connection, patch("handbook_toolkit.catalog_verification._sleep") as sleep:
+        with patch("handbookforge.catalog_verification._public_addresses", return_value=["93.184.216.34"]), patch(
+            "handbookforge.catalog_verification._PinnedHTTPSConnection"
+        ) as connection, patch("handbookforge.catalog_verification._sleep") as sleep:
             connection.return_value.getresponse.side_effect = [self.transient(503) for _ in range(4)]
             with self.assertRaisesRegex(ValueError, r"remote asset returned HTTP 503 from public\.example$"):
                 _download("https://public.example/asset", destination, 100)
@@ -488,9 +488,9 @@ class CatalogVerificationTests(unittest.TestCase):
 
     def test_a_not_found_response_is_not_retried(self):
         destination = Path(self.temp.name) / "not-found"
-        with patch("handbook_toolkit.catalog_verification._public_addresses", return_value=["93.184.216.34"]), patch(
-            "handbook_toolkit.catalog_verification._PinnedHTTPSConnection"
-        ) as connection, patch("handbook_toolkit.catalog_verification._sleep") as sleep:
+        with patch("handbookforge.catalog_verification._public_addresses", return_value=["93.184.216.34"]), patch(
+            "handbookforge.catalog_verification._PinnedHTTPSConnection"
+        ) as connection, patch("handbookforge.catalog_verification._sleep") as sleep:
             connection.return_value.getresponse.return_value = self.transient(404)
             with self.assertRaisesRegex(ValueError, r"HTTP 404 from public\.example$"):
                 _download("https://public.example/asset", destination, 100)
@@ -500,9 +500,9 @@ class CatalogVerificationTests(unittest.TestCase):
 
     def test_pinned_connection_preserves_tls_hostname_without_resolving_again(self):
         connection = _PinnedHTTPSConnection("public.example", "93.184.216.34")
-        with patch("handbook_toolkit.catalog_verification.socket.create_connection") as connect, patch.object(
+        with patch("handbookforge.catalog_verification.socket.create_connection") as connect, patch.object(
             connection, "_context"
-        ) as context, patch("handbook_toolkit.catalog_verification.socket.getaddrinfo", side_effect=AssertionError("no DNS lookup")):
+        ) as context, patch("handbookforge.catalog_verification.socket.getaddrinfo", side_effect=AssertionError("no DNS lookup")):
             connection.connect()
             connect.assert_called_once_with(("93.184.216.34", 443), timeout=30)
             context.wrap_socket.assert_called_once_with(connect.return_value, server_hostname="public.example")

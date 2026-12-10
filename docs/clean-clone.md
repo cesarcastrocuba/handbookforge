@@ -42,7 +42,7 @@ The hub leg uses `HUB_COMMIT`, which is the pull-request head for a workflow-cha
 7. **Book: install the pinned requirement.** Create a separate virtual environment, install the
    book's `requirements.txt`, print the toolkit version and the installed toolkit distribution.
 8. **Book: prove the toolkit is installed, not borrowed.** Require `PYTHONPATH` to be empty, import
-   `handbook_toolkit`, and assert its file is inside the book virtual environment and
+   `handbookforge`, and assert its file is inside the book virtual environment and
    `site-packages`.
 9. **Book: run the full checks.** Run `make full` and tee the log.
 10. **Report.** Append the per-log test summary and verbose skip count to the GitHub step summary,

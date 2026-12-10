@@ -7,11 +7,11 @@ from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
 import support
-from handbook_toolkit.build_types import BuildError
-from handbook_toolkit.docx_fields import Entry, cached_field, cached_links
-from handbook_toolkit.docx_pages import (ConvergenceError, Section, cache_page_numbers,
+from handbookforge.build_types import BuildError
+from handbookforge.docx_fields import Entry, cached_field, cached_links
+from handbookforge.docx_pages import (ConvergenceError, Section, cache_page_numbers,
     destination_name, destination_pages, logical_pages, numbering_sections)
-from handbook_toolkit.docx_xml import W, fields
+from handbookforge.docx_xml import W, fields
 
 
 def package(path: Path) -> None:
@@ -30,13 +30,13 @@ def package(path: Path) -> None:
 class DestinationTests(unittest.TestCase):
     def test_mapping_uses_written_bookmarks_not_caption_text(self):
         self.assertEqual(destination_name('B_some_5F'), 'B5Fsome5F5F')
-        with patch('handbook_toolkit.docx_pages._run', return_value='Page Destination Name\n 12 [ XYZ 0 0 null ] "B5Fsome5F5F"\n'):
+        with patch('handbookforge.docx_pages._run', return_value='Page Destination Name\n 12 [ XYZ 0 0 null ] "B5Fsome5F5F"\n'):
             self.assertEqual(destination_pages(Path('file.pdf'), {'B_some_5F'}), {'B_some_5F': 12})
 
     def test_missing_conflicting_and_ambiguous_destinations_fail(self):
         for text, names in [('', {'Missing'}), ('', {'A_B', 'A5FB'}),
             ('1 [ XYZ ] "Target"\n2 [ XYZ ] "Target"', {'Target'})]:
-            with self.subTest(text=text, names=names), patch('handbook_toolkit.docx_pages._run', return_value=text):
+            with self.subTest(text=text, names=names), patch('handbookforge.docx_pages._run', return_value=text):
                 with self.assertRaises(BuildError):
                     destination_pages(Path('file.pdf'), names)
 
@@ -74,7 +74,7 @@ class CacheTests(unittest.TestCase):
             return ET.fromstring(archive.read('word/document.xml'))
 
     def test_missing_optional_tools_leave_no_tab_pageref_or_dirty(self):
-        with patch('handbook_toolkit.docx_pages.shutil.which', return_value=None):
+        with patch('handbookforge.docx_pages.shutil.which', return_value=None):
             report = cache_page_numbers(self.docx, self.root)
             self.assertIn('titles-only', report['docx_page_numbers'])
             self.assertEqual(report['libreoffice'], 'unavailable')
@@ -88,11 +88,11 @@ class CacheTests(unittest.TestCase):
         def destinations(_pdf, marks):
             page = next(values)
             return {name: (page if name == 'Target' else 1) for name in marks}
-        with patch('handbook_toolkit.docx_pages.shutil.which', return_value='/tools/tool'), \
-             patch('handbook_toolkit.docx_pages._run', return_value='LibreOffice fixture'), \
-             patch('handbook_toolkit.docx_pages.font_environment', return_value={}), \
-             patch('handbook_toolkit.docx_pages.export_pdf', return_value=Path('fixture.pdf')) as export, \
-             patch('handbook_toolkit.docx_pages.destination_pages', side_effect=destinations):
+        with patch('handbookforge.docx_pages.shutil.which', return_value='/tools/tool'), \
+             patch('handbookforge.docx_pages._run', return_value='LibreOffice fixture'), \
+             patch('handbookforge.docx_pages.font_environment', return_value={}), \
+             patch('handbookforge.docx_pages.export_pdf', return_value=Path('fixture.pdf')) as export, \
+             patch('handbookforge.docx_pages.destination_pages', side_effect=destinations):
             report = cache_page_numbers(self.docx, self.root, required=required)
             return report, export.call_count
 
@@ -117,8 +117,8 @@ class CacheTests(unittest.TestCase):
                 self.simulate([7, 8], required=required)
 
     def test_failed_optional_probe_falls_back_and_required_probe_fails(self):
-        with patch('handbook_toolkit.docx_pages.shutil.which', return_value='/tools/tool'), \
-             patch('handbook_toolkit.docx_pages._run', side_effect=BuildError('timed out')):
+        with patch('handbookforge.docx_pages.shutil.which', return_value='/tools/tool'), \
+             patch('handbookforge.docx_pages._run', side_effect=BuildError('timed out')):
             result = cache_page_numbers(self.docx, self.root)
             self.assertIn('titles-only', result['docx_page_numbers'])
             self.assertFalse(self.read().findall('.//' + W + 'tab'))

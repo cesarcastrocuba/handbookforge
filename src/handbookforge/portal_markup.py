@@ -39,7 +39,7 @@ def icon(name: str) -> str:
 
 
 def resource(name: str) -> str:
-    text = files('handbook_toolkit').joinpath('render_data/portal', name).read_text(encoding='utf-8')
+    text = files('handbookforge').joinpath('render_data/portal', name).read_text(encoding='utf-8')
     return ICON.sub(lambda match: icon(match.group(1)), text)
 
 

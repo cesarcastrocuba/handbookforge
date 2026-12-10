@@ -11,7 +11,8 @@ downloads. The published books are listed in the library,
 **Template:** [`handbooks-template`](https://github.com/cesarcastrocuba/handbooks-template) ·
 **Documentation:** [docs/](docs/codebase-guide.md)
 
-Current versions: toolkit `0.25.0` (the HandbookForge site; `0.24.0` was the first release from
+Current versions: toolkit `0.26.0` in development (the package, command and module renamed to
+`handbookforge`), `0.25.0` released (the HandbookForge site; `0.24.0` was the first release from
 this repository, `HF-DEC-001`) and
 template `1.17.0`. Current status is in [`STATUS.md`](STATUS.md); decisions are in
 [`docs/decisions.md`](docs/decisions.md).
@@ -19,9 +20,9 @@ template `1.17.0`. Current status is in [`STATUS.md`](STATUS.md); decisions are 
 HandbookForge was split from `handbooks-hub` on 2026-12-10 (`HUB-DEC-066`). Its history up to
 toolkit 0.23.1 is the hub's history of `tools/`, `profiles/` and `template/`; the hub's change
 records and earlier decisions stay in the
-[hub repository](https://github.com/cesarcastrocuba/handbooks-hub/tree/main/sdd/changes). The Python
-distribution, the command and the module keep their names (`handbook-toolkit`,
-`handbook_toolkit`).
+[hub repository](https://github.com/cesarcastrocuba/handbooks-hub/tree/main/sdd/changes). Since 0.26.0
+the Python distribution, the command and the module are all `handbookforge` (`HF-DEC-002`); the old
+`handbook-toolkit` command and `handbook_toolkit` module remain as deprecated aliases until 1.0.0.
 
 ## Why it exists
 
@@ -33,15 +34,15 @@ its commit. Authors start from one template; readers find the books through the 
 ## What it does
 
 - **Validates** book descriptors, reading orders, manuscripts, editorial profiles and catalogs
-  (`handbook-toolkit verify`, `validate-*`).
+  (`handbookforge verify`, `validate-*`).
 - **Builds** a book commit into seven verified files: HTML reading site, PDF, Word, Markdown, source
-  archive, manifest and SHA-256 checksums (`handbook-toolkit build-book`), and the GitHub edition
+  archive, manifest and SHA-256 checksums (`handbookforge build-book`), and the GitHub edition
   for a book's `read` branch.
 - **Generates** cross-reference links, glossary pointers, an analytic Index, Document Control, cover
   pages, search and social metadata, when a book opts in.
 - **Publishes** through the book's own release workflow from the template: GitHub Release assets and
   a GitHub Pages reading site, then checks the deployed site.
-- **Renders the library portal** from a catalog (`handbook-toolkit build-portal`); the hub runs it
+- **Renders the library portal** from a catalog (`handbookforge build-portal`); the hub runs it
   with a pinned release.
 
 ## Technology stack
@@ -57,7 +58,7 @@ its commit. Authors start from one template; readers find the books through the 
 
 | Path | Purpose |
 | --- | --- |
-| `src/handbook_toolkit/` | The `handbook-toolkit` package |
+| `src/handbookforge/` | The `handbookforge` package |
 | `tests/` | Unit and build tests; `tests/fixtures/catalog.json` is a snapshot of the library catalog |
 | `scripts/` | Maintainer scripts: edition preview, template export, visual audit |
 | `template/book/` | The book template, exported to the `handbooks-template` mirror |
@@ -70,7 +71,7 @@ its commit. Authors start from one template; readers find the books through the 
 A book pins one commit of a release in its `requirements.txt`:
 
 ```text
-handbook-toolkit @ git+https://github.com/cesarcastrocuba/handbookforge.git@<full commit of vX.Y.Z>
+handbookforge @ git+https://github.com/cesarcastrocuba/handbookforge.git@<full commit of vX.Y.Z>
 ```
 
 Earlier pins on `handbooks-hub.git@<commit>#subdirectory=tools` keep installing: the hub's history

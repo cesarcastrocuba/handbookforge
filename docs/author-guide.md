@@ -13,7 +13,7 @@ behind each step.
 
 HandbookForge is a small, agent-neutral platform for independent handbooks:
 
-- **HandbookForge** owns shared contracts, the versioned `handbook-toolkit` package, the standard
+- **HandbookForge** owns shared contracts, the versioned `handbookforge` package, the standard
   editorial profile and the template.
 - **The hub** (`handbooks-hub`) is the library: the catalog of approved releases and the static
   portal. See the
@@ -90,7 +90,7 @@ manual catalog pull request. After the merge, the portal rebuilds automatically 
 
 ## What a release contains
 
-A release is built once, from the exact commit, by `handbook-toolkit build-book`. The toolkit
+A release is built once, from the exact commit, by `handbookforge build-book`. The toolkit
 currently produces seven files:
 
 | File | Content |

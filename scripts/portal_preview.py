@@ -15,10 +15,10 @@ from threading import Thread
 from urllib.parse import urlsplit, unquote
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
-from handbook_toolkit import design
-from handbook_toolkit.portal import build_portal, _repository_url
-from handbook_toolkit.portal_catalog import read_catalog
-from handbook_toolkit.portal_markup import TOOLS_MIN_BOOKS
+from handbookforge import design
+from handbookforge.portal import build_portal, _repository_url
+from handbookforge.portal_catalog import read_catalog
+from handbookforge.portal_markup import TOOLS_MIN_BOOKS
 
 
 class Links(HTMLParser):

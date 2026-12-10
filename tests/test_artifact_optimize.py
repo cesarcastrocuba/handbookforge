@@ -15,7 +15,7 @@ import zipfile
 import zlib
 
 import support
-from handbook_toolkit.artifact_optimize import (
+from handbookforge.artifact_optimize import (
     PNG_SIGNATURE,
     QPDF_MINIMUM_MAJOR,
     _chunk,
@@ -27,9 +27,9 @@ from handbook_toolkit.artifact_optimize import (
     qpdf_path,
     qpdf_version,
 )
-from handbook_toolkit.artifacts import archive_tree
-from handbook_toolkit.build import build_book
-from handbook_toolkit.build_types import BuildError
+from handbookforge.artifacts import archive_tree
+from handbookforge.build import build_book
+from handbookforge.build_types import BuildError
 from test_build import BUILD_AVAILABLE, PROFILE, commit_all, make_book
 
 
@@ -282,7 +282,7 @@ class PdfOptimizeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "book.pdf"
             path.write_bytes(_make_test_pdf(padding=2048))
-            from handbook_toolkit import artifact_optimize
+            from handbookforge import artifact_optimize
 
             original = artifact_optimize._pdf_pages
             calls = {"count": 0}

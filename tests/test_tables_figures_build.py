@@ -7,8 +7,8 @@ from unittest.mock import patch
 from test_build import make_book, commit_all, build_book, BUILD_AVAILABLE
 from test_figure_layout import png
 from html_support import Document
-from handbook_toolkit.artifact_optimize import _ihdr, png_pixels
-from handbook_toolkit.docx_xml import W
+from handbookforge.artifact_optimize import _ihdr, png_pixels
+from handbookforge.docx_xml import W
 
 
 

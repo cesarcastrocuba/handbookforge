@@ -66,7 +66,7 @@ python3 scripts/visual_audit.py compare --before /tmp/va-main --after /tmp/va-af
 
 `compare` writes a side-by-side sheet and the changed-pixel ratio for every screenshot that both
 captures share. `SITE` is the unpacked `book-html.zip`. `PORTAL` is the output of
-`python -m handbook_toolkit.portal catalog/catalog.json --output PORTAL --engine quarto`.
+`python -m handbookforge.portal catalog/catalog.json --output PORTAL --engine quarto`.
 
 **Owner acceptance checklist.** Before tagging a toolkit or template release, or dispatching a book
 release, the Owner downloads the artifact of the pull request that is about to merge
@@ -102,7 +102,7 @@ gh workflow run release.yml --ref main -f version=0.24.0 -f sha=<full commit of 
 ```
 
 It refuses to run when the commit is not on `main`, when `pyproject.toml` or
-`handbook_toolkit.__version__` at that commit name another version, when `CHANGELOG.md` has no
+`handbookforge.__version__` at that commit name another version, when `CHANGELOG.md` has no
 section for the version, or when the tag already exists; a tag is never moved. The release notes
 are that changelog section. Leave `dry_run` at its default (`true`) to run the checks alone.
 Releases up to `0.23.1` were tagged `toolkit-vX.Y.Z` in `handbooks-hub`; those tags stay there.
@@ -115,7 +115,7 @@ token cannot write to. The mirror's own `template-release` workflow creates it (
 
 ## Take a release into a book
 
-Books pin exact versions of `handbook-toolkit` and editorial profiles. Upgrades are deliberate,
+Books pin exact versions of `handbookforge` and editorial profiles. Upgrades are deliberate,
 reviewed changes; nothing upgrades automatically.
 
 ### Order of operations
@@ -158,14 +158,14 @@ reviewed changes; nothing upgrades automatically.
 4. **Update dependency commit [Implementer]**:
    Update `requirements.txt` to reference the exact reviewed HandbookForge commit SHA for the target toolkit:
    ```text
-   handbook-toolkit @ git+https://github.com/cesarcastrocuba/handbookforge.git@<reviewed-commit-sha>
+   handbookforge @ git+https://github.com/cesarcastrocuba/handbookforge.git@<reviewed-commit-sha>
    ```
 
 5. **Reinstall toolkit [Implementer]**:
    ```bash
    source .venv/bin/activate
    python3 -m pip install --upgrade -r requirements.txt
-   handbook-toolkit version
+   handbookforge version
    ```
 
 6. **Execute local verification and artifact build [Implementer]**:
@@ -176,7 +176,7 @@ reviewed changes; nothing upgrades automatically.
    *(Note: `make full` builds artifacts only in books whose Makefile runs the build, such as those
    using `template/book/Makefile`, which writes to `$(OUTPUT)`. `build-book` refuses to overwrite
    existing output, so remove the configured output directory before building again. A book whose
-   `make full` runs no build, such as `handbook-sample-01`, must run `handbook-toolkit build-book`
+   `make full` runs no build, such as `handbook-sample-01`, must run `handbookforge build-book`
    directly before step 7; its publication workflow does the same.)*
 
 7. **Inspect rendered outputs [Implementer]**:

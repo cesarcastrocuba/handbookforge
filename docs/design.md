@@ -21,9 +21,9 @@ covers and a strip of three paths, and the guide cards dropped their illustrated
 
 | Path | Purpose | License |
 | --- | --- | --- |
-| `src/handbook_toolkit/design/tokens.json` | Semantic values for every surface | MIT, as toolkit code |
-| `src/handbook_toolkit/schemas/design-tokens.schema.json` | Shape contract for the token document | MIT, as toolkit code |
-| `src/handbook_toolkit/design.py` | Loader, role checks and WCAG contrast validation | MIT, as toolkit code |
+| `src/handbookforge/design/tokens.json` | Semantic values for every surface | MIT, as toolkit code |
+| `src/handbookforge/schemas/design-tokens.schema.json` | Shape contract for the token document | MIT, as toolkit code |
+| `src/handbookforge/design.py` | Loader, role checks and WCAG contrast validation | MIT, as toolkit code |
 | `tests/test_design.py` | Completeness, contrast and packaging tests | MIT, as toolkit code |
 | `tests/test_design_conformance.py` | Conformance of every generated surface with the tokens | MIT, as toolkit code |
 | `docs/design.md` | This contract and its rationale | CC BY-SA 4.0 |
@@ -450,7 +450,7 @@ checked against its packaged drawing and the tokens.
 
 ## Living design page and portal parity
 
-`handbook-toolkit design-preview --output DIR` renders the living contract with Quarto 1.11.9.
+`handbookforge design-preview --output DIR` renders the living contract with Quarto 1.11.9.
 The same page is `design.html` in the deployed portal website. Colour swatches and measured ratios,
 type scale and component specimens come from the packaged contract, with light/dark controls and
 no separate preview palette. Source is versioned under `render_data/portal/`, replacing a private,

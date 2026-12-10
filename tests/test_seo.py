@@ -15,8 +15,8 @@ import zipfile
 
 from test_build import BUILD_AVAILABLE, PROFILE, commit_all, make_book
 
-from handbook_toolkit.artifacts import SITEMAP_NAMESPACE
-from handbook_toolkit.book_seo import (
+from handbookforge.artifacts import SITEMAP_NAMESPACE
+from handbookforge.book_seo import (
     MAX_DESCRIPTION_CHARS,
     PageSpec,
     build_jsonld_blocks,
@@ -492,7 +492,7 @@ class SeoBuildTests(unittest.TestCase):
                 encoding="utf-8",
             )
             commit = commit_all(repo, "a GitHub repository for the reading site")
-            from handbook_toolkit.build import build_book
+            from handbookforge.build import build_book
 
             out1 = root / "dist1"
             out2 = root / "dist2"
@@ -588,7 +588,7 @@ class SeoBuildTests(unittest.TestCase):
                 encoding="utf-8",
             )
             commit = commit_all(repo, "a released edition with metadata")
-            from handbook_toolkit.build import build_book
+            from handbookforge.build import build_book
 
             output = root / "dist"
             build_book(repo, commit, output, profile=PROFILE, mode="section-pilot", optimize=False)

@@ -5,10 +5,10 @@ import tempfile
 import unittest
 import yaml
 import support
-from handbook_toolkit.books import validate_book
-from handbook_toolkit.validation import load_document
-from handbook_toolkit.build_types import BuildError
-from handbook_toolkit.xref_links import (
+from handbookforge.books import validate_book
+from handbookforge.validation import load_document
+from handbookforge.build_types import BuildError
+from handbookforge.xref_links import (
     heading_id,
     link_references,
     stage_cross_references,
@@ -34,7 +34,7 @@ class CrossReferenceTests(unittest.TestCase):
                     descriptor,
                     load_document(
                         support.REPO_ROOT
-                        / "src/handbook_toolkit/schemas/book.schema.json"
+                        / "src/handbookforge/schemas/book.schema.json"
                     ),
                 ).ok
             )
@@ -47,7 +47,7 @@ class CrossReferenceTests(unittest.TestCase):
                         descriptor,
                         load_document(
                             support.REPO_ROOT
-                            / "src/handbook_toolkit/schemas/book.schema.json"
+                            / "src/handbookforge/schemas/book.schema.json"
                         ),
                     ).ok
                 )
@@ -58,7 +58,7 @@ class CrossReferenceTests(unittest.TestCase):
                     descriptor,
                     load_document(
                         support.REPO_ROOT
-                        / "src/handbook_toolkit/schemas/book.schema.json"
+                        / "src/handbookforge/schemas/book.schema.json"
                     ),
                 ).ok
             )
@@ -261,7 +261,7 @@ See Chapter 2 and Section 1.2.
             )
 
     def test_native_front_back_appendix_and_custom_caption_assignments(self):
-        from handbook_toolkit.build_staging import _prepare_render
+        from handbookforge.build_staging import _prepare_render
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

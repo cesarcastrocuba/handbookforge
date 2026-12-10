@@ -2,7 +2,7 @@
 
 import unittest
 
-from handbook_toolkit.print_layout import (
+from handbookforge.print_layout import (
     DEFAULT_RUNNING_HEADER,
     document_control_table,
     edition_date,

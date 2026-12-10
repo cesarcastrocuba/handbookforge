@@ -1,5 +1,5 @@
 PYTHON ?= python3
-TOOLKIT = PYTHONPATH=src $(PYTHON) -m handbook_toolkit
+TOOLKIT = PYTHONPATH=src $(PYTHON) -m handbookforge
 
 .PHONY: check full test verify verify-full clean
 

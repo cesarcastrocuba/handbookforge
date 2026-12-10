@@ -1,5 +1,5 @@
-"""Allow ``python -m handbook_toolkit``."""
+"""Allow the deprecated ``python -m handbook_toolkit``."""
 
-from .cli import main
+from handbookforge.cli import legacy_main
 
-raise SystemExit(main())
+raise SystemExit(legacy_main())

@@ -7,7 +7,7 @@ What changes and why. Link the decision (`HF-DEC-NNN`) and any issue.
 - Change record:
 - Write set (files/components):
 - Out of scope:
-- Does this change a shared contract (`src/handbook_toolkit/schemas/`, `profiles/`, toolkit CLI, catalog schema)? Yes / No
+- Does this change a shared contract (`src/handbookforge/schemas/`, `profiles/`, toolkit CLI, catalog schema)? Yes / No
 - Does this change licensing or attribution? Yes / No
 
 ## Validation

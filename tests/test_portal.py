@@ -14,14 +14,14 @@ from unittest.mock import patch
 
 import support
 from html_support import Document
-from handbook_toolkit import design
-from handbook_toolkit.artifacts import hidden_site_paths
-from handbook_toolkit.catalog import ASSET_FILES
-from handbook_toolkit.portal import CATEGORIES, FORGE_SITE_URL, FORMATS, HUB_URL, build_portal
-from handbook_toolkit.portal_catalog import read_catalog
-from handbook_toolkit import portal_seo
-from handbook_toolkit.portal_quarto import SITE_URL, stage_site
-from handbook_toolkit.validation import load_packaged_schema
+from handbookforge import design
+from handbookforge.artifacts import hidden_site_paths
+from handbookforge.catalog import ASSET_FILES
+from handbookforge.portal import CATEGORIES, FORGE_SITE_URL, FORMATS, HUB_URL, build_portal
+from handbookforge.portal_catalog import read_catalog
+from handbookforge import portal_seo
+from handbookforge.portal_quarto import SITE_URL, stage_site
+from handbookforge.validation import load_packaged_schema
 
 
 def document_with_assets():
@@ -118,7 +118,7 @@ class PortalTests(unittest.TestCase):
 
     def test_write_failure_cleans_private_staging(self):
         support.write_json(self.catalog,{'schema_version':'1.0','books':[]})
-        with patch('handbook_toolkit.portal.Path.write_text',side_effect=OSError('disk failure')):
+        with patch('handbookforge.portal.Path.write_text',side_effect=OSError('disk failure')):
             with self.assertRaises(OSError):build_portal(self.catalog,self.output)
         self.assertFalse(self.output.exists())
         self.assertFalse(list(self.root.glob('.portal-*')))
@@ -174,7 +174,7 @@ class PortalTests(unittest.TestCase):
 
     def test_library_tools_appear_from_six_books(self):
         """Author, search and sort are noise with a short list; the topic buttons stay (change 0136)."""
-        from handbook_toolkit import portal_markup
+        from handbookforge import portal_markup
         books = self.with_authors(['Zoe Author'], ['Álvaro Author'])['books']
         short = portal_markup.library_page(books)
         self.assertNotIn('id="author"', short)
@@ -205,7 +205,7 @@ class PortalTests(unittest.TestCase):
         article = self.build(document).find('article')[0]
         links = [node for node in article.find('a') if node.attrs.get('href') == url]
         self.assertEqual([node.text() for node in links], ['Read on GitHub'])
-        from handbook_toolkit import portal_markup
+        from handbookforge import portal_markup
         self.assertNotIn('Read on GitHub', portal_markup.card(document_with_assets()['books'][0]))
 
     def test_a_catalog_without_authors_keeps_the_card_clean(self):
@@ -272,12 +272,12 @@ class PortalTests(unittest.TestCase):
                 browser.close()
 
     def test_default_generator_remains_legacy_until_weight_parity(self):
-        with patch('handbook_toolkit.portal_quarto.build_quarto_portal',side_effect=AssertionError('candidate deployed')):
+        with patch('handbookforge.portal_quarto.build_quarto_portal',side_effect=AssertionError('candidate deployed')):
             self.assertTrue(self.build(support.catalog_document()).find('article'))
 
     def test_failed_quarto_render_cleans_staging_without_output(self):
         support.write_json(self.catalog,support.catalog_document())
-        with patch('handbook_toolkit.portal_quarto._run',side_effect=['1.11.9',ValueError('renderer failed')]):
+        with patch('handbookforge.portal_quarto._run',side_effect=['1.11.9',ValueError('renderer failed')]):
             with self.assertRaisesRegex(ValueError,'renderer failed'):
                 build_portal(self.catalog,self.output,engine='quarto')
         self.assertFalse(self.output.exists())
@@ -657,7 +657,7 @@ class QuartoPortalTests(unittest.TestCase):
         catalog = self.root / 'authors.json'
         support.write_json(catalog, document)
         from unittest import mock
-        from handbook_toolkit import portal_markup
+        from handbookforge import portal_markup
         with mock.patch.object(portal_markup, 'TOOLS_MIN_BOOKS', 1):
             site = build_portal(catalog, self.root / 'authors-site', engine='quarto').parent
         with sync_playwright() as playwright:
@@ -1294,9 +1294,9 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertEqual(
             [group.find('h3')[0].text() for group in groups],
             ['Writing', 'Building', 'Checking', 'Publishing', 'Design'])
-        from handbook_toolkit import __version__ as toolkit_version
+        from handbookforge import __version__ as toolkit_version
         toolkit_rows = [row for group in groups for row in group.find('li')
-                        if row.find('b') and row.find('b')[0].text() == 'handbook-toolkit']
+                        if row.find('b') and row.find('b')[0].text() == 'handbookforge']
         self.assertEqual(len(toolkit_rows), 3)
         for row in toolkit_rows:
             self.assertEqual(
@@ -1364,7 +1364,7 @@ class QuartoPortalTests(unittest.TestCase):
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest('Playwright is installed by the edition-preview job')
-        from handbook_toolkit.portal_quarto import PAGES
+        from handbookforge.portal_quarto import PAGES
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
@@ -1396,7 +1396,7 @@ class QuartoPortalTests(unittest.TestCase):
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest('Playwright is installed by the edition-preview job')
-        from handbook_toolkit.portal_quarto import PAGES
+        from handbookforge.portal_quarto import PAGES
         # The measured library column before change 0094: 947 px at 992 and 1135 px at both
         # desktop widths. Guide pages reserve a rail (change 0123) and are checked by
         # test_guide_pages_share_the_home_width_without_overflow instead.
@@ -1718,7 +1718,7 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertEqual([str(name) for name in first if first[name]!=repeated[name]],[])
 
     def test_empty_candidate_and_standalone_design_are_honest(self):
-        from handbook_toolkit.portal_quarto import build_quarto_portal
+        from handbookforge.portal_quarto import build_quarto_portal
         catalog=self.root/'empty.json';support.write_json(catalog,{'schema_version':'1.0','books':[]})
         path=build_portal(catalog,self.root/'empty',engine='quarto')
         tree=Document(path.read_text()).root
@@ -1916,7 +1916,7 @@ class PortalSearchMetadataUnitTests(unittest.TestCase):
     def test_sitemap_gains_the_last_commit_date_of_each_page(self):
         with tempfile.TemporaryDirectory() as temp:
             repo = Path(temp) / "repo"
-            source = repo / "src/handbook_toolkit/render_data/portal/page.qmd"
+            source = repo / "src/handbookforge/render_data/portal/page.qmd"
             source.parent.mkdir(parents=True)
             source.write_text("page\n")
             for arguments in (
@@ -1974,13 +1974,13 @@ class PortalSearchMetadataTests(unittest.TestCase):
         # dates would be absent and a vacuous assertion would pass.
         repo = root / 'repo'
         sources = [
-            'src/handbook_toolkit/render_data/portal/index.qmd',
-            'src/handbook_toolkit/render_data/portal/library.html',
-            'src/handbook_toolkit/render_data/portal/design.qmd',
-            'src/handbook_toolkit/portal_markup.py',
-            'src/handbook_toolkit/portal_design.py',
+            'src/handbookforge/render_data/portal/index.qmd',
+            'src/handbookforge/render_data/portal/library.html',
+            'src/handbookforge/render_data/portal/design.qmd',
+            'src/handbookforge/portal_markup.py',
+            'src/handbookforge/portal_design.py',
         ]
-        sources += [f'src/handbook_toolkit/render_data/portal/{name}.qmd'
+        sources += [f'src/handbookforge/render_data/portal/{name}.qmd'
                     for name in ('how-it-works', 'create', 'agents', 'publishing',
                                  'contribute', 'stack', 'faq')]
         for source in sources:

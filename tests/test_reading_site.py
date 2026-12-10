@@ -15,10 +15,10 @@ import zlib
 import tinycss2
 import yaml
 import support
-from handbook_toolkit import design, site_chrome
-from handbook_toolkit.artifact_optimize import png_pixels
-from handbook_toolkit.build import BuildError
-from handbook_toolkit.reading_site import (
+from handbookforge import design, site_chrome
+from handbookforge.artifact_optimize import png_pixels
+from handbookforge.build import BuildError
+from handbookforge.reading_site import (
     _add_star_link, chapter_header_html, cover_status, first_reading_page, mark_table_scrollers_html,
     prepare_reading_site, release_links, site_url,
 )
@@ -176,7 +176,7 @@ class ReadingSiteTests(unittest.TestCase):
         self.assertNotIn('toc', front)
 
     def test_the_progress_bar_is_hidden_until_the_scroll_timeline_drives_it(self):
-        css = (support.SRC / 'handbook_toolkit/render_data/html/reading.css').read_text()
+        css = (support.SRC / 'handbookforge/render_data/html/reading.css').read_text()
         declarations = rule_declarations(css, 'body::before')
         self.assertEqual(declarations['transform'], 'scaleX(0)')
         self.assertEqual(declarations['animation-timeline'], 'scroll(root block)')
@@ -202,7 +202,7 @@ class ReadingSiteTests(unittest.TestCase):
         self.assertEqual(motion_violations(design.book_layout_css()), [])
         self.assertEqual(motion_violations(design.book_theme_css()), [])
         self.assertEqual(motion_violations(design.portal_layout_css()), [])
-        for path in (support.SRC / 'handbook_toolkit/render_data').rglob('*.css'):
+        for path in (support.SRC / 'handbookforge/render_data').rglob('*.css'):
             with self.subTest(stylesheet=path.name):
                 self.assertEqual(motion_violations(path.read_text()), [])
         self.assertEqual(motion_violations('a {transition: color 1s}'), ['transition'])
@@ -1451,8 +1451,8 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
         (root / 'references.qmd').write_text(
             '# references\n\nShort page.\n\n## Section\n\nShort section.\n', encoding='utf-8')
         style = design.book_theme_css() + design.book_layout_css() + design.reading_css()
-        nav = (support.SRC / 'handbook_toolkit/render_data/html/reading-nav.js').read_text()
-        palette = (support.SRC / 'handbook_toolkit/render_data/html/search-palette.js').read_text()
+        nav = (support.SRC / 'handbookforge/render_data/html/reading-nav.js').read_text()
+        palette = (support.SRC / 'handbookforge/render_data/html/search-palette.js').read_text()
         # Files, not inline text: Quarto passes inline includes to Pandoc as one argument, and the
         # whole chrome passes the operating system's per-argument limit.
         (root / 'chrome-head.html').write_text('<style>' + style + '</style>', encoding='utf-8')
@@ -1470,7 +1470,7 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
         cls.site = root / '_site'
         site_chrome.apply_book_site(cls.site)
         two = cls.site / 'two.html'
-        track = (support.SRC / 'handbook_toolkit/render_data/html/chapter-header.js').read_text()
+        track = (support.SRC / 'handbookforge/render_data/html/chapter-header.js').read_text()
         two.write_text(chapter_header_html(two.read_text(encoding='utf-8'), kind='chapter', number=2, total=3)
                        .replace('</body>', f'<script id="handbook-chapter-track">{track}</script></body>'),
                        encoding='utf-8')

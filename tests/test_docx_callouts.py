@@ -7,12 +7,12 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-from handbook_toolkit.docx_pages import export_pdf, font_environment
-from handbook_toolkit.docx_post import CALLOUT_STYLE, _wrap_callout_box
-from handbook_toolkit.docx_tables import keep_fitting_tables, keep_leadins, release_callout_keeps
+from handbookforge.docx_pages import export_pdf, font_environment
+from handbookforge.docx_post import CALLOUT_STYLE, _wrap_callout_box
+from handbookforge.docx_tables import keep_fitting_tables, keep_leadins, release_callout_keeps
 from unittest.mock import patch
 import zipfile
-from handbook_toolkit.docx_xml import W
+from handbookforge.docx_xml import W
 from test_figure_place import FONTS, _package, paragraph
 
 
@@ -211,7 +211,7 @@ class CalloutBoxTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp:
                 path = Path(tmp) / "book.docx"
                 _package(path, body)
-                with patch("handbook_toolkit.docx_tables.shutil.which", return_value=None):
+                with patch("handbookforge.docx_tables.shutil.which", return_value=None):
                     report = keep_fitting_tables(path, FONTS, required=False, **options)
                 root = ET.fromstring(zipfile.ZipFile(path).read("word/document.xml"))
             return report, root

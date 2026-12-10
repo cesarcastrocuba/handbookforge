@@ -1,6 +1,6 @@
 """Installation-boundary tests.
 
-These tests simulate an installed package by copying only ``handbook_toolkit`` (including its bundled
+These tests simulate an installed package by copying only ``handbookforge`` (including its bundled
 schemas) into an isolated directory, then running the CLI from a book directory that has a decoy
 ``schemas/`` directory. If schema resolution ever falls back to the book root, the decoy schema makes
 the validation fail. The test therefore proves the installed toolkit is self-contained.
@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402
 
-PACKAGE_SOURCE = support.TOOLS_ROOT / "src" / "handbook_toolkit"
+PACKAGE_SOURCE = support.TOOLS_ROOT / "src" / "handbookforge"
 DECOY_SCHEMAS = ("book.schema.json", "catalog.schema.json", "profile.schema.json")
 
 
@@ -50,7 +50,7 @@ class InstalledPackageTests(unittest.TestCase):
             [
                 sys.executable,
                 "-c",
-                "import handbook_toolkit; print(handbook_toolkit.__file__)",
+                "import handbookforge; print(handbookforge.__file__)",
             ],
             cwd=book,
             env=environment,
@@ -64,7 +64,7 @@ class InstalledPackageTests(unittest.TestCase):
             [
                 sys.executable,
                 "-m",
-                "handbook_toolkit",
+                "handbookforge",
                 "--root",
                 str(book),
                 "validate-book",
@@ -84,10 +84,10 @@ class InstalledPackageTests(unittest.TestCase):
             site = root / "site"
             shutil.copytree(
                 PACKAGE_SOURCE,
-                site / "handbook_toolkit",
+                site / "handbookforge",
                 ignore=shutil.ignore_patterns("__pycache__"),
             )
-            self.assertTrue((site / "handbook_toolkit/schemas/book.schema.json").is_file())
+            self.assertTrue((site / "handbookforge/schemas/book.schema.json").is_file())
 
             book = self._copy_book(root)
             result = self._run(site, book)
@@ -97,7 +97,7 @@ class InstalledPackageTests(unittest.TestCase):
     def test_zip_imported_package_uses_bundled_schemas(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            archive = root / "handbook_toolkit.zip"
+            archive = root / "handbookforge.zip"
             with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
                 for path in PACKAGE_SOURCE.rglob("*"):
                     if path.is_file() and "__pycache__" not in path.parts:
@@ -113,7 +113,7 @@ class InstalledPackageTests(unittest.TestCase):
             (support.TOOLS_ROOT / "pyproject.toml").read_text(encoding="utf-8")
         )
         package_data = configuration["tool"]["setuptools"]["package-data"]
-        self.assertIn("schemas/*.json", package_data["handbook_toolkit"])
+        self.assertIn("schemas/*.json", package_data["handbookforge"])
 
 
 if __name__ == "__main__":

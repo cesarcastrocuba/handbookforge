@@ -9,11 +9,11 @@ import zipfile
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-from handbook_toolkit.build import build_book
-from handbook_toolkit.build_staging import _transform_chapter
-from handbook_toolkit.build_identity import PREVIEW_SUFFIX, validation_version
-from handbook_toolkit.build_types import BuildError
-from handbook_toolkit.print_layout import (
+from handbookforge.build import build_book
+from handbookforge.build_staging import _transform_chapter
+from handbookforge.build_identity import PREVIEW_SUFFIX, validation_version
+from handbookforge.build_types import BuildError
+from handbookforge.print_layout import (
     extract_document_control_version,
     has_document_control_table,
     inject_document_control,

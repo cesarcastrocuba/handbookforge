@@ -18,7 +18,7 @@ python3 -m pip install -r requirements-dev.txt
 
 The checks need Python and the packages in `requirements-dev.txt`: the toolkit with `jsonschema` and
 `PyYAML`, plus `fonttools` and `brotli` for the font tests. Rendering runs through
-`handbook-toolkit build-book` and needs Quarto `1.11.9` and Poppler `pdfinfo`; the checks above do not
+`handbookforge build-book` and needs Quarto `1.11.9` and Poppler `pdfinfo`; the checks above do not
 run it.
 
 ## Checks
@@ -55,7 +55,7 @@ run, say so in the change record; do not claim it passed.
 
 ## Changing shared contracts
 
-Changes to `src/handbook_toolkit/schemas/`, `profiles/`, the toolkit CLI or the catalog schema affect every book. Treat them as
+Changes to `src/handbookforge/schemas/`, `profiles/`, the toolkit CLI or the catalog schema affect every book. Treat them as
 versioned API changes:
 
 1. Record a proposal in the pull request and, when the Owner decides, in `docs/decisions.md`.
@@ -70,7 +70,7 @@ versioned API changes:
 Books are independent public repositories created from `template/book/`. The generated mirror
 `cesarcastrocuba/handbooks-template` provides **Use this template**, and
 [`docs/author-guide.md`](docs/author-guide.md) describes the whole path from creation to listing. The
-template copy is owned by the book: it pins an exact `handbook-toolkit` version, keeps its tests with
+template copy is owned by the book: it pins an exact `handbookforge` version, keeps its tests with
 its content, and runs its own `make check` and release workflows.
 
 A book is listed only after an approved release. The first listing and every withdrawal are manual

@@ -6,9 +6,9 @@ import tempfile
 import unittest
 import zlib
 
-from handbook_toolkit.artifact_optimize import PNG_SIGNATURE, _chunk, _chunks, _ihdr, png_pixels
-from handbook_toolkit.figure_layout import png_size
-from handbook_toolkit.print_figures import (
+from handbookforge.artifact_optimize import PNG_SIGNATURE, _chunk, _chunks, _ihdr, png_pixels
+from handbookforge.figure_layout import png_size
+from handbookforge.print_figures import (
     PRINT_FIGURES,
     stage_print_figures,
     transparent_png,

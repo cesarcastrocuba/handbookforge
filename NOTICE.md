@@ -26,7 +26,7 @@ remains unchanged and is not a dependency.
 
 ## Bundled render resources
 
-The toolkit ships third-party files under `src/handbook_toolkit/render_data/` so that builds
+The toolkit ships third-party files under `src/handbookforge/render_data/` so that builds
 are reproducible. They are not covered by this repository's MIT or CC BY-SA licenses.
 
 | Resource | Version and upstream | License |

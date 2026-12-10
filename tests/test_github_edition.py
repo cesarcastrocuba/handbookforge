@@ -10,8 +10,8 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402,F401
-from handbook_toolkit.build_types import BuildError  # noqa: E402
-from handbook_toolkit.github_edition import (  # noqa: E402
+from handbookforge.build_types import BuildError  # noqa: E402
+from handbookforge.github_edition import (  # noqa: E402
     anchor_headings,
     mark_entries,
     place_markers,

@@ -3,6 +3,20 @@
 Books pin exact toolkit and profile versions. Upgrades are deliberate changes reviewed like any
 other contribution; nothing upgrades automatically.
 
+## Example: toolkit 0.25.0 to 0.26.0 (the rename to `handbookforge`)
+
+1. 0.26.0 renames the Python distribution, the command and the module from `handbook-toolkit` /
+   `handbook_toolkit` to `handbookforge` (`HF-DEC-002`). In `requirements.txt` the requirement name
+   must change with the pin, because pip checks it against the package metadata:
+   `handbookforge @ git+https://github.com/cesarcastrocuba/handbookforge.git@<full commit of v0.26.0>`.
+   Set `toolkit: "0.26.0"` in `book.yaml`; the field keeps its name. The profile stays `1.1.0`.
+2. The book's workflows and `Makefile` may keep calling `handbook-toolkit`, `toolkit-venv` and
+   `python3 -m handbook_toolkit.site_check` for now: 0.26.0 installs both commands and the old module
+   name loads the new one, printing a deprecation notice. Template `1.18.0` uses the new names;
+   copy its workflows when convenient. The aliases are removed in 1.0.0.
+3. No builder changed, so the editions build as on 0.25.0 apart from the version strings, and no
+   desktop Word check is needed. Published editions keep their old pins and are not touched.
+
 ## Example: toolkit 0.23.x (hub) to 0.25.0 (HandbookForge)
 
 1. The toolkit moved to HandbookForge (`HUB-DEC-066`, `HF-DEC-001`). Replace the pin line in
@@ -246,7 +260,7 @@ that it has not applied yet.
 2. Update the book's release workflow from template 1.6.0: export `page_url` from the deploy job,
    then add its dependent, read-only `verify` job. It checks out without persisted credentials,
    installs the pinned toolkit, passes `needs.deploy.outputs.page_url` through `PAGE_URL`, and
-   runs `python3 -m handbook_toolkit.site_check "$PAGE_URL"`. Do not import hub scripts or add
+   runs `python3 -m handbookforge.site_check "$PAGE_URL"`. Do not import hub scripts or add
    a second deployment; the check inspects the site that was just deployed.
 3. For neutral review checklists, use
    `::: {.callout-note .review appearance="simple" icon=false title="Review Checklist"}`.
@@ -288,7 +302,7 @@ rendered review before requesting approval.
 
 Update `book.yaml` and the reviewed commit pin in `requirements.txt` to toolkit 0.10.2. Install
 `libreoffice-writer` alongside `poppler-utils` in the book's release workflow, and pass
-`--require-page-numbers` to `handbook-toolkit build-book`. Run local `make full`; a strict local
+`--require-page-numbers` to `handbookforge build-book`. Run local `make full`; a strict local
 build can use `make build BUILD_FLAGS=--require-page-numbers` with the current template Makefile.
 No manuscript edit or profile change is required. The template's released toolkit pin changes
 separately; copying the toolkit's implementation into a book is not an upgrade.
@@ -445,7 +459,7 @@ sed -i 's/^  version: .*/  version: "1.0.0"/' book.yaml
 # Replace the toolkit commit in requirements.txt with the reviewed commit
 source .venv/bin/activate
 python3 -m pip install --upgrade -r requirements.txt
-handbook-toolkit version
+handbookforge version
 make check
 make full
 ```

@@ -9,7 +9,7 @@ Terms as HandbookForge's code, contracts and records use them.
 | **HandbookForge** | This repository: toolkit, profile, template and their contracts. It holds no book content. |
 | **Hub** | The library repository `handbooks-hub`: the catalog of approved releases and the deployed portal. Until 2026-12-10 it also held the toolkit (`HUB-DEC-066`). |
 | **Book repository** | An independent repository created from the template that owns one handbook's manuscript, release and reading site. |
-| **Toolkit** | The `handbook-toolkit` Python package of HandbookForge, tagged `vX.Y.Z` (`toolkit-vX.Y.Z` in the hub up to 0.23.1). Books install the exact tag their `book.yaml` pins. |
+| **Toolkit** | The `handbookforge` Python package of HandbookForge, tagged `vX.Y.Z` (`toolkit-vX.Y.Z` in the hub up to 0.23.1). Books install the exact tag their `book.yaml` pins. |
 | **Template** | `template/book/`, a complete starter book repository, versioned and tagged `template-vX.Y.Z`. |
 | **Template mirror** | The `handbooks-template` repository, generated from `template/book/` by `scripts/export_template.py` and marked as a GitHub template. |
 | **Sample book** | `handbook-sample-01`, the book that exercises every feature of the template. |

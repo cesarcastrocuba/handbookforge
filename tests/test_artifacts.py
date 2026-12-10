@@ -8,7 +8,7 @@ from zipfile import ZipFile, ZipInfo
 import yaml
 
 import support  # noqa: F401
-from handbook_toolkit.artifacts import archive_tree, inspect_payload, omit_sitemap_times
+from handbookforge.artifacts import archive_tree, inspect_payload, omit_sitemap_times
 
 
 class ArtifactTests(unittest.TestCase):
@@ -136,11 +136,11 @@ class ArtifactTests(unittest.TestCase):
 
     def test_zip_bounds_and_encryption_fail_as_structured_issues(self):
         output = self.site("a sufficiently long HTML fixture")
-        with patch("handbook_toolkit.artifacts.MAX_MEMBER_BYTES", 8):
+        with patch("handbookforge.artifacts.MAX_MEMBER_BYTES", 8):
             self.assertTrue(inspect_payload(output, "html"))
         info = ZipInfo("index.html")
         info.flag_bits = 1
-        with patch("handbook_toolkit.artifacts.ZipFile.infolist", return_value=[info]):
+        with patch("handbookforge.artifacts.ZipFile.infolist", return_value=[info]):
             issues = inspect_payload(output, "html")
             self.assertTrue(any("encrypted" in issue.message for issue in issues))
 

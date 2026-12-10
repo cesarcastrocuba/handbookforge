@@ -10,7 +10,7 @@ from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parents[1]
 SCRIPT = TOOLS / "scripts/generate_reference_docx.py"
-PACKAGED = TOOLS / "src/handbook_toolkit/render_data/docx/reference.docx"
+PACKAGED = TOOLS / "src/handbookforge/render_data/docx/reference.docx"
 
 
 class ReferenceDocxTests(unittest.TestCase):

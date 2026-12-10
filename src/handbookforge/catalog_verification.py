@@ -69,7 +69,7 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
 def _request_headers(host: str) -> dict[str, str]:
     """Headers for one request. The token, when set, goes to the GitHub API host and nowhere else."""
 
-    headers = {"User-Agent": "handbook-toolkit-release-verifier"}
+    headers = {"User-Agent": "handbookforge-release-verifier"}
     if host != API_HOST:
         return headers
     headers.update({"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})

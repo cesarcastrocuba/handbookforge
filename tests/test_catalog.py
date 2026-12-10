@@ -10,8 +10,8 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402
-from handbook_toolkit.catalog import ASSET_FILES, validate_catalog  # noqa: E402
-from handbook_toolkit.validation import load_schema  # noqa: E402
+from handbookforge.catalog import ASSET_FILES, validate_catalog  # noqa: E402
+from handbookforge.validation import load_schema  # noqa: E402
 
 
 class CatalogTests(unittest.TestCase):

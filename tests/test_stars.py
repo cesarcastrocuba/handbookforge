@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 import support  # noqa: F401  (puts the toolkit on the path)
-from handbook_toolkit import stars
+from handbookforge import stars
 
 
 class FakeResponse(io.BytesIO):
@@ -81,7 +81,7 @@ class StarTests(unittest.TestCase):
 
     def test_the_reading_site_source_link_carries_the_star_count(self):
         from unittest.mock import patch
-        from handbook_toolkit.reading_site import _add_star_link
+        from handbookforge.reading_site import _add_star_link
         config = {'repo-url': 'https://github.com/owner/book',
                   'navbar': {'right': [{'text': 'Source', 'href': 'https://github.com/owner/book/tree/main'}]}}
         with patch.dict('os.environ', {'HANDBOOK_STAR_COUNTS': '{"owner/book": 1234}'}, clear=True):

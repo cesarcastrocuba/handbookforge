@@ -14,7 +14,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402
-from handbook_toolkit.manuscript import validate_manuscript  # noqa: E402
+from handbookforge.manuscript import validate_manuscript  # noqa: E402
 
 SECTION = """\
 ## 2.2 The Brief as a Decision Record

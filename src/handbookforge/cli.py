@@ -183,13 +183,13 @@ def command_design_preview(args: argparse.Namespace) -> int:
 
 
 def command_version(_args: argparse.Namespace) -> int:
-    print(f"handbook-toolkit {__version__}")
+    print(f"handbookforge {__version__}")
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="handbook-toolkit",
+        prog="handbookforge",
         description="Deterministic validators and shared tooling for handbook repositories.",
     )
     parser.add_argument(
@@ -312,6 +312,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     return int(args.func(args))
+
+
+def legacy_main(argv: list[str] | None = None) -> int:
+    """The deprecated ``handbook-toolkit`` command: same behaviour, with a notice on stderr."""
+    print("handbook-toolkit is now handbookforge; the old name is removed in 1.0.0",
+          file=sys.stderr)
+    return main(argv)
 
 
 if __name__ == "__main__":  # pragma: no cover

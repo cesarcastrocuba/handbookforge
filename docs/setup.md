@@ -10,7 +10,7 @@ published handbook needs no installation.
 | Reader of a published handbook | A browser and the book's reading site or release downloads | Python, Git, Quarto |
 | Contributor to HandbookForge | Git, Python 3.11+, pip, venv; `make` unless using the no-make path | Quarto, Poppler, PDF/DOCX tools |
 | HandbookForge maintainer | The contributor setup plus CI and toolkit knowledge | A local publication toolchain |
-| Independent book author | Python, venv, Git and the pinned `handbook-toolkit` | A HandbookForge checkout, copied toolkit code or schemas |
+| Independent book author | Python, venv, Git and the pinned `handbookforge` | A HandbookForge checkout, copied toolkit code or schemas |
 
 The current validators check contracts, catalog/profile/book descriptors and repository files. The
 render toolchain (Quarto, Typst for PDF, Pandoc for DOCX, Poppler `pdfinfo`, qpdf and LibreOffice
@@ -106,8 +106,8 @@ python3 -m pip install --upgrade pip
 python3 -m pip install -r requirements-dev.txt
 
 PYTHONPATH=src python3 -m unittest discover -s tests -v
-PYTHONPATH=src python3 -m handbook_toolkit --root . verify
-PYTHONPATH=src python3 -m handbook_toolkit --root . verify --full
+PYTHONPATH=src python3 -m handbookforge --root . verify
+PYTHONPATH=src python3 -m handbookforge --root . verify --full
 ```
 
 The last command is the full current-scope check. It does not build HTML, PDF or DOCX.
@@ -176,7 +176,7 @@ must not import a parent checkout or copy HandbookForge's source, schemas or scr
 The template contains a `requirements.txt` with a direct, non-editable VCS pin:
 
 ```text
-handbook-toolkit @ git+https://github.com/cesarcastrocuba/handbookforge.git@<FULL_COMMIT_SHA>
+handbookforge @ git+https://github.com/cesarcastrocuba/handbookforge.git@<FULL_COMMIT_SHA>
 ```
 
 Use a full 40-character commit SHA, never a branch name or a range. The template's committed value
@@ -189,22 +189,22 @@ python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install --upgrade pip
 python3 -m pip install -r requirements.txt
-handbook-toolkit --root . validate-book
+handbookforge --root . validate-book
 ```
 
 After the reading order and pilot exist, run the full descriptor/reading-order check:
 
 ```bash
-handbook-toolkit --root . validate-book --full
+handbookforge --root . validate-book --full
 ```
 
 Structural manuscript validation through the standalone `validate-manuscript` command requires an
 explicit reviewed profile path:
 
 ```bash
-handbook-toolkit --root . validate-manuscript manuscript/chapters/pilot.qmd --mode section-pilot --profile /path/to/standard-profile.yaml
+handbookforge --root . validate-manuscript manuscript/chapters/pilot.qmd --mode section-pilot --profile /path/to/standard-profile.yaml
 
-handbook-toolkit --root . validate-manuscript manuscript/chapters/ch01.qmd --mode chapter --profile /path/to/standard-profile.yaml
+handbookforge --root . validate-manuscript manuscript/chapters/ch01.qmd --mode chapter --profile /path/to/standard-profile.yaml
 ```
 
 The validator checks structure only: labels, opening callouts, worked example, review checklist
@@ -227,7 +227,7 @@ usefulness remain review responsibilities.
 
 ### Optional publication build
 
-The separate `handbook-toolkit build-book` command renders HTML/Typst/DOCX, creates source and HTML
+The separate `handbookforge build-book` command renders HTML/Typst/DOCX, creates source and HTML
 ZIPs, inspects payloads, writes the manifest/checksums and atomically exposes a verified seven-file
 directory. It requires Quarto `1.11.9`, Poppler `pdfinfo`, qpdf 11 or later and, for
 `--require-page-numbers` release builds, LibreOffice Writer; the profile resolves from the installed
@@ -243,9 +243,9 @@ Design page additionally require Quarto **1.11.9**. No PDF or Word tool is neede
 itself. Use new output directories:
 
 ```sh
-handbook-toolkit build-portal --catalog tests/fixtures/catalog.json --output /tmp/hub-portal-quarto --engine quarto
-handbook-toolkit build-portal --catalog tests/fixtures/catalog.json --output /tmp/hub-portal-legacy --engine legacy
-handbook-toolkit design-preview --output /tmp/hub-design
+handbookforge build-portal --catalog tests/fixtures/catalog.json --output /tmp/hub-portal-quarto --engine quarto
+handbookforge build-portal --catalog tests/fixtures/catalog.json --output /tmp/hub-portal-legacy --engine legacy
+handbookforge design-preview --output /tmp/hub-design
 ```
 
 For screenshots, activate the contributor venv, then:

@@ -2,7 +2,7 @@ name: release
 
 # Manual only. Creates the tag vX.Y.Z and its GitHub release on a commit of main,
 # after the Owner has approved the release (docs/decisions.md). The version must already be
-# in pyproject.toml and src/handbook_toolkit/__init__.py at that commit, and
+# in pyproject.toml and src/handbookforge/__init__.py at that commit, and
 # CHANGELOG.md must have its section. A tag that already exists is never moved or replaced.
 # See docs/releasing.md.
 
@@ -65,12 +65,12 @@ jobs:
           # Read each file at the commit into a file first: piping `git show` into a reader that
           # stops early kills it with SIGPIPE, which pipefail turns into exit code 141.
           git show "$TARGET:pyproject.toml" > "$RUNNER_TEMP/pyproject.toml"
-          git show "$TARGET:src/handbook_toolkit/__init__.py" > "$RUNNER_TEMP/__init__.py"
+          git show "$TARGET:src/handbookforge/__init__.py" > "$RUNNER_TEMP/__init__.py"
           git show "$TARGET:CHANGELOG.md" > "$RUNNER_TEMP/CHANGELOG.md"
           PYPROJECT=$(sed -n '/^version = "/{s/^version = "\(.*\)"/\1/p;q}' "$RUNNER_TEMP/pyproject.toml")
           PACKAGE=$(sed -n '/^__version__ = "/{s/^__version__ = "\(.*\)"/\1/p;q}' "$RUNNER_TEMP/__init__.py")
           [ "$PYPROJECT" = "$VERSION" ] || { echo "::error::pyproject.toml at $TARGET says $PYPROJECT, not $VERSION"; exit 1; }
-          [ "$PACKAGE" = "$VERSION" ] || { echo "::error::handbook_toolkit.__version__ at $TARGET says $PACKAGE, not $VERSION"; exit 1; }
+          [ "$PACKAGE" = "$VERSION" ] || { echo "::error::handbookforge.__version__ at $TARGET says $PACKAGE, not $VERSION"; exit 1; }
           awk -v v="$VERSION" '
             index($0, "## [" v "]") == 1 { found = 1; next }
             found && /^## \[/ { exit }

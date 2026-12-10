@@ -8,6 +8,20 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- `0.26.0` (`HF-DEC-002`): the Python distribution, the command and the module are renamed from
+  `handbook-toolkit` / `handbook_toolkit` to `handbookforge`. The repository's workflows, scripts,
+  tests and documentation use the new names. No builder output changes: the DOCX font identifiers,
+  the `toolkit` field of `book.yaml` and the manifest key keep their names.
+
+### Deprecated
+
+- The `handbook-toolkit` command and the `handbook_toolkit` module (also `python -m
+  handbook_toolkit.X`) remain as aliases of `handbookforge` and print a deprecation notice; they
+  are removed in `1.0.0`. The template (`1.17.0`) still uses the old names until template `1.18.0`,
+  which follows the `v0.26.0` tag.
+
+### Changed (template)
+
 - Template `1.17.0`: pins HandbookForge `v0.25.0` (`16bac1c`) without `#subdirectory`, and its
   README, quickstart, NOTICE and AGENTS point to HandbookForge for setup, authoring and upgrades.
   No workflow or manuscript change. The guides show template `1.17.0` and toolkit `0.25.0`; the

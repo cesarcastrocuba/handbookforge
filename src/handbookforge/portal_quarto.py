@@ -81,10 +81,10 @@ def stage_theme(workspace: Path) -> dict[str, Any]:
             'toc':True, 'respect-user-color-scheme':True,'canonical-url':True,
             'include-in-header':[{'text':resource('metadata.html').replace('{{light-canvas}}',design.load_tokens()['color']['canvas']['light']).replace('{{dark-canvas}}',design.load_tokens()['color']['canvas']['dark'])}],
             'include-after-body':[{'text':resource('filter.html').replace('{{script}}',resource('filter.js'))},
-                                   {'text':'<script id="handbook-search-palette">'+files('handbook_toolkit').joinpath('render_data/html/search-palette.js').read_text(encoding='utf-8')+'</script>'},
+                                   {'text':'<script id="handbook-search-palette">'+files('handbookforge').joinpath('render_data/html/search-palette.js').read_text(encoding='utf-8')+'</script>'},
                                    {'text':'<script id="handbook-theme-transition">'+design.theme_transition_js()+'</script>'},
                                    {'text':'<script id="handbook-page-transition">'+design.page_transition_js()+'</script>'},
-                                   {'text':'<script id="handbook-reading-nav">'+files('handbook_toolkit').joinpath('render_data/html/reading-nav.js').read_text(encoding='utf-8')+'</script>'}]}
+                                   {'text':'<script id="handbook-reading-nav">'+files('handbookforge').joinpath('render_data/html/reading-nav.js').read_text(encoding='utf-8')+'</script>'}]}
 
 
 def hub_source_item(url: str | None = None) -> dict[str, str]:
@@ -208,7 +208,7 @@ def stage_site(workspace: Path, books: list[dict[str, Any]], *, design_only: boo
     if site == 'library' or design_only:
         (workspace/'llms.txt').write_text(llms_text(books),encoding='utf-8')
     (workspace/'og-image.png').write_bytes(
-        files('handbook_toolkit').joinpath('render_data/portal/og-image.png').read_bytes())
+        files('handbookforge').joinpath('render_data/portal/og-image.png').read_bytes())
     forge = site == 'forge' and not design_only
     website={'title':'HandbookForge' if forge else 'Handbook Hub',
              'description':FORGE_DESCRIPTION if forge else SITE_DESCRIPTION,

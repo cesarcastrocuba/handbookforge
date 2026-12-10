@@ -12,7 +12,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 import support
-from handbook_toolkit.render_resources import RESOURCE_NAMES, stage_render_resources
+from handbookforge.render_resources import RESOURCE_NAMES, stage_render_resources
 
 
 class RenderResourceTests(unittest.TestCase):
@@ -25,7 +25,7 @@ class RenderResourceTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 stage_render_resources(target)
             failed = Path(folder) / "failed"
-            with patch("handbook_toolkit.render_resources.files", side_effect=OSError("read failed")):
+            with patch("handbookforge.render_resources.files", side_effect=OSError("read failed")):
                 with self.assertRaises(OSError):
                     stage_render_resources(failed)
             self.assertFalse(failed.exists())
@@ -36,8 +36,8 @@ class RenderResourceTests(unittest.TestCase):
 
         pyproject = tomllib.loads(
             (support.REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-        patterns = pyproject["tool"]["setuptools"]["package-data"]["handbook_toolkit"]
-        package = support.SRC / "handbook_toolkit"
+        patterns = pyproject["tool"]["setuptools"]["package-data"]["handbookforge"]
+        package = support.SRC / "handbookforge"
         files = [path.relative_to(package).as_posix()
                  for path in (package / "render_data").rglob("*") if path.is_file()]
         missing = sorted(name for name in files
@@ -52,16 +52,16 @@ class RenderResourceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             archive = root / "package.zip"
-            package = support.SRC / "handbook_toolkit"
+            package = support.SRC / "handbookforge"
             with ZipFile(archive, "w") as bundle:
                 for path in sorted(package.rglob("*")):
                     if path.is_file() and "__pycache__" not in path.parts:
                         bundle.write(path, path.relative_to(support.SRC).as_posix())
             output = subprocess.check_output([
                 sys.executable, "-c",
-                "from pathlib import Path; import handbook_toolkit; "
-                "from handbook_toolkit.render_resources import stage_render_resources; "
-                "assert '.zip/' in handbook_toolkit.__file__; "
+                "from pathlib import Path; import handbookforge; "
+                "from handbookforge.render_resources import stage_render_resources; "
+                "assert '.zip/' in handbookforge.__file__; "
                 "print(len(stage_render_resources(Path('staged'))))",
             ], cwd=root, env=dict(os.environ, PYTHONPATH=str(archive)), text=True, timeout=30)
             self.assertEqual(output.strip(), str(len(RESOURCE_NAMES)))
@@ -173,8 +173,8 @@ class RenderResourceTests(unittest.TestCase):
                      'Quarto and Poppler are required for the long-table probe')
 class RoundedTableTests(unittest.TestCase):
     def test_rounded_print_table_keeps_all_rows_and_repeated_headers(self):
-        from handbook_toolkit import design
-        theme = (support.SRC / 'handbook_toolkit/render_data/typst/handbook-typst.typ').read_text()
+        from handbookforge import design
+        theme = (support.SRC / 'handbookforge/render_data/typst/handbook-typst.typ').read_text()
         with tempfile.TemporaryDirectory() as folder:
             stage_render_resources(Path(folder) / 'handbook-render')
             source = Path(folder) / 'long-table.typ'
@@ -184,7 +184,7 @@ class RoundedTableTests(unittest.TestCase):
   ..range(100).map(n => ([#n], [A repeated row that must split across pages.])).flatten())
 ''')
             result = subprocess.run(['quarto', 'typst', 'compile', '--font-path',
-                                     str(support.SRC / 'handbook_toolkit/render_data/fonts'), str(source)],
+                                     str(support.SRC / 'handbookforge/render_data/fonts'), str(source)],
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run(['pdftotext', '-layout', str(source.with_suffix('.pdf')), '-'],

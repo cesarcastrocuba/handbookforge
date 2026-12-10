@@ -78,7 +78,7 @@ def star_count(repository: str | None, *, environ: Mapping[str, str] | None = No
     key = repository.casefold()
     if opener is None and key in _CACHE:
         return _CACHE[key]
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "handbook-toolkit"}
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "handbookforge"}
     token = environ.get("GITHUB_TOKEN") or environ.get("GH_TOKEN")
     if token:
         headers["Authorization"] = f"Bearer {token}"

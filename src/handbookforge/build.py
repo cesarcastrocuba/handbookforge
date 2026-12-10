@@ -482,7 +482,7 @@ def build_book(
                 "version": profile_document["version"],
             },
             "build": {
-                "command": "handbook-toolkit build-book --commit "
+                "command": "handbookforge build-book --commit "
                 + commit
                 + f" --mode {mode}"
                 + (" --preview" if preview else "")

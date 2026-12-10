@@ -88,7 +88,7 @@ def load_packaged_schema(name: str) -> dict[str, Any]:
     package is imported from a zip archive.
     """
 
-    resource = resource_files("handbook_toolkit").joinpath("schemas", name)
+    resource = resource_files("handbookforge").joinpath("schemas", name)
     try:
         text = resource.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as exc:

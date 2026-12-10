@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402,F401
 
-from handbook_toolkit import site_chrome  # noqa: E402
+from handbookforge import site_chrome  # noqa: E402
 
 BOOK_PAGE = """<!DOCTYPE html>
 <html><head><title>Two – Probe Book</title></head>

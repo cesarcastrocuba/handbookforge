@@ -1,7 +1,7 @@
 # Editorial contract
 
 The machine-readable contract is [`profiles/standard/profile.yaml`](../profiles/standard/profile.yaml)
-and [`profile.schema.json`](../src/handbook_toolkit/schemas/profile.schema.json). This document
+and [`profile.schema.json`](../src/handbookforge/schemas/profile.schema.json). This document
 explains the intent; the profile is authoritative when the two differ.
 
 The profile is **Approved** (owner decision, 2026-11-06; updated to 1.1.0 under HUB-DEC-044 on
@@ -140,14 +140,14 @@ help the reader is not an exception; an exception is only for a required element
 The profile is enforced by the toolkit, and each rule declares its own enforcement classification
 (`automated`, `assisted` or `manual`):
 
-- `handbook-toolkit validate-manuscript` applies the chapter, section and unit rules (skeleton,
+- `handbookforge validate-manuscript` applies the chapter, section and unit rules (skeleton,
   closure, labels, callout forms, appendix shape) for a section pilot, chapter or appendix against an
   explicit profile.
-- `handbook-toolkit validate-book --full` checks the descriptor and that every manuscript file is
+- `handbookforge validate-book --full` checks the descriptor and that every manuscript file is
   listed exactly once in the reading order.
-- `handbook-toolkit validate-references` checks explicit labels, cross-references and local image
+- `handbookforge validate-references` checks explicit labels, cross-references and local image
   paths across the reading order.
-- `handbook-toolkit build-book` runs those gates on the staged commit before rendering and inspects
+- `handbookforge build-book` runs those gates on the staged commit before rendering and inspects
   the resulting payloads.
 
 Figure and table rules are only partly automated: a table caption and the required unit labels are

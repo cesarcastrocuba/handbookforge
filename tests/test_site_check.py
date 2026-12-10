@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402,F401
 
-from handbook_toolkit.site_check import (  # noqa: E402
+from handbookforge.site_check import (  # noqa: E402
     SiteCheckError,
     check_site,
     local_assets,
@@ -82,7 +82,7 @@ class DeployedSiteCheckTests(unittest.TestCase):
 
     def test_it_retries_a_bounded_number_of_times(self) -> None:
         (self.site / "assets" / "site.js").unlink()
-        with patch("handbook_toolkit.site_check.time.sleep") as sleep:
+        with patch("handbookforge.site_check.time.sleep") as sleep:
             count, failures = check_site(self.url, [""], attempts=3, wait=7)
         self.assertEqual(len(failures), 1)
         self.assertEqual([call.args for call in sleep.call_args_list], [(7,), (7,)])
@@ -90,7 +90,7 @@ class DeployedSiteCheckTests(unittest.TestCase):
     def test_a_deployment_that_appears_later_passes(self) -> None:
         missing = self.site / "assets" / "site.js"
         missing.unlink()
-        with patch("handbook_toolkit.site_check.time.sleep", side_effect=lambda _: missing.write_text("x")):
+        with patch("handbookforge.site_check.time.sleep", side_effect=lambda _: missing.write_text("x")):
             self.assertEqual(check_site(self.url, [""], attempts=2, wait=1), (3, []))
 
     def test_plain_http_is_refused_except_on_loopback(self) -> None:

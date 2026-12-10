@@ -1,6 +1,6 @@
 # Local publication build
 
-`handbook-toolkit build-book` builds a verified seven-file release directory from an exact clean
+`handbookforge build-book` builds a verified seven-file release directory from an exact clean
 book commit. It does **not** publish, upload, deploy, tag or release anything.
 
 ## Requirements
@@ -30,7 +30,7 @@ publication build does.
 ## Command
 
 ```bash
-handbook-toolkit build-book --repo /path/to/book --commit 0123456789abcdef0123456789abcdef01234567 --output /external/path/release-1.0.0
+handbookforge build-book --repo /path/to/book --commit 0123456789abcdef0123456789abcdef01234567 --output /external/path/release-1.0.0
 ```
 
 Optional arguments:

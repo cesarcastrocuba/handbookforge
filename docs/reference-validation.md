@@ -1,11 +1,11 @@
 # Reference validation
 
-`handbook-toolkit validate-references` validates explicit cross-references, duplicate labels and
+`handbookforge validate-references` validates explicit cross-references, duplicate labels and
 local image paths across the canonical reading order declared by `book.yaml` and
 `manuscript/book.yml`.
 
 ```sh
-handbook-toolkit --root . validate-references book.yaml
+handbookforge --root . validate-references book.yaml
 ```
 
 The command first runs the full book/reading-order validation, so every canonical `.qmd` must be

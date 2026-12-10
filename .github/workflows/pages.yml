@@ -14,13 +14,13 @@ on:
     branches:
       - main
     paths:
-      - "src/handbook_toolkit/render_data/portal/**"
-      - "src/handbook_toolkit/render_data/html/**"
-      - "src/handbook_toolkit/render_data/fonts/**"
-      - "src/handbook_toolkit/design/**"
-      - "src/handbook_toolkit/design.py"
-      - "src/handbook_toolkit/portal*.py"
-      - "src/handbook_toolkit/site_chrome.py"
+      - "src/handbookforge/render_data/portal/**"
+      - "src/handbookforge/render_data/html/**"
+      - "src/handbookforge/render_data/fonts/**"
+      - "src/handbookforge/design/**"
+      - "src/handbookforge/design.py"
+      - "src/handbookforge/portal*.py"
+      - "src/handbookforge/site_chrome.py"
       - ".github/workflows/pages.yml"
   # Daily rebuild so the Examples list follows the library catalog and star counts stay current.
   schedule:
@@ -62,7 +62,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           HANDBOOK_STARS: fetch
-        run: python -m handbook_toolkit.portal "$RUNNER_TEMP/catalog.json" --output _site --engine quarto --site forge
+        run: python -m handbookforge.portal "$RUNNER_TEMP/catalog.json" --output _site --engine quarto --site forge
       - name: Configure Pages
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.deploy)
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
@@ -101,4 +101,4 @@ jobs:
         env:
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
           PYTHONPATH: src
-        run: python3 -m handbook_toolkit.site_check "$PAGE_URL" --page design.html --page create.html --page examples.html
+        run: python3 -m handbookforge.site_check "$PAGE_URL" --page design.html --page create.html --page examples.html

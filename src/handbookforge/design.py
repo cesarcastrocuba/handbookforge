@@ -30,7 +30,7 @@ def load_tokens(path: Path | None = None) -> dict[str, Any]:
     """Load the packaged tokens, or an explicit file for tests and tooling."""
 
     if path is None:
-        resource = resource_files("handbook_toolkit").joinpath("design", "tokens.json")
+        resource = resource_files("handbookforge").joinpath("design", "tokens.json")
         try:
             text = resource.read_text(encoding="utf-8")
         except (OSError, UnicodeError) as exc:
@@ -219,7 +219,7 @@ BOOTSTRAP_ALIASES = (
 def font_assets() -> dict[str, bytes]:
     """Return the packaged WOFF2 files keyed by their path below ``render_data/fonts``."""
 
-    package = resource_files("handbook_toolkit").joinpath("render_data", "fonts")
+    package = resource_files("handbookforge").joinpath("render_data", "fonts")
     return {relative: package.joinpath(*relative.split("/")).read_bytes()
             for _family, relative, _weight, _style in WEB_FONTS}
 
@@ -227,7 +227,7 @@ def font_assets() -> dict[str, bytes]:
 def font_licenses() -> dict[str, bytes]:
     """Return the OFL license files that must travel with the web fonts."""
 
-    package = resource_files("handbook_toolkit").joinpath("render_data", "fonts")
+    package = resource_files("handbookforge").joinpath("render_data", "fonts")
     return {
         "inter/OFL.txt": package.joinpath("inter", "OFL.txt").read_bytes(),
         "jetbrains-mono/OFL.txt": package.joinpath("jetbrains-mono", "OFL.txt").read_bytes(),
@@ -375,7 +375,7 @@ BOOK_METRICS = {
 
 def book_layout_css() -> str:
     """Expand the packaged layout using central design measurements."""
-    css = resource_files("handbook_toolkit").joinpath("render_data/html/handbook.css").read_text()
+    css = resource_files("handbookforge").joinpath("render_data/html/handbook.css").read_text()
     for name, value in BOOK_METRICS.items():
         css = css.replace("{{" + name + "}}", value)
     return scale_css() + "\n" + css
@@ -559,23 +559,23 @@ READING_METRICS = {"focus-width": "3px", "focus-offset": "3px", "progress-height
 
 def table_scrollers_js() -> str:
     """The reading-site script that keeps only overflowing table wrappers in the tab order."""
-    return resource_files("handbook_toolkit").joinpath(
+    return resource_files("handbookforge").joinpath(
         "render_data/html/table-scrollers.js").read_text()
 
 def theme_transition_js() -> str:
     """The reading-site and portal script that reveals a theme change in a circle."""
-    return resource_files("handbook_toolkit").joinpath(
+    return resource_files("handbookforge").joinpath(
         "render_data/html/theme-transition.js").read_text()
 
 def page_transition_js() -> str:
     """The reading-site and portal script that skips transitions for canonicalized hash links."""
-    return resource_files("handbook_toolkit").joinpath(
+    return resource_files("handbookforge").joinpath(
         "render_data/html/page-transition.js").read_text()
 
 
 def reading_css() -> str:
     """Expand the packaged reading controls from central geometry and motion tokens."""
-    css = resource_files("handbook_toolkit").joinpath("render_data/html/reading.css").read_text()
+    css = resource_files("handbookforge").joinpath("render_data/html/reading.css").read_text()
     tokens = load_tokens()
     values = dict(READING_METRICS)
     for name, value in tokens["motion"].items():
@@ -594,7 +594,7 @@ def reading_css() -> str:
 
 def favicon_svg() -> str:
     """Render the toolkit's original book mark from approved light palette roles."""
-    svg = resource_files("handbook_toolkit").joinpath("render_data/html/favicon.svg").read_text()
+    svg = resource_files("handbookforge").joinpath("render_data/html/favicon.svg").read_text()
     colors = load_tokens()["color"]
     for role in ("accent_solid", "on_solid"):
         svg = svg.replace("{{" + role + "}}", colors[role]["light"])
@@ -603,7 +603,7 @@ def favicon_svg() -> str:
 
 def example_figure_svg() -> str:
     """Generate original template artwork with portable, token-derived print colors."""
-    svg = resource_files("handbook_toolkit").joinpath("render_data/figures/section-structure.svg").read_text()
+    svg = resource_files("handbookforge").joinpath("render_data/figures/section-structure.svg").read_text()
     for role in ("canvas", "text"):
         svg = svg.replace("{{" + role + "}}", load_tokens()["color"][role]["print"])
     return svg
@@ -655,7 +655,7 @@ PORTAL_METRICS = {'rule': '1px', 'column': '1180px', 'gutter': '24px', 'gap': '2
 
 def portal_layout_css() -> str:
     """Expand portal-only geometry; the shared book theme supplies type and palette."""
-    css=resource_files('handbook_toolkit').joinpath('render_data/portal/portal.css').read_text()
+    css=resource_files('handbookforge').joinpath('render_data/portal/portal.css').read_text()
     for name,value in PORTAL_METRICS.items():
         css=css.replace('{{'+name+'}}',value)
     return css

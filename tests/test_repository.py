@@ -10,7 +10,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402
-from handbook_toolkit.repository import check_documentation_links, verify_repository  # noqa: E402
+from handbookforge.repository import check_documentation_links, verify_repository  # noqa: E402
 
 
 class RepositoryTests(unittest.TestCase):
