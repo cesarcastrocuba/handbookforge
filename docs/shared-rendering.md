@@ -28,7 +28,7 @@ Width shares are content weights, not hard minimum/maximum bounds or a substitut
 review. Each column also has a floor from its longest unbreakable piece: whitespace breaks, and
 Word also breaks after `-`, `/` and an en dash. The piece is measured in Inter Bold advance widths
 at 10.5 pt, plus 6 pt of cell margins and 2 pt of safety, against a conservative 440 pt usable
-width. The generator `tools/scripts/table_font_widths.py` keeps the embedded ASCII 32-126 table
+width. The generator `scripts/table_font_widths.py` keeps the embedded ASCII 32-126 table
 equal to `Inter-Bold.ttf`; `--check` fails on drift. The 35/28/20 % caps apply only when the real
 floors together exceed 100; otherwise every column gets its real floor. When caps or real floors
 still sum above 100 they are scaled down, and a deficit is taken from every column with room above
@@ -39,7 +39,7 @@ Tables over 100 columns retain renderer defaults. Merged cells and long unbreaka
 require manual inspection. Breakable callouts may split embedded tables across pages. Chapter
 numbering, caption placement and table row layout remain renderer responsibilities.
 
-Validation: `PYTHONPATH=tools/src python3 -m unittest discover -s tools/tests -p test_render_resources.py -v`.
+Validation: `PYTHONPATH=src python3 -m unittest discover -s tests -p test_render_resources.py -v`.
 The suite covers zip-package staging and cleanup; its real Pandoc boundary (through Quarto)
 checks the Inter Bold word floors, explicit attributes, identical chapters and project relocation,
 and its conformance test runs the width generator in check mode.

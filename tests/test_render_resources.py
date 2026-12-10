@@ -35,7 +35,7 @@ class RenderResourceTests(unittest.TestCase):
         import tomllib
 
         pyproject = tomllib.loads(
-            (support.REPO_ROOT / "tools/pyproject.toml").read_text(encoding="utf-8"))
+            (support.REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         patterns = pyproject["tool"]["setuptools"]["package-data"]["handbook_toolkit"]
         package = support.SRC / "handbook_toolkit"
         files = [path.relative_to(package).as_posix()

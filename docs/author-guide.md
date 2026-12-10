@@ -11,18 +11,20 @@ behind each step.
 
 ## What the platform is
 
-The Hub is a small, agent-neutral platform for independent handbooks:
+HandbookForge is a small, agent-neutral platform for independent handbooks:
 
-- **The hub** owns shared contracts, the versioned `handbook-toolkit` package, the standard editorial
-  profile, the template, the catalog and the static portal. See the
-  [catalog contract](catalog-contract.md) and the [publication contract](publication-contract.md).
+- **HandbookForge** owns shared contracts, the versioned `handbook-toolkit` package, the standard
+  editorial profile and the template.
+- **The hub** (`handbooks-hub`) is the library: the catalog of approved releases and the static
+  portal. See the
+  [catalog contract](https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/catalog-contract.md) and the [publication contract](publication-contract.md).
 - **The book** is a separate public repository created from the template. It owns its manuscript,
   its release and its repository settings. It pins an exact toolkit version and never copies shared
   scripts or imports a parent checkout.
 - **The catalog** lists approved releases only. The portal is generated from that catalog and links
   to immutable release assets; it never hosts manuscript content.
 
-You do not need access to the hub to write or release a book. You do need the Owner to approve the
+You do not need access to HandbookForge or the hub to write or release a book. You do need the Owner to approve the
 catalog listing and any withdrawal.
 
 ## The five steps
@@ -30,7 +32,7 @@ catalog listing and any withdrawal.
 ### 1. Create the repository from the template
 
 Create a public repository from `cesarcastrocuba/handbooks-template` with **Use this template**. The
-template is a generated mirror of the hub's `template/book/`; never edit the mirror. The
+template is a generated mirror of HandbookForge's `template/book/`; never edit the mirror. The
 [template distribution guide](template-distribution.md) explains how the mirror is produced.
 
 Name the repository `handbook-<topic>`, in lowercase words joined by hyphens, for example
@@ -126,12 +128,12 @@ The catalog is not filled automatically.
 The **first listing of a book is always a manual, reviewed pull request merged by the Owner**. The
 `catalog-update` workflow is not a listing path: it only moves a book that is already listed to a
 newer release, and it also leaves a branch for human review. It never adds a book, changes a title or
-summary, or withdraws an entry. See [catalog automation](catalog-automation.md).
+summary, or withdraws an entry. See [catalog automation](https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/catalog-automation.md).
 
 ## How withdrawal works
 
 Every withdrawal is a manual catalog pull request reviewed and merged by the Owner. There are two
-orders, described in [the operations runbook, section 4](operations-runbook.md#4-procedure-release-withdrawal):
+orders, described in [the operations runbook, section 4](https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/operations-runbook.md#4-procedure-release-withdrawal):
 
 - **No clean replacement yet** (defect, licensing or rights problem, security issue): withdraw the
   catalog entry first so the portal stops linking to the release, then delete the release assets.
@@ -149,19 +151,19 @@ Deleting a release never happens from a book workflow. It is an Owner-approved o
 Books upgrade deliberately. The full procedure is in [the book upgrade guide](book-upgrade.md).
 The short form:
 
-1. Read the hub `CHANGELOG.md` for every version between the current pin and the target.
+1. Read the HandbookForge `CHANGELOG.md` for every version between the current pin and the target.
 2. Set `toolkit` in `book.yaml` to the exact target version, and change `profile.version` only when
    the target toolkit ships an approved profile change.
-3. Replace the full commit SHA in `requirements.txt` with the reviewed hub commit.
+3. Replace the full commit SHA in `requirements.txt` with the reviewed HandbookForge commit.
 4. Reinstall in the book's own virtual environment and run `make check`, then `make full`.
 5. Review the rendered HTML, PDF and DOCX before merging and before the next release.
 
-Never use a range, a parent checkout or a copied copy of the hub's scripts.
+Never use a range, a parent checkout or a copied copy of HandbookForge's scripts.
 
 ## Frequently asked questions
 
 **Do I need a personal access token?** No. The book workflows use the repository's own
-`GITHUB_TOKEN` with the permissions they declare. The hub stores no cross-repository credential, so
+`GITHUB_TOKEN` with the permissions they declare. HandbookForge stores no cross-repository credential, so
 no workflow pushes into your book and none is needed.
 
 **Why does the book workflow not open the pull request?** GitHub does not let the default token of a
@@ -183,7 +185,7 @@ catalog pull request reviewed by the Owner. Use the same listing form and say wh
 **Can the reading site use a custom domain?** Yes. `reading_url` in the catalog is explicit, so a
 custom domain is allowed. Keep it HTTPS and keep it live for as long as the book is listed.
 
-**Why is there no sync workflow from the template?** The mirror is generated from the hub template
+**Why is there no sync workflow from the template?** The mirror is generated from the HandbookForge template
 and books never import it. A sync workflow would need a cross-repository credential that the platform
 does not store, and it would overwrite changes that belong to the book. Template changes reach a book
 only through a deliberate upgrade pull request.
@@ -193,8 +195,8 @@ only through a deliberate upgrade pull request.
 - [Template quickstart](../template/book/docs/AUTHOR_QUICKSTART.md)
 - [Template README](../template/book/README.md)
 - [Template distribution](template-distribution.md)
-- [Catalog contract](catalog-contract.md)
-- [Catalog automation](catalog-automation.md)
+- [Catalog contract](https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/catalog-contract.md)
+- [Catalog automation](https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/catalog-automation.md)
 - [Publication contract](publication-contract.md)
 - [Book upgrade procedure](book-upgrade.md)
-- [Operations runbook](operations-runbook.md)
+- [Operations runbook](https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/operations-runbook.md)

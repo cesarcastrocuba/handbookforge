@@ -255,7 +255,7 @@ margins and 2 pt of safety against a conservative 440 pt usable width. Word brea
 and an en dash, so those characters stay with the left piece. A deficit is taken from every column
 with room above its own floor, largest room first. The 35/28/20 % caps apply only when the real
 floors together exceed 100, so a long token is not split when the table has room. Explicit
-`tbl-colwidths` stay untouched. `tools/scripts/table_font_widths.py --check` keeps the embedded
+`tbl-colwidths` stay untouched. `scripts/table_font_widths.py --check` keeps the embedded
 widths equal to Inter Bold, and the reference `Normal` style stays at `w:sz=21`.
 
 ## Native HTML staging

@@ -3,14 +3,15 @@
 A version written into a status sentence goes stale silently at the next release. This check ties
 the few statements that name a current version to the file that owns it:
 
-- the toolkit version belongs to ``tools/pyproject.toml`` (in development) and to the template's
+- the toolkit version belongs to ``pyproject.toml`` (in development) and to the template's
   pin in ``template/book/book.yaml`` (released);
 - the template version belongs to the heading of ``template/book/README.md``;
 - the current-state documents and the portal guide pages state the same toolkit and template
   versions; the portal's stack rows and its "Pinned toolkit" / ``toolkit <code>`` statements use
   narrow patterns, and the template's own pinned toolkit is read from ``template/book/book.yaml``;
-- a book's current release belongs to ``catalog/catalog.json``. The catalog moves through an
-  automated pull request that changes nothing else, so no other file may repeat that tag as current;
+- where the repository holds a library catalog, a book's current release belongs to
+  ``catalog/catalog.json``. The catalog moves through an automated pull request that changes nothing
+  else, so no other file may repeat that tag as current;
 - wording that describes shipped work as future is rejected outright.
 
 Dated records (decisions, the implementation plan, upgrade notes, change records) are history and
@@ -34,7 +35,7 @@ LABEL = "documentation currency"
 VERSION_STATEMENT_FILES = ("README.md", "STATUS.md")
 DOCUMENTATION_VERSION_FILES = (
     "docs/architecture.md", "docs/design.md", "docs/portal.md", "docs/setup.md")
-PORTAL_DIRECTORY = "tools/src/handbook_toolkit/render_data/portal"
+PORTAL_DIRECTORY = "src/handbook_toolkit/render_data/portal"
 HISTORY_SECTION = re.compile(r"^##\s+(Implemented|History|Changelog|Release notes)\b", re.IGNORECASE)
 CATALOG_FREE_FILES = ("README.md",)
 HISTORY_FILES = frozenset(
@@ -78,9 +79,10 @@ def _read(path: Path) -> str:
 
 def load_release_facts(root: Path) -> ReleaseFacts:
     try:
-        development = tomllib.loads(_read(root / "tools/pyproject.toml"))["project"]["version"]
+        development = tomllib.loads(_read(root / "pyproject.toml"))["project"]["version"]
         released = yaml.safe_load(_read(root / "template/book/book.yaml"))["toolkit"]
-        books = json.loads(_read(root / "catalog/catalog.json"))["books"]
+        catalog = root / "catalog/catalog.json"
+        books = json.loads(_read(catalog))["books"] if catalog.is_file() else []
         slugs = frozenset(book["slug"] for book in books)
     except (KeyError, TypeError, ValueError, yaml.YAMLError) as exc:
         raise SourceError(f"a source of truth has an unexpected shape: {exc!r}") from exc
@@ -105,7 +107,7 @@ def _version_issues(path: Path, facts: ReleaseFacts, *, stop_at_history: bool = 
                 issues.append(
                     Issue(
                         f"{path}:{number}",
-                        f"states toolkit {match.group(1)}; tools/pyproject.toml and the template "
+                        f"states toolkit {match.group(1)}; pyproject.toml and the template "
                         f"pin say {expected_toolkit}",
                     )
                 )
@@ -131,7 +133,7 @@ def _portal_version_issues(path: Path, facts: ReleaseFacts) -> list[Issue]:
                 issues.append(
                     Issue(
                         f"{path}:{number}",
-                        f"states toolkit {match.group(1)}; tools/pyproject.toml and the template "
+                        f"states toolkit {match.group(1)}; pyproject.toml and the template "
                         f"pin say {expected_toolkit}",
                     )
                 )

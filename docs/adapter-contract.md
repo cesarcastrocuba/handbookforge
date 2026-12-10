@@ -30,9 +30,7 @@ Keep an adapter short. The current limit is 12 lines, enforced by the drift chec
 - Current status, phase, release or ownership information.
 - A copy of the neutral instructions or of repository documentation.
 
-Status belongs in [`STATUS.md`](../STATUS.md), decisions in
-[`docs/decisions.md`](decisions.md), and the plan in
-[`docs/implementation-plan.md`](implementation-plan.md).
+Status belongs in [`STATUS.md`](../STATUS.md) and decisions in [`docs/decisions.md`](decisions.md).
 
 ## Which tools need an adapter
 
@@ -52,7 +50,7 @@ tool's documentation.
 
 1. Create the thin file at the path the tool documents.
 2. Point it at `AGENTS.md` using that tool's native syntax.
-3. Add the path to `ADAPTERS` in [`tools/tests/test_adapters.py`](../tools/tests/test_adapters.py).
+3. Add the path to `ADAPTERS` in [`tests/test_adapters.py`](../tests/test_adapters.py).
 4. Run `make check` and `make full`.
 
 The drift check is part of the normal unit-test discovery, so no Makefile change is needed. It

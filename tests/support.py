@@ -15,7 +15,7 @@ import threading
 import yaml
 
 TOOLS_ROOT = Path(__file__).resolve().parents[1]
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC = TOOLS_ROOT / "src"
 SCHEMAS = TOOLS_ROOT / "src" / "handbook_toolkit" / "schemas"
 

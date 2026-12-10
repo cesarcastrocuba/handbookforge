@@ -46,7 +46,7 @@ def _documentation_files() -> list[Path]:
         root / "AGENTS.md",
         root / "CONTRIBUTING.md",
         root / "STATUS.md",
-        root / "tools/README.md",
+        root / "docs/toolkit.md",
         root / "template/book/README.md",
     ]
     for directory in ("docs", "sdd"):

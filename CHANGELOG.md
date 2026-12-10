@@ -1,9 +1,32 @@
 # Changelog
 
-All notable changes to the hub are recorded here. The format follows Keep a Changelog; versions use
+All notable changes to HandbookForge are recorded here; entries up to 0.23.1 were written in
+`handbooks-hub`. The format follows Keep a Changelog; versions use
 semantic versioning once the toolkit is published.
 
 ## [Unreleased]
+
+## [0.24.0] - 2026-12-10
+
+First release from the HandbookForge repository (`HF-DEC-001`, hub `HUB-DEC-066`).
+
+### Changed
+
+- The package moved from `handbooks-hub/tools/` to the root of `handbookforge`: `src/`, `tests/`,
+  `scripts/` and `pyproject.toml`. A book pins
+  `handbook-toolkit @ git+https://github.com/cesarcastrocuba/handbookforge.git@<commit>`, with no
+  `#subdirectory`. The distribution, command and module names are unchanged.
+- `verify` recognises the tree at `--root`: HandbookForge (toolkit, profile, template) or the library
+  hub (catalog). Documentation currency runs on HandbookForge only and checks catalog statements
+  when a catalog is present.
+- The tag is `vX.Y.Z`, created by the `release` workflow; `toolkit-vX.Y.Z` tags stay in the hub.
+- No builder, validator or generated page changed: books, PDF, Word, Markdown, the GitHub edition
+  and the portal build as with 0.23.1.
+
+### Removed
+
+- The hub's own catalog-update script, issue forms and portal-deployment workflow tests stay in
+  `handbooks-hub`.
 
 ## [0.23.1] - 2026-12-09
 
@@ -26,7 +49,7 @@ Toolkit release prepared by change `0162` (`HUB-DEC-065`).
 
 - Change `0158` (`HUB-DEC-064`): the manual `toolkit-release` workflow creates the tag
   `toolkit-vX.Y.Z` and its GitHub release on a commit of `main`, after checking the version in
-  `tools/pyproject.toml` and `handbook_toolkit.__version__`, the `CHANGELOG.md` section (which
+  `pyproject.toml` and `handbook_toolkit.__version__`, the `CHANGELOG.md` section (which
   becomes the release notes) and that the tag does not exist. It defaults to a dry run.
 
 ## [1.16.0] - 2026-12-09
@@ -226,7 +249,7 @@ edition table's version and status text.
 
 ### Added
 
-- Change `0127`: `tools/scripts/visual_audit.py` captures the reading site and the portal at 1440
+- Change `0127`: `scripts/visual_audit.py` captures the reading site and the portal at 1440
   and 390 px in light and dark, the search palette, the pages without JavaScript and a page-to-page
   navigation contact sheet. It measures the design-contract checks named after the 2026-12-02 design
   audit and compares two captures side by side. The sample `edition-preview` runs it with
@@ -481,7 +504,7 @@ Owner's approval; registering the deployed sites in Google Search Console is an 
   page and `BreadcrumbList` on the inner pages, a sitemap whose lastmod dates come from each page's
   last commit (the `portal-pages` checkout is no longer shallow) and a `robots.txt` that names the
   sitemap. The image is generated from the packaged tokens and Inter typeface by
-  `tools/scripts/generate_portal_og_image.py` (change `0101`).
+  `scripts/generate_portal_og_image.py` (change `0101`).
 
 ### Changed
 
@@ -581,7 +604,7 @@ new DOCX comes before the tag.
 - Word no longer splits a word inside a table cell. `table-layout.lua` floors each column from its
   longest unbreakable piece measured in Inter Bold at 10.5 pt, plus the cell margins, and takes a
   deficit from every column with room above its own floor instead of one donor. The embedded ASCII
-  widths come from `Inter-Bold.ttf` through `tools/scripts/table_font_widths.py`, whose `--check`
+  widths come from `Inter-Bold.ttf` through `scripts/table_font_widths.py`, whose `--check`
   mode keeps them in step (change `0090`, the Owner's Word check of the sample 0.6.0 preview).
 
 ## [1.10.0] - 2026-11-27
@@ -765,7 +788,7 @@ completeness. The PDF and DOCX builders are unchanged. The tag needs the Owner's
 - Preview builds validate a book-owned Document Control `Version` row against the release version
   they preview (change `0068`): the `-preview` suffix is removed only for that check, so a final
   `3.1.0` book that states `3.1` previews, while release builds stay strict and exact. The suffix is
-  defined once in the toolkit and reused by `tools/scripts/edition_preview.py`.
+  defined once in the toolkit and reused by `scripts/edition_preview.py`.
 
 ## [1.9.0] - 2026-11-18
 
@@ -884,7 +907,7 @@ DOCX table and figure labels change.
     `## 17.5 Worked Example`) is section body prose, not a wrong-form heading. This fourth
     relaxation goes beyond the three named in `HUB-DEC-044 (2)` and needs the Owner's
     confirmation before the tag.
-- Packaged snapshot `tools/src/handbook_toolkit/profile_data/standard-1.1.0.yaml`; profile 1.0.0 and 0.2.0 remain resolvable.
+- Packaged snapshot `src/handbook_toolkit/profile_data/standard-1.1.0.yaml`; profile 1.0.0 and 0.2.0 remain resolvable.
 
 ### Fixed
 
@@ -1157,7 +1180,7 @@ updates any release workflow that uploads a fixed list of six files to upload se
 
 - Print-layout stage for Typst builds, the packaged HTML stylesheet and the DOCX reference document.
 - Bundled Selawik, JetBrains Mono and Liberation Sans fonts with their license files. See `NOTICE.md`.
-- `tools/scripts/generate_reference_docx.py`, which generates the DOCX reference document without any Pandoc template part.
+- `scripts/generate_reference_docx.py`, which generates the DOCX reference document without any Pandoc template part.
 
 ### Changed
 

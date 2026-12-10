@@ -8,8 +8,8 @@ See [`docs/setup.md`](docs/setup.md) for supported platforms, prerequisites, tro
 independent-book toolkit install.
 
 ```bash
-git clone https://github.com/cesarcastrocuba/handbooks-hub.git
-cd handbooks-hub
+git clone https://github.com/cesarcastrocuba/handbookforge.git
+cd handbookforge
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install --upgrade pip
@@ -36,14 +36,14 @@ run, say so in the change record; do not claim it passed.
 - Keep one concern per change and one writer per file.
 - Use conventional commits, for example `feat(toolkit): add catalog validator` or
   `docs(plan): record phase gates`.
-- Substantive work and decisions need a change record under `sdd/changes/<id>/`. Small typo fixes do
-  not.
+- Substantive work records its scope and evidence in the pull request; an owner decision gets an
+  `HF-DEC` row in [`docs/decisions.md`](docs/decisions.md). Small typo fixes need neither.
 - The pull-request description states purpose, files, commands run with results, checks not run,
   licensing impact and open owner decisions.
 - Reviewers post `APPROVE` or `CHANGES_REQUESTED` with findings classified Critical, Major, Minor or
   Optional. The reviewer must differ from the implementer.
 - The owner merges after review. Do not merge your own pull request.
-- `main` is protected (`HUB-DEC-018`): every change arrives through a pull request with passing CI,
+- `main` is protected (`HUB-DEC-018`, carried over by `HF-DEC-001`): every change arrives through a pull request with passing CI,
   and direct pushes are rejected, including for administrators. Branch protection enforces
   `HUB-DEC-026`: a branch must be up to date with `main` before merge; update it with
   `gh api -X PUT repos/<owner>/<repo>/pulls/<number>/update-branch` (or `gh pr update-branch`
@@ -55,14 +55,14 @@ run, say so in the change record; do not claim it passed.
 
 ## Changing shared contracts
 
-Changes to `tools/src/handbook_toolkit/schemas/`, `profiles/`, the toolkit CLI or `catalog/` affect every book. Treat them as
+Changes to `src/handbook_toolkit/schemas/`, `profiles/`, the toolkit CLI or the catalog schema affect every book. Treat them as
 versioned API changes:
 
-1. Record a proposal and update the plan or change record.
+1. Record a proposal in the pull request and, when the Owner decides, in `docs/decisions.md`.
 2. Keep backward compatibility or state the migration explicitly.
 3. Update tests and fixtures for both accepted and rejected input.
 4. Bump the toolkit and profile versions according to the compatibility rules in
-   [`docs/implementation-plan.md`](docs/implementation-plan.md).
+   [`docs/implementation-plan.md`](https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/implementation-plan.md).
 5. Obtain owner approval for profile or licensing changes.
 
 ## Adding a book
@@ -74,6 +74,6 @@ template copy is owned by the book: it pins an exact `handbook-toolkit` version,
 its content, and runs its own `make check` and release workflows.
 
 A book is listed only after an approved release. The first listing and every withdrawal are manual
-catalog pull requests reviewed and merged by the Owner; the `catalog-update` workflow only moves an
+catalog pull requests in `handbooks-hub`, reviewed and merged by the Owner; the hub's `catalog-update` workflow only moves an
 already listed book to a newer release. Do not add a book entry as part of implementing a book
 repository.

@@ -1,7 +1,7 @@
 # Editorial contract
 
 The machine-readable contract is [`profiles/standard/profile.yaml`](../profiles/standard/profile.yaml)
-and [`profile.schema.json`](../tools/src/handbook_toolkit/schemas/profile.schema.json). This document
+and [`profile.schema.json`](../src/handbook_toolkit/schemas/profile.schema.json). This document
 explains the intent; the profile is authoritative when the two differ.
 
 The profile is **Approved** (owner decision, 2026-11-06; updated to 1.1.0 under HUB-DEC-044 on

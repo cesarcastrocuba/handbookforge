@@ -40,7 +40,7 @@ must independently compare the manifest's source commit with the approved commit
 inspect payload formats and links, and publish these same files. Tests deliberately
 use byte fixtures and do not claim that those fixtures are valid PDF/DOCX documents.
 
-Verification: `python3 -m unittest discover -s tools/tests -p test_publication.py`.
+Verification: `python3 -m unittest discover -s tests -p test_publication.py`.
 Runtime boundary: the API writes and rereads a seven-file publication directory;
 the regression suite exercises corruption and provenance failures. Rollback removes
 this module, schema, tests and guide; existing validators are unaffected.

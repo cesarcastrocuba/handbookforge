@@ -48,9 +48,7 @@ class WorkflowSystemDependenciesTests(unittest.TestCase):
             {
                 ("ci.yml", "checks"),
                 ("ci.yml", "publication-build"),
-                ("catalog-update.yml", "prepare"),
                 ("clean-clone.yml", "clean-clone"),
-                ("portal-pages.yml", "build"),
             },
             checked,
         )

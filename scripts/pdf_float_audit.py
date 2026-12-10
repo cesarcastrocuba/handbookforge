@@ -8,7 +8,7 @@ page. A *orphan caption* is a caption whose pages are not all body pages of its 
 
 Usage::
 
-    python3 tools/scripts/pdf_float_audit.py EDITION_DIRECTORY OUTPUT_JSON [--expect-clean]
+    python3 scripts/pdf_float_audit.py EDITION_DIRECTORY OUTPUT_JSON [--expect-clean]
 
 ``--expect-clean`` fails when any orphan caption or heading/caption-only page is found.
 Requires qpdf 11 or later.

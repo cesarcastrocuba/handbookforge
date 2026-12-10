@@ -6,7 +6,7 @@ books and the catalog must honour. It contains no book prose and makes no networ
 ## Install
 
 ```bash
-python3 -m pip install -e ./tools
+python3 -m pip install -e .
 ```
 
 Books install a published release at an exact version. They do not import this checkout or copy its
@@ -18,13 +18,13 @@ source.
 handbook-toolkit version
 handbook-toolkit --root . verify
 handbook-toolkit --root . verify --full
-handbook-toolkit validate-catalog catalog/catalog.json
+handbook-toolkit validate-catalog tests/fixtures/catalog.json
 handbook-toolkit validate-profile profiles/standard/profile.yaml
 handbook-toolkit --root . validate-manuscript manuscript/chapters/pilot.qmd --mode section-pilot --profile profiles/standard/profile.yaml
 handbook-toolkit --root . validate-manuscript manuscript/chapters/ch01.qmd --mode chapter --profile profiles/standard/profile.yaml
 # from a book repository root:
 handbook-toolkit validate-book --full
-# from the hub checkout:
+# from the HandbookForge checkout:
 handbook-toolkit validate-book template/book/book.yaml --full
 # local publication build; does not publish
 handbook-toolkit build-book --repo /path/to/book --commit <FULL_SHA> --output /external/release --mode chapter
@@ -36,7 +36,7 @@ implemented. Its `--mode` is `section-pilot` or `chapter`. The profile path is r
 `--root`; use an absolute path when the profile lives outside the book checkout.
 
 Schemas are bundled inside the installed package. `--schemas` optionally overrides them with a
-local directory; a book does not need a hub checkout or a vendored `schemas/` copy.
+local directory; a book does not need a HandbookForge checkout or a vendored `schemas/` copy.
 
 ## Current scope
 
@@ -65,7 +65,7 @@ quality or whether a diagram/table is useful, and it never requires visuals. The
 ## Tests
 
 ```bash
-python3 -m unittest discover -s tools/tests -v
+python3 -m unittest discover -s tests -v
 ```
 
 Tests use only the standard library runner and cover both accepted and rejected input. They also
@@ -74,7 +74,7 @@ subcommand fails the suite.
 
 GitHub Actions additionally builds a wheel, verifies that the three schemas are inside it, installs
 the wheel in an isolated virtual environment and validates a copy of the template book outside the
-hub checkout. That job is not a publication step.
+HandbookForge checkout. That job is not a publication step.
 
 ## Reading-site internals
 

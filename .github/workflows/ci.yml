@@ -1,0 +1,400 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install the toolkit and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils qpdf
+      - name: Verify the qpdf version
+        run: test "$(qpdf --version | head -1 | cut -d' ' -f3 | cut -d. -f1)" -ge 11
+      - name: Fast checks
+        run: make check
+      - name: Full checks
+        run: make full
+
+  quickstart:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Create the documented in-repo venv and install
+        run: |
+          python3 -m venv .venv
+          . .venv/bin/activate
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r requirements-dev.txt
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils qpdf
+      - name: Verify the qpdf version
+        run: test "$(qpdf --version | head -1 | cut -d' ' -f3 | cut -d. -f1)" -ge 11
+      - name: Run the documented make checks
+        run: |
+          . .venv/bin/activate
+          make check
+          make full
+      - name: Run the documented no-make checks
+        run: |
+          . .venv/bin/activate
+          PYTHONPATH=src python3 -m unittest discover -s tests -v
+          PYTHONPATH=src python3 -m handbook_toolkit --root . verify
+          PYTHONPATH=src python3 -m handbook_toolkit --root . verify --full
+
+  template-install:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install the pinned toolkit in an independent book copy
+        run: |
+          book="$RUNNER_TEMP/book-template"
+          cp -a template/book "$book"
+          mkdir -p "$book/schemas"
+          printf '%s\n' '{"type": "object", "required": ["decoy-must-never-be-used"]}' \
+            > "$book/schemas/book.schema.json"
+          cd "$book"
+          python3 -m venv .venv
+          . .venv/bin/activate
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r requirements.txt
+          handbook-toolkit --root . validate-book --full
+          handbook-toolkit --root . validate-references book.yaml
+          handbook-toolkit --root . validate-manuscript manuscript/chapters/01-example.qmd \
+            --mode chapter --profile "$GITHUB_WORKSPACE/profiles/standard/profile.yaml"
+          expected=$(python3 -c 'import yaml; print(yaml.safe_load(open("book.yaml"))["toolkit"])')
+          test "$(handbook-toolkit version)" = "handbook-toolkit $expected"
+
+  publication-build:
+    runs-on: ubuntu-24.04
+    env:
+      HANDBOOK_REQUIRE_PAGE_NUMBERS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: quarto-dev/quarto-actions/setup@8a96df13519ee81fd526f2dfca5962811136661b # v2.2.0
+        with:
+          version: "1.11.9"
+      - name: Install PDF inspection, PDF compaction and Word conversion dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils qpdf libreoffice-writer
+      - name: Verify the qpdf version
+        run: test "$(qpdf --version | head -1 | cut -d' ' -f3 | cut -d. -f1)" -ge 11
+      - name: Install the toolkit and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt -r scripts/requirements-edition-preview.txt
+      - name: Install the screenshot browser
+        run: python -m playwright install --with-deps chromium
+      - name: Build a real pilot and verify the seven-file identity
+        run: python3 -m unittest discover -s tests -p test_build.py -v
+      - name: Run render-resource runtime tests
+        run: python3 -m unittest discover -s tests -p test_render_resources.py -v
+      - name: Run table and raster layout runtime tests
+        run: |
+          python3 -m unittest discover -s tests -p test_table_fit.py -v
+          python3 -m unittest discover -s tests -p test_tables_figures_build.py -v
+      - name: Copy and build the template in a temporary repository
+        run: python3 -m unittest discover -s tests -p test_template.py -v
+      - name: Install the phone-table and theme browsers
+        run: python -m playwright install --with-deps firefox webkit
+      - name: Run the remaining Quarto-dependent test files
+        run: |
+          for file in test_numbering_parity test_appendices_document_control \
+                      test_artifact_optimize test_glossary_build test_portal test_seo; do
+            python3 -m unittest discover -s tests -p "$file.py" -v
+          done
+      - name: Run the search palette browser tests
+        run: python3 -m unittest discover -s tests -p "test_search_palette.py" -v
+      - name: Run the phone-table browser tests
+        run: |
+          cd tests
+          python3 -m unittest test_reading_site.PhoneTableBrowserTests -v
+
+  # One-off evidence for HF-DEC-001: the sample built with toolkit 0.23.1 from the hub and with this
+  # checkout must match, apart from the toolkit version it records. Removed with release 0.25.0.
+  split-parity:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      SOURCE_DATE_EPOCH: "1765324800"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out the sample book
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: cesarcastrocuba/handbook-sample-01
+          path: sample
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: quarto-dev/quarto-actions/setup@8a96df13519ee81fd526f2dfca5962811136661b # v2.2.0
+        with:
+          version: "1.11.9"
+      - name: Install PDF and Word tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils qpdf libreoffice-writer
+      - name: Verify the qpdf version
+        run: test "$(qpdf --version | head -1 | cut -d' ' -f3 | cut -d. -f1)" -ge 11
+      - name: Install toolkit 0.23.1 from the hub and this checkout
+        run: |
+          python3 -m venv "$RUNNER_TEMP/before"
+          "$RUNNER_TEMP/before/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/before/bin/python" -m pip install \
+            "handbook-toolkit @ git+https://github.com/cesarcastrocuba/handbooks-hub.git@e2c99eb8d891a8e533c3c5cd3484c66f3777b378#subdirectory=tools"
+          python3 -m venv "$RUNNER_TEMP/after"
+          "$RUNNER_TEMP/after/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/after/bin/python" -m pip install .
+          "$RUNNER_TEMP/before/bin/handbook-toolkit" version
+          "$RUNNER_TEMP/after/bin/handbook-toolkit" version
+      # --preview on both sides: the sample pins 0.23.1, which 0.24.0 refuses in a release build.
+      - name: Build the sample with both
+        run: |
+          commit="$(git -C sample rev-parse HEAD)"
+          for side in before after; do
+            "$RUNNER_TEMP/$side/bin/handbook-toolkit" build-book --repo "$GITHUB_WORKSPACE/sample" \
+              --commit "$commit" --output "$RUNNER_TEMP/out-$side/release" --version 0.0.0-parity \
+              --quarto "$(command -v quarto)" --require-page-numbers --preview \
+              --github-edition "$RUNNER_TEMP/out-$side/github-edition"
+          done
+      - name: Compare the two builds
+        run: |
+          set -o pipefail
+          python3 scripts/compare_builds.py "$RUNNER_TEMP/out-before" "$RUNNER_TEMP/out-after" \
+            --allow 0.23.1=0.24.0 | tee -a "$GITHUB_STEP_SUMMARY"
+
+  wheel-install:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Build the toolkit wheel
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel --outdir "$RUNNER_TEMP/wheelhouse" .
+      - name: Verify the wheel contains the packaged schemas
+        run: |
+          python - "$RUNNER_TEMP" <<'PY'
+          import glob
+          import os
+          import sys
+          import zipfile
+
+          wheels = glob.glob(os.path.join(sys.argv[1], "wheelhouse", "*.whl"))
+          assert len(wheels) == 1, wheels
+          required = {
+              "handbook_toolkit/schemas/book.schema.json",
+              "handbook_toolkit/schemas/catalog.schema.json",
+              "handbook_toolkit/schemas/profile.schema.json",
+          }
+          with zipfile.ZipFile(wheels[0]) as archive:
+              names = set(archive.namelist())
+          missing = sorted(required - names)
+          assert not missing, f"wheel is missing packaged schemas: {missing}"
+          print(f"wheel contains {len(required)} schemas")
+          PY
+      - name: Verify the wheel contains every render resource
+        run: |
+          python - "$RUNNER_TEMP" <<'PY'
+          import glob
+          import os
+          import sys
+          from pathlib import Path
+          import zipfile
+
+          wheels = glob.glob(os.path.join(sys.argv[1], "wheelhouse", "*.whl"))
+          assert len(wheels) == 1, wheels
+          with zipfile.ZipFile(wheels[0]) as archive:
+              names = set(archive.namelist())
+          source = Path("src/handbook_toolkit")
+          expected = {
+              f"handbook_toolkit/{path.relative_to(source).as_posix()}"
+              for path in (source / "render_data").rglob("*") if path.is_file()
+          }
+          missing = sorted(expected - names)
+          assert not missing, f"wheel is missing render resources: {missing}"
+          print(f"wheel contains {len(expected)} render resources")
+          PY
+      - name: Install the wheel in an isolated environment
+        run: |
+          python -m venv "$RUNNER_TEMP/toolkit-venv"
+          "$RUNNER_TEMP/toolkit-venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/toolkit-venv/bin/python" -m pip install "$RUNNER_TEMP"/wheelhouse/*.whl
+          "$RUNNER_TEMP/toolkit-venv/bin/python" - <<'PY'
+          import pathlib
+          import handbook_toolkit
+
+          path = pathlib.Path(handbook_toolkit.__file__).resolve()
+          print(path)
+          assert "site-packages" in str(path), path
+          from handbook_toolkit.profile_resources import load_profile
+          current = load_profile("standard", "1.0.0")
+          previous = load_profile("standard", "0.2.0")
+          assert current["status"] == "approved", current
+          assert previous["status"] == "approved", previous
+          import tempfile
+          import yaml
+          from handbook_toolkit.portal_quarto import stage_site
+          with tempfile.TemporaryDirectory() as directory:
+              site = pathlib.Path(directory) / "portal"
+              stage_site(site, [])
+              config = yaml.safe_load((site / "_quarto.yml").read_text())
+              assert config["project"]["type"] == "website"
+              assert (site / "design.qmd").is_file()
+              assert len(list(site.glob("*.qmd"))) == 9
+              assert len(list((site / "handbook-render/fonts").rglob("*.woff2"))) == 8
+          from handbook_toolkit.render_resources import RESOURCE_NAMES, stage_render_resources
+          with tempfile.TemporaryDirectory() as directory:
+              staged = stage_render_resources(pathlib.Path(directory) / "render")
+              missing = [name for name in RESOURCE_NAMES if not staged[name].is_file()]
+              assert not missing, f"installed wheel is missing resources: {missing}"
+              assert staged["html/table-scrollers.js"].is_file()
+              assert staged["html/theme-transition.js"].is_file()
+              assert staged["html/page-transition.js"].is_file()
+              print(f"installed wheel staged {len(RESOURCE_NAMES)} resources")
+          PY
+      - name: Validate an independent book outside the checkout
+        run: |
+          book="$RUNNER_TEMP/independent-book"
+          cp -a template/book "$book"
+          mkdir -p "$book/schemas"
+          for schema in book catalog profile; do
+            printf '%s\n' '{"type": "object", "required": ["decoy-must-never-be-used"]}' \
+              > "$book/schemas/$schema.schema.json"
+          done
+          cd "$book"
+          "$RUNNER_TEMP/toolkit-venv/bin/handbook-toolkit" --root . validate-book --full
+
+# The wheel-install job checks the installed-package boundary; it is not a publication or release
+# step.
+
+  # Not a required check: it shows reviewers and the Owner what the editions look like before
+  # anything is tagged (HUB-DEC-036). The books are built with this pull request's toolkit.
+  edition-preview:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - book: template
+          - book: sample
+            repository: cesarcastrocuba/handbook-sample-01
+          - book: solutions-architecture
+            repository: cesarcastrocuba/handbook-solutions-architecture
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the book to preview
+        if: matrix.repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ matrix.repository }}
+          path: preview-book
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: quarto-dev/quarto-actions/setup@8a96df13519ee81fd526f2dfca5962811136661b # v2.2.0
+        with:
+          version: "1.11.9"
+      - name: Install the inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils qpdf libreoffice-writer
+      - name: Verify the qpdf version
+        run: test "$(qpdf --version | head -1 | cut -d' ' -f3 | cut -d. -f1)" -ge 11
+      - name: Install the toolkit of this pull request and the screenshot browser
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt -r scripts/requirements-edition-preview.txt
+          python -m playwright install --with-deps chromium
+      - name: Install the phone-table browsers
+        if: matrix.book == 'template'
+        run: python -m playwright install --with-deps firefox webkit
+      - name: Verify native CSS motion behavior in Chromium
+        if: matrix.book == 'template'
+        run: python3 -m unittest discover -s tests -p test_reading_site.py -v
+      - name: Build the edition preview
+        env:
+          BOOK: ${{ matrix.book }}
+        run: |
+          if [ "$BOOK" = template ]; then
+            set -- --template
+          else
+            set -- --repo "$GITHUB_WORKSPACE/preview-book"
+          fi
+          python3 scripts/edition_preview.py "$@" \
+            --output "$RUNNER_TEMP/edition-preview" --require-tools >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the shared design contract on the sample and the portal
+        if: matrix.book == 'sample'
+        run: |
+          python -m handbook_toolkit.portal tests/fixtures/catalog.json --output "$RUNNER_TEMP/portal-site" --engine quarto
+          python3 scripts/visual_audit.py capture --book "$RUNNER_TEMP/edition-preview/site" \
+            --portal "$RUNNER_TEMP/portal-site" --output "$RUNNER_TEMP/edition-preview/visual-audit" \
+            --strict >> "$GITHUB_STEP_SUMMARY"
+      - name: Preview both portal engines and their parity
+        if: matrix.book == 'template'
+        run: |
+          python3 scripts/portal_preview.py --catalog tests/fixtures/catalog.json \
+            --output "$RUNNER_TEMP/edition-preview/portal" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the edition preview
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: edition-preview-${{ matrix.book }}
+          path: |
+            ${{ runner.temp }}/edition-preview
+            !${{ runner.temp }}/edition-preview/site
+          if-no-files-found: error
+          retention-days: 14

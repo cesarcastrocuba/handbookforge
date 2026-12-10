@@ -1,49 +1,48 @@
 # Codebase guide
 
-This guide describes the hub as the code implements it today. It was written from the source of
-`tools/`, `template/book/`, `profiles/`, `catalog/` and `.github/workflows/`. Where it and an older
+This guide describes HandbookForge as the code implements it today. It was written from the source
+of `src/`, `template/book/`, `profiles/` and `.github/workflows/`. Where it and an older
 document disagree, the code wins. Decisions and their reasons stay in [`decisions.md`](decisions.md);
 current status stays in [`STATUS.md`](../STATUS.md).
 
 ## What the repository is
 
-The hub is a **multi-part publishing platform** with one Python package at its centre:
+HandbookForge is a **multi-part publishing platform** with one Python package at its centre. The
+library of published books (catalog and deployed portal) lives in
+[`handbooks-hub`](https://github.com/cesarcastrocuba/handbooks-hub), which installs a pinned release:
 
 | Part | Path | Kind |
 | --- | --- | --- |
-| `handbook-toolkit` | `tools/` | Python library and CLI (setuptools, Python 3.11 or later, runtime dependencies `jsonschema` and `PyYAML`) |
+| `handbook-toolkit` | `pyproject.toml`, `src/`, `tests/`, `scripts/` | Python library and CLI (setuptools, Python 3.11 or later, runtime dependencies `jsonschema` and `PyYAML`) |
 | Standard editorial profile | `profiles/standard/profile.yaml` | Data, validated by the toolkit and packaged inside it |
 | Book template | `template/book/` | A complete book repository, exported to the `handbooks-template` mirror |
-| Catalog | `catalog/catalog.json` | Data: the approved release of each listed book |
-| Portal | `tools/src/handbook_toolkit/render_data/portal/` and `portal*.py` | Static Quarto website built from the catalog |
-| Delivery records | `sdd/`, `docs/decisions.md` | Change records and owner decisions (history, not code) |
-| Automation | `.github/workflows/` | CI, clean-clone matrix, catalog update, portal deployment and toolkit release |
+| Catalog format | `src/handbook_toolkit/schemas/catalog.schema.json`, `catalog.py` | The schema and checks the hub's catalog follows; `tests/fixtures/catalog.json` is a snapshot for tests |
+| Portal generator | `src/handbook_toolkit/render_data/portal/` and `portal*.py` | Static Quarto website built from a catalog; the hub deploys it |
+| Delivery records | `docs/decisions.md` | Owner decisions (`HF-DEC`); change records up to the split stay in the hub's `sdd/` |
+| Automation | `.github/workflows/` | CI, clean-clone matrix and release |
 
-The hub never holds book content. A book repository pins an exact toolkit version in its
-`book.yaml` and installs it from a hub tag (`toolkit-vX.Y.Z`) as a normal package.
+HandbookForge never holds book content. A book repository pins an exact toolkit version in its
+`book.yaml` and installs the commit of a HandbookForge tag (`vX.Y.Z`) as a normal package.
 
 ## Directory overview
 
 ```text
-handbooks-hub/
-  tools/
-    pyproject.toml            package metadata and the toolkit version
-    src/handbook_toolkit/     the package (about 50 modules)
-      schemas/                JSON Schemas: book, catalog, profile, design tokens,
+handbookforge/
+  pyproject.toml              package metadata and the toolkit version
+  src/handbook_toolkit/       the package (about 60 modules)
+    schemas/                  JSON Schemas: book, catalog, profile, design tokens,
                               publication manifest, index vocabulary
-      profile_data/           packaged snapshots of approved profiles
-      design/                 design tokens every renderer consumes
-      render_data/            Lua filters, Typst, DOCX reference, HTML/CSS/JS,
+    profile_data/             packaged snapshots of approved profiles
+    design/                   design tokens every renderer consumes
+    render_data/              Lua filters, Typst, DOCX reference, HTML/CSS/JS,
                               fonts, figures and the portal pages
-    scripts/                  maintainer scripts (template export, catalog update,
-                              previews, audits, font subsetting)
-    tests/                    unittest suite
+  scripts/                    maintainer scripts (template export, previews,
+                              audits, font subsetting)
+  tests/                      unittest suite and fixtures
   template/book/              the book template (exported to handbooks-template)
   profiles/standard/          the standard editorial profile
-  catalog/catalog.json        approved releases
   docs/                       contracts, guides, architecture and decisions
-  sdd/changes/                one folder per change record
-  .github/workflows/          ci, clean-clone, catalog-update, portal-pages, toolkit-release
+  .github/workflows/          ci, clean-clone, release
   Makefile                    check, full, test, verify, verify-full
 ```
 
@@ -55,7 +54,7 @@ directory override, default the packaged schemas).
 
 | Subcommand | Implemented in | What it does |
 | --- | --- | --- |
-| `verify` (`--full`) | `repository.py`, `validation.py`, `catalog.py`, `profiles.py`, `books.py`, `doc_currency.py` | Runs every repository check of the hub: required files, packaged schemas, catalog, profile, the template descriptor and, with `--full`, documentation links and documentation currency |
+| `verify` (`--full`) | `repository.py`, `validation.py`, `catalog.py`, `profiles.py`, `books.py`, `doc_currency.py` | Runs every repository check of HandbookForge or of the library hub (chosen by the tree at `--root`): required files, packaged schemas, catalog, profile, the template descriptor and, with `--full`, documentation links and documentation currency |
 | `validate-catalog` | `catalog.py` | Schema plus release invariants of a catalog |
 | `validate-profile` | `profiles.py` | Schema plus structural invariants of an editorial profile |
 | `validate-book` (`--full`) | `books.py` | Book descriptor and reading order |
@@ -111,9 +110,9 @@ The seven files are `book-html.zip`, `book.pdf`, `book.docx`, `book.md`, `book-s
 | `manuscript/book.yml` | each book | reading order: front matter, chapters, appendices, back matter |
 | `publishing/metadata.yaml` | each book | edition version, status, author, language, banners |
 | `publishing/_quarto.yml` | each book | Quarto project settings |
-| `profiles/standard/profile.yaml` | hub | `profiles.py`; packaged under `profile_data/` |
-| `catalog/catalog.json` | hub | `catalog.py`, `catalog_verification.py`, the portal |
-| `tools/src/handbook_toolkit/design/` | hub | `design.py`: tokens every renderer consumes |
+| `profiles/standard/profile.yaml` | HandbookForge | `profiles.py`; packaged under `profile_data/` |
+| `catalog/catalog.json` | the library hub | `catalog.py`, `catalog_verification.py`, the portal |
+| `src/handbook_toolkit/design/` | HandbookForge | `design.py`: tokens every renderer consumes |
 
 Environment variables the toolkit reads:
 
@@ -126,7 +125,7 @@ Environment variables the toolkit reads:
 
 ## Tests
 
-`tools/tests/` holds about 60 `unittest` modules. `make test` runs them all; `make verify` and
+`tests/` holds about 60 `unittest` modules. `make test` runs them all; `make verify` and
 `make verify-full` run the CLI against this repository. Tests that need Quarto, LibreOffice, qpdf or
 Playwright are run by the CI jobs that install them (`publication-build`, `clean-clone`).
 `support.py` and `html_support.py` are shared fixtures.
@@ -144,8 +143,8 @@ Playwright are run by the CI jobs that install them (`publication-build`, `clean
 ## Recommended reading order
 
 1. [`AGENTS.md`](../AGENTS.md), then [`architecture.md`](architecture.md).
-2. `tools/src/handbook_toolkit/cli.py`, then `build.py`.
+2. `src/handbook_toolkit/cli.py`, then `build.py`.
 3. The contracts: [`publication-contract.md`](publication-contract.md),
-   [`catalog-contract.md`](catalog-contract.md), [`editorial-contract.md`](editorial-contract.md).
+   [`catalog-contract.md`](https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/catalog-contract.md), [`editorial-contract.md`](editorial-contract.md).
 4. [`publication-build.md`](publication-build.md) and [`template-distribution.md`](template-distribution.md).
-5. [`operations-runbook.md`](operations-runbook.md) before any release.
+5. [`operations-runbook.md`](https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/operations-runbook.md) before any release.

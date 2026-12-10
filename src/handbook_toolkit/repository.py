@@ -13,7 +13,7 @@ from .validation import CheckResult, DocumentError, Issue, load_schema_source
 
 SCHEMA_NAMES = ("book.schema.json", "catalog.schema.json", "profile.schema.json")
 
-REQUIRED_FILES = (
+COMMON_FILES = (
     "README.md",
     "AGENTS.md",
     "CONTRIBUTING.md",
@@ -21,22 +21,32 @@ REQUIRED_FILES = (
     "NOTICE.md",
     "LICENSE",
     "LICENSE-CODE",
+    "docs/decisions.md",
+)
+
+# HandbookForge: the toolkit, the standard profile and the template source.
+FORGE_FILES = COMMON_FILES + (
+    "CHANGELOG.md",
+    "pyproject.toml",
     "docs/architecture.md",
     "docs/editorial-contract.md",
     "docs/publication-contract.md",
-    "docs/catalog-contract.md",
-    "docs/decisions.md",
-    "docs/assumptions.md",
-    "docs/implementation-plan.md",
     "docs/setup.md",
     "profiles/standard/profile.yaml",
-    "tools/src/handbook_toolkit/schemas/book.schema.json",
-    "tools/src/handbook_toolkit/schemas/catalog.schema.json",
-    "tools/src/handbook_toolkit/schemas/profile.schema.json",
-    "catalog/catalog.json",
+    "src/handbook_toolkit/schemas/book.schema.json",
+    "src/handbook_toolkit/schemas/catalog.schema.json",
+    "src/handbook_toolkit/schemas/profile.schema.json",
     "template/book/book.yaml",
     "template/book/requirements.txt",
 )
+
+# Handbook Hub: the library catalog and its portal.
+LIBRARY_FILES = COMMON_FILES + (
+    "docs/catalog-contract.md",
+    "catalog/catalog.json",
+    "requirements.txt",
+)
+
 
 DOC_FILES = (
     "README.md",
@@ -50,9 +60,16 @@ DOC_FILES = (
 LINK = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 
 
+def repository_kind(root: Path) -> str:
+    """``forge`` for the HandbookForge source tree, ``library`` for the hub catalog repository."""
+
+    return "forge" if (root / "src/handbook_toolkit").is_dir() else "library"
+
+
 def _required_files(root: Path) -> list[Issue]:
     issues: list[Issue] = []
-    for relative in REQUIRED_FILES:
+    names = FORGE_FILES if repository_kind(root) == "forge" else LIBRARY_FILES
+    for relative in names:
         if not (root / relative).is_file():
             issues.append(Issue(str(root / relative), "required file is missing"))
     return issues
@@ -104,7 +121,7 @@ def check_documentation_links(root: Path) -> CheckResult:
 def verify_repository(
     root: Path, full: bool = False, schemas: Path | None = None
 ) -> list[CheckResult]:
-    """Run the hub's deterministic checks.
+    """Run the repository's deterministic checks (HandbookForge or the library hub).
 
     Schemas come from the installed toolkit package unless *schemas* overrides the directory.
     Full mode adds documentation links, documentation currency and manuscript completeness.
@@ -134,6 +151,7 @@ def verify_repository(
 
     if full:
         results.append(check_documentation_links(root))
-        results.append(check_documentation_currency(root))
+        if repository_kind(root) == "forge":
+            results.append(check_documentation_currency(root))
 
     return results

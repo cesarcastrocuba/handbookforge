@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402
 
-WORKFLOW = support.REPO_ROOT / ".github/workflows/toolkit-release.yml"
+WORKFLOW = support.REPO_ROOT / ".github/workflows/release.yml"
 
 
 class ToolkitReleaseWorkflowTests(unittest.TestCase):
@@ -43,10 +43,10 @@ class ToolkitReleaseWorkflowTests(unittest.TestCase):
         self.assertLess(self.steps.index(check), self.steps.index(release))
         for needle in (
             "merge-base --is-ancestor",
-            "tools/pyproject.toml",
+            "pyproject.toml",
             "__version__",
             "CHANGELOG.md",
-            "git/ref/tags/toolkit-v$VERSION",
+            "git/ref/tags/v$VERSION",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, check["run"])
@@ -54,7 +54,7 @@ class ToolkitReleaseWorkflowTests(unittest.TestCase):
     def test_a_dry_run_creates_nothing(self) -> None:
         release = self.steps[-1]
         self.assertEqual(release["if"], "${{ !inputs.dry_run }}")
-        self.assertIn('gh release create "toolkit-v$VERSION"', release["run"])
+        self.assertIn('gh release create "v$VERSION"', release["run"])
         self.assertIn('--target "$TARGET"', release["run"])
         self.assertNotIn("--force", self.text)
 

@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402
 
-SCRIPT = support.REPO_ROOT / "tools" / "scripts" / "edition_preview.py"
+SCRIPT = support.REPO_ROOT / "scripts" / "edition_preview.py"
 WORKFLOW = support.REPO_ROOT / ".github" / "workflows" / "ci.yml"
 PINNED_ACTION = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
 
@@ -183,7 +183,7 @@ class EditionPreviewJobTests(unittest.TestCase):
     def test_template_job_uploads_portal_parity_and_screenshots(self) -> None:
         step=next(step for step in self.job['steps'] if step.get('name')=='Preview both portal engines and their parity')
         self.assertEqual(step['if'],"matrix.book == 'template'")
-        self.assertIn('tools/scripts/portal_preview.py',step['run'])
+        self.assertIn('scripts/portal_preview.py',step['run'])
         self.assertIn('$RUNNER_TEMP/edition-preview/portal',step['run'])
 
     def test_every_action_is_pinned_to_a_commit(self) -> None:

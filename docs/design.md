@@ -4,7 +4,7 @@ The visual language of the platform is data, not taste applied per pull request.
 document defines the colour roles, type roles, spacing and contrast floors that the portal, the book
 HTML, the Typst/PDF edition and the DOCX edition must share.
 
-**Status:** Implemented and current for toolkit `0.23.1` (change `0162`; tag `toolkit-v0.23.1` follows the merge), template `1.16.0` (release prepared; tag `template-v1.16.0` follows the merge) and catalog schema `1.2`.
+**Status:** Implemented and current for toolkit `0.24.0` (`HF-DEC-001`; tag `v0.24.0` follows the merge), template `1.16.0` (tagged `template-v1.16.0`) and catalog schema `1.2`.
 The portal, the book stylesheet, the Typst theme and the DOCX reference document take their values
 from this contract; the template exposes search, repository actions and a light/dark book theme. The
 sections below keep the version history from `0.9` onward; the deployed surface is the Quarto portal
@@ -21,15 +21,15 @@ covers and a strip of three paths, and the guide cards dropped their illustrated
 
 | Path | Purpose | License |
 | --- | --- | --- |
-| `tools/src/handbook_toolkit/design/tokens.json` | Semantic values for every surface | MIT, as toolkit code |
-| `tools/src/handbook_toolkit/schemas/design-tokens.schema.json` | Shape contract for the token document | MIT, as toolkit code |
-| `tools/src/handbook_toolkit/design.py` | Loader, role checks and WCAG contrast validation | MIT, as toolkit code |
-| `tools/tests/test_design.py` | Completeness, contrast and packaging tests | MIT, as toolkit code |
-| `tools/tests/test_design_conformance.py` | Conformance of every generated surface with the tokens | MIT, as toolkit code |
+| `src/handbook_toolkit/design/tokens.json` | Semantic values for every surface | MIT, as toolkit code |
+| `src/handbook_toolkit/schemas/design-tokens.schema.json` | Shape contract for the token document | MIT, as toolkit code |
+| `src/handbook_toolkit/design.py` | Loader, role checks and WCAG contrast validation | MIT, as toolkit code |
+| `tests/test_design.py` | Completeness, contrast and packaging tests | MIT, as toolkit code |
+| `tests/test_design_conformance.py` | Conformance of every generated surface with the tokens | MIT, as toolkit code |
 | `docs/design.md` | This contract and its rationale | CC BY-SA 4.0 |
 
 The tokens ship inside the installed toolkit package. A book receives them with its pinned toolkit
-and never imports a hub checkout or copies a shared stylesheet.
+and never imports a HandbookForge checkout or copies a shared stylesheet.
 
 ## Principles
 
@@ -110,7 +110,7 @@ lost that separation.
 
 ## Usability floor (change 0136)
 
-Token ratios do not certify a rendered page, so the CI design audit (`tools/scripts/visual_audit.py
+Token ratios do not certify a rendered page, so the CI design audit (`scripts/visual_audit.py
 capture --strict`) also measures the built sample site and the portal in both themes, at desktop
 and phone width. It fails on:
 
@@ -313,7 +313,7 @@ breadcrumb, metadata, list and rail wrap without horizontal scrolling.
 - A new or changed type role requires both a web and a print value; a font addition requires a prior
   rights review and a `NOTICE.md` entry.
 - Renderers may not introduce a raw colour or size that is absent from the tokens. The conformance
-  tests in `tools/tests/test_design_conformance.py` enforce that rule on every generated surface.
+  tests in `tests/test_design_conformance.py` enforce that rule on every generated surface.
 - Existing books keep their pinned toolkit until they upgrade through the documented path. A design
   change is not retroactive.
 - Values that serve only one medium, such as a print rule colour, stay in the token document as an
@@ -459,7 +459,7 @@ only library layout is portal-specific. The shared Sass disables Cosmo's otherwi
 Fonts import so no browser request reaches a third-party font host.
 
 `HUB-DEC-041` deploys the Quarto website and keeps the single-page generator as `--engine legacy` for
-rollback. The [parity table](../sdd/changes/0033-portal-quarto/record.md) separates functional parity
+rollback. The [parity table](https://github.com/cesarcastrocuba/handbooks-hub/blob/main/sdd/changes/0033-portal-quarto/record.md) separates functional parity
 from page weight; the Owner accepted the larger page weight for the shared theme, navigation, search,
 guide pages and Design page, with the measured figures in the change `0033` evidence.
 

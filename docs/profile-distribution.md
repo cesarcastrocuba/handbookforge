@@ -21,6 +21,6 @@ are checked on load. Prose quality and factual accuracy remain review concerns.
 This unit supplies the distribution API. `build-book` uses it when no explicit profile override is
 requested. `validate-manuscript` still requires an explicit profile path.
 
-Verification: `python3 -m unittest discover -s tools/tests -p test_profile_resources.py`.
+Verification: `python3 -m unittest discover -s tests -p test_profile_resources.py`.
 Rollback removes the snapshot, loader, tests, guide and package-data entry; existing
 explicit-profile validation is unchanged.

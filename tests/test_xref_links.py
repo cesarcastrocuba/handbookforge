@@ -34,7 +34,7 @@ class CrossReferenceTests(unittest.TestCase):
                     descriptor,
                     load_document(
                         support.REPO_ROOT
-                        / "tools/src/handbook_toolkit/schemas/book.schema.json"
+                        / "src/handbook_toolkit/schemas/book.schema.json"
                     ),
                 ).ok
             )
@@ -47,7 +47,7 @@ class CrossReferenceTests(unittest.TestCase):
                         descriptor,
                         load_document(
                             support.REPO_ROOT
-                            / "tools/src/handbook_toolkit/schemas/book.schema.json"
+                            / "src/handbook_toolkit/schemas/book.schema.json"
                         ),
                     ).ok
                 )
@@ -58,7 +58,7 @@ class CrossReferenceTests(unittest.TestCase):
                     descriptor,
                     load_document(
                         support.REPO_ROOT
-                        / "tools/src/handbook_toolkit/schemas/book.schema.json"
+                        / "src/handbook_toolkit/schemas/book.schema.json"
                     ),
                 ).ok
             )

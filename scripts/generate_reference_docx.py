@@ -6,7 +6,7 @@ template part is copied. The style identifiers are the ones Pandoc looks up by
 name, and a few spacing values match its defaults. Pandoc reads these styles and
 the page setup when building the DOCX edition.
 
-Usage: python3 tools/scripts/generate_reference_docx.py [output.docx]
+Usage: python3 scripts/generate_reference_docx.py [output.docx]
 """
 from __future__ import annotations
 

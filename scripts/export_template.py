@@ -8,7 +8,7 @@ requests.
 
 Usage::
 
-    python3 tools/scripts/export_template.py --output DIR
+    python3 scripts/export_template.py --output DIR
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ import subprocess
 import sys
 from typing import NoReturn
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = REPO_ROOT / "template" / "book"
 PREFIX = "template/book"
 
