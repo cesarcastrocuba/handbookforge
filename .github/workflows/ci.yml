@@ -200,6 +200,7 @@ jobs:
           done
       - name: Compare the two builds
         run: |
+          set -o pipefail
           python3 scripts/compare_builds.py "$RUNNER_TEMP/out-before" "$RUNNER_TEMP/out-after" \
             --allow 0.23.1=0.24.0 | tee -a "$GITHUB_STEP_SUMMARY"
 
