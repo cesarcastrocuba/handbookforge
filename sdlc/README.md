@@ -40,7 +40,15 @@ replace them.
 - a `release-tags` ruleset: `v*`, `toolkit-v*` and `template-v*` tags cannot be moved or deleted,
   which also protects the hub's `toolkit-v*` tags that earlier pins install from.
 
-Required status checks are added to the `main` ruleset in the last phase.
+- required status checks on `main`: each repository's own CI gate (for example `Fast checks` in
+  the books, `checks` in HandbookForge and the hub, `tests` in DocForge, `documents` in the case
+  sites), so a pull request cannot be merged while its CI is red or still running. The `hygiene`
+  jobs join when a repository switches them to `enforce: true`.
+
+The owner can bypass nothing: an emergency change goes through a pull request, or the ruleset is
+disabled for the time it takes. Creating release tags stays open, because the release workflows
+create them. `sdlc/repo-settings.sh --report` lists any classic branch protection left on `main`;
+remove it so that the rulesets are the only source of protection.
 
 ## Rollout
 
