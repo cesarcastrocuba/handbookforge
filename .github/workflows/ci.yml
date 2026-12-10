@@ -188,13 +188,14 @@ jobs:
           "$RUNNER_TEMP/after/bin/python" -m pip install .
           "$RUNNER_TEMP/before/bin/handbook-toolkit" version
           "$RUNNER_TEMP/after/bin/handbook-toolkit" version
+      # --preview on both sides: the sample pins 0.23.1, which 0.24.0 refuses in a release build.
       - name: Build the sample with both
         run: |
           commit="$(git -C sample rev-parse HEAD)"
           for side in before after; do
             "$RUNNER_TEMP/$side/bin/handbook-toolkit" build-book --repo "$GITHUB_WORKSPACE/sample" \
               --commit "$commit" --output "$RUNNER_TEMP/out-$side/release" --version 0.0.0-parity \
-              --quarto "$(command -v quarto)" --require-page-numbers \
+              --quarto "$(command -v quarto)" --require-page-numbers --preview \
               --github-edition "$RUNNER_TEMP/out-$side/github-edition"
           done
       - name: Compare the two builds
