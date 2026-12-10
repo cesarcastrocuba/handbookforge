@@ -8,7 +8,7 @@ subtitle: "One manuscript · every edition · verified"
 
 ```{=html}
 <p class="guide-lead">You write chapters in Markdown in your own repository. One pinned toolkit checks them on every push, builds every edition from the same source and verifies each published file. You release your book; the hub owner approves every listing.</p>
-<p class="actions"><a class="btn btn-primary" href="create.html">Create your handbook</a><a class="btn btn-outline-primary" href="index.html#library">See a published handbook</a></p>
+<p class="actions"><a class="btn btn-primary" href="create.html">Create your handbook</a><a class="btn btn-outline-primary" href="{{library}}#library">See a published handbook</a></p>
 
 <p class="section-kicker">One manuscript, every edition</p>
 <h2>Write once. Readers choose the format.</h2>
@@ -18,7 +18,7 @@ subtitle: "One manuscript · every edition · verified"
 <li class="file-web"><span class="file-badge" aria-hidden="true">WEB</span><span class="file-body"><b>Reading site</b><span>Search, light and dark themes, linked cross-references, on any device.</span></span></li>
 <li class="file-pdf"><span class="file-badge" aria-hidden="true">PDF</span><span class="file-body"><b>Print PDF</b><span>Numbered figures and tables, bookmarks, lists of figures and tables.</span></span></li>
 <li class="file-doc"><span class="file-badge" aria-hidden="true">DOC</span><span class="file-body"><b>Word</b><span>Contents and lists with page numbers, fonts embedded.</span></span></li>
-<li class="file-md"><span class="file-badge" aria-hidden="true">MD</span><span class="file-body"><b>Markdown</b><span>The whole book in one file, ready for AI tools and <a href="llms.txt">llms.txt</a>.</span></span></li>
+<li class="file-md"><span class="file-badge" aria-hidden="true">MD</span><span class="file-body"><b>Markdown</b><span>The whole book in one file, ready for AI tools and <a href="{{library}}llms.txt">llms.txt</a>.</span></span></li>
 <li class="file-src"><span class="file-badge" aria-hidden="true">SRC</span><span class="file-body"><b>Sources</b><span>The exact manuscript of the release, with a manifest and checksums.</span></span></li>
 </ul>
 </div>
@@ -52,7 +52,7 @@ subtitle: "One manuscript · every edition · verified"
 <li class="owner-zone zone-author"><b>Your book repository</b><span>Owns the manuscript, its reviews and its releases. Nothing is copied into the hub.</span><i>You</i></li>
 <li class="owner-zone zone-toolkit"><b>The toolkit</b><span>One versioned tool that validates a manuscript and builds every edition the same way for every book.</span><i>Shared, versioned</i></li>
 <li class="owner-zone zone-release"><b>The release</b><span>Built once from an approved commit: reading site, PDF, Word, Markdown and sources, with a manifest and checksums.</span><i>Built once, never edited</i></li>
-<li class="owner-zone zone-library"><b>The catalog and this library</b><span>The catalog records approved releases only. This site is generated from it and links to the exact published files.</span><i>Hub owner approves</i></li>
+<li class="owner-zone zone-library"><b>The catalog and the library</b><span>The catalog records approved releases only. The <a href="{{library}}">library</a> is generated from it and links to the exact published files.</span><i>Hub owner approves</i></li>
 </ul>
 
 <p class="section-kicker">From manuscript to library</p>

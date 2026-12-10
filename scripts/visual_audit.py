@@ -72,8 +72,9 @@ def chapter_pages(site: Path) -> list[Path]:
 
 def guide_page(portal: Path) -> Path:
     for name in ("how-it-works.html", "create.html"):
-        if (portal / name).is_file():
-            return portal / name
+        page = portal / name
+        if page.is_file() and 'http-equiv="refresh"' not in page.read_text(encoding="utf-8"):
+            return page
     raise AuditError(f"the portal has no guide page: {portal}")
 
 

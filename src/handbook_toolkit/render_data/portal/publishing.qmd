@@ -7,7 +7,7 @@ subtitle: "A person approves every step that matters"
 ---
 
 ```{=html}
-<p class="guide-lead">Nothing reaches this library without a person approving it. Anything listed can be withdrawn through the same reviewed path, and every decision is recorded.</p>
+<p class="guide-lead">Nothing reaches the library without a person approving it. Anything listed can be withdrawn through the same reviewed path, and every decision is recorded.</p>
 <p class="actions"><a class="btn btn-primary" href="https://github.com/cesarcastrocuba/handbooks-hub/issues/new?template=request-listing.yml">Request a listing</a><a class="btn btn-outline-primary" href="https://github.com/cesarcastrocuba/handbooks-hub/issues/new?template=request-withdrawal.yml">Request a withdrawal</a></p>
 
 <p class="section-kicker">Publishing</p>

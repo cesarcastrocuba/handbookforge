@@ -17,7 +17,7 @@ from html_support import Document
 from handbook_toolkit import design
 from handbook_toolkit.artifacts import hidden_site_paths
 from handbook_toolkit.catalog import ASSET_FILES
-from handbook_toolkit.portal import CATEGORIES, FORMATS, HUB_URL, build_portal
+from handbook_toolkit.portal import CATEGORIES, FORGE_SITE_URL, FORMATS, HUB_URL, build_portal
 from handbook_toolkit.portal_catalog import read_catalog
 from handbook_toolkit import portal_seo
 from handbook_toolkit.portal_quarto import SITE_URL, stage_site
@@ -311,6 +311,7 @@ class QuartoPortalTests(unittest.TestCase):
         cls.document['books'][0]['title']='<script>bad()</script> Café\n```\nTitle'
         support.write_json(cls.catalog,cls.document)
         cls.site=build_portal(cls.catalog,cls.root/'site',engine='quarto').parent
+        cls.forge=build_portal(cls.catalog,cls.root/'forge',engine='quarto',site='forge').parent
 
     def test_rendered_catalog_is_text_and_links_are_exact(self):
         page=Document((self.site/'index.html').read_text()).root
@@ -331,16 +332,34 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertEqual((self.site/'llms.txt').read_bytes(),self._legacy_llms())
 
     def test_every_local_asset_of_every_page_is_publishable(self):
-        files={path.relative_to(self.site).as_posix() for path in self.site.rglob('*') if path.is_file()}
+        for site in (self.site, self.forge):
+            with self.subTest(site=site.name):
+                self._assert_local_assets_publishable(site)
+
+    def test_library_keeps_old_guide_urls_as_redirects_to_handbookforge(self):
+        for name in ('how-it-works','create','agents','publishing','contribute','stack','faq','design'):
+            markup=(self.site/f'{name}.html').read_text()
+            target=f'{FORGE_SITE_URL}{name}.html'
+            self.assertIn(f'http-equiv="refresh" content="0; url={target}"',markup)
+            self.assertIn(f'<link rel="canonical" href="{target}">',markup)
+            self.assertIn('noindex',markup)
+            self.assertTrue((self.forge/f'{name}.html').is_file())
+        self.assertFalse((self.site/'examples.html').exists())
+        self.assertFalse((self.forge/'llms.txt').exists())
+
+    def _assert_local_assets_publishable(self, site):
+        files={path.relative_to(site).as_posix() for path in site.rglob('*') if path.is_file()}
         self.assertEqual(hidden_site_paths(files),[])
         pages=sorted(name for name in files if name.endswith('.html'))
         self.assertIn('design.html',pages)
 
-        css=next(self.site.rglob('reading.css')).read_text()
+        css=next(site.rglob('reading.css')).read_text()
         self.assertEqual(css,design.reading_css())
         self.assertIn("@view-transition", css)
         for name in pages:
-            markup=(self.site/name).read_text()
+            markup=(site/name).read_text()
+            if 'http-equiv="refresh"' in markup:
+                continue
 
             page=Document(markup).root
             self.assertEqual(len(page.find('script',id='quarto-html-after-body')),1)
@@ -477,7 +496,7 @@ class QuartoPortalTests(unittest.TestCase):
             };
             capture();
           });"""
-        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+        with support.serve_directory(self.forge) as base, sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
                 context = browser.new_context(viewport={'width': 1280, 'height': 900},
@@ -551,7 +570,7 @@ class QuartoPortalTests(unittest.TestCase):
         cards = guides.find('a', **{'class': 'guide-card'})
         self.assertEqual(len(cards), 7)
         self.assertEqual({card.attrs['href'] for card in cards},
-                         {name + '.html' for name in ('how-it-works', 'create', 'agents', 'publishing', 'contribute', 'stack', 'faq')})
+                         {FORGE_SITE_URL + name + '.html' for name in ('how-it-works', 'create', 'agents', 'publishing', 'contribute', 'stack', 'faq')})
         for card in cards:
             self.assertEqual(len(card.find('a')), 1)  # the card itself; no nested links
             self.assertTrue(card.find('span', **{'class': 'guide-title'})[0].text())
@@ -599,7 +618,7 @@ class QuartoPortalTests(unittest.TestCase):
                         self.assertEqual(computed('.guide-card', 'outlineStyle'), 'solid')
                         self.assertEqual(computed('.guide-card', 'outlineWidth'), '3px')
                         self.assertEqual(page.locator('link[rel="expect"]').count(), 0)
-                        page.goto((self.site / 'design.html').as_uri())
+                        page.goto((self.forge / 'design.html').as_uri())
                         self.assertEqual(computed('h1', 'fontSize'), '48px' if width == 1280 else '32px')
                         cells = page.locator('main table').first.locator('tbody td').all()
                         colors = {cell.evaluate('e=>getComputedStyle(e).backgroundColor') for cell in cells}
@@ -813,7 +832,7 @@ class QuartoPortalTests(unittest.TestCase):
         arities={3:'three',4:'four',5:'five',6:'six',7:'seven'}
         for name,classes in expected.items():
             with self.subTest(page=name):
-                markup=(self.site/f'{name}.html').read_text()
+                markup=(self.forge/f'{name}.html').read_text()
                 page=Document(markup).root
                 actions=page.find('p',**{'class':'actions'})
                 self.assertTrue(actions)
@@ -833,11 +852,11 @@ class QuartoPortalTests(unittest.TestCase):
                                       (pipeline.attrs.get('class') or '').split(),
                                       f'{name}: a {steps}-step pipeline has no matching modifier')
                 self.assertNotIn('{{icon:',markup)
-        create=(self.site/'create.html').read_text()
+        create=(self.forge/'create.html').read_text()
         self.assertIn('https://github.com/cesarcastrocuba/handbooks-template',create)
 
     def test_agents_page_covers_the_toolbox_record_relay_and_first_prompt(self):
-        page=Document((self.site/'agents.html').read_text()).root
+        page=Document((self.forge/'agents.html').read_text()).root
         features=page.find('li',**{'class':'feature'})
         self.assertEqual(len(features),6)
         self.assertEqual([feature.find('span',**{'class':'feature-title'})[0].text()
@@ -865,9 +884,9 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertIn('Nobody reviews or merges their own work',page.text())
         self.assertIn('AGENTS.md is the single tool-neutral instruction file',page.text())
         links={node.attrs.get('href') for node in page.find('a')}
-        self.assertIn('https://github.com/cesarcastrocuba/handbooks-hub/blob/main/AGENTS.md',links)
-        self.assertIn('https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/adapter-contract.md',links)
-        self.assertIn('https://github.com/cesarcastrocuba/handbooks-hub/blob/main/template/book/AGENTS.md',links)
+        self.assertIn('https://github.com/cesarcastrocuba/handbookforge/blob/main/AGENTS.md',links)
+        self.assertIn('https://github.com/cesarcastrocuba/handbookforge/blob/main/docs/adapter-contract.md',links)
+        self.assertIn('https://github.com/cesarcastrocuba/handbookforge/blob/main/template/book/AGENTS.md',links)
         self.assertIn('for example Claude Code, Codex or OpenCode',page.text())
 
         prompt_node=page.find('pre',**{'aria-label':'Copyable prompt for a first agent session'})[0]
@@ -886,12 +905,12 @@ class QuartoPortalTests(unittest.TestCase):
             self.assertEqual(len(item.find('span',**{'class':'check-box'})),1)
             self.assertEqual(len(item.find('span')),2)
 
-        self.assertIn('agents.html',(self.site/'create.html').read_text())
+        self.assertIn('agents.html',(self.forge/'create.html').read_text())
         home=Document((self.site/'index.html').read_text()).root
-        self.assertIn('agents.html',{node.attrs.get('href') for node in home.find('a')})
+        self.assertIn(FORGE_SITE_URL+'agents.html',{node.attrs.get('href') for node in home.find('a')})
         self.assertTrue(any((node.attrs.get('href') or '').endswith('agents.html')
                             for node in page.find('a')))
-        self.assertNotIn('{{icon:',(self.site/'agents.html').read_text())
+        self.assertNotIn('{{icon:',(self.forge/'agents.html').read_text())
 
     def test_agents_prompt_is_a_readable_code_block_and_focusable(self):
         try:
@@ -933,7 +952,7 @@ class QuartoPortalTests(unittest.TestCase):
                                                       color_scheme=scheme, reduced_motion='reduce')
                         try:
                             page = context.new_page()
-                            page.goto((self.site / 'agents.html').as_uri())
+                            page.goto((self.forge / 'agents.html').as_uri())
                             page.evaluate('document.fonts.ready')
                             prompt = page.locator('pre.prompt-code')
                             with self.subTest(width=width, scheme=scheme):
@@ -1002,7 +1021,7 @@ class QuartoPortalTests(unittest.TestCase):
                         try:
                             page = context.new_page()
                             for name in pages:
-                                page.goto((self.site / f'{name}.html').as_uri())
+                                page.goto((self.forge / f'{name}.html').as_uri())
                                 page.evaluate('document.fonts.ready')
                                 with self.subTest(page=name, width=width, scheme=scheme):
                                     self.assertEqual(
@@ -1094,7 +1113,7 @@ class QuartoPortalTests(unittest.TestCase):
                                 self.assertEqual(paths.count(), 3)
                                 self.assertEqual(
                                     [paths.nth(index).get_attribute('href') for index in range(3)],
-                                    ['#library', 'create.html', 'contribute.html'])
+                                    ['#library', FORGE_SITE_URL + 'create.html', FORGE_SITE_URL + 'contribute.html'])
                                 for index in range(3):
                                     path = paths.nth(index)
                                     self.assertGreaterEqual(path.bounding_box()['height'], 44)
@@ -1119,14 +1138,14 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertIsNotNone(match)
         template_version = match.group(1)
 
-        agents = Document((self.site / 'agents.html').read_text()).root
+        agents = Document((self.forge / 'agents.html').read_text()).root
         card = next(feature for feature in agents.find('li', **{'class': 'feature'})
                     if feature.find('span', **{'class': 'feature-title'})[0].text().startswith('Pinned toolkit '))
         self.assertEqual(card.find('span', **{'class': 'feature-title'})[0].text(),
                          f'Pinned toolkit {toolkit}')
-        self.assertIn(f'<code>{toolkit}</code>', (self.site / 'agents.html').read_text())
+        self.assertIn(f'<code>{toolkit}</code>', (self.forge / 'agents.html').read_text())
 
-        stack = Document((self.site / 'stack.html').read_text()).root
+        stack = Document((self.forge / 'stack.html').read_text()).root
         row = next(item for item in stack.find('li', **{'class': 'stack-tool'})
                    if item.find('b')[0].text() == 'Template')
         self.assertEqual(row.find('span', **{'class': 'stack-version'})[0].text(), template_version)
@@ -1265,7 +1284,7 @@ class QuartoPortalTests(unittest.TestCase):
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest('Playwright is installed by the edition-preview job')
-        markup = (self.site / 'stack.html').read_text()
+        markup = (self.forge / 'stack.html').read_text()
         page = Document(markup).root
         self.assertIn('Under the hood', markup)
         journey = page.find('ol', **{'class': 'journey'})[0]
@@ -1312,7 +1331,7 @@ class QuartoPortalTests(unittest.TestCase):
                             color_scheme=scheme, reduced_motion='reduce')
                         try:
                             page = context.new_page()
-                            page.goto((self.site / 'stack.html').as_uri())
+                            page.goto((self.forge / 'stack.html').as_uri())
                             page.evaluate('document.fonts.ready')
                             with self.subTest(scheme=scheme, width=width):
                                 self.assertLessEqual(
@@ -1354,12 +1373,12 @@ class QuartoPortalTests(unittest.TestCase):
                                                   reduced_motion='reduce')
                     try:
                         page = context.new_page()
-                        page.goto((self.site / 'index.html').as_uri())
+                        page.goto((self.forge / 'index.html').as_uri())
                         page.evaluate('document.fonts.ready')
                         home = page.locator('#quarto-content').bounding_box()['width']
                         for name in PAGES:
                             with self.subTest(width=width, page=name):
-                                page.goto((self.site / f'{name}.html').as_uri())
+                                page.goto((self.forge / f'{name}.html').as_uri())
                                 page.evaluate('document.fonts.ready')
                                 if width == 1280:
                                     self.assertAlmostEqual(
@@ -1422,7 +1441,7 @@ class QuartoPortalTests(unittest.TestCase):
                                                 reduced_motion='reduce')
                     try:
                         page=context.new_page()
-                        page.goto((self.site/'faq.html').as_uri())
+                        page.goto((self.forge/'faq.html').as_uri())
                         page.evaluate('document.fonts.ready')
                         measure=page.evaluate(resolve)
                         measured=page.evaluate(answers)
@@ -1450,7 +1469,7 @@ class QuartoPortalTests(unittest.TestCase):
                                                 reduced_motion='reduce')
                     try:
                         page=context.new_page()
-                        page.goto((self.site/'design.html').as_uri())
+                        page.goto((self.forge/'design.html').as_uri())
                         page.evaluate('document.fonts.ready')
                         chips=page.locator('.guide-nav a')
                         self.assertEqual(chips.count(),8)
@@ -1486,7 +1505,7 @@ class QuartoPortalTests(unittest.TestCase):
                                                 reduced_motion='reduce')
                     try:
                         page=context.new_page()
-                        page.goto((self.site/'design.html').as_uri())
+                        page.goto((self.forge/'design.html').as_uri())
                         page.evaluate('document.fonts.ready')
                         chips=page.locator('.guide-nav a').all()
                         self.assertTrue(chips)
@@ -1590,7 +1609,7 @@ class QuartoPortalTests(unittest.TestCase):
                                     guide_names)
                                 # Text cards: the illustrated thumbnails were removed (change 0136).
                                 self.assertEqual(page.locator('nav.guide-grid .guide-thumb').count(), 0)
-                            page.goto((self.site / 'faq.html').as_uri())
+                            page.goto((self.forge / 'faq.html').as_uri())
                             page.evaluate('document.fonts.ready')
                             with self.subTest(page='faq', width=width, scheme=scheme):
                                 self.assertEqual(
@@ -1646,7 +1665,7 @@ class QuartoPortalTests(unittest.TestCase):
                 browser.close()
 
     def test_faq_search_index_keeps_one_titled_entry_per_question(self):
-        rows = json.loads((self.site / 'search.json').read_text())
+        rows = json.loads((self.forge / 'search.json').read_text())
         questions = ['Which formats does a handbook have?', 'Does the hub host my manuscript?',
                      'What does verified release mean?', 'Who decides what is listed?',
                      'What does it cost?', 'Can an AI tool read a handbook?',
@@ -1673,7 +1692,7 @@ class QuartoPortalTests(unittest.TestCase):
                     page=context.new_page()
                     for name in ('index','how-it-works','create','agents','publishing','contribute'):
                         with self.subTest(width=width,page=name):
-                            page.goto((self.site/f'{name}.html').as_uri())
+                            page.goto((self.forge/f'{name}.html').as_uri())
                             gaps=page.evaluate(gaps_script)
                             self.assertTrue(gaps)
                             self.assertGreaterEqual(min(gaps),8)
@@ -1712,7 +1731,7 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertEqual({p.name for p in single.parent.glob('*.html')},{'index.html'})
 
     def test_design_page_contains_token_rows_and_every_role(self):
-        tree=Document((self.site/'design.html').read_text()).root
+        tree=Document((self.forge/'design.html').read_text()).root
         tables=tree.find('table')
         roles={row.find('td')[0].text().strip() for row in tables[0].find('tr') if row.find('td')}
         self.assertEqual(roles,set(design.load_tokens()['color']))
@@ -1734,9 +1753,10 @@ class QuartoPortalTests(unittest.TestCase):
             'contribute': 'Contribute to a handbook',
             'stack': 'Under the hood',
             'design': 'Design contract',
+            'examples': 'Examples',
             'faq': 'Questions and answers',
         }
-        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+        with support.serve_directory(self.forge) as base, sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
                 context = browser.new_context(viewport={'width': 1280, 'height': 900},
@@ -1750,7 +1770,7 @@ class QuartoPortalTests(unittest.TestCase):
                     ['Get started', 'Publish and contribute', 'Reference'])
                 self.assertEqual(
                     page.locator('.handbook-guide-title .handbook-nav-count').all_text_contents(),
-                    ['3', '2', '3'])
+                    ['3', '2', '4'])
                 self.assertEqual(
                     page.locator('.handbook-guide-items > li > a.active').inner_text(),
                     'Work with AI agents')
@@ -1801,7 +1821,7 @@ class QuartoPortalTests(unittest.TestCase):
         except ImportError:
             self.skipTest('Playwright is installed by the edition-preview job')
         inside = "() => Boolean(document.activeElement && document.activeElement.closest('#handbook-guide-sidebar'))"
-        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+        with support.serve_directory(self.forge) as base, sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
                 for name in ('index', 'agents'):
@@ -1849,10 +1869,11 @@ class QuartoPortalTests(unittest.TestCase):
             ('publishing', 'Work with AI agents', 'Contribute to a handbook'),
             ('contribute', 'Publishing and withdrawal', 'Under the hood'),
             ('stack', 'Contribute to a handbook', 'Design contract'),
-            ('design', 'Under the hood', 'Questions and answers'),
-            ('faq', 'Design contract', None),
+            ('design', 'Under the hood', 'Examples'),
+            ('examples', 'Design contract', 'Questions and answers'),
+            ('faq', 'Examples', None),
         )
-        with support.serve_directory(self.site) as base, sync_playwright() as playwright:
+        with support.serve_directory(self.forge) as base, sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
                 for width in (320, 390, 768):
@@ -1979,6 +2000,7 @@ class PortalSearchMetadataTests(unittest.TestCase):
                                 'GIT_AUTHOR_DATE': '2020-01-02T00:00:00+00:00',
                                 'GIT_COMMITTER_DATE': '2020-01-02T00:00:00+00:00'})
         cls.site = build_portal(cls.catalog, root / 'site', engine='quarto').parent
+        cls.forge = build_portal(cls.catalog, root / 'forge', engine='quarto', site='forge').parent
 
     def metadata(self, page):
         markup = page.read_text(encoding='utf-8')
@@ -2006,29 +2028,37 @@ class PortalSearchMetadataTests(unittest.TestCase):
         return [json.loads(block) for block in re.findall(
             r'<script type="application/ld\+json">(.*?)</script>', markup, re.S)]
 
+    def served(self, site):
+        """The pages a site serves; the library's old guide URLs are redirects."""
+        return sorted(page for page in site.glob('*.html')
+                      if 'http-equiv="refresh"' not in page.read_text(encoding='utf-8'))
+
     def test_every_page_has_a_unique_description_and_social_card(self):
-        pages = sorted(self.site.glob('*.html'))
-        self.assertEqual(len(pages), 9)
-        descriptions = set()
-        for page in pages:
-            with self.subTest(page=page.name):
-                meta = self.metadata(page)
-                description = meta['description']
-                self.assertTrue(description)
-                self.assertLessEqual(len(description), 160)
-                self.assertNotIn(description, descriptions)
-                descriptions.add(description)
-                self.assertEqual(meta['og:description'], description)
-                self.assertEqual(meta['og:url'], meta['canonical'])
-                self.assertEqual(meta['og:type'], 'website')
-                self.assertTrue(meta['og:title'])
-                self.assertEqual(meta['og:site_name'], 'Handbook Hub')
-                self.assertEqual(meta['og:image'], SITE_URL + 'og-image.png')
-                self.assertEqual(meta['og:image:width'], '1200')
-                self.assertEqual(meta['og:image:height'], '630')
-                self.assertTrue(meta['og:image:alt'])
-                self.assertEqual(meta['twitter:card'], 'summary_large_image')
-                self.assertEqual(meta['twitter:image'], meta['og:image'])
+        self.assertEqual([page.name for page in self.served(self.site)], ['index.html'])
+        self.assertEqual(len(self.served(self.forge)), 10)
+        for site, name, url in ((self.site, 'Handbook Hub', SITE_URL),
+                                (self.forge, 'HandbookForge', FORGE_SITE_URL)):
+            descriptions = set()
+            for page in self.served(site):
+                with self.subTest(site=name, page=page.name):
+                    meta = self.metadata(page)
+                    description = meta['description']
+                    self.assertTrue(description)
+                    self.assertLessEqual(len(description), 160)
+                    self.assertNotIn(description, descriptions)
+                    descriptions.add(description)
+                    self.assertEqual(meta['og:description'], description)
+                    self.assertEqual(meta['og:url'], meta['canonical'])
+                    self.assertTrue(meta['canonical'].startswith(url))
+                    self.assertEqual(meta['og:type'], 'website')
+                    self.assertTrue(meta['og:title'])
+                    self.assertEqual(meta['og:site_name'], name)
+                    self.assertEqual(meta['og:image'], url + 'og-image.png')
+                    self.assertEqual(meta['og:image:width'], '1200')
+                    self.assertEqual(meta['og:image:height'], '630')
+                    self.assertTrue(meta['og:image:alt'])
+                    self.assertEqual(meta['twitter:card'], 'summary_large_image')
+                    self.assertEqual(meta['twitter:image'], meta['og:image'])
 
     def test_json_ld_uses_the_catalog_and_the_page_breadcrumb(self):
         home = self.metadata(self.site / 'index.html')
@@ -2047,7 +2077,11 @@ class PortalSearchMetadataTests(unittest.TestCase):
             'url': self.book['reading_url'],
             'description': self.book['summary'],
         }])
-        for page in sorted(self.site.glob('*.html')):
+        forge_home = self.json_ld(self.metadata(self.forge / 'index.html')['markup'])
+        self.assertEqual([item['@type'] for item in forge_home], ['WebSite'])
+        self.assertEqual(forge_home[0]['name'], 'HandbookForge')
+        self.assertEqual(forge_home[0]['url'], FORGE_SITE_URL)
+        for page in self.served(self.forge):
             if page.name == 'index.html':
                 continue
             with self.subTest(page=page.name):
@@ -2057,7 +2091,8 @@ class PortalSearchMetadataTests(unittest.TestCase):
                 crumbs = scripts[0]
                 self.assertEqual(crumbs['@context'], 'https://schema.org')
                 self.assertEqual([item['name'] for item in crumbs['itemListElement']],
-                                 ['Handbook Hub', meta['og:title'].split(' – Handbook Hub')[0]])
+                                 ['HandbookForge', meta['og:title'].split(' – HandbookForge')[0]])
+                self.assertEqual(crumbs['itemListElement'][0]['item'], FORGE_SITE_URL)
                 self.assertEqual(crumbs['itemListElement'][1]['item'], meta['canonical'])
                 for key in ('datePublished', 'dateModified', 'dateCreated', 'author'):
                     self.assertNotIn(key, crumbs)
@@ -2065,21 +2100,25 @@ class PortalSearchMetadataTests(unittest.TestCase):
                         self.assertNotIn(key, crumb)
 
     def test_sitemap_covers_the_site_and_the_image_matches_the_card(self):
-        names = {page.name for page in self.site.glob('*.html')}
-        self.assertEqual(names, {'index.html', 'how-it-works.html', 'create.html',
-                                 'agents.html', 'publishing.html', 'contribute.html',
-                                 'stack.html', 'faq.html', 'design.html'})
         sitemap = ElementTree.parse(self.site / 'sitemap.xml')
         locs = [node.text for node in sitemap.iter(
             '{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
-        expected = {SITE_URL} | {SITE_URL + name for name in names - {'index.html'}}
-        self.assertEqual(len(locs), len(set(locs)))
-        self.assertEqual(set(locs), expected)
-        self.assertNotIn(SITE_URL + 'index.html', locs)
+        self.assertEqual(locs, [SITE_URL])  # redirects are not listed
         lastmod = [node.text for node in sitemap.iter(
             '{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod')]
-        self.assertEqual(len(lastmod), 9)
-        self.assertEqual(set(lastmod), {'2020-01-02'})
+        self.assertEqual(lastmod, ['2020-01-02'])
+        names = {page.name for page in self.served(self.forge)}
+        self.assertEqual(names, {'index.html', 'how-it-works.html', 'create.html',
+                                 'agents.html', 'publishing.html', 'contribute.html',
+                                 'stack.html', 'faq.html', 'design.html', 'examples.html'})
+        forge = ElementTree.parse(self.forge / 'sitemap.xml')
+        forge_locs = [node.text for node in forge.iter(
+            '{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
+        self.assertEqual(len(forge_locs), len(set(forge_locs)))
+        self.assertEqual(set(forge_locs), {FORGE_SITE_URL} | {
+            FORGE_SITE_URL + name for name in names - {'index.html'}})
+        self.assertIn(f'Sitemap: {FORGE_SITE_URL}sitemap.xml',
+                      (self.forge / 'robots.txt').read_text(encoding='utf-8'))
         robots = (self.site / 'robots.txt').read_text(encoding='utf-8')
         self.assertIn(f'Sitemap: {SITE_URL}sitemap.xml', robots)
         image = (self.site / 'og-image.png').read_bytes()

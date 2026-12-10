@@ -8,7 +8,7 @@ subtitle: "Corrections and proposals, in the book's own repository"
 
 ```{=html}
 <p class="guide-lead">Every handbook accepts corrections and proposals where its manuscript lives. You do not need to know the review process: the forms ask for what a maintainer needs.</p>
-<p class="actions"><a class="btn btn-primary" href="index.html#library">Pick a handbook</a><a class="btn btn-outline-primary" href="https://github.com/cesarcastrocuba/handbooks-hub">Improve the platform</a></p>
+<p class="actions"><a class="btn btn-primary" href="{{library}}#library">Pick a handbook</a><a class="btn btn-outline-primary" href="https://github.com/cesarcastrocuba/handbookforge">Improve the platform</a></p>
 
 <p class="section-kicker">Four steps</p>
 <h2>From a typo to the next edition.</h2>
@@ -19,5 +19,5 @@ subtitle: "Corrections and proposals, in the book's own repository"
 <li class="role-reviewer"><span class="stop-dot" aria-hidden="true">{{icon:editions}}</span><span class="step-title">Next release</span><span class="step-text">Accepted changes appear in the next release of the book, and then in this library.</span><span class="step-meta">Maintainer</span></li>
 </ol>
 
-<div class="guide-note"><strong>Improve the platform itself.</strong> The toolkit, the template and this library live in the <a href="https://github.com/cesarcastrocuba/handbooks-hub">hub repository</a>. Issues and pull requests are welcome there.</div>
+<div class="guide-note"><strong>Improve the platform itself.</strong> The toolkit and the template live in the <a href="https://github.com/cesarcastrocuba/handbookforge">HandbookForge repository</a>, and the library in the <a href="https://github.com/cesarcastrocuba/handbooks-hub">hub repository</a>. Issues and pull requests are welcome there.</div>
 ```

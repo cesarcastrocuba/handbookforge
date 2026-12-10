@@ -8,7 +8,7 @@ subtitle: "Optional help · the same rules"
 
 ```{=html}
 <p class="guide-lead">An AI coding agent can draft a chapter, fix a reference or prepare a change. It does not get its own rules: it reads the same repository instructions, changes one scoped piece and leaves the checks and the review to people. This page shows what it needs and how a first session works.</p>
-<p class="actions"><a class="btn btn-primary" href="create.html">Create your handbook</a><a class="btn btn-outline-primary" href="https://github.com/cesarcastrocuba/handbooks-hub/blob/main/AGENTS.md">Read AGENTS.md</a></p>
+<p class="actions"><a class="btn btn-primary" href="create.html">Create your handbook</a><a class="btn btn-outline-primary" href="https://github.com/cesarcastrocuba/handbookforge/blob/main/AGENTS.md">Read AGENTS.md</a></p>
 
 <p class="section-kicker">Your toolbox</p>
 <h2>Six tools, one agent optional.</h2>
@@ -20,7 +20,7 @@ subtitle: "Optional help · the same rules"
 <li class="feature"><span class="feature-mark" aria-hidden="true">TK</span><span class="tag">Required</span><span class="feature-title">Pinned toolkit 0.23.0</span><span class="feature-text">Validates the manuscript and builds and verifies every edition. The book pins one exact version, never a range.</span></li>
 <li class="feature"><span class="feature-mark" aria-hidden="true">AI</span><span class="tag">Optional</span><span class="feature-title">An AI coding agent</span><span class="feature-text">Can prepare a chapter or a fix. The platform never requires one and the rules do not name any.</span></li>
 </ul>
-<p class="split-note">Versions are the real pins: Quarto <code>1.11.9</code> and toolkit <code>0.23.0</code> with standard profile <code>1.1.0</code>. See the template README and the hub setup guide for the tested environment.</p>
+<p class="split-note">Versions are the real pins: Quarto <code>1.11.9</code> and toolkit <code>0.23.0</code> with standard profile <code>1.1.0</code>. See the template README and the HandbookForge setup guide for the tested environment.</p>
 
 <p class="section-kicker">A small change record</p>
 <h2>Write the change down in four steps.</h2>
@@ -48,7 +48,7 @@ subtitle: "Optional help · the same rules"
 <li class="role-owner"><span class="stop-dot" aria-hidden="true">{{icon:editions}}</span><span class="step-title">Merge and release</span><span class="step-text">The owner merges and authorizes any tag or release. Nobody merges or releases their own work.</span><span class="step-meta">Owner</span></li>
 </ol>
 <p class="split-note"><strong>Nobody reviews or merges their own work.</strong> The role is the constraint, not the product: a human or an agent can be the implementer, but a different one must review.</p>
-<div class="guide-note"><strong>AGENTS.md is the single tool-neutral instruction file.</strong> It defines the roles, the workflow and the checks for every contributor. An adapter is a thin pointer to it and carries no rules of its own (<a href="https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/adapter-contract.md">adapter contract</a>). Each book also has its own AGENTS.md with the book's editorial rules and a pointer to its approved brief (<a href="https://github.com/cesarcastrocuba/handbooks-hub/blob/main/template/book/AGENTS.md">book AGENTS.md</a>). Tools are examples only: for example Claude Code, Codex or OpenCode. The repository does not depend on any of them; the adapter contract covers how a tool reads AGENTS.md.</div>
+<div class="guide-note"><strong>AGENTS.md is the single tool-neutral instruction file.</strong> It defines the roles, the workflow and the checks for every contributor. An adapter is a thin pointer to it and carries no rules of its own (<a href="https://github.com/cesarcastrocuba/handbookforge/blob/main/docs/adapter-contract.md">adapter contract</a>). Each book also has its own AGENTS.md with the book's editorial rules and a pointer to its approved brief (<a href="https://github.com/cesarcastrocuba/handbookforge/blob/main/template/book/AGENTS.md">book AGENTS.md</a>). Tools are examples only: for example Claude Code, Codex or OpenCode. The repository does not depend on any of them; the adapter contract covers how a tool reads AGENTS.md.</div>
 
 <p class="section-kicker">Your first session</p>
 <h2>Ask for one chapter, then check it.</h2>
