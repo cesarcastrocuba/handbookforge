@@ -6,6 +6,16 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- SDLC baseline, common tier (`sdlc/README.md`): reusable workflow `reusable-hygiene.yml`
+  (actionlint, zizmor, gitleaks, typos, editorconfig-checker; report-only unless `enforce: true`),
+  this repository's `hygiene.yml` caller, Dependabot for actions and pip with a seven-day
+  cooldown, `SECURITY.md`, `_typos.toml`, caller and policy templates under `sdlc/templates/`,
+  and `sdlc/repo-settings.sh` for the Owner (squash only, branch deletion, security features,
+  `main` and `release-tags` rulesets). `test_workflow_pins` accepts this repository's own
+  reusable workflows, which run at the caller's commit.
+
 ### Changed
 
 - Template `1.17.0`: pins HandbookForge `v0.25.0` (`16bac1c`) without `#subdirectory`, and its
