@@ -1,0 +1,25 @@
+---
+title: Examples
+description: "Handbooks built with HandbookForge: the sample handbook that documents the platform, and the books listed in the library."
+page-layout: full
+body-classes: portal-guide
+subtitle: "The sample handbook · the library"
+---
+
+```{=html}
+<p class="guide-lead">Every example is an independent repository that pins one HandbookForge release and publishes its own reading site and downloads.</p>
+
+<p class="section-kicker">The sample handbook</p>
+<h2>Handbook Authoring and Publishing.</h2>
+<p>The sample handbook is the platform's own manual and its working example: it is built from the template, exercises every feature and documents how a handbook is written, reviewed and released.</p>
+<p class="actions"><a class="btn btn-primary" href="https://cesarcastrocuba.github.io/handbook-sample-01/">Read the sample handbook</a><a class="btn btn-outline-primary" href="https://github.com/cesarcastrocuba/handbook-sample-01">Its source</a></p>
+
+<p class="section-kicker">The library</p>
+<h2>Books built with HandbookForge.</h2>
+<p>The <a href="{{library}}">library</a> lists each approved release with its downloads.</p>
+{{books}}
+
+<p class="section-kicker">The template</p>
+<h2>Start your own.</h2>
+<p class="actions"><a class="btn btn-primary" href="https://github.com/cesarcastrocuba/handbooks-template">Open the handbook template</a><a class="btn btn-outline-primary" href="create.html">Create your handbook</a></p>
+```

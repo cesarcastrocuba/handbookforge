@@ -13,15 +13,15 @@ title-block-style: none
 <p class="hero-eyebrow">Independent books · shared standards</p>
 <h1 id="home-title" class="hero-title">Knowledge worth keeping. <span>Handbooks worth sharing.</span></h1>
 <p class="hero-lede">An open library of practical technical handbooks. Read online, download an edition, or write the next one.</p>
-<p class="hero-actions"><a class="btn btn-primary" href="#library">Browse the library</a><a class="btn btn-outline-primary" href="create.html">Create your handbook</a></p>
+<p class="hero-actions"><a class="btn btn-primary" href="#library">Browse the library</a><a class="btn btn-outline-primary" href="{{forge}}create.html">Create your handbook</a></p>
 <ul class="hero-facts" aria-label="At a glance">{{facts}}</ul>
 </div>
 <div class="hero-shelf" aria-hidden="true">{{shelf}}</div>
 </section>
 <nav class="paths" aria-label="Choose a path">
 <a href="#library"><svg class="path-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 5.5C5.5 4.5 8.5 4.5 12 6.5c3.5-2 6.5-2 9-1V19c-2.5-1-5.5-1-9 1-3.5-2-6.5-2-9-1z"/><path d="M12 6.5V20"/></svg><span><b>Read</b><small>Open a handbook in the browser or download it</small></span><i aria-hidden="true">→</i></a>
-<a href="create.html"><svg class="path-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span><b>Write one</b><small>Start from the template, then write, review and release</small></span><i aria-hidden="true">→</i></a>
-<a href="contribute.html"><svg class="path-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 12.5 12 21l-8.5-8.5A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.5 6.5z"/></svg><span><b>Help</b><small>Fix a typo or review a chapter</small></span><i aria-hidden="true">→</i></a>
+<a href="{{forge}}create.html"><svg class="path-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span><b>Write one</b><small>Start from the template, then write, review and release</small></span><i aria-hidden="true">→</i></a>
+<a href="{{forge}}contribute.html"><svg class="path-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 12.5 12 21l-8.5-8.5A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.5 6.5z"/></svg><span><b>Help</b><small>Fix a typo or review a chapter</small></span><i aria-hidden="true">→</i></a>
 </nav>
 ```
 
@@ -45,12 +45,12 @@ title-block-style: none
 
 ```{=html}
 <nav class="guide-grid" aria-label="Platform guides">
-<a id="how-it-works" class="guide-card" href="how-it-works.html"><span class="guide-title">How the platform works</span><span class="guide-description">Independent repositories, one toolkit and verified editions.</span><span class="guide-arrow" aria-hidden="true">→</span></a>
-<a id="create" class="guide-card" href="create.html"><span class="guide-title">Create your handbook</span><span class="guide-description">Start with the template, write, review and release.</span><span class="guide-arrow" aria-hidden="true">→</span></a>
-<a id="agents" class="guide-card" href="agents.html"><span class="guide-title">Work with AI agents</span><span class="guide-description">Optional agents under the same roles, checks and evidence.</span><span class="guide-arrow" aria-hidden="true">→</span></a>
-<a id="publishing" class="guide-card" href="publishing.html"><span class="guide-title">Publishing and withdrawal</span><span class="guide-description">A person approves each release and withdrawal.</span><span class="guide-arrow" aria-hidden="true">→</span></a>
-<a id="contribute" class="guide-card" href="contribute.html"><span class="guide-title">Contribute to a handbook</span><span class="guide-description">Send corrections and proposals to the book’s repository.</span><span class="guide-arrow" aria-hidden="true">→</span></a>
-<a id="stack" class="guide-card" href="stack.html"><span class="guide-title">Under the hood</span><span class="guide-description">The pinned toolkit, the release journey and the trust boundaries.</span><span class="guide-arrow" aria-hidden="true">→</span></a>
-<a id="faq" class="guide-card" href="faq.html"><span class="guide-title">Questions and answers</span><span class="guide-description">Understand formats, verification, ownership and licensing.</span><span class="guide-arrow" aria-hidden="true">→</span></a>
+<a id="how-it-works" class="guide-card" href="{{forge}}how-it-works.html"><span class="guide-title">How the platform works</span><span class="guide-description">Independent repositories, one toolkit and verified editions.</span><span class="guide-arrow" aria-hidden="true">→</span></a>
+<a id="create" class="guide-card" href="{{forge}}create.html"><span class="guide-title">Create your handbook</span><span class="guide-description">Start with the template, write, review and release.</span><span class="guide-arrow" aria-hidden="true">→</span></a>
+<a id="agents" class="guide-card" href="{{forge}}agents.html"><span class="guide-title">Work with AI agents</span><span class="guide-description">Optional agents under the same roles, checks and evidence.</span><span class="guide-arrow" aria-hidden="true">→</span></a>
+<a id="publishing" class="guide-card" href="{{forge}}publishing.html"><span class="guide-title">Publishing and withdrawal</span><span class="guide-description">A person approves each release and withdrawal.</span><span class="guide-arrow" aria-hidden="true">→</span></a>
+<a id="contribute" class="guide-card" href="{{forge}}contribute.html"><span class="guide-title">Contribute to a handbook</span><span class="guide-description">Send corrections and proposals to the book’s repository.</span><span class="guide-arrow" aria-hidden="true">→</span></a>
+<a id="stack" class="guide-card" href="{{forge}}stack.html"><span class="guide-title">Under the hood</span><span class="guide-description">The pinned toolkit, the release journey and the trust boundaries.</span><span class="guide-arrow" aria-hidden="true">→</span></a>
+<a id="faq" class="guide-card" href="{{forge}}faq.html"><span class="guide-title">Questions and answers</span><span class="guide-description">Understand formats, verification, ownership and licensing.</span><span class="guide-arrow" aria-hidden="true">→</span></a>
 </nav>
 ```

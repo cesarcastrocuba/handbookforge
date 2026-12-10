@@ -165,7 +165,7 @@ def command_references(args: argparse.Namespace) -> int:
 def command_portal(args: argparse.Namespace) -> int:
     from .portal import build_portal
     try:
-        print(build_portal(Path(args.catalog),Path(args.output),engine=args.engine))
+        print(build_portal(Path(args.catalog),Path(args.output),engine=args.engine,site=args.site))
     except (OSError,ValueError) as exc:
         print(f"PORTAL: FAILED: {exc}",file=sys.stderr)
         return 1
@@ -207,6 +207,8 @@ def build_parser() -> argparse.ArgumentParser:
     portal.add_argument("--catalog",default=DEFAULT_CATALOG)
     portal.add_argument("--output",required=True)
     portal.add_argument("--engine",choices=("legacy","quarto"),default="legacy")
+    portal.add_argument("--site",choices=("library","forge"),default="library",
+                        help="library: the Handbook Hub portal; forge: the HandbookForge site (quarto engine)")
     portal.set_defaults(func=command_portal)
     preview = subparsers.add_parser("design-preview",help="render the packaged living design contract")
     preview.add_argument("--output",required=True)

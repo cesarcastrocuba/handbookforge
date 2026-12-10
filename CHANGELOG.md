@@ -6,6 +6,34 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-10
+
+The HandbookForge site (hub change `0163`, step 5).
+
+### Added
+
+- `build-portal --site forge` (and `python -m handbook_toolkit.portal --site forge`) builds the
+  HandbookForge site: its own home, the seven guides, the design contract and a new Examples page
+  that presents the sample handbook and lists the other books of the library catalog.
+- `pages` workflow: builds the site from the live library catalog and deploys it to
+  <https://cesarcastrocuba.github.io/handbookforge/> on every portal change and once a day.
+
+### Changed
+
+- The library (`--site library`, the default) keeps only its home, catalog and `llms.txt`. Its old
+  guide URLs (`how-it-works`, `create`, `agents`, `publishing`, `contribute`, `stack`, `faq`,
+  `design`) become redirect pages to the HandbookForge site, left out of the sitemap; the navbar
+  links to HandbookForge.
+- Guide links to the library, `llms.txt`, AGENTS.md, the adapter contract and the tool docs point
+  to their new homes; the footer names the site it belongs to.
+- The edition-preview portal checks and the visual audit read the guides from the HandbookForge
+  site.
+
+### Removed
+
+- The one-off `split-parity` CI job and `scripts/compare_builds.py`, which proved that 0.24.0
+  builds the sample identically to 0.23.1.
+
 ## [0.24.0] - 2026-12-10
 
 First release from the HandbookForge repository (`HF-DEC-001`, hub `HUB-DEC-066`).

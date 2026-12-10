@@ -72,7 +72,7 @@ Nothing. The platform uses public repositories, their release pages and static s
 
 <details class="faq-item"><summary>Can an AI tool read a handbook?</summary>
 
-Current-toolkit releases include one Markdown file with the whole book. [llms.txt](llms.txt) lists every handbook and its Markdown edition.
+Current-toolkit releases include one Markdown file with the whole book. The library's [llms.txt]({{library}}llms.txt) lists every handbook and its Markdown edition.
 
 </details>
 

@@ -543,11 +543,14 @@ def guide_sections(html: str) -> tuple[str, list[tuple[str, str]]]:
 
 def guide_sidebar(groups: Iterable[tuple[str, Sequence[tuple[str, str]]]], current: str | None,
                   sections: Sequence[tuple[str, str]], site: Sequence[tuple[str, str]],
-                  *, drawer_only: bool) -> str:
-    """The guide rail; on the library home it is only the phone drawer."""
+                  *, drawer_only: bool, brand: str = "Handbook Hub", base: str = "") -> str:
+    """The guide rail; on a site home it is only the phone drawer.
+
+    *base* prefixes every guide link, so the library can list guides that live on another site.
+    """
     classes = "handbook-guide-sidebar handbook-nav" + (" handbook-guide-drawer-only" if drawer_only else "")
     parts = [f'<nav id="handbook-guide-sidebar" class="{classes}" aria-label="Guides">',
-             site_links(site, "Handbook Hub"), '<p class="handbook-guide-heading">Guides</p>']
+             site_links(site, brand), '<p class="handbook-guide-heading">Guides</p>']
     for index, (label, items) in enumerate(groups):
         parts.append('<section class="handbook-guide-group"><p class="handbook-guide-title">'
                      f'<span class="handbook-nav-mark" style="--handbook-nav-mark: var(--callout-{MARKS[index % len(MARKS)]}-accent)" aria-hidden="true"></span>'
@@ -556,14 +559,14 @@ def guide_sidebar(groups: Iterable[tuple[str, Sequence[tuple[str, str]]]], curre
         for slug, title in items:
             if slug == current:
                 parts.append(f'<li class="handbook-guide-current"><a class="sidebar-link active" aria-current="page" '
-                             f'href="{_attr(slug)}.html">{escape(title)}</a>')
+                             f'href="{_attr(base + slug)}.html">{escape(title)}</a>')
                 if sections:
                     parts.append('<ul class="handbook-guide-sections">' + "".join(
                         f'<li><a href="#{_attr(identifier)}">{escape(text)}</a></li>' for identifier, text in sections)
                         + '</ul>')
                 parts.append('</li>')
             else:
-                parts.append(f'<li><a class="sidebar-link" href="{_attr(slug)}.html">{escape(title)}</a></li>')
+                parts.append(f'<li><a class="sidebar-link" href="{_attr(base + slug)}.html">{escape(title)}</a></li>')
         parts.append('</ul></section>')
     parts.append('</nav><div class="handbook-guide-backdrop" hidden></div>')
     return "".join(parts)
@@ -584,7 +587,8 @@ def home_title(html: str) -> str:
 
 
 def apply_portal_chrome(html: str, *, current: str | None, groups, order: Sequence[tuple[str, str]],
-                        site: Sequence[tuple[str, str]]) -> str:
+                        site: Sequence[tuple[str, str]], brand: str = "Handbook Hub",
+                        base: str = "") -> str:
     """Phone bars and the guide rail (or the home drawer) for one rendered portal page."""
     if CHROME_MARKER in html:
         return html
@@ -596,11 +600,12 @@ def apply_portal_chrome(html: str, *, current: str | None, groups, order: Sequen
     if current:
         html, sections = guide_sections(html)
         content = re.search(r'<div id="quarto-content" class="([^"]*)">', html)
-    rail = guide_sidebar(groups, current, sections, site, drawer_only=current is None)
+    rail = guide_sidebar(groups, current, sections, site, drawer_only=current is None,
+                         brand=brand, base=base)
     opening = content.group(0)
     classes = content.group(1) + (" handbook-guide-layout" if current else "")
     html = html.replace(opening, f'<div id="quarto-content" class="{classes}">' + rail, 1)
-    title = "Handbook Hub" if current is None else (_page_title(html) or "Handbook Hub")
+    title = brand if current is None else (_page_title(html) or brand)
     previous = following = None
     slugs = [slug for slug, _ in order]
     if current in slugs:

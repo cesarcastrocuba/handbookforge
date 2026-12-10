@@ -19,7 +19,9 @@ CATEGORIES = {"architecture", "authoring", "cloud", "data", "engineering",
 
 HUB_URL = "https://github.com/cesarcastrocuba/handbooks-hub"
 TEMPLATE_URL = "https://github.com/cesarcastrocuba/handbooks-template"
-GUIDE_URL = f"{HUB_URL}/blob/main/docs/author-guide.md"
+FORGE_URL = "https://github.com/cesarcastrocuba/handbookforge"
+FORGE_SITE_URL = "https://cesarcastrocuba.github.io/handbookforge/"
+GUIDE_URL = f"{FORGE_URL}/blob/main/docs/author-guide.md"
 LISTING_URL = f"{HUB_URL}/issues/new?template=request-listing.yml"
 WITHDRAWAL_URL = f"{HUB_URL}/issues/new?template=request-withdrawal.yml"
 
@@ -254,15 +256,18 @@ def _require_publishable(site: Path) -> None:
         raise ValueError("portal has paths that static hosts do not publish: " + ", ".join(hidden[:5]))
 
 
-def build_portal(catalog: Path, output: Path, *, engine: str = "legacy") -> Path:
+def build_portal(catalog: Path, output: Path, *, engine: str = "legacy", site: str = "library") -> Path:
     """Build a fresh static directory from a validated catalog; never fetch drafts.
 
     This offline build checks structure. Release bytes and URLs must independently
-    verify before the catalog update is accepted and this directory is deployed.
+    verify before the catalog update is accepted and this directory is deployed. *site* chooses
+    the Quarto site: the ``library`` portal or the ``forge`` site of HandbookForge.
     """
+    if site != "library" and engine != "quarto":
+        raise ValueError("only the quarto engine builds the HandbookForge site")
     if engine == "quarto":
         from .portal_quarto import build_quarto_portal
-        index = build_quarto_portal(catalog, output)
+        index = build_quarto_portal(catalog, output, site=site)
         _require_publishable(index.parent)
         return index
     if engine != "legacy":
@@ -326,9 +331,11 @@ def main() -> int:
     parser.add_argument("catalog", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--engine", choices=("legacy", "quarto"), default="legacy")
+    parser.add_argument("--site", choices=("library", "forge"), default="library",
+                        help="library: the Handbook Hub portal; forge: the HandbookForge site (quarto engine)")
     args = parser.parse_args()
     try:
-        print(build_portal(args.catalog, args.output, engine=args.engine))
+        print(build_portal(args.catalog, args.output, engine=args.engine, site=args.site))
     except (OSError, ValueError) as error:
         parser.exit(1, f"portal build failed: {error}\n")
     return 0

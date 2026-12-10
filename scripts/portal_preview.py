@@ -37,10 +37,13 @@ def weights(site: Path) -> dict[str,int]:
             for suffix in ('.html','.css','.js','.woff2','.woff','.ttf','.otf')}
 
 
-def link_parity(legacy: Path,candidate: Path) -> dict[str,object]:
+def link_parity(legacy: Path,candidate: Path,forge: Path|None=None) -> dict[str,object]:
+    """Every legacy link still resolves: in the library, or on the HandbookForge site its guides moved to."""
     old=Links((legacy/'index.html').read_text())
     pages={path.relative_to(candidate).as_posix():Links(path.read_text()) for path in candidate.rglob('*.html')}
     public={link for page in pages.values() for link in page.links if link.startswith('https://')}
+    if forge is not None:
+        public|={link for path in forge.rglob('*.html') for link in Links(path.read_text()).links if link.startswith('https://')}
     missing=[]
     for link in old.links:
         parsed=urlsplit(link)
@@ -112,7 +115,7 @@ def browser_checks(root: Path,fixture: bool) -> dict:
                                 if page.locator('article.book:visible').count()!=expected:raise ValueError(f'search failed: {key}')
                         if engine=='quarto':
                             for name in ('design','how-it-works'):
-                                page.goto(base+engine+'/'+name+'.html',wait_until='networkidle');page.evaluate('document.fonts.ready')
+                                page.goto(base+'forge/'+name+'.html',wait_until='networkidle');page.evaluate('document.fonts.ready')
                                 page.screenshot(path=str(screens/f'{name}.{label}.{scheme}.png'))
                                 if name=='design':
                                     styles=page.locator('main code').evaluate_all("""nodes => nodes
@@ -197,6 +200,8 @@ def preview(catalog: Path,output: Path) -> dict:
     books=read_catalog(catalog);output.mkdir(parents=True)
     (output/'catalog.json').write_bytes(catalog.read_bytes())
     for engine in ('legacy','quarto'):build_portal(catalog,output/engine,engine=engine)
+    # The guides and the design page live on the HandbookForge site (change: forge site, 0.25.0).
+    build_portal(catalog,output/'forge',engine='quarto',site='forge')
     fixture=bool(books)
     if fixture:
         first=deepcopy(books[0]);first.update(title='Café Authoring',categories=['authoring'])
@@ -216,7 +221,7 @@ def preview(catalog: Path,output: Path) -> dict:
         path=output/'fixture.json';path.write_text(json.dumps({'schema_version':'1.1','books':fixture_books}))
         for engine in ('legacy','quarto'):build_portal(path,output/('fixture-'+engine),engine=engine)
     before=weights(output/'legacy');after=weights(output/'quarto')
-    report={'links':link_parity(output/'legacy',output/'quarto'),
+    report={'links':link_parity(output/'legacy',output/'quarto',output/'forge'),
             'llms':{'pass':(output/'legacy/llms.txt').read_bytes()==(output/'quarto/llms.txt').read_bytes()},
             'weight':{'before':before,'after':after,'pass':sum(after.values())<=sum(before.values())},
             'browser':browser_checks(output,fixture)}
@@ -228,7 +233,7 @@ def preview(catalog: Path,output: Path) -> dict:
              f'| HTML + CSS + JS + fonts | {sum(before.values())} → {sum(after.values())} bytes: {"PASS" if report["weight"]["pass"] else "FAIL"} |','',
              'Page weight fails: the deployed default remains legacy. Quarto is opt-in (--engine quarto).',
              'Both site trees and screenshots are included. fixture-* are invented test data, never approved catalog entries.',
-             'The design and guide screenshots show the Quarto candidate in light/dark at 1440/390.']
+             'The design and guide screenshots show the HandbookForge site (forge/) in light/dark at 1440/390.']
     (output/'PREVIEW.md').write_text('\n'.join(summary)+'\n')
     if not report['links']['pass'] or not report['llms']['pass']:raise ValueError('functional parity failed; see parity.json')
     return report
