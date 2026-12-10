@@ -37,6 +37,11 @@ CoreForge: branch and title conventions, workflow lint, workflow security, secre
 and `.editorconfig`. It reports findings as warnings until the repository switches it to
 `enforce: true`. Add a real word that `typos` flags to `_typos.toml`.
 
+The `code` workflow, the code tier of the same baseline, runs Ruff (rules `E4,E7,E9,F`), a
+known-vulnerability audit of the installed packages (pip-audit) and a license check
+(`coreforge licenses`). It is report-only too: its job summary lists what to fix before it becomes
+blocking.
+
 ## Pull requests and changes
 
 - Keep one concern per change and one writer per file.

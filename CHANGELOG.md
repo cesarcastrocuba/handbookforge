@@ -13,6 +13,8 @@ semantic versioning once the toolkit is published.
   here, `sdlc/README.md` points to CoreForge, and this repository's `hygiene` workflow calls
   CoreForge `v0.3.0`. Callers pinned to `handbookforge@3906b02` keep working; the hub, the books,
   the case sites and DocForge already call CoreForge. The template moves in its next release.
+- The `code` workflow (CoreForge `v0.4.0` code tier, report-only): Ruff `E4,E7,E9,F` on `src`,
+  `tests` and `scripts`, pip-audit and the license check.
 
 ### Added
 
