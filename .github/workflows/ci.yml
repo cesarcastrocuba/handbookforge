@@ -88,12 +88,14 @@ jobs:
           . .venv/bin/activate
           python3 -m pip install --upgrade pip
           python3 -m pip install -r requirements.txt
-          handbookforge --root . validate-book --full
-          handbookforge --root . validate-references book.yaml
-          handbookforge --root . validate-manuscript manuscript/chapters/01-example.qmd \
+          # The template pins a released toolkit; up to 0.25.0 its command is handbook-toolkit.
+          tool="$(command -v handbookforge || command -v handbook-toolkit)"
+          "$tool" --root . validate-book --full
+          "$tool" --root . validate-references book.yaml
+          "$tool" --root . validate-manuscript manuscript/chapters/01-example.qmd \
             --mode chapter --profile "$GITHUB_WORKSPACE/profiles/standard/profile.yaml"
           expected=$(python3 -c 'import yaml; print(yaml.safe_load(open("book.yaml"))["toolkit"])')
-          test "$(handbookforge version)" = "handbookforge $expected"
+          test "$("$tool" version)" = "$(basename "$tool") $expected"
 
   publication-build:
     runs-on: ubuntu-24.04
