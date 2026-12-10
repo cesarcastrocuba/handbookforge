@@ -4,12 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "handbookforge"
-version = "0.26.0"
+version = "0.27.0"
 description = "Shared deterministic validators for the handbook platform"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT for code; bundled schemas, profiles, fonts and render data keep the licenses in NOTICE.md" }
 dependencies = [
+  # The shared forge model and helpers (CoreForge CF-DEC-002), pinned to a release commit.
+  "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@c0e1824baba7b5d2fd13911384ac2f48f5d4b4f3", # v0.4.0
   "jsonschema>=4.10,<5",
   "PyYAML>=6.0,<7",
 ]

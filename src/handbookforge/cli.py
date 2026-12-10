@@ -236,6 +236,25 @@ def command_xref(args: argparse.Namespace) -> int:
         return 1
 
 
+def command_forge(args: argparse.Namespace) -> int:
+    """``doctor``, ``status``, ``release-check``, ``release`` and ``upgrade`` (HF-DEC-004)."""
+    from . import forge
+
+    root = Path(args.root).resolve()
+    if args.command == "doctor":
+        result = forge.doctor(build=args.build)
+    elif args.command == "status":
+        result = forge.status(root, online=args.online)
+    elif args.command == "release-check":
+        result = forge.release_check(root, args.version, online=not args.offline)
+    elif args.command == "release":
+        result = forge.release(root, args.version, dispatch=args.dispatch, wait=args.wait,
+                               catalog=args.catalog, online=not args.offline)
+    else:
+        result = forge.upgrade(root, to=args.to, write=not args.dry_run)
+    return forge.emit(result, as_json=args.json, github=args.github)
+
+
 def command_version(_args: argparse.Namespace) -> int:
     print(f"handbookforge {__version__}")
     return 0
@@ -373,6 +392,33 @@ def build_parser() -> argparse.ArgumentParser:
                                  help="also report targets that moved since the lock was written")
             command.add_argument("--strict", action="store_true", help="with --online, fail on drift")
     xref.set_defaults(func=command_xref)
+
+    def forge_command(name: str, text: str) -> argparse.ArgumentParser:
+        command = subparsers.add_parser(name, help=text)
+        command.add_argument("--json", action="store_true", help="print one coreforge.result/v1 document")
+        command.add_argument("--github", action="store_true",
+                             help="also write GitHub annotations and a short job summary")
+        command.set_defaults(func=command_forge)
+        return command
+
+    doctor = forge_command("doctor", "check that this machine has the tools to validate (or build) a book")
+    doctor.add_argument("--build", action="store_true", help="treat Quarto and qpdf as required")
+    status = forge_command("status", "show the pinned, installed and latest HandbookForge and the book's state")
+    status.add_argument("--online", action="store_true", help="also look up the latest HandbookForge release")
+    release_check = forge_command("release-check", "check that the book is ready to release VERSION")
+    release_check.add_argument("version", help="X.Y.Z or X.Y.Z-rc.N, without a leading v")
+    release_check.add_argument("--offline", action="store_true", help="skip the remote tag and branch checks")
+    release = forge_command("release", "check, run the book's release workflow and list it in the catalog")
+    release.add_argument("version", help="X.Y.Z or X.Y.Z-rc.N, without a leading v")
+    release.add_argument("--dispatch", action="store_true",
+                         help="start the release workflow (needs GH_TOKEN); without it, only check")
+    release.add_argument("--wait", action="store_true", help="wait for the release workflow to finish")
+    release.add_argument("--catalog", action="store_true",
+                         help="after a successful final release, start the hub's catalog-update (implies --wait)")
+    release.add_argument("--offline", action="store_true", help="skip the remote tag and branch checks")
+    upgrade = forge_command("upgrade", "move requirements.txt and book.yaml to a HandbookForge release")
+    upgrade.add_argument("--to", help="release tag such as v0.27.0 (default: the latest)")
+    upgrade.add_argument("--dry-run", action="store_true", help="report the change without writing it")
 
     version = subparsers.add_parser("version", help="print the toolkit version")
     version.set_defaults(func=command_version)

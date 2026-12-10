@@ -1,7 +1,8 @@
 # `handbookforge`
 
 The shared, versioned Python package for handbook repositories. It validates the contracts that
-books and the catalog must honour. It contains no book prose and makes no network calls.
+books and the catalog must honour. It contains no book prose. Only `xref lock`, `xref check --online`,
+`status --online`, `release-check`, `release` and `upgrade` reach the network.
 
 ## Install
 
@@ -30,6 +31,11 @@ handbookforge validate-book template/book/book.yaml --full
 handbookforge --root . xref refs
 handbookforge --root . xref lock
 handbookforge --root . xref check --online
+# forge commands (see forge-commands.md):
+handbookforge doctor --build
+handbookforge status --online
+handbookforge release-check 1.2.0
+handbookforge upgrade --dry-run
 # local publication build; does not publish
 handbookforge build-book --repo /path/to/book --commit <FULL_SHA> --output /external/release --mode chapter
 ```

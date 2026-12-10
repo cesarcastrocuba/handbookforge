@@ -6,6 +6,16 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- Forge commands on CoreForge `v0.4.0` (`HF-DEC-004`, [docs/forge-commands.md](docs/forge-commands.md)):
+  `doctor` (tools to validate or, with `--build`, to build a book), `status` (pinned, installed and,
+  with `--online`, latest HandbookForge; old names; cross-book lock), `release-check VERSION`,
+  `release VERSION` (checks, then `--dispatch` the book's release workflow, `--wait`, and `--catalog`
+  the hub's `catalog-update`) and `upgrade` (rewrites the pin and `book.yaml`, `--to`, `--dry-run`).
+  Each has `--json` (`coreforge.result/v1`) and `--github` (annotations and a short job summary).
+  `handbookforge` now depends on `coreforge` at its `v0.4.0` commit.
+
 ### Changed
 
 - The SDLC baseline moved to [CoreForge](https://github.com/cesarcastrocuba/coreforge)
