@@ -16,6 +16,10 @@ semantic versioning once the toolkit is published.
 - The `code` workflow (CoreForge `v0.4.0` code tier, report-only): Ruff `E4,E7,E9,F` on `src`,
   `tests` and `scripts`, pip-audit and the license check.
 
+## [0.26.0] - 2026-12-10
+
+The rename to `handbookforge` (`HF-DEC-002`) and cross-book references (`HF-DEC-003`).
+
 ### Added
 
 - Template: SDLC baseline common tier for new books (`hygiene.yml` pinned to `3906b02`, Dependabot

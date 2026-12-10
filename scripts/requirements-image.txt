@@ -1,2 +1,2 @@
 # The committed Open Graph image generator (scripts/generate_portal_og_image.py).
-pillow==11.3.0
+pillow==13.0.0
