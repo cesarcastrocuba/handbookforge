@@ -91,15 +91,15 @@ jobs:
           python3 -m pip install --upgrade pip
           python3 -m pip install -r requirements-dev.txt
       # The browser tests skip without Playwright; installing it keeps the no-skip gate strict.
-      - name: "Hub: install the screenshot browser"
+      - name: "Hub: install the test browsers"
         working-directory: ${{ env.HUB_DIR }}
         run: |
           . .venv/bin/activate
           python3 -m pip install -r scripts/requirements-edition-preview.txt
           if [ "$RUNNER_OS" = Linux ]; then
-            python3 -m playwright install --with-deps chromium
+            python3 -m playwright install --with-deps chromium firefox webkit
           else
-            python3 -m playwright install chromium
+            python3 -m playwright install chromium firefox webkit
           fi
       - name: "Hub: make check"
         working-directory: ${{ env.HUB_DIR }}
