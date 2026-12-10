@@ -3,7 +3,7 @@
 This page is the shortest path from an empty repository to a published, listed handbook. It assumes
 you are new to the platform; every step names the exact screen or command.
 
-The template uses Quarto, Python and a pinned `handbook-toolkit` package. You do not copy shared
+The template uses Quarto, Python and a pinned `handbookforge` package. You do not copy shared
 scripts, and you do not need to understand the HandbookForge internals to publish a book.
 
 ## 1. Create your repository from the template

@@ -1,4 +1,4 @@
-TOOLKIT ?= handbook-toolkit
+TOOLKIT ?= handbookforge
 COMMIT ?= $(shell git rev-parse HEAD)
 OUTPUT ?= ../dist
 BUILD_FLAGS ?=

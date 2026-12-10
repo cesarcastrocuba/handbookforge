@@ -220,7 +220,7 @@ class TemplateTests(unittest.TestCase):
 
     def test_template_pins_are_exact_and_current(self) -> None:
         descriptor = _load(TEMPLATE / "book.yaml")
-        self.assertEqual(descriptor["toolkit"], "0.25.0")
+        self.assertEqual(descriptor["toolkit"], "0.26.0")
         self.assertRegex(descriptor["toolkit"], r"^\d+\.\d+\.\d+$")
         self.assertRegex(descriptor["profile"]["version"], r"^\d+\.\d+\.\d+$")
         requirements = (TEMPLATE / "requirements.txt").read_text(encoding="utf-8")
@@ -383,9 +383,9 @@ class TemplateWorkflowTests(unittest.TestCase):
         self.assertIs(checkout['with']['persist-credentials'], False)
         install = next(step for step in verify['steps'] if 'pip install' in step.get('run', ''))
         self.assertIn('-r requirements.txt', install['run'])
-        check = next(step for step in verify['steps'] if 'handbook_toolkit.site_check' in step.get('run', ''))
+        check = next(step for step in verify['steps'] if 'handbookforge.site_check' in step.get('run', ''))
         self.assertEqual(check['env']['PAGE_URL'], '${{ needs.deploy.outputs.page_url }}')
-        self.assertEqual(check['run'], 'python3 -m handbook_toolkit.site_check "$PAGE_URL"')
+        self.assertEqual(check['run'], 'python3 -m handbookforge.site_check "$PAGE_URL"')
 
     def test_no_expression_is_interpolated_into_a_shell_script(self) -> None:
         for path in sorted(TEMPLATE_WORKFLOWS.glob("*.yml")):
@@ -509,8 +509,8 @@ class TemplateWorkflowTests(unittest.TestCase):
         self.assertEqual(extra_step["env"]["RELEASE_DIR"], "${{ runner.temp }}/release")
         self.assertNotIn("${{", extra_step.get("run", ""))
         run_text = extra_step.get("run", "")
-        self.assertIn('export PATH="$RUNNER_TEMP/toolkit-venv/bin:$PATH"', run_text)
-        self.assertIn('PYTHON="$RUNNER_TEMP/toolkit-venv/bin/python"', run_text)
+        self.assertIn('export PATH="$RUNNER_TEMP/handbookforge-venv/bin:$PATH"', run_text)
+        self.assertIn('PYTHON="$RUNNER_TEMP/handbookforge-venv/bin/python"', run_text)
         self.assertIn('SOURCE_DATE_EPOCH="$(git log -1 --format=%ct "$SOURCE_COMMIT")"', run_text)
         self.assertIn("make -qp 2>/dev/null", run_text)
         self.assertIn("grep -q '^release-assets:'", run_text)
@@ -624,7 +624,7 @@ class TemplateWorkflowTests(unittest.TestCase):
             subprocess.run(["git", "commit", "-m", "init"], cwd=book_dir, check=True)
 
             runner_temp = root / "runner_temp"
-            toolkit_venv = runner_temp / "toolkit-venv" / "bin"
+            toolkit_venv = runner_temp / "handbookforge-venv" / "bin"
             toolkit_venv.mkdir(parents=True)
             (toolkit_venv / "python").symlink_to(sys.executable)
 
@@ -787,7 +787,7 @@ class InitializeBookTests(unittest.TestCase):
                 "# Book descriptor. Replace the identifiers and summary before the first commit.",
                 "# Keep toolkit and profile versions exact: ranges are rejected by the schema.",
                 'schema_version: "1.0"',
-                'toolkit: "0.25.0"',
+                'toolkit: "0.26.0"',
                 'version: "1.1.0"',
                 "default_branch: main",
             ):

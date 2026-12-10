@@ -85,14 +85,14 @@ jobs:
 
       - name: Install the pinned toolkit
         run: |
-          python3 -m venv "$RUNNER_TEMP/toolkit-venv"
-          "$RUNNER_TEMP/toolkit-venv/bin/python" -m pip install --upgrade pip
-          "$RUNNER_TEMP/toolkit-venv/bin/python" -m pip install -r requirements.txt
-          "$RUNNER_TEMP/toolkit-venv/bin/handbook-toolkit" version
+          python3 -m venv "$RUNNER_TEMP/handbookforge-venv"
+          "$RUNNER_TEMP/handbookforge-venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/handbookforge-venv/bin/python" -m pip install -r requirements.txt
+          "$RUNNER_TEMP/handbookforge-venv/bin/handbookforge" version
 
       - name: Refuse an uninitialized template book
         run: |
-          book_id="$("$RUNNER_TEMP/toolkit-venv/bin/python" -c 'import yaml; print(yaml.safe_load(open("book.yaml"))["id"])')"
+          book_id="$("$RUNNER_TEMP/handbookforge-venv/bin/python" -c 'import yaml; print(yaml.safe_load(open("book.yaml"))["id"])')"
           if [ "$book_id" = "template-book" ]; then
             echo "::error::book.yaml id is still template-book; run the Initialize book workflow first"
             exit 1
@@ -100,7 +100,7 @@ jobs:
 
       - name: Run the fast checks
         run: |
-          export PATH="$RUNNER_TEMP/toolkit-venv/bin:$PATH"
+          export PATH="$RUNNER_TEMP/handbookforge-venv/bin:$PATH"
           make check
 
       # The reading site's navbar shows the repository's GitHub stars (hub issue 141). The count is
@@ -119,7 +119,7 @@ jobs:
           RELEASE_DIR: ${{ runner.temp }}/release
         run: |
           test -z "$(git status --porcelain)"
-          toolkit="$RUNNER_TEMP/toolkit-venv/bin/handbook-toolkit"
+          toolkit="$RUNNER_TEMP/handbookforge-venv/bin/handbookforge"
           # Toolkits from 0.23.0 also write the GitHub edition; an older pin builds without it.
           github_args=()
           if "$toolkit" build-book --help | grep -q -- '--github-edition'; then
@@ -142,7 +142,7 @@ jobs:
           sha256sum --check SHA256SUMS.txt
           test -f publication-manifest.json
           test -f book-html.zip
-          "$RUNNER_TEMP/toolkit-venv/bin/python" - <<'PY'
+          "$RUNNER_TEMP/handbookforge-venv/bin/python" - <<'PY'
           import json
           import os
           import zipfile
@@ -191,18 +191,18 @@ jobs:
 
           if (make -qp 2>/dev/null || true) | grep -q '^release-assets:'; then
             echo "Building book-owned extra release assets..."
-            export PATH="$RUNNER_TEMP/toolkit-venv/bin:$PATH"
+            export PATH="$RUNNER_TEMP/handbookforge-venv/bin:$PATH"
             SOURCE_DATE_EPOCH="$(git log -1 --format=%ct "$SOURCE_COMMIT")"
             export SOURCE_DATE_EPOCH
             rm -rf "$EXTRA_ASSETS_DIR"
             mkdir -p "$EXTRA_ASSETS_DIR"
-            make release-assets RELEASE_ASSETS_DIR="$EXTRA_ASSETS_DIR" PYTHON="$RUNNER_TEMP/toolkit-venv/bin/python"
+            make release-assets RELEASE_ASSETS_DIR="$EXTRA_ASSETS_DIR" PYTHON="$RUNNER_TEMP/handbookforge-venv/bin/python"
             if [ -n "$(git status --porcelain)" ]; then
               echo "::error::make release-assets modified the working tree; working tree must remain clean"
               git status --porcelain
               exit 1
             fi
-            "$RUNNER_TEMP/toolkit-venv/bin/python" -c "import sys, textwrap; exec(textwrap.dedent(sys.stdin.read()))" <<'PY'
+            "$RUNNER_TEMP/handbookforge-venv/bin/python" -c "import sys, textwrap; exec(textwrap.dedent(sys.stdin.read()))" <<'PY'
           from datetime import datetime, timezone
           import os
           from pathlib import Path
@@ -369,4 +369,4 @@ jobs:
       - name: Check that the deployed site serves its assets
         env:
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
-        run: python3 -m handbook_toolkit.site_check "$PAGE_URL"
+        run: python3 -m handbookforge.site_check "$PAGE_URL"

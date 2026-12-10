@@ -6,6 +6,14 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- Template `1.18.0`: pins HandbookForge `v0.26.0` (`5a0bf66`) as `handbookforge`, and its Makefile
+  (`TOOLKIT ?= handbookforge`), release workflow (`python3 -m handbookforge.site_check`, virtual
+  environment `handbookforge-venv`), README, quickstart and NOTICE use the new names. The hygiene
+  caller moves to the CoreForge reusable workflow (`v0.3.0`). No manuscript change. The guides show
+  template `1.18.0` and toolkit `0.26.0`.
+
 ## [0.26.0] - 2026-12-10
 
 The rename to `handbookforge` (`HF-DEC-002`) and cross-book references (`HF-DEC-003`).
