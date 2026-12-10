@@ -79,8 +79,9 @@ Required status checks are added to the `main` ruleset in the last phase.
 - **Branches** are short-lived and named `<type>/<topic>` in lower case with hyphens, such as
   `feat/xref-checker`, `fix/portal-search` or `content/chapter-12-review`. Types:
   `feat`, `fix`, `docs`, `content`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `release`,
-  `revert`. Dependabot branches (`dependabot/...`) are accepted as they are. A branch is deleted
-  when its pull request merges.
+  `revert`. Dependabot branches (`dependabot/...`) are accepted as they are. Agents follow the same rule (Owner
+  decision 2026-12-10): no tool-specific prefixes such as `claude/`. A branch is deleted when its
+  pull request merges.
 - **Pull request titles** follow [Conventional Commits](https://www.conventionalcommits.org/):
   `<type>(<optional scope>): <summary>`, with `!` before the colon for a breaking change, such as
   `fix(portal): keep the search box visible`. Because `main` takes squash merges only, the title

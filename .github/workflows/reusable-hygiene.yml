@@ -21,7 +21,7 @@ on:
       branch-pattern:
         description: Extended regular expression every pull request branch must match.
         type: string
-        default: '^((feat|fix|docs|content|refactor|perf|test|build|ci|chore|release|revert)/[a-z0-9][a-z0-9._-]*|dependabot/.+|claude/.+)$'
+        default: '^((feat|fix|docs|content|refactor|perf|test|build|ci|chore|release|revert)/[a-z0-9][a-z0-9._-]*|dependabot/.+)$'
       title-pattern:
         description: Extended regular expression for pull request titles (Conventional Commits).
         type: string
