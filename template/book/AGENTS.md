@@ -1,6 +1,6 @@
 # Book agent instructions
 
-These rules belong to this book. They supplement the hub's agent-neutral instructions and the
+These rules belong to this book. They supplement HandbookForge's agent-neutral instructions and the
 editorial profile; they do not replace them.
 
 ## Roles

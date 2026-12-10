@@ -6,6 +6,13 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- Template `1.17.0`: pins HandbookForge `v0.25.0` (`16bac1c`) without `#subdirectory`, and its
+  README, quickstart, NOTICE and AGENTS point to HandbookForge for setup, authoring and upgrades.
+  No workflow or manuscript change. The guides show template `1.17.0` and toolkit `0.25.0`; the
+  book-upgrade guide has the 0.23.x to 0.25.0 move.
+
 ## [0.25.0] - 2026-12-10
 
 The HandbookForge site (hub change `0163`, step 5).

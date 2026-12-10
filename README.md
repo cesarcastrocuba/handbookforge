@@ -13,7 +13,7 @@ downloads. The published books are listed in the library,
 
 Current versions: toolkit `0.25.0` (the HandbookForge site; `0.24.0` was the first release from
 this repository, `HF-DEC-001`) and
-template `1.16.0`. Current status is in [`STATUS.md`](STATUS.md); decisions are in
+template `1.17.0`. Current status is in [`STATUS.md`](STATUS.md); decisions are in
 [`docs/decisions.md`](docs/decisions.md).
 
 HandbookForge was split from `handbooks-hub` on 2026-12-10 (`HUB-DEC-066`). Its history up to
