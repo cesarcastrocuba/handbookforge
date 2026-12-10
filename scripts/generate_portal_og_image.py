@@ -10,7 +10,7 @@ Run from the repository root after ``pip install -e tools`` and
 
     python scripts/generate_portal_og_image.py
 
-Pillow 11.3.0 is pinned in ``scripts/requirements-image.txt``; it is only needed to regenerate
+Pillow 13.0.0 is pinned in ``scripts/requirements-image.txt``; it is only needed to regenerate
 the committed image.
 """
 from __future__ import annotations
