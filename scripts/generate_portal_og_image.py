@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the portal's 1200 x 630 Open Graph image from the packaged design.
 
-The image is committed at ``src/handbook_toolkit/render_data/portal/og-image.png`` and
+The image is committed at ``src/handbookforge/render_data/portal/og-image.png`` and
 copied into every portal build; this script is the source of truth for it. It uses only the
 packaged Inter typeface and the semantic colour tokens, so there is no third-party asset.
 
@@ -19,7 +19,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from handbook_toolkit import design
+from handbookforge import design
 
 WIDTH, HEIGHT = 1200, 630
 MARGIN = 80

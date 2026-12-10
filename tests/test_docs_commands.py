@@ -1,9 +1,9 @@
 """Documented CLI examples must be syntactically valid.
 
 The global ``--root`` and ``--schemas`` options belong before the subcommand. This regression
-extracts ``handbook-toolkit`` examples from fenced code and table cells and runs them through the
+extracts ``handbookforge`` examples from fenced code and table cells and runs them through the
 real parser without executing them. It catches documentation drift such as
-``handbook-toolkit verify --root .``, which argparse rejects.
+``handbookforge verify --root .``, which argparse rejects.
 """
 
 from __future__ import annotations
@@ -19,23 +19,23 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402
-from handbook_toolkit.cli import build_parser  # noqa: E402
+from handbookforge.cli import build_parser  # noqa: E402
 
 CURRENT_COMMANDS = {"verify", "validate-catalog", "validate-profile", "validate-book", "version"}
 INLINE = re.compile(
-    r"`((?:handbook-toolkit|python3? -m handbook_toolkit) [^`]+)`"
+    r"`((?:handbookforge|python3? -m handbookforge) [^`]+)`"
 )
 
 
 def _command_text(text: str) -> str | None:
     text = text.strip()
-    if text.startswith("handbook-toolkit "):
+    if text.startswith("handbookforge "):
         return text
-    for marker in ("python3 -m handbook_toolkit ", "python -m handbook_toolkit "):
+    for marker in ("python3 -m handbookforge ", "python -m handbookforge "):
         if marker in text:
             tail = text.split(marker, 1)[1].strip()
             if tail and not tail.endswith("\\"):
-                return f"handbook-toolkit {tail}"
+                return f"handbookforge {tail}"
     return None
 
 

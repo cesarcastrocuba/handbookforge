@@ -6,13 +6,13 @@ import unittest
 from xml.etree import ElementTree as ET
 
 import support  # noqa: F401
-from handbook_toolkit.docx_fonts import EMBEDDED_FONTS, embed_fonts, font_table, obfuscate
-from handbook_toolkit.docx_xml import NS, W
+from handbookforge.docx_fonts import EMBEDDED_FONTS, embed_fonts, font_table, obfuscate
+from handbookforge.docx_xml import NS, W
 
 R = '{' + NS['r'] + '}'
 PR = '{' + NS['pr'] + '}'
 CT = '{' + NS['ct'] + '}'
-FONTS = resource_files('handbook_toolkit').joinpath('render_data', 'fonts')
+FONTS = resource_files('handbookforge').joinpath('render_data', 'fonts')
 
 
 def package() -> dict[str, bytes]:

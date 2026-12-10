@@ -84,7 +84,7 @@ def embed_fonts(members: dict[str, bytes]) -> int:
         return 0
     register_namespaces()
     table = ET.fromstring(members['word/fontTable.xml'])
-    package = resource_files('handbook_toolkit').joinpath('render_data', 'fonts')
+    package = resource_files('handbookforge').joinpath('render_data', 'fonts')
     for name in [name for name in members if name.startswith('word/fonts/')]:
         del members[name]
     relationships = []

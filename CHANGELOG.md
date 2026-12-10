@@ -24,6 +24,35 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- `0.26.0` (`HF-DEC-002`): the Python distribution, the command and the module are renamed from
+  `handbook-toolkit` / `handbook_toolkit` to `handbookforge`. The repository's workflows, scripts,
+  tests and documentation use the new names. No builder output changes: the DOCX font identifiers,
+  the `toolkit` field of `book.yaml` and the manifest key keep their names.
+
+### Added
+
+- Cross-book references (`HF-DEC-003`, [guide](docs/cross-book-references.md)): `{KEY:N.M}`,
+  `{KEY:N}`, `{KEY:A.1}` and `{KEY:#id}` in prose, also as the target of a Markdown link, become links to another
+  book's section. New `xref` command: `index`, `refs`, `lock` (resolves keys through the library's
+  `catalog/xref-books.yaml` and each target's release `book-source.zip`, writes
+  `xrefs.lock.json`) and `check` (offline; `--online` reports drift). `build-book` renders the
+  references from the lock before any edition reads the text, and `validate-book --full` fails on
+  a reference missing from the lock. Books without references are unaffected.
+
+- The library home (`--site library`) is only the library: the path doors, the "What the platform
+  does" band and the seven guide cards are gone; one sentence links HandbookForge. The HandbookForge
+  Examples page shows the sample handbook and the two newest library books, with a link to the full
+  library, instead of listing every book.
+
+### Deprecated
+
+- The `handbook-toolkit` command and the `handbook_toolkit` module (also `python -m
+  handbook_toolkit.X`) remain as aliases of `handbookforge` and print a deprecation notice; they
+  are removed in `1.0.0`. The template (`1.17.0`) still uses the old names until template `1.18.0`,
+  which follows the `v0.26.0` tag.
+
+### Changed (template)
+
 - Template `1.17.0`: pins HandbookForge `v0.25.0` (`16bac1c`) without `#subdirectory`, and its
   README, quickstart, NOTICE and AGENTS point to HandbookForge for setup, authoring and upgrades.
   No workflow or manuscript change. The guides show template `1.17.0` and toolkit `0.25.0`; the

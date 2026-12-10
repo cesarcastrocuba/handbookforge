@@ -9,8 +9,8 @@ import unittest
 from zipfile import ZipFile
 
 import support
-from handbook_toolkit.profile_resources import load_profile
-from handbook_toolkit.validation import DocumentError
+from handbookforge.profile_resources import load_profile
+from handbookforge.validation import DocumentError
 
 
 class ProfileResourceTests(unittest.TestCase):
@@ -22,7 +22,7 @@ class ProfileResourceTests(unittest.TestCase):
 
     def test_packaged_snapshot_matches_canonical_approved_profile(self):
         source = support.REPO_ROOT / "profiles/standard/profile.yaml"
-        packaged = support.SRC / "handbook_toolkit/profile_data/standard-1.1.0.yaml"
+        packaged = support.SRC / "handbookforge/profile_data/standard-1.1.0.yaml"
         self.assertEqual(source.read_bytes(), packaged.read_bytes())
         self.assertEqual(load_profile("standard", "1.1.0"), support.profile_document())
 
@@ -43,7 +43,7 @@ class ProfileResourceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             archive = root / "toolkit.zip"
-            package = support.SRC / "handbook_toolkit"
+            package = support.SRC / "handbookforge"
             with ZipFile(archive, "w") as bundle:
                 for path in sorted(package.rglob("*")):
                     if path.is_file() and path.suffix in {".py", ".json", ".yaml"}:
@@ -51,8 +51,8 @@ class ProfileResourceTests(unittest.TestCase):
             environment = dict(os.environ, PYTHONPATH=str(archive))
             output = subprocess.check_output([
                 sys.executable, "-c",
-                "import handbook_toolkit; from handbook_toolkit.profile_resources import load_profile; "
-                "assert '.zip/' in handbook_toolkit.__file__; "
+                "import handbookforge; from handbookforge.profile_resources import load_profile; "
+                "assert '.zip/' in handbookforge.__file__; "
                 "p=load_profile('standard','1.0.0'); print(p['id'],p['version'],p['status'])",
             ], cwd=root, env=environment, text=True, timeout=30)
             self.assertEqual(output.strip(), "standard 1.0.0 approved")

@@ -11,14 +11,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402
 
-from handbook_toolkit.doc_currency import LABEL, check_documentation_currency  # noqa: E402
+from handbookforge.doc_currency import LABEL, check_documentation_currency  # noqa: E402
 
 SLUG = "sample-book"
 
 
 def _repository(root: Path, *, readme: str = "", status: str = "", extra: dict[str, str] | None = None) -> Path:
     files = {
-        "pyproject.toml": '[project]\nname = "handbook-toolkit"\nversion = "1.3.0"\n',
+        "pyproject.toml": '[project]\nname = "handbookforge"\nversion = "1.3.0"\n',
         "template/book/book.yaml": 'toolkit: "1.2.0"\n',
         "template/book/README.md": "# Book template 2.0.0\n\nText.\n",
         "catalog/catalog.json": '{"books": [{"slug": "%s"}]}\n' % SLUG,
@@ -97,13 +97,13 @@ class DocumentationCurrencyTests(unittest.TestCase):
             )
 
     def test_a_stale_version_in_a_portal_page_is_reported(self) -> None:
-        portal = "src/handbook_toolkit/render_data/portal"
+        portal = "src/handbookforge/render_data/portal"
         with tempfile.TemporaryDirectory() as temp:
             root = _repository(
                 Path(temp),
                 extra={
                     f"{portal}/stack.qmd": (
-                        '<li class="stack-tool"><b>handbook-toolkit</b>'
+                        '<li class="stack-tool"><b>handbookforge</b>'
                         '<span class="stack-version">1.1.0</span></li>\n'
                         '<li class="stack-tool"><b>Template</b>'
                         '<span class="stack-version">1.9.0</span></li>\n'
@@ -121,7 +121,7 @@ class DocumentationCurrencyTests(unittest.TestCase):
             )
 
     def test_portal_pinned_toolkit_uses_the_template_pin(self) -> None:
-        portal = "src/handbook_toolkit/render_data/portal"
+        portal = "src/handbookforge/render_data/portal"
         with tempfile.TemporaryDirectory() as temp:
             root = _repository(
                 Path(temp),
@@ -143,7 +143,7 @@ class DocumentationCurrencyTests(unittest.TestCase):
             )
 
     def test_current_docs_and_portal_pages_pass(self) -> None:
-        portal = "src/handbook_toolkit/render_data/portal"
+        portal = "src/handbookforge/render_data/portal"
         with tempfile.TemporaryDirectory() as temp:
             root = _repository(
                 Path(temp),
@@ -151,7 +151,7 @@ class DocumentationCurrencyTests(unittest.TestCase):
                     "docs/architecture.md": "Toolkit `1.2.0`, template `2.0.0`.\n",
                     "docs/design.md": "Toolkit `1.3.0`, template `2.0.0`.\n",
                     f"{portal}/stack.qmd": (
-                        '<b>handbook-toolkit</b><span class="stack-version">1.3.0</span>\n'
+                        '<b>handbookforge</b><span class="stack-version">1.3.0</span>\n'
                         '<b>Template</b><span class="stack-version">2.0.0</span>\n'
                     ),
                 },

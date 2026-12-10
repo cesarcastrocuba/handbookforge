@@ -35,7 +35,7 @@ LABEL = "documentation currency"
 VERSION_STATEMENT_FILES = ("README.md", "STATUS.md")
 DOCUMENTATION_VERSION_FILES = (
     "docs/architecture.md", "docs/design.md", "docs/portal.md", "docs/setup.md")
-PORTAL_DIRECTORY = "src/handbook_toolkit/render_data/portal"
+PORTAL_DIRECTORY = "src/handbookforge/render_data/portal"
 HISTORY_SECTION = re.compile(r"^##\s+(Implemented|History|Changelog|Release notes)\b", re.IGNORECASE)
 CATALOG_FREE_FILES = ("README.md",)
 HISTORY_FILES = frozenset(
@@ -48,7 +48,7 @@ TEMPLATE_STATEMENT = re.compile(r"\btemplate `(\d+\.\d+\.\d+)`", re.IGNORECASE)
 RELEASE_STATEMENT = re.compile(r"`([a-z0-9][a-z0-9-]*)` `(v\d+\.\d+\.\d+)`")
 TEMPLATE_HEADING = re.compile(r"^# Book template (\d+\.\d+\.\d+)\s*$", re.MULTILINE)
 PORTAL_TOOLKIT_ROW = re.compile(
-    r'<b>handbook-toolkit</b><span class="stack-version">(\d+\.\d+\.\d+)</span>')
+    r'<b>handbookforge</b><span class="stack-version">(\d+\.\d+\.\d+)</span>')
 PORTAL_TEMPLATE_ROW = re.compile(
     r'<b>Template</b><span class="stack-version">(\d+\.\d+\.\d+)</span>')
 PORTAL_PINNED_TOOLKIT = re.compile(r"\bPinned toolkit (\d+\.\d+\.\d+)")

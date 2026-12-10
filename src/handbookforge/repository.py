@@ -33,9 +33,9 @@ FORGE_FILES = COMMON_FILES + (
     "docs/publication-contract.md",
     "docs/setup.md",
     "profiles/standard/profile.yaml",
-    "src/handbook_toolkit/schemas/book.schema.json",
-    "src/handbook_toolkit/schemas/catalog.schema.json",
-    "src/handbook_toolkit/schemas/profile.schema.json",
+    "src/handbookforge/schemas/book.schema.json",
+    "src/handbookforge/schemas/catalog.schema.json",
+    "src/handbookforge/schemas/profile.schema.json",
     "template/book/book.yaml",
     "template/book/requirements.txt",
 )
@@ -63,7 +63,7 @@ LINK = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 def repository_kind(root: Path) -> str:
     """``forge`` for the HandbookForge source tree, ``library`` for the hub catalog repository."""
 
-    return "forge" if (root / "src/handbook_toolkit").is_dir() else "library"
+    return "forge" if (root / "src/handbookforge").is_dir() else "library"
 
 
 def _required_files(root: Path) -> list[Issue]:

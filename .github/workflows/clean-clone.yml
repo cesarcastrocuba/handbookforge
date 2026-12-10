@@ -141,8 +141,9 @@ jobs:
           . "$BOOK_VENV/bin/activate"
           python3 -m pip install --upgrade pip
           python3 -m pip install -r requirements.txt
-          handbook-toolkit version
-          python3 -m pip freeze | grep -i '^handbook-toolkit'
+          # The sample pins a released toolkit; up to 0.25.0 it is named handbook-toolkit.
+          "$(command -v handbookforge || command -v handbook-toolkit)" version
+          python3 -m pip freeze | grep -iE '^(handbookforge|handbook-toolkit)'
       - name: "Book: the toolkit comes from the environment, not a checkout"
         if: ${{ !cancelled() }}
         working-directory: ${{ env.BOOK_DIR }}
@@ -153,10 +154,13 @@ jobs:
           import os
           import pathlib
 
-          import handbook_toolkit
+          try:
+              import handbookforge as toolkit
+          except ImportError:  # a sample pinned to 0.25.0 or earlier
+              import handbook_toolkit as toolkit
 
           venv = pathlib.Path(os.environ["BOOK_VENV"]).resolve()
-          location = pathlib.Path(handbook_toolkit.__file__).resolve()
+          location = pathlib.Path(toolkit.__file__).resolve()
           print(location)
           assert venv in location.parents, location
           assert "site-packages" in location.parts, location

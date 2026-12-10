@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 import support  # noqa: F401 -- establishes the toolkit source path
-from handbook_toolkit.publication import (
+from handbookforge.publication import (
     CHECKSUMS,
     MANIFEST,
     MEDIA,
@@ -125,7 +125,7 @@ class PublicationTests(unittest.TestCase):
                 raise OSError("simulated filesystem failure")
             return link(source, destination)
 
-        with patch("handbook_toolkit.publication.os.link", side_effect=fail_checksum):
+        with patch("handbookforge.publication.os.link", side_effect=fail_checksum):
             with self.assertRaises(OSError):
                 self.publish()
         self.assertEqual({path.name for path in self.root.iterdir()}, set(self.artifacts.values()))

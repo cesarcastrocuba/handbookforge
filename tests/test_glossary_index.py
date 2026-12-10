@@ -5,8 +5,8 @@ import tempfile
 import unittest
 import yaml
 import support
-from handbook_toolkit.build_types import BuildError
-from handbook_toolkit.glossary_index import (
+from handbookforge.build_types import BuildError
+from handbookforge.glossary_index import (
     glossary_terms,
     index_terms,
     glossary_matches,
@@ -14,9 +14,9 @@ from handbook_toolkit.glossary_index import (
     rewrite_glossary_links,
     word_glossary_sources,
 )
-from handbook_toolkit.xref_links import stage_cross_references, rewrite_html_links
-from handbook_toolkit.validation import schema_issues, load_packaged_schema
-from handbook_toolkit.docx_fields import bookmark_name
+from handbookforge.xref_links import stage_cross_references, rewrite_html_links
+from handbookforge.validation import schema_issues, load_packaged_schema
+from handbookforge.docx_fields import bookmark_name
 
 LONG = "A deliberately long glossary entry whose identifier exceeds the Word bookmark limit"
 GLOSSARY = f"# Appendix A — Terms\n\n| Term | Meaning | Defined in |\n| --- | --- | --- |\n| Latency | Waiting time. | 1.1 |\n| IT | Information technology. | 1.1 |\n| {LONG} | A synthetic term. | 1.1 |\n"

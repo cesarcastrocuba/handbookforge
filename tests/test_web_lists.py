@@ -5,9 +5,9 @@ import tempfile
 import unittest
 
 import support
-from handbook_toolkit import design
-from handbook_toolkit.web_lists import caption_references, generate_list_pages
-from handbook_toolkit.build import BuildError
+from handbookforge import design
+from handbookforge.web_lists import caption_references, generate_list_pages
+from handbookforge.build import BuildError
 
 
 class NativeWebTests(unittest.TestCase):

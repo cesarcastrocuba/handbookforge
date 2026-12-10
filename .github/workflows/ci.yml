@@ -64,8 +64,8 @@ jobs:
         run: |
           . .venv/bin/activate
           PYTHONPATH=src python3 -m unittest discover -s tests -v
-          PYTHONPATH=src python3 -m handbook_toolkit --root . verify
-          PYTHONPATH=src python3 -m handbook_toolkit --root . verify --full
+          PYTHONPATH=src python3 -m handbookforge --root . verify
+          PYTHONPATH=src python3 -m handbookforge --root . verify --full
 
   template-install:
     runs-on: ubuntu-24.04
@@ -88,12 +88,14 @@ jobs:
           . .venv/bin/activate
           python3 -m pip install --upgrade pip
           python3 -m pip install -r requirements.txt
-          handbook-toolkit --root . validate-book --full
-          handbook-toolkit --root . validate-references book.yaml
-          handbook-toolkit --root . validate-manuscript manuscript/chapters/01-example.qmd \
+          # The template pins a released toolkit; up to 0.25.0 its command is handbook-toolkit.
+          tool="$(command -v handbookforge || command -v handbook-toolkit)"
+          "$tool" --root . validate-book --full
+          "$tool" --root . validate-references book.yaml
+          "$tool" --root . validate-manuscript manuscript/chapters/01-example.qmd \
             --mode chapter --profile "$GITHUB_WORKSPACE/profiles/standard/profile.yaml"
           expected=$(python3 -c 'import yaml; print(yaml.safe_load(open("book.yaml"))["toolkit"])')
-          test "$(handbook-toolkit version)" = "handbook-toolkit $expected"
+          test "$("$tool" version)" = "$(basename "$tool") $expected"
 
   publication-build:
     runs-on: ubuntu-24.04
@@ -172,9 +174,9 @@ jobs:
           wheels = glob.glob(os.path.join(sys.argv[1], "wheelhouse", "*.whl"))
           assert len(wheels) == 1, wheels
           required = {
-              "handbook_toolkit/schemas/book.schema.json",
-              "handbook_toolkit/schemas/catalog.schema.json",
-              "handbook_toolkit/schemas/profile.schema.json",
+              "handbookforge/schemas/book.schema.json",
+              "handbookforge/schemas/catalog.schema.json",
+              "handbookforge/schemas/profile.schema.json",
           }
           with zipfile.ZipFile(wheels[0]) as archive:
               names = set(archive.namelist())
@@ -195,9 +197,9 @@ jobs:
           assert len(wheels) == 1, wheels
           with zipfile.ZipFile(wheels[0]) as archive:
               names = set(archive.namelist())
-          source = Path("src/handbook_toolkit")
+          source = Path("src/handbookforge")
           expected = {
-              f"handbook_toolkit/{path.relative_to(source).as_posix()}"
+              f"handbookforge/{path.relative_to(source).as_posix()}"
               for path in (source / "render_data").rglob("*") if path.is_file()
           }
           missing = sorted(expected - names)
@@ -206,24 +208,24 @@ jobs:
           PY
       - name: Install the wheel in an isolated environment
         run: |
-          python -m venv "$RUNNER_TEMP/toolkit-venv"
-          "$RUNNER_TEMP/toolkit-venv/bin/python" -m pip install --upgrade pip
-          "$RUNNER_TEMP/toolkit-venv/bin/python" -m pip install "$RUNNER_TEMP"/wheelhouse/*.whl
-          "$RUNNER_TEMP/toolkit-venv/bin/python" - <<'PY'
+          python -m venv "$RUNNER_TEMP/handbookforge-venv"
+          "$RUNNER_TEMP/handbookforge-venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/handbookforge-venv/bin/python" -m pip install "$RUNNER_TEMP"/wheelhouse/*.whl
+          "$RUNNER_TEMP/handbookforge-venv/bin/python" - <<'PY'
           import pathlib
-          import handbook_toolkit
+          import handbookforge
 
-          path = pathlib.Path(handbook_toolkit.__file__).resolve()
+          path = pathlib.Path(handbookforge.__file__).resolve()
           print(path)
           assert "site-packages" in str(path), path
-          from handbook_toolkit.profile_resources import load_profile
+          from handbookforge.profile_resources import load_profile
           current = load_profile("standard", "1.0.0")
           previous = load_profile("standard", "0.2.0")
           assert current["status"] == "approved", current
           assert previous["status"] == "approved", previous
           import tempfile
           import yaml
-          from handbook_toolkit.portal_quarto import stage_site
+          from handbookforge.portal_quarto import stage_site
           with tempfile.TemporaryDirectory() as directory:
               site = pathlib.Path(directory) / "portal"
               stage_site(site, [])
@@ -237,7 +239,7 @@ jobs:
               assert (forge / "design.qmd").is_file()
               assert (forge / "examples.qmd").is_file()
               assert len(list(forge.glob("*.qmd"))) == 10
-          from handbook_toolkit.render_resources import RESOURCE_NAMES, stage_render_resources
+          from handbookforge.render_resources import RESOURCE_NAMES, stage_render_resources
           with tempfile.TemporaryDirectory() as directory:
               staged = stage_render_resources(pathlib.Path(directory) / "render")
               missing = [name for name in RESOURCE_NAMES if not staged[name].is_file()]
@@ -257,7 +259,7 @@ jobs:
               > "$book/schemas/$schema.schema.json"
           done
           cd "$book"
-          "$RUNNER_TEMP/toolkit-venv/bin/handbook-toolkit" --root . validate-book --full
+          "$RUNNER_TEMP/handbookforge-venv/bin/handbookforge" --root . validate-book --full
 
 # The wheel-install job checks the installed-package boundary; it is not a publication or release
 # step.
@@ -330,7 +332,7 @@ jobs:
         if: matrix.book == 'sample'
         run: |
           # The guide pages the audit compares with the home live on the HandbookForge site.
-          python -m handbook_toolkit.portal tests/fixtures/catalog.json --output "$RUNNER_TEMP/portal-site" --engine quarto --site forge
+          python -m handbookforge.portal tests/fixtures/catalog.json --output "$RUNNER_TEMP/portal-site" --engine quarto --site forge
           python3 scripts/visual_audit.py capture --book "$RUNNER_TEMP/edition-preview/site" \
             --portal "$RUNNER_TEMP/portal-site" --output "$RUNNER_TEMP/edition-preview/visual-audit" \
             --strict >> "$GITHUB_STEP_SUMMARY"

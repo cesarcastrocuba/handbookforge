@@ -11,9 +11,9 @@ import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402
-from handbook_toolkit import design  # noqa: E402
+from handbookforge import design  # noqa: E402
 
-RENDER = support.SRC / "handbook_toolkit" / "render_data"
+RENDER = support.SRC / "handbookforge" / "render_data"
 HEX = re.compile(r"#[0-9A-Fa-f]{6}")
 COLOUR_LITERAL = re.compile(r"#[0-9A-Fa-f]{6}\b|[\"'][0-9A-Fa-f]{6}[\"']")
 
@@ -23,7 +23,7 @@ class GeneratedSurfaceTests(unittest.TestCase):
         self.tokens = design.load_tokens()
 
     def test_all_toolkit_modules_obtain_colours_from_design(self) -> None:
-        for path in sorted((support.SRC / "handbook_toolkit").rglob("*.py")):
+        for path in sorted((support.SRC / "handbookforge").rglob("*.py")):
             if path.name == "design.py":
                 continue
             with self.subTest(module=str(path.relative_to(support.SRC))):
@@ -101,7 +101,7 @@ class GeneratedSurfaceTests(unittest.TestCase):
         self.assertEqual(sizes, [size, size])
 
     def test_print_layout_uses_generated_constants(self) -> None:
-        layout = (support.SRC / "handbook_toolkit" / "print_layout.py").read_text(encoding="utf-8")
+        layout = (support.SRC / "handbookforge" / "print_layout.py").read_text(encoding="utf-8")
         self.assertNotIn("#E1DFDD", layout)
         self.assertNotIn("#605E5C", layout)
         self.assertIn("hb-border", layout)
@@ -146,7 +146,7 @@ class GeneratedSurfaceTests(unittest.TestCase):
         self.assertIn("fonts/jetbrains-mono/OFL.txt", css)
 
     def test_portal_filled_controls_use_the_solid_role(self) -> None:
-        from handbook_toolkit.portal import STYLE_LAYOUT
+        from handbookforge.portal import STYLE_LAYOUT
 
         self.assertIn(
             "button[aria-pressed=true]{background:var(--accent-solid);color:var(--on-solid)",

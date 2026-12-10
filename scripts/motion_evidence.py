@@ -10,7 +10,7 @@ from pathlib import Path
 import time
 
 from portal_preview import serve
-from handbook_toolkit import design
+from handbookforge import design
 
 SITES = {
     'template': ('site', 'figures.html', 'manuscript/chapters/01-example.html'),

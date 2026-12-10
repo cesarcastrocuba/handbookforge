@@ -15,7 +15,7 @@ def load_profile(profile_id: str, version: str) -> dict:
     if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise DocumentError("profile version must be exact MAJOR.MINOR.PATCH")
     name = f"{profile_id}-{version}.yaml"
-    resource = files("handbook_toolkit").joinpath("profile_data", name)
+    resource = files("handbookforge").joinpath("profile_data", name)
     try:
         document = yaml.safe_load(resource.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, yaml.YAMLError) as error:

@@ -31,7 +31,7 @@ from pathlib import Path
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
-FONT_DIR = Path(__file__).resolve().parents[1] / "src/handbook_toolkit/render_data/fonts"
+FONT_DIR = Path(__file__).resolve().parents[1] / "src/handbookforge/render_data/fonts"
 UNICODES = [
     *range(0x0000, 0x0100),
     *range(0x0100, 0x0180),

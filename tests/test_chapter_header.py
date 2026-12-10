@@ -14,12 +14,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402
 
-from handbook_toolkit import design, site_chrome  # noqa: E402
-from handbook_toolkit.reading_site import (  # noqa: E402
+from handbookforge import design, site_chrome  # noqa: E402
+from handbookforge.reading_site import (  # noqa: E402
     add_chapter_headers,
     chapter_header_html,
 )
-from handbook_toolkit.render_resources import RESOURCE_NAMES  # noqa: E402
+from handbookforge.render_resources import RESOURCE_NAMES  # noqa: E402
 
 
 def fixture_html(*, callout: bool = True, words: int = 470) -> str:
@@ -134,7 +134,7 @@ class ChapterHeaderBrowserTests(unittest.TestCase):
         cls.temp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.temp.cleanup)
         root = Path(cls.temp.name)
-        render = support.TOOLS_ROOT / "src/handbook_toolkit/render_data"
+        render = support.TOOLS_ROOT / "src/handbookforge/render_data"
         (root / "tokens.css").write_text(design.book_theme_css(), encoding="utf-8")
         (root / "handbook.css").write_text(design.book_layout_css(), encoding="utf-8")
         (root / "reading.css").write_text(design.reading_css(), encoding="utf-8")
@@ -288,7 +288,7 @@ format:
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest("Playwright is installed by the edition-preview job")
-        palette = (support.SRC / "handbook_toolkit/render_data/html/search-palette.js").read_text(encoding="utf-8")
+        palette = (support.SRC / "handbookforge/render_data/html/search-palette.js").read_text(encoding="utf-8")
         with support.serve(self.site) as base, sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:

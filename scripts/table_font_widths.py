@@ -16,8 +16,8 @@ from fontTools.ttLib import TTFont
 
 TOOLS = Path(__file__).resolve().parents[1]
 ROOT = TOOLS.parent
-FONT = TOOLS / "src/handbook_toolkit/render_data/fonts/inter/Inter-Bold.ttf"
-FILTER = TOOLS / "src/handbook_toolkit/render_data/filters/table-layout.lua"
+FONT = TOOLS / "src/handbookforge/render_data/fonts/inter/Inter-Bold.ttf"
+FILTER = TOOLS / "src/handbookforge/render_data/filters/table-layout.lua"
 BEGIN = "-- BEGIN GENERATED INTER BOLD WIDTHS"
 END = "-- END GENERATED INTER BOLD WIDTHS"
 FIRST, LAST = 32, 126

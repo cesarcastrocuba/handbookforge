@@ -12,8 +12,8 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402
-from handbook_toolkit.books import validate_book  # noqa: E402
-from handbook_toolkit.validation import load_schema  # noqa: E402
+from handbookforge.books import validate_book  # noqa: E402
+from handbookforge.validation import load_schema  # noqa: E402
 
 
 class BookTests(unittest.TestCase):

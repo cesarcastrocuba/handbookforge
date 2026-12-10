@@ -1,6 +1,6 @@
 # Installed, versioned profiles
 
-`handbook_toolkit.profile_resources.load_profile(id, version)` resolves an exact
+`handbookforge.profile_resources.load_profile(id, version)` resolves an exact
 approved profile from the installed toolkit. It does not access a parent checkout,
 fetch the network, silently upgrade a version, or substitute a different profile.
 An unavailable version fails with an actionable installation error.

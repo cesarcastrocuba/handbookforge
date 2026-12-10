@@ -10,7 +10,7 @@ import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support
-from handbook_toolkit.build_staging import (
+from handbookforge.build_staging import (
     _appendix_letter,
     _count_tables,
     _is_unnumbered,
@@ -19,7 +19,7 @@ from handbook_toolkit.build_staging import (
     _strip_heading_number,
     _transform_chapter,
 )
-from handbook_toolkit.build_types import BuildError
+from handbookforge.build_types import BuildError
 
 QUARTO = shutil.which("quarto")
 PDFINFO = shutil.which("pdfinfo")

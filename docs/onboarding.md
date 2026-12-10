@@ -8,7 +8,7 @@ template, the profile or the documentation. To write a book instead, start from 
 
 HandbookForge is the shared machinery of a family of independent handbooks. Each book lives in its
 own repository, owns its manuscript and publishes its own reading site and release. HandbookForge
-owns the `handbook-toolkit` Python package that validates and builds every book, the standard
+owns the `handbookforge` Python package that validates and builds every book, the standard
 editorial profile and the book template. The catalog of approved releases and the deployed portal
 live in the library repository, [`handbooks-hub`](https://github.com/cesarcastrocuba/handbooks-hub).
 [`codebase-guide.md`](codebase-guide.md) maps the code; [`architecture.md`](architecture.md) shows how
@@ -47,7 +47,7 @@ python -m unittest discover -s tests -p "test_catalog.py" -v
 To build a book locally, from a clean commit of a book checkout, with the output outside it:
 
 ```bash
-handbook-toolkit build-book --repo ../handbook-sample-01 --commit "$(git -C ../handbook-sample-01 rev-parse HEAD)" --output /tmp/sample-build
+handbookforge build-book --repo ../handbook-sample-01 --commit "$(git -C ../handbook-sample-01 rev-parse HEAD)" --output /tmp/sample-build
 ```
 
 ## How work flows
@@ -64,7 +64,7 @@ handbook-toolkit build-book --repo ../handbook-sample-01 --commit "$(git -C ../h
 
 ## Debugging tips
 
-- `handbook-toolkit verify` prints one line per check; the failing line names the file and the issue.
+- `handbookforge verify` prints one line per check; the failing line names the file and the issue.
 - A build failure names the payload and the inspection that failed. The staging directory sits next
   to `--output` and is always removed; rerun with a new `--output` path.
 - `--preview` builds with a toolkit that differs from the book's pin; never use it for a release.
@@ -94,7 +94,7 @@ handbook-toolkit build-book --repo ../handbook-sample-01 --commit "$(git -C ../h
 
 ## Common pitfalls
 
-- Global options go before the subcommand: `handbook-toolkit --root . verify`, not after it.
+- Global options go before the subcommand: `handbookforge --root . verify`, not after it.
 - A version written in prose goes stale: the documentation-currency check rejects a current-state
   document whose toolkit or template version differs from its source.
 - Books must never import a HandbookForge checkout or copy toolkit code; they install the pinned tag.

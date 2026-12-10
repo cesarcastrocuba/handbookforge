@@ -13,7 +13,7 @@ portal; each book owns its manuscript, its release and its reading site.
 ```mermaid
 flowchart LR
   subgraph Forge[handbookforge]
-    TK[handbook-toolkit 0.25.0]
+    TK[handbookforge 0.25.0]
     SCH[schemas + standard profile]
     TPL[template/book]
   end
@@ -73,7 +73,7 @@ deliberate upgrade pull request (`docs/template-distribution.md`, `docs/book-upg
 | Component | Responsibility | Must not do |
 | --- | --- | --- |
 | Book repository | Own canonical Quarto sources, book-specific tests, release workflow and reading site | Copy shared validators, depend on a parent checkout, publish unapproved content |
-| `handbook-toolkit` | Validate book descriptors, profiles, catalog entries, manuscripts and references; build and verify publications; build the portal and reading-site resources | Contain book prose, credentials or hidden network calls |
+| `handbookforge` | Validate book descriptors, profiles, catalog entries, manuscripts and references; build and verify publications; build the portal and reading-site resources | Contain book prose, credentials or hidden network calls |
 | Standard profile `1.1.0` | Declare required editorial elements, labels, placements and exceptions | Encode one book's topic or voice |
 | Template `1.17.0` | Provide a working book repository with CI, release and initialize workflows | Become a second copy of the toolkit |
 | Catalog schema `1.2` | List approved books and immutable release pointers, with authors and optional download links | Link to branches, drafts or unverified builds |
@@ -87,7 +87,7 @@ pin through `requirements.txt` and the Quarto pin through its copied workflows.
 | Layer | Tool and version | Used for |
 | --- | --- | --- |
 | Language | Python `>=3.11`; CI runs **3.12** | Toolkit, validators, build orchestration |
-| Toolkit | `handbook-toolkit` **0.25.0** (`pyproject.toml`) | Validators, `build-book`, catalog update, portal and release verification |
+| Toolkit | `handbookforge` **0.25.0** (`pyproject.toml`) | Validators, `build-book`, catalog update, portal and release verification |
 | Toolkit dependencies | `jsonschema >=4.10,<5` (CI resolves 4.26.0), `PyYAML >=6.0,<7` (6.0.4) | Schema and YAML parsing |
 | Test dependencies | `fonttools 4.68.0`, `brotli 1.2.1`, `tinycss2 1.5.1` | Font, archive and CSS tests |
 | Browser tests | Playwright **1.60.0** with Chromium, plus Firefox and WebKit for the phone-table tests | Portal, reading-site and screenshot evidence |
@@ -173,7 +173,7 @@ A book repository carries its own `ci.yml` (`Fast checks`), a manual `release.ym
 2. installs the pinned toolkit from `requirements.txt` and Quarto 1.11.9;
 3. refuses an uninitialized template book, runs `make check`, and reads its own star count with
    `gh api` before the build (the build step holds no token);
-4. calls `handbook-toolkit build-book` once with `--require-page-numbers`, producing exactly seven
+4. calls `handbookforge build-book` once with `--require-page-numbers`, producing exactly seven
    files plus the optional book-owned extras pair;
 5. verifies `SHA256SUMS.txt`, the manifest commit/version, qpdf compaction and the HTML ZIP;
 6. publishes every verified file with `gh release create`, deploys the same HTML bytes to Pages, and
@@ -184,10 +184,10 @@ Pre-releases are published with `--prerelease --latest=false` and are never list
 ## Pages deployment and external verification
 
 - **Book reading site.** The release workflow uploads the verified HTML ZIP contents to Pages and
-  then verifies the live site with `handbook_toolkit.site_check`: every stylesheet, script and image
+  then verifies the live site with `handbookforge.site_check`: every stylesheet, script and image
   the pages load must answer 200.
 - **Portal.** `portal-pages` runs `catalog_verification` (online release gate) before building, then
-  renders `handbook_toolkit.portal --engine quarto` into `_site`, configures Pages, uploads the exact
+  renders `handbookforge.portal --engine quarto` into `_site`, configures Pages, uploads the exact
   site and deploys. A `verify` job re-checks the deployed portal from outside; the deployment gate is
   `HUB-DEC-041`, and the legacy `--engine legacy` generator remains for rollback. The library site
   (`--site library`) holds the home, the catalog and `llms.txt`; its old guide URLs are redirect

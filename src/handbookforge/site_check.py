@@ -7,7 +7,7 @@ image it references on the same origin.
 
 Usage::
 
-    python3 -m handbook_toolkit.site_check URL [--page PATH ...] [--attempts N] [--wait SECONDS]
+    python3 -m handbookforge.site_check URL [--page PATH ...] [--attempts N] [--wait SECONDS]
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ASSET_ATTRIBUTES = {"link": "href", "script": "src", "img": "src"}
 LOOPBACK = {"127.0.0.1", "localhost"}
-USER_AGENT = "handbook-toolkit-site-check"
+USER_AGENT = "handbookforge-site-check"
 
 
 class SiteCheckError(Exception):

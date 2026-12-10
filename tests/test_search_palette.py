@@ -14,12 +14,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402
 
-from handbook_toolkit import design  # noqa: E402
-from handbook_toolkit.render_resources import RESOURCE_NAMES  # noqa: E402
+from handbookforge import design  # noqa: E402
+from handbookforge.render_resources import RESOURCE_NAMES  # noqa: E402
 
 
 def _palette_assets(directory: Path) -> None:
-    render = support.TOOLS_ROOT / "src/handbook_toolkit/render_data"
+    render = support.TOOLS_ROOT / "src/handbookforge/render_data"
     (directory / "tokens.css").write_text(design.book_theme_css(), encoding="utf-8")
     (directory / "handbook.css").write_text(design.book_layout_css(), encoding="utf-8")
     script = (render / "html/search-palette.js").read_text(encoding="utf-8")

@@ -20,14 +20,14 @@ _HANDBOOK_SUFFIX = " – Handbook Hub"
 _SITE_SUFFIXES = (_HANDBOOK_SUFFIX, " – HandbookForge")
 _PAGE_SOURCES = {
     "index.html": (
-        "src/handbook_toolkit/render_data/portal/index.qmd",
-        "src/handbook_toolkit/render_data/portal/library.html",
-        "src/handbook_toolkit/portal_markup.py",
+        "src/handbookforge/render_data/portal/index.qmd",
+        "src/handbookforge/render_data/portal/library.html",
+        "src/handbookforge/portal_markup.py",
         "catalog/catalog.json",
     ),
     "design.html": (
-        "src/handbook_toolkit/render_data/portal/design.qmd",
-        "src/handbook_toolkit/portal_design.py",
+        "src/handbookforge/render_data/portal/design.qmd",
+        "src/handbookforge/portal_design.py",
     ),
 }
 
@@ -35,7 +35,7 @@ _PAGE_SOURCES = {
 def _sources(page: str) -> tuple[str, ...]:
     return _PAGE_SOURCES.get(
         page,
-        (f"src/handbook_toolkit/render_data/portal/{Path(page).stem}.qmd",),
+        (f"src/handbookforge/render_data/portal/{Path(page).stem}.qmd",),
     )
 
 

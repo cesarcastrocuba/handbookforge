@@ -1,6 +1,6 @@
 # Publication contract
 
-> **Status: in force.** `handbook-toolkit build-book` produces and verifies the artifact set below,
+> **Status: in force.** `handbookforge build-book` produces and verifies the artifact set below,
 > and the sample book is published under it. This document fixes the contract that the toolkit,
 > template, book repositories and catalog follow.
 
@@ -60,7 +60,7 @@ does not produce a partial catalog entry.
   "toolkit": "0.6.0",
   "profile": { "id": "standard", "version": "0.2.0" },
   "build": {
-    "command": "handbook-toolkit build-book --commit <40-hex>",
+    "command": "handbookforge build-book --commit <40-hex>",
     "source_date_epoch": 1761868800,
     "tool_versions": {
       "quarto": "1.11.9",

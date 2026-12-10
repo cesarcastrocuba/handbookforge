@@ -63,7 +63,7 @@ def stage_render_resources(destination: Path) -> dict[str, Path]:
         raise FileExistsError(destination)
     destination.mkdir(parents=True)
     try:
-        package = files("handbook_toolkit").joinpath("render_data")
+        package = files("handbookforge").joinpath("render_data")
         staged = {}
         for name in RESOURCE_NAMES:
             target = destination / name

@@ -13,8 +13,8 @@ import yaml
 from test_build import make_book, commit_all, build_book, BUILD_AVAILABLE
 from test_glossary_index import GLOSSARY, LONG
 from html_support import Document
-from handbook_toolkit.docx_fields import bookmark_name
-from handbook_toolkit.docx_xml import W
+from handbookforge.docx_fields import bookmark_name
+from handbookforge.docx_xml import W
 
 
 @unittest.skipUnless(BUILD_AVAILABLE, "Quarto and pdfinfo required")

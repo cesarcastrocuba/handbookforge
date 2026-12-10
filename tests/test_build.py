@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402
 from html_support import Document
-from handbook_toolkit.build import (  # noqa: E402
+from handbookforge.build import (  # noqa: E402
     BuildError,
     _clean_markdown,
     _markdown_header,
@@ -37,11 +37,11 @@ from handbook_toolkit.build import (  # noqa: E402
     _render_config,
     build_book as _build_book,
 )
-from handbook_toolkit.build_staging import _prepare_render, _rebase_images
-from handbook_toolkit.docx_post import _reflow_license_paragraph
-from handbook_toolkit.docx_xml import W, fields, text_of
-from handbook_toolkit.docx_validation import validate_docx
-from handbook_toolkit.publication import verify_publication  # noqa: E402
+from handbookforge.build_staging import _prepare_render, _rebase_images
+from handbookforge.docx_post import _reflow_license_paragraph
+from handbookforge.docx_xml import W, fields, text_of
+from handbookforge.docx_validation import validate_docx
+from handbookforge.publication import verify_publication  # noqa: E402
 
 
 def build_book(repo: Path, commit: str, output: Path, **kwargs):
@@ -192,7 +192,7 @@ status: draft
 profile:
   id: standard
   version: "1.1.0"
-toolkit: "0.25.0"
+toolkit: "0.26.0"
 license:
   content: CC-BY-SA-4.0
   code: MIT
@@ -533,7 +533,7 @@ class BuildTests(unittest.TestCase):
                 self.assertEqual(archive.comment.decode("ascii"), commit)
             with zipfile.ZipFile(output / "book-html.zip") as archive:
                 site = archive.read("manuscript/chapters/pilot.html").decode("utf-8")
-                from handbook_toolkit import design
+                from handbookforge import design
 
                 css = next(archive.read(name).decode() for name in archive.namelist() if name.endswith("/reading.css"))
                 self.assertEqual(css, design.reading_css())
@@ -680,9 +680,9 @@ class BuildTests(unittest.TestCase):
             commit = commit_all(repo, "space the heading table and figure across pages")
             output = root / "dist"
             build_book(repo, commit, output, profile=PROFILE, mode="section-pilot", require_page_numbers=True)
-            from handbook_toolkit.docx_pages import destination_pages, export_pdf, font_environment
-            from handbook_toolkit.docx_fields import cached_links
-            from handbook_toolkit.render_resources import stage_render_resources
+            from handbookforge.docx_pages import destination_pages, export_pdf, font_environment
+            from handbookforge.docx_fields import cached_links
+            from handbookforge.render_resources import stage_render_resources
             resources = stage_render_resources(root / 'probe-resources')
             environment = font_environment(resources['fonts/inter/Inter-Regular.ttf'].parent.parent, root)
             converted = root / "converted"
@@ -869,7 +869,7 @@ class BuildTests(unittest.TestCase):
             repo, commit = make_book(root)
             book = repo / "book.yaml"
             book.write_text(
-                book.read_text(encoding="utf-8").replace('toolkit: "0.25.0"', 'toolkit: "0.1.0"'),
+                book.read_text(encoding="utf-8").replace('toolkit: "0.26.0"', 'toolkit: "0.1.0"'),
                 encoding="utf-8",
             )
             commit = commit_all(repo, "mismatched toolkit pin")
@@ -931,7 +931,7 @@ class BuildTests(unittest.TestCase):
             repo, commit = make_book(root)
             book = repo / "book.yaml"
             book.write_text(
-                book.read_text(encoding="utf-8").replace('toolkit: "0.25.0"', 'toolkit: "0.1.0"'),
+                book.read_text(encoding="utf-8").replace('toolkit: "0.26.0"', 'toolkit: "0.1.0"'),
                 encoding="utf-8",
             )
             commit = commit_all(repo, "preview toolkit pin")
@@ -1050,7 +1050,7 @@ class BuildTests(unittest.TestCase):
             repo, commit = make_book(root)
             book = repo / "book.yaml"
             book.write_text(
-                book.read_text(encoding="utf-8").replace('toolkit: "0.25.0"', 'toolkit: "0.1.0"'),
+                book.read_text(encoding="utf-8").replace('toolkit: "0.26.0"', 'toolkit: "0.1.0"'),
                 encoding="utf-8",
             )
             _git(repo, "update-index", "--assume-unchanged", "book.yaml")
@@ -1085,7 +1085,7 @@ class BuildTests(unittest.TestCase):
 class CrossReferenceBuildTests(unittest.TestCase):
     def test_opted_in_navigation_resolves_in_every_edition(self):
         import yaml
-        from handbook_toolkit.docx_fields import bookmark_name
+        from handbookforge.docx_fields import bookmark_name
         from urllib.parse import unquote, urlsplit
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

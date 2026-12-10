@@ -2,13 +2,13 @@
 
 from pathlib import Path
 import struct, tempfile, unittest, zlib
-from handbook_toolkit.figure_layout import (
+from handbookforge.figure_layout import (
     RasterSize,
     figure_width,
     png_size,
     stage_figures,
 )
-from handbook_toolkit.page_geometry import text_width_inches
+from handbookforge.page_geometry import text_width_inches
 
 
 def png(width=904, height=893, phys=True):

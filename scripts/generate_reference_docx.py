@@ -18,15 +18,15 @@ from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from handbook_toolkit.design import docx_callout_styles, docx_values
-from handbook_toolkit.docx_fonts import font_table
-from handbook_toolkit.docx_xml import W, register_namespaces
+from handbookforge.design import docx_callout_styles, docx_values
+from handbookforge.docx_fonts import font_table
+from handbookforge.docx_xml import W, register_namespaces
 
-TOKENS = Path(__file__).resolve().parents[1] / "src/handbook_toolkit/design/tokens.json"
+TOKENS = Path(__file__).resolve().parents[1] / "src/handbookforge/design/tokens.json"
 _TOKENS = json.loads(TOKENS.read_text(encoding="utf-8"))
 _PRINT = {role: values["print"].lstrip("#") for role, values in _TOKENS["color"].items()}
 DEFAULT_OUTPUT = (
-    Path(__file__).resolve().parents[1] / "src/handbook_toolkit/render_data/docx/reference.docx"
+    Path(__file__).resolve().parents[1] / "src/handbookforge/render_data/docx/reference.docx"
 )
 WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 BODY_FONT = _TOKENS["type"]["brand"]["docx_text_family"]

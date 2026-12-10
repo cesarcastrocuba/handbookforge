@@ -10,7 +10,7 @@ from unittest.mock import patch
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
-from handbook_toolkit.docx_figure_place import (
+from handbookforge.docx_figure_place import (
     MIN_GAP,
     MIN_NATURAL,
     PRINT_SCALE,
@@ -24,14 +24,14 @@ from handbook_toolkit.docx_figure_place import (
     place_figures,
     print_scale,
 )
-from handbook_toolkit.build_types import BuildError
-from handbook_toolkit.docx_xml import NS, W
+from handbookforge.build_types import BuildError
+from handbookforge.docx_xml import NS, W
 from test_figure_layout import png
 
 WP = "{" + NS["wp"] + "}"
 A = "{" + NS["a"] + "}"
 R = "{" + NS["r"] + "}"
-FONTS = Path(__file__).resolve().parents[1] / "src/handbook_toolkit/render_data/fonts"
+FONTS = Path(__file__).resolve().parents[1] / "src/handbookforge/render_data/fonts"
 
 
 def paragraph(parent, text="", style=None, keep=False):
@@ -234,7 +234,7 @@ class ConstantParityTests(unittest.TestCase):
         # one-sided edit must fail here instead of drifting the editions.
         typst = (
             Path(__file__).resolve().parents[1]
-            / "src/handbook_toolkit/render_data/typst/table-fit.typ"
+            / "src/handbookforge/render_data/typst/table-fit.typ"
         ).read_text()
 
         def value(name):
@@ -255,7 +255,7 @@ class MeasurementTests(unittest.TestCase):
             '  48 [ XYZ   62  241 null      ] "FigPlaceG0"\n'
             '  49 [ XYZ   62  702.5 null      ] "FigPlaceC0"\n'
         )
-        with patch("handbook_toolkit.docx_pages._run", return_value=listing):
+        with patch("handbookforge.docx_pages._run", return_value=listing):
             found = destination_positions(Path("x.pdf"), {"FigPlaceG0", "FigPlaceC0", "Missing"})
         self.assertEqual(found, {"FigPlaceG0": (48, 241.0), "FigPlaceC0": (49, 702.5)})
 
@@ -263,7 +263,7 @@ class MeasurementTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "book.docx"
             path.write_bytes(b"untouched")
-            with patch("handbook_toolkit.docx_figure_place.shutil.which", return_value=None):
+            with patch("handbookforge.docx_figure_place.shutil.which", return_value=None):
                 report = place_figures(path, FONTS, required=False)
                 self.assertIn("not measured", report["docx_figure_placement"])
                 with self.assertRaises(BuildError):
@@ -276,8 +276,8 @@ class MeasurementTests(unittest.TestCase):
             path = Path(tmp) / "book.docx"
             _package(path, body)
             before = path.read_bytes()
-            with patch("handbook_toolkit.docx_figure_place.shutil.which", return_value="/usr/bin/x"), \
-                    patch("handbook_toolkit.docx_pages._run", side_effect=BuildError("probe timed out")):
+            with patch("handbookforge.docx_figure_place.shutil.which", return_value="/usr/bin/x"), \
+                    patch("handbookforge.docx_pages._run", side_effect=BuildError("probe timed out")):
                 report = place_figures(path, FONTS, required=False)
                 self.assertIn("not applied", report["docx_figure_placement"])
                 self.assertEqual(path.read_bytes(), before)
@@ -380,7 +380,7 @@ class LibreOfficeTests(unittest.TestCase):
             _package(path, self.section(NEAR_CX, NEAR_CY, fill=NEAR_FILL))
             before = body_order(path)
             # The gap rule on its own: the print scale is tested separately.
-            with patch("handbook_toolkit.docx_figure_place.PRINT_SCALE", 1.0):
+            with patch("handbookforge.docx_figure_place.PRINT_SCALE", 1.0):
                 report = place_figures(path, FONTS, required=True)
             self.assertIn("figures scaled to fit page gaps: 1", report["docx_figure_placement"])
             self.assertEqual(body_order(path), before)

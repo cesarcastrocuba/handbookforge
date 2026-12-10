@@ -13,11 +13,11 @@ library of published books (catalog and deployed portal) lives in
 
 | Part | Path | Kind |
 | --- | --- | --- |
-| `handbook-toolkit` | `pyproject.toml`, `src/`, `tests/`, `scripts/` | Python library and CLI (setuptools, Python 3.11 or later, runtime dependencies `jsonschema` and `PyYAML`) |
+| `handbookforge` | `pyproject.toml`, `src/`, `tests/`, `scripts/` | Python library and CLI (setuptools, Python 3.11 or later, runtime dependencies `jsonschema` and `PyYAML`) |
 | Standard editorial profile | `profiles/standard/profile.yaml` | Data, validated by the toolkit and packaged inside it |
 | Book template | `template/book/` | A complete book repository, exported to the `handbooks-template` mirror |
-| Catalog format | `src/handbook_toolkit/schemas/catalog.schema.json`, `catalog.py` | The schema and checks the hub's catalog follows; `tests/fixtures/catalog.json` is a snapshot for tests |
-| Portal generator | `src/handbook_toolkit/render_data/portal/` and `portal*.py` | Static Quarto website built from a catalog; the hub deploys it |
+| Catalog format | `src/handbookforge/schemas/catalog.schema.json`, `catalog.py` | The schema and checks the hub's catalog follows; `tests/fixtures/catalog.json` is a snapshot for tests |
+| Portal generator | `src/handbookforge/render_data/portal/` and `portal*.py` | Static Quarto website built from a catalog; the hub deploys it |
 | Delivery records | `docs/decisions.md` | Owner decisions (`HF-DEC`); change records up to the split stay in the hub's `sdd/` |
 | Automation | `.github/workflows/` | CI, clean-clone matrix and release |
 
@@ -29,7 +29,7 @@ HandbookForge never holds book content. A book repository pins an exact toolkit 
 ```text
 handbookforge/
   pyproject.toml              package metadata and the toolkit version
-  src/handbook_toolkit/       the package (about 60 modules)
+  src/handbookforge/       the package (about 60 modules)
     schemas/                  JSON Schemas: book, catalog, profile, design tokens,
                               publication manifest, index vocabulary
     profile_data/             packaged snapshots of approved profiles
@@ -48,7 +48,7 @@ handbookforge/
 
 ## The command-line interface
 
-`handbook_toolkit/cli.py` builds an `argparse` parser with two global options placed **before** the
+`handbookforge/cli.py` builds an `argparse` parser with two global options placed **before** the
 subcommand, `--root` (repository root, default the current directory) and `--schemas` (schema
 directory override, default the packaged schemas).
 
@@ -65,8 +65,8 @@ directory override, default the packaged schemas).
 | `design-preview` | `design.py`, `portal_design.py` | Renders the living design contract |
 | `version` | `__init__.py` | Prints the toolkit version |
 
-Three modules are also run directly with `python -m`: `handbook_toolkit.catalog_verification` (the
-online release gate), `handbook_toolkit.portal` and `handbook_toolkit.site_check` (requests every
+Three modules are also run directly with `python -m`: `handbookforge.catalog_verification` (the
+online release gate), `handbookforge.portal` and `handbookforge.site_check` (requests every
 local asset of a deployed site).
 
 ## Main execution flow: `build-book`
@@ -112,7 +112,7 @@ The seven files are `book-html.zip`, `book.pdf`, `book.docx`, `book.md`, `book-s
 | `publishing/_quarto.yml` | each book | Quarto project settings |
 | `profiles/standard/profile.yaml` | HandbookForge | `profiles.py`; packaged under `profile_data/` |
 | `catalog/catalog.json` | the library hub | `catalog.py`, `catalog_verification.py`, the portal |
-| `src/handbook_toolkit/design/` | HandbookForge | `design.py`: tokens every renderer consumes |
+| `src/handbookforge/design/` | HandbookForge | `design.py`: tokens every renderer consumes |
 
 Environment variables the toolkit reads:
 
@@ -143,7 +143,7 @@ Playwright are run by the CI jobs that install them (`publication-build`, `clean
 ## Recommended reading order
 
 1. [`AGENTS.md`](../AGENTS.md), then [`architecture.md`](architecture.md).
-2. `src/handbook_toolkit/cli.py`, then `build.py`.
+2. `src/handbookforge/cli.py`, then `build.py`.
 3. The contracts: [`publication-contract.md`](publication-contract.md),
    [`catalog-contract.md`](https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/catalog-contract.md), [`editorial-contract.md`](editorial-contract.md).
 4. [`publication-build.md`](publication-build.md) and [`template-distribution.md`](template-distribution.md).

@@ -195,6 +195,10 @@ def build_book(
         groups = _reading_groups(book, workspace)
         entries = [entry for group in ("front", "chapters", "back", "appendices", "references") for entry in groups[group]]
         _validate_manuscripts(workspace, book, profile_document, mode)
+        # Keyed cross-book references ({SA:5.1}) become links from xrefs.lock.json, before any
+        # edition reads the text; the source archive keeps them as written.
+        from .crossbook import stage_book_references
+        stage_book_references(workspace, entries)
         # SEO descriptions and sitemap timestamps read the canonical page text before the
         # build injects document control, cross-reference links or glossary indexes.
         canonical_sources = {
@@ -482,7 +486,7 @@ def build_book(
                 "version": profile_document["version"],
             },
             "build": {
-                "command": "handbook-toolkit build-book --commit "
+                "command": "handbookforge build-book --commit "
                 + commit
                 + f" --mode {mode}"
                 + (" --preview" if preview else "")

@@ -17,8 +17,8 @@ import tempfile
 import unittest
 
 import support
-from handbook_toolkit.manuscript import validate_manuscript
-from handbook_toolkit.profile_resources import load_profile
+from handbookforge.manuscript import validate_manuscript
+from handbookforge.profile_resources import load_profile
 
 
 SYNTHETIC_SECTION = """\

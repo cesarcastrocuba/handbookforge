@@ -81,10 +81,10 @@ def stage_theme(workspace: Path) -> dict[str, Any]:
             'toc':True, 'respect-user-color-scheme':True,'canonical-url':True,
             'include-in-header':[{'text':resource('metadata.html').replace('{{light-canvas}}',design.load_tokens()['color']['canvas']['light']).replace('{{dark-canvas}}',design.load_tokens()['color']['canvas']['dark'])}],
             'include-after-body':[{'text':resource('filter.html').replace('{{script}}',resource('filter.js'))},
-                                   {'text':'<script id="handbook-search-palette">'+files('handbook_toolkit').joinpath('render_data/html/search-palette.js').read_text(encoding='utf-8')+'</script>'},
+                                   {'text':'<script id="handbook-search-palette">'+files('handbookforge').joinpath('render_data/html/search-palette.js').read_text(encoding='utf-8')+'</script>'},
                                    {'text':'<script id="handbook-theme-transition">'+design.theme_transition_js()+'</script>'},
                                    {'text':'<script id="handbook-page-transition">'+design.page_transition_js()+'</script>'},
-                                   {'text':'<script id="handbook-reading-nav">'+files('handbook_toolkit').joinpath('render_data/html/reading-nav.js').read_text(encoding='utf-8')+'</script>'}]}
+                                   {'text':'<script id="handbook-reading-nav">'+files('handbookforge').joinpath('render_data/html/reading-nav.js').read_text(encoding='utf-8')+'</script>'}]}
 
 
 def hub_source_item(url: str | None = None) -> dict[str, str]:
@@ -143,12 +143,18 @@ def apply_site_chrome(site: Path, kind: str = 'library') -> None:
 SAMPLE_URL = 'https://cesarcastrocuba.github.io/handbook-sample-01/'
 
 
+EXAMPLE_BOOKS = 2  # the Examples page shows a few library books; the library lists them all
+
+
 def _examples_page(books: list[dict[str, Any]]) -> str:
+    """The sample handbook plus the newest EXAMPLE_BOOKS library books, and a link to the rest."""
     from .portal import _repository_url
+    others = [book for book in books
+              if book.get('reading_url', '').rstrip('/') != SAMPLE_URL.rstrip('/')]
+    newest = sorted(others, key=lambda book: (book['latest_release'].get('published_at', ''),
+                                              book['title']), reverse=True)
     items = []
-    for book in books:
-        if book.get('reading_url', '').rstrip('/') == SAMPLE_URL.rstrip('/'):
-            continue  # shown above as the sample handbook
+    for book in newest[:EXAMPLE_BOOKS]:
         repository = _repository_url(book['latest_release']['url']) or ''
         items.append(
             f'<li class="example-book"><a class="example-title" href="{escape(book["reading_url"])}">'
@@ -157,6 +163,10 @@ def _examples_page(books: list[dict[str, Any]]) -> str:
             + '</li>')
     listed = ('<ul class="example-books">' + ''.join(items) + '</ul>') if items else (
         '<p>No handbook is listed in the library yet.</p>')
+    if others:
+        noun = 'handbook' if len(others) == 1 else 'handbooks'
+        listed += (f'<p class="actions"><a class="btn btn-outline-primary" href="{escape(SITE_URL)}#library">'
+                   f'See all {len(others)} {noun} in the library</a></p>')
     return resource('examples.qmd').replace('{{books}}', listed).replace('{{library}}', SITE_URL)
 
 
@@ -208,7 +218,7 @@ def stage_site(workspace: Path, books: list[dict[str, Any]], *, design_only: boo
     if site == 'library' or design_only:
         (workspace/'llms.txt').write_text(llms_text(books),encoding='utf-8')
     (workspace/'og-image.png').write_bytes(
-        files('handbook_toolkit').joinpath('render_data/portal/og-image.png').read_bytes())
+        files('handbookforge').joinpath('render_data/portal/og-image.png').read_bytes())
     forge = site == 'forge' and not design_only
     website={'title':'HandbookForge' if forge else 'Handbook Hub',
              'description':FORGE_DESCRIPTION if forge else SITE_DESCRIPTION,

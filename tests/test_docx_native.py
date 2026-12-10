@@ -10,12 +10,12 @@ from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
 import support
-from handbook_toolkit.artifacts import inspect_payload
-from handbook_toolkit.docx_post import prepare_docx, _format_table_headers, _style_table_cells, _center_captions
-from handbook_toolkit.docx_fields import add_indexes, bookmark_name, cached_field, Entry, set_cached_pages
-from handbook_toolkit.docx_fonts import font_table
-from handbook_toolkit.docx_xml import W, fields, field_run, instruction_run, text_of
-from handbook_toolkit.docx_validation import validate_docx
+from handbookforge.artifacts import inspect_payload
+from handbookforge.docx_post import prepare_docx, _format_table_headers, _style_table_cells, _center_captions
+from handbookforge.docx_fields import add_indexes, bookmark_name, cached_field, Entry, set_cached_pages
+from handbookforge.docx_fonts import font_table
+from handbookforge.docx_xml import W, fields, field_run, instruction_run, text_of
+from handbookforge.docx_validation import validate_docx
 
 
 def paragraph(parent: ET.Element, text: str, style: str = 'Normal') -> ET.Element:
@@ -74,7 +74,7 @@ class TableHeaderTests(unittest.TestCase):
         self.assertTrue(data.findall('.//'+W+'b'))
 
     def test_surface_and_bottom_rules_cover_data_and_callout_tables(self):
-        from handbook_toolkit import design
+        from handbookforge import design
         root = ET.Element(W + 'document')
         for style in ('Table', 'TablePlain'):
             table = ET.SubElement(root, W + 'tbl')
@@ -306,7 +306,7 @@ class NativeFieldTests(unittest.TestCase):
         root, _styles = fixture()
         body = root.find(W + 'body')
         paragraph(body, 'Table 1: Routes', 'Caption')
-        with patch('handbook_toolkit.docx_fields.LISTS', (('tbl', 'Table', 'Indexes', 'T'),)):
+        with patch('handbookforge.docx_fields.LISTS', (('tbl', 'Table', 'Indexes', 'T'),)):
             add_indexes(root)
         self.assertTrue(any(text_of(node) == 'Indexes' for node in body))
         self.assertEqual([text_of(link) for link in root.iter(W + 'hyperlink')], ['Table 1: Routes'])

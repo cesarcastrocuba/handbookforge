@@ -1,4 +1,4 @@
-# `handbook-toolkit`
+# `handbookforge`
 
 The shared, versioned Python package for handbook repositories. It validates the contracts that
 books and the catalog must honour. It contains no book prose and makes no network calls.
@@ -15,19 +15,23 @@ source.
 ## Commands
 
 ```bash
-handbook-toolkit version
-handbook-toolkit --root . verify
-handbook-toolkit --root . verify --full
-handbook-toolkit validate-catalog tests/fixtures/catalog.json
-handbook-toolkit validate-profile profiles/standard/profile.yaml
-handbook-toolkit --root . validate-manuscript manuscript/chapters/pilot.qmd --mode section-pilot --profile profiles/standard/profile.yaml
-handbook-toolkit --root . validate-manuscript manuscript/chapters/ch01.qmd --mode chapter --profile profiles/standard/profile.yaml
+handbookforge version
+handbookforge --root . verify
+handbookforge --root . verify --full
+handbookforge validate-catalog tests/fixtures/catalog.json
+handbookforge validate-profile profiles/standard/profile.yaml
+handbookforge --root . validate-manuscript manuscript/chapters/pilot.qmd --mode section-pilot --profile profiles/standard/profile.yaml
+handbookforge --root . validate-manuscript manuscript/chapters/ch01.qmd --mode chapter --profile profiles/standard/profile.yaml
 # from a book repository root:
-handbook-toolkit validate-book --full
+handbookforge validate-book --full
 # from the HandbookForge checkout:
-handbook-toolkit validate-book template/book/book.yaml --full
+handbookforge validate-book template/book/book.yaml --full
+# cross-book references, from a book repository root (see cross-book-references.md):
+handbookforge --root . xref refs
+handbookforge --root . xref lock
+handbookforge --root . xref check --online
 # local publication build; does not publish
-handbook-toolkit build-book --repo /path/to/book --commit <FULL_SHA> --output /external/release --mode chapter
+handbookforge build-book --repo /path/to/book --commit <FULL_SHA> --output /external/release --mode chapter
 ```
 
 `validate-book` defaults to `book.yaml` in the repository root, so a book can run it with no path.
@@ -69,7 +73,7 @@ python3 -m unittest discover -s tests -v
 ```
 
 Tests use only the standard library runner and cover both accepted and rejected input. They also
-parse every documented `handbook-toolkit` example, so a doc example with global options after the
+parse every documented `handbookforge` example, so a doc example with global options after the
 subcommand fails the suite.
 
 GitHub Actions additionally builds a wheel, verifies that the three schemas are inside it, installs

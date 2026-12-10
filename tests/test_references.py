@@ -5,8 +5,8 @@ import tempfile
 import unittest
 
 import support
-from handbook_toolkit.references import validate_references
-from handbook_toolkit.validation import load_packaged_schema
+from handbookforge.references import validate_references
+from handbookforge.validation import load_packaged_schema
 
 
 class ReferenceValidationTests(unittest.TestCase):

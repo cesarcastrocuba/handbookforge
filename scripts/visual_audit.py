@@ -35,6 +35,8 @@ import time
 VIEWPORTS = {"desktop": (1440, 900), "phone": (390, 844)}
 SCHEMES = ("light", "dark")
 HUB_HOST = "cesarcastrocuba.github.io/handbooks-hub"
+# The library link of a book; the sample handbook (edition 0.7.0 on) links the HandbookForge site.
+HUB_HOSTS = [HUB_HOST, "cesarcastrocuba.github.io/handbookforge"]
 MONO_ALLOWED = "code, pre, kbd, samp, .sourceCode, .manuscript-card"
 
 # Checks that the toolkit fails today. A fix removes its id in the same pull request.
@@ -139,7 +141,7 @@ MEASURE = """(args) => {
     .filter(visible).filter(e => getComputedStyle(e).fontFamily.split(',')[0].trim().replace(/["']/g, '') === sans)
     .map(e => getComputedStyle(e).fontWeight))];
   out.hubLinks = [...document.querySelectorAll('a[href]')]
-    .filter(a => a.href.includes(args.hubHost) || /^\\s*Handbook Hub\\s*$/.test(a.textContent))
+    .filter(a => [].concat(args.hubHost).some(h => a.href.includes(h)) || /^\\s*Handbook Hub\\s*$/.test(a.textContent))
     .map(a => ({visible: visible(a), inHeader: !!a.closest('#quarto-header'),
                 inSidebar: !!a.closest('#quarto-sidebar, .handbook-guide-sidebar, .handbook-phone-bar')}));
   const bar = document.querySelector('#handbook-phone-bar');
@@ -259,7 +261,7 @@ MARK_MENU = """() => {
 }"""
 
 HUB_VISIBLE = """(host) => [...document.querySelectorAll('a[href]')]
-  .filter(a => a.href.includes(host) || /^\\s*Handbook Hub\\s*$/.test(a.textContent))
+  .filter(a => [].concat(host).some(h => a.href.includes(h)) || /^\\s*Handbook Hub\\s*$/.test(a.textContent))
   .some(a => {
     const r = a.getBoundingClientRect();
     if (!(r.width > 0 && r.height > 0) || getComputedStyle(a).visibility === 'hidden') return false;
@@ -269,7 +271,7 @@ HUB_VISIBLE = """(host) => [...document.querySelectorAll('a[href]')]
   })"""
 
 
-def hub_reachable(page, host: str = HUB_HOST) -> bool:
+def hub_reachable(page, host: str | list[str] = HUB_HOSTS) -> bool:
     """A hub link a reader can use: visible, opaque and on top, at once or after a real click on
     the visible menu control. A covered or missing control means unreachable."""
 
@@ -542,7 +544,7 @@ def capture(book: Path, portal: Path, output: Path) -> dict:
                         _settle(tab)
                         tab.screenshot(path=str(output / "screenshots" / f"{name}.{viewport}.{scheme}.png"))
                         measure[f"{name}/{viewport}/{scheme}"] = tab.evaluate(
-                            MEASURE, {"scope": None, "monoAllowed": MONO_ALLOWED, "hubHost": HUB_HOST})
+                            MEASURE, {"scope": None, "monoAllowed": MONO_ALLOWED, "hubHost": HUB_HOSTS})
                         measure[f"{name}/{viewport}/{scheme}"]["accessibility"] = tab.evaluate(ACCESSIBILITY)
                         if viewport == "phone" and scheme == "light":
                             measure[f"{name}/{viewport}/{scheme}"]["hubReachable"] = hub_reachable(tab)
@@ -553,7 +555,7 @@ def capture(book: Path, portal: Path, output: Path) -> dict:
                 for name in ("book-chapter", "portal-guide"):
                     tab.goto(base + pages[name], wait_until="load")
                     measure.setdefault("nojs", {})[f"{name}/{viewport}"] = tab.evaluate(
-                        MEASURE, {"scope": None, "monoAllowed": MONO_ALLOWED, "hubHost": HUB_HOST})
+                        MEASURE, {"scope": None, "monoAllowed": MONO_ALLOWED, "hubHost": HUB_HOSTS})
                     tab.screenshot(path=str(output / "screenshots" / f"{name}.{viewport}.nojs.png"))
                 context.close()
                 context = _context(browser, width, height, "light")

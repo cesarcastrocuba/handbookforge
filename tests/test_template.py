@@ -31,9 +31,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402
 from html_support import Document
-from handbook_toolkit.docx_xml import W, fields
-from handbook_toolkit.docx_validation import validate_docx
-from handbook_toolkit import __version__
+from handbookforge.docx_xml import W, fields
+from handbookforge.docx_validation import validate_docx
+from handbookforge import __version__
 
 TEMPLATE = support.REPO_ROOT / "template/book"
 TEMPLATE_WORKFLOWS = TEMPLATE / ".github/workflows"
@@ -90,7 +90,7 @@ def _environment() -> dict[str, str]:
     return dict(
         os.environ,
         PYTHONPATH=str(support.SRC),
-        TOOLKIT=f"{sys.executable} -m handbook_toolkit",
+        TOOLKIT=f"{sys.executable} -m handbookforge",
     )
 
 
@@ -297,7 +297,7 @@ class TemplateTests(unittest.TestCase):
             with zipfile.ZipFile(output / "book.docx") as archive:
                 validate_docx(archive)
                 document = ET.fromstring(archive.read("word/document.xml"))
-                from handbook_toolkit import design
+                from handbookforge import design
                 review = next(node for node in document.iter(W + 'p')
                               if 'Review Checklist — Example Chapter' in ''.join(node.itertext()))
                 self.assertEqual(review.find(W + 'pPr/' + W + 'pStyle').get(W + 'val'), 'CalloutReviewTitle')
@@ -692,7 +692,7 @@ class TemplateWorkflowTests(unittest.TestCase):
         self.assertIn("wait for `Fast checks` to pass", quickstart)
 
     def test_catalog_refuses_prereleases(self) -> None:
-        from handbook_toolkit.validation import load_packaged_schema
+        from handbookforge.validation import load_packaged_schema
         schema = load_packaged_schema("catalog.schema.json")
         version_pattern = re.compile(
             schema["properties"]["books"]["items"]["properties"]["latest_release"]["properties"]["version"]["pattern"]
@@ -706,7 +706,7 @@ class TemplateWorkflowTests(unittest.TestCase):
         self.assertTrue(tag_pattern.fullmatch("v3.1.0"))
 
     def test_manifest_schema_accepts_prerelease_version(self) -> None:
-        from handbook_toolkit.validation import load_packaged_schema
+        from handbookforge.validation import load_packaged_schema
         schema = load_packaged_schema("publication-manifest.schema.json")
         version_pattern = re.compile(
             schema["properties"]["book"]["properties"]["version"]["pattern"]
@@ -851,7 +851,7 @@ class InitializeBookTests(unittest.TestCase):
                 [
                     sys.executable,
                     "-m",
-                    "handbook_toolkit",
+                    "handbookforge",
                     "--root",
                     str(book),
                     "validate-book",
@@ -911,7 +911,7 @@ class InitializeBookTests(unittest.TestCase):
                 [
                     sys.executable,
                     "-m",
-                    "handbook_toolkit",
+                    "handbookforge",
                     "--root",
                     str(book),
                     "validate-book",
