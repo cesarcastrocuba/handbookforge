@@ -571,9 +571,9 @@ class QuartoPortalTests(unittest.TestCase):
         page = Document((self.forge / 'index.html').read_text()).root
         guides = page.find('nav', **{'aria-label': 'Platform guides'})[0]
         cards = guides.find('a', **{'class': 'guide-card'})
-        self.assertEqual(len(cards), 7)
+        self.assertEqual(len(cards), 8)
         self.assertEqual({card.attrs['href'] for card in cards},
-                         {name + '.html' for name in ('how-it-works', 'create', 'agents', 'publishing', 'contribute', 'stack', 'faq')})
+                         {name + '.html' for name in ('how-it-works', 'create', 'agents', 'publishing', 'contribute', 'stack', 'examples', 'faq')})
         for card in cards:
             self.assertEqual(len(card.find('a')), 1)  # the card itself; no nested links
             self.assertTrue(card.find('span', **{'class': 'guide-title'})[0].text())
