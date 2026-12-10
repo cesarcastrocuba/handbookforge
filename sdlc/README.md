@@ -13,7 +13,7 @@ replace them.
 
 | Tier | Repositories | Checks |
 | --- | --- | --- |
-| Common | all | Workflow lint (actionlint), workflow security (zizmor), secret scan of the history (gitleaks), spelling (typos), `.editorconfig`; Dependabot; actions pinned by commit; `SECURITY.md`; repository settings below |
+| Common | all | Branch name and Conventional Commit title, workflow lint (actionlint), workflow security (zizmor), secret scan of the history (gitleaks), spelling (typos), `.editorconfig`; Dependabot; actions pinned by commit; `SECURITY.md`; repository settings below |
 | Code | HandbookForge, hub, DocForge | Ruff lint and format, gradual type checks (mypy), coverage reported with a floor, CodeQL, dependency audit (pip-audit) |
 | Content | template, books, case sites | Build of the HTML edition on every pull request, English spelling with a project word list, Markdown lint of repository documentation, Ruff on helper scripts; the weekly external link check comes from the HandbookForge link-check work |
 
@@ -81,6 +81,25 @@ remove it so that the rulesets are the only source of protection.
    pull request.
 4. After it is merged, the Owner adds the `hygiene` jobs to the required checks of the `main`
    ruleset.
+
+## Branches, commits and pull requests
+
+- **Branches** are short-lived and named `<type>/<topic>` in lower case with hyphens, such as
+  `feat/xref-checker`, `fix/portal-search` or `content/chapter-12-review`. Types:
+  `feat`, `fix`, `docs`, `content`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `release`,
+  `revert`. Dependabot branches (`dependabot/...`) are accepted as they are. Agents follow the same rule (Owner
+  decision 2026-12-10): no tool-specific prefixes such as `claude/`. A branch is deleted when its
+  pull request merges.
+- **Pull request titles** follow [Conventional Commits](https://www.conventionalcommits.org/):
+  `<type>(<optional scope>): <summary>`, with `!` before the colon for a breaking change, such as
+  `fix(portal): keep the search box visible`. Because `main` takes squash merges only, the title
+  becomes the commit on `main`, and the changelog and version bump are read from it.
+- **Commits on a branch** should follow the same format, but only the pull request title is
+  checked: the branch's commits are squashed away.
+- **Provenance:** a tool that contributed may be named in a `Co-Authored-By` trailer; it assigns no
+  role.
+- The `conventions` job of `reusable-hygiene.yml` checks the branch name and the title on every
+  pull request. Its patterns are the inputs `branch-pattern` and `title-pattern`.
 
 ## Release conventions
 
