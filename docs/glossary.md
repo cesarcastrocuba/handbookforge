@@ -1,16 +1,17 @@
 # Glossary
 
-Terms as the hub's code, contracts and records use them.
+Terms as HandbookForge's code, contracts and records use them.
 
 ## Platform and repositories
 
 | Term | Meaning |
 | --- | --- |
-| **Hub** | This repository: toolkit, profile, template, catalog, portal and their contracts. It holds no book content. |
+| **HandbookForge** | This repository: toolkit, profile, template and their contracts. It holds no book content. |
+| **Hub** | The library repository `handbooks-hub`: the catalog of approved releases and the deployed portal. Until 2026-12-10 it also held the toolkit (`HUB-DEC-066`). |
 | **Book repository** | An independent repository created from the template that owns one handbook's manuscript, release and reading site. |
-| **Toolkit** | The `handbook-toolkit` Python package in `tools/`, tagged `toolkit-vX.Y.Z`. Books install the exact tag their `book.yaml` pins. |
+| **Toolkit** | The `handbook-toolkit` Python package of HandbookForge, tagged `vX.Y.Z` (`toolkit-vX.Y.Z` in the hub up to 0.23.1). Books install the exact tag their `book.yaml` pins. |
 | **Template** | `template/book/`, a complete starter book repository, versioned and tagged `template-vX.Y.Z`. |
-| **Template mirror** | The `handbooks-template` repository, generated from `template/book/` by `tools/scripts/export_template.py` and marked as a GitHub template. |
+| **Template mirror** | The `handbooks-template` repository, generated from `template/book/` by `scripts/export_template.py` and marked as a GitHub template. |
 | **Sample book** | `handbook-sample-01`, the book that exercises every feature of the template. |
 | **Portal** | The static library website generated from the catalog and deployed by `portal-pages`. |
 | **Reading site** | A book's HTML edition, deployed to GitHub Pages by the book's release workflow. |
@@ -58,7 +59,8 @@ Terms as the hub's code, contracts and records use them.
 | **Implementer** | Makes one scoped change in an exclusive write set and records evidence. |
 | **Reviewer** | A different person or agent who reviews the exact commit and re-runs the checks. |
 | **Change record** | `sdd/changes/NNNN-slug/`: proposal, specification, tasks and evidence of one substantive change. Closed records are history. |
-| **HUB-DEC** | An owner decision recorded in [`decisions.md`](decisions.md), numbered `HUB-DEC-NNN`. A book's own decisions are `DEC-NNN`. |
+| **HF-DEC** | An owner decision recorded in [`decisions.md`](decisions.md), numbered `HF-DEC-NNN`. |
+| **HUB-DEC** | An owner decision recorded in the hub's register. Up to `HUB-DEC-065` they include the toolkit's; from `HUB-DEC-066` only the catalog and the library. A book's own decisions are `DEC-NNN`. |
 | **Write set** | The files one implementer may change in a change; one writer per file at a time. |
 | **Adapter** | A tool-specific projection of `AGENTS.md`, such as `CLAUDE.md`, that may add no rules of its own. |
 

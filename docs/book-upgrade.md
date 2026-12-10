@@ -245,16 +245,16 @@ that it has not applied yet.
 
 Keep the existing LibreOffice installation and `--require-page-numbers` gate. A successful Pages
 upload is followed by the deployed asset check; a missing stylesheet, script or image makes the
-release workflow fail. The hub template release does not publish or redeploy an existing book.
+release workflow fail. A template release does not publish or redeploy an existing book.
 
 ## Supported upgrade path
 
-1. Read the hub `CHANGELOG.md` for the target toolkit version and every version in between.
-2. Check the hub's release notes for breaking CLI, profile or build-contract changes.
+1. Read the HandbookForge `CHANGELOG.md` for the target toolkit version and every version in between.
+2. Check the HandbookForge release notes for breaking CLI, profile or build-contract changes.
 3. Update `toolkit` in `book.yaml` to the exact target version.
 4. Update `profile.version` in `book.yaml` only when the target toolkit ships that profile and the
    owner has approved the editorial change.
-5. Replace the full commit SHA in `requirements.txt` with the reviewed hub commit that contains the
+5. Replace the full commit SHA in `requirements.txt` with the reviewed HandbookForge commit that contains the
    target toolkit version.
 6. Reinstall the toolkit in the book's own venv.
 7. Run `make check`, then `make full`.
@@ -356,7 +356,7 @@ width algorithm now derives a floor from the longest unbreakable token.
 Migration (`HUB-DEC-014`):
 
 1. Update `toolkit` in `book.yaml` to `"0.8.0"`; keep the profile pin unchanged.
-2. Replace the hub commit in `requirements.txt` with the reviewed commit that contains `0.8.0`.
+2. Replace the toolkit commit in `requirements.txt` with the reviewed commit that contains `0.8.0`.
 3. Run `make check` and `make full`. No manuscript change is required.
 4. Inspect the HTML, PDF and DOCX. Word populates the TOC and List of Tables fields when it updates
    fields; LibreOffice displays their titles but not the generated entries.
@@ -378,7 +378,7 @@ descriptor field, profile rule or payload set.
 Migration (`HUB-DEC-014`):
 
 1. Update `toolkit` in `book.yaml` to `"0.7.0"`; keep the profile pin unchanged.
-2. Replace the hub commit in `requirements.txt` with the reviewed commit that contains `0.7.0`.
+2. Replace the toolkit commit in `requirements.txt` with the reviewed commit that contains `0.7.0`.
 3. Run `make check` and `make full`. No manuscript change is required; only the toolkit pin in
    `book.yaml` and the commit in `requirements.txt` change.
 4. Inspect the HTML, PDF and DOCX before release. The PDF body type and table header colour change;
@@ -398,7 +398,7 @@ artifacts; schema `1.0` remains valid so already published releases keep verifyi
 (`HUB-DEC-014`):
 
 1. Update `toolkit` in `book.yaml` to `"0.6.0"`; keep the profile pin unchanged.
-2. Replace the hub commit in `requirements.txt` with the reviewed commit that contains `0.6.0`.
+2. Replace the toolkit commit in `requirements.txt` with the reviewed commit that contains `0.6.0`.
 3. **Do not** change `publication.formats` in `book.yaml`. It keeps listing `html`, `pdf` and `docx`;
    the Markdown edition is implicit, like the source bundle.
 4. Update the release workflow if it uploads a fixed list of files: it must upload seven assets,
@@ -429,7 +429,7 @@ resolve that packaged snapshot.
 git switch -c chore/upgrade-toolkit-0.4.0
 sed -i 's/^toolkit: .*/toolkit: "0.4.0"/' book.yaml
 sed -i 's/^  version: .*/  version: "1.0.0"/' book.yaml
-# Replace the hub commit in requirements.txt with the reviewed commit
+# Replace the toolkit commit in requirements.txt with the reviewed commit
 source .venv/bin/activate
 python3 -m pip install --upgrade -r requirements.txt
 handbook-toolkit version

@@ -1895,7 +1895,7 @@ class PortalSearchMetadataUnitTests(unittest.TestCase):
     def test_sitemap_gains_the_last_commit_date_of_each_page(self):
         with tempfile.TemporaryDirectory() as temp:
             repo = Path(temp) / "repo"
-            source = repo / "tools/src/handbook_toolkit/render_data/portal/page.qmd"
+            source = repo / "src/handbook_toolkit/render_data/portal/page.qmd"
             source.parent.mkdir(parents=True)
             source.write_text("page\n")
             for arguments in (
@@ -1953,13 +1953,13 @@ class PortalSearchMetadataTests(unittest.TestCase):
         # dates would be absent and a vacuous assertion would pass.
         repo = root / 'repo'
         sources = [
-            'tools/src/handbook_toolkit/render_data/portal/index.qmd',
-            'tools/src/handbook_toolkit/render_data/portal/library.html',
-            'tools/src/handbook_toolkit/render_data/portal/design.qmd',
-            'tools/src/handbook_toolkit/portal_markup.py',
-            'tools/src/handbook_toolkit/portal_design.py',
+            'src/handbook_toolkit/render_data/portal/index.qmd',
+            'src/handbook_toolkit/render_data/portal/library.html',
+            'src/handbook_toolkit/render_data/portal/design.qmd',
+            'src/handbook_toolkit/portal_markup.py',
+            'src/handbook_toolkit/portal_design.py',
         ]
-        sources += [f'tools/src/handbook_toolkit/render_data/portal/{name}.qmd'
+        sources += [f'src/handbook_toolkit/render_data/portal/{name}.qmd'
                     for name in ('how-it-works', 'create', 'agents', 'publishing',
                                  'contribute', 'stack', 'faq')]
         for source in sources:

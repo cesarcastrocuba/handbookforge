@@ -18,7 +18,7 @@ SLUG = "sample-book"
 
 def _repository(root: Path, *, readme: str = "", status: str = "", extra: dict[str, str] | None = None) -> Path:
     files = {
-        "tools/pyproject.toml": '[project]\nname = "handbook-toolkit"\nversion = "1.3.0"\n',
+        "pyproject.toml": '[project]\nname = "handbook-toolkit"\nversion = "1.3.0"\n',
         "template/book/book.yaml": 'toolkit: "1.2.0"\n',
         "template/book/README.md": "# Book template 2.0.0\n\nText.\n",
         "catalog/catalog.json": '{"books": [{"slug": "%s"}]}\n' % SLUG,
@@ -58,7 +58,7 @@ class DocumentationCurrencyTests(unittest.TestCase):
             self.assertEqual(
                 _messages(root),
                 [
-                    "STATUS.md:2: states toolkit 1.1.0; tools/pyproject.toml and the template "
+                    "STATUS.md:2: states toolkit 1.1.0; pyproject.toml and the template "
                     "pin say 1.2.0 or 1.3.0"
                 ],
             )
@@ -91,13 +91,13 @@ class DocumentationCurrencyTests(unittest.TestCase):
             self.assertEqual(
                 _messages(root),
                 [
-                    "docs/architecture.md:1: states toolkit 1.1.0; tools/pyproject.toml and the "
+                    "docs/architecture.md:1: states toolkit 1.1.0; pyproject.toml and the "
                     "template pin say 1.2.0 or 1.3.0"
                 ],
             )
 
     def test_a_stale_version_in_a_portal_page_is_reported(self) -> None:
-        portal = "tools/src/handbook_toolkit/render_data/portal"
+        portal = "src/handbook_toolkit/render_data/portal"
         with tempfile.TemporaryDirectory() as temp:
             root = _repository(
                 Path(temp),
@@ -113,7 +113,7 @@ class DocumentationCurrencyTests(unittest.TestCase):
             self.assertEqual(
                 _messages(root),
                 [
-                    f"{portal}/stack.qmd:1: states toolkit 1.1.0; tools/pyproject.toml and the "
+                    f"{portal}/stack.qmd:1: states toolkit 1.1.0; pyproject.toml and the "
                     "template pin say 1.2.0 or 1.3.0",
                     f"{portal}/stack.qmd:2: states template 1.9.0; template/book/README.md says "
                     "2.0.0",
@@ -121,7 +121,7 @@ class DocumentationCurrencyTests(unittest.TestCase):
             )
 
     def test_portal_pinned_toolkit_uses_the_template_pin(self) -> None:
-        portal = "tools/src/handbook_toolkit/render_data/portal"
+        portal = "src/handbook_toolkit/render_data/portal"
         with tempfile.TemporaryDirectory() as temp:
             root = _repository(
                 Path(temp),
@@ -143,7 +143,7 @@ class DocumentationCurrencyTests(unittest.TestCase):
             )
 
     def test_current_docs_and_portal_pages_pass(self) -> None:
-        portal = "tools/src/handbook_toolkit/render_data/portal"
+        portal = "src/handbook_toolkit/render_data/portal"
         with tempfile.TemporaryDirectory() as temp:
             root = _repository(
                 Path(temp),
@@ -199,10 +199,17 @@ class DocumentationCurrencyTests(unittest.TestCase):
             messages = _messages(root)
             self.assertEqual(len(messages), 1)
             self.assertIn("has no '# Book template X.Y.Z' heading", messages[0])
-            (root / "catalog/catalog.json").unlink()
+            (root / "pyproject.toml").unlink()
             messages = _messages(root)
             self.assertEqual(len(messages), 1)
             self.assertIn("cannot read", messages[0])
+
+    def test_a_repository_without_a_catalog_has_no_release_statements_to_check(self) -> None:
+        # HandbookForge holds no library catalog (HF-DEC-001): the catalog check is skipped.
+        with tempfile.TemporaryDirectory() as temp:
+            root = _repository(Path(temp), status="`sample-book` `v1.0.0` is current.\n")
+            (root / "catalog/catalog.json").unlink()
+            self.assertEqual(_messages(root), [])
 
 
 if __name__ == "__main__":

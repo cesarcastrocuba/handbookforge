@@ -38,7 +38,7 @@ input tree. Source archives should instead come from the approved Git commit.
 Byte reproducibility is bounded to the pinned Python/zlib toolchain; their exact
 runtime versions belong in the manifest. No cross-toolchain byte identity is claimed.
 
-Verification: `python3 -m unittest discover -s tools/tests -p test_artifacts.py`.
+Verification: `python3 -m unittest discover -s tests -p test_artifacts.py`.
 The runtime harness also inspects actual Quarto-generated PDF/DOCX/HTML and a
 Git source archive. Rollback removes this module, its tests and this guide without
 changing publication identity or existing validators.

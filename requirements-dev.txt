@@ -1,4 +1,4 @@
--e ./tools
+-e .
 fonttools==4.68.0
 brotli==1.2.1
 tinycss2==1.5.1

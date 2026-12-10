@@ -89,7 +89,7 @@ class AdapterTests(unittest.TestCase):
         names = [relative.name for relative in ADAPTERS]
         for name in names:
             self.assertNotIn(name, makefile)
-        for source in (ROOT / "tools/src").rglob("*.py"):
+        for source in (ROOT / "src").rglob("*.py"):
             text = source.read_text(encoding="utf-8")
             for name in names:
                 self.assertNotIn(name, text, f"{source} depends on adapter {name}")
@@ -107,9 +107,8 @@ class AdapterTests(unittest.TestCase):
         for target in (
             "../AGENTS.md",
             "../STATUS.md",
-            "../tools/tests/test_adapters.py",
+            "../tests/test_adapters.py",
             "decisions.md",
-            "implementation-plan.md",
         ):
             self.assertTrue((CONTRACT.parent / target).resolve().is_file(), target)
         for path in ("CLAUDE.md", ".github/copilot-instructions.md"):

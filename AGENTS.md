@@ -6,9 +6,10 @@ These rules apply to every contributor, human or AI, whatever tool or model is u
 
 ## Mission
 
-Maintain an agent-neutral platform for independent handbooks. The hub owns shared contracts, the
-versioned toolkit, the standard profile, the template, the catalog and the static portal. Books own
-their canonical manuscript and their own content checks.
+Maintain HandbookForge, the agent-neutral toolkit for independent handbooks. This repository owns
+the shared contracts, the versioned toolkit, the standard profile and the book template. The
+library of published books (catalog and deployed portal) lives in `handbooks-hub`, which installs a
+pinned HandbookForge release. Books own their canonical manuscript and their own content checks.
 
 ## Roles
 
@@ -23,7 +24,7 @@ silently rewrite the change under review.
 
 ## Workflow
 
-1. Read `STATUS.md`, `docs/decisions.md` and the active change record under `sdd/changes/`.
+1. Read `STATUS.md`, `docs/decisions.md` and the pull request or issue that scopes the change.
 2. Create a short-lived branch from `main`; use `<type>/<topic>` (for example `feat/profile-v1`).
 3. Work only inside the assigned write set. One writer per file at a time.
 4. Run the fast checks while working and the full checks before handoff.
@@ -34,12 +35,16 @@ silently rewrite the change under review.
 
 ## Source-of-truth rules
 
-- Book repositories own their canonical Quarto sources. The hub never copies manuscript content.
-- The hub toolkit is installed at a pinned version. Books must not import a parent checkout or copy
-  shared scripts.
+- Book repositories own their canonical Quarto sources. HandbookForge never copies manuscript
+  content.
+- The toolkit is installed at a pinned HandbookForge commit. Books and the hub must not import a
+  parent checkout or copy shared scripts.
 - Generated artifacts (HTML, PDF, DOCX, source bundles, manifests, checksums) are built from an
   approved commit, verified and published; they are not edited or committed as source.
-- The catalog lists approved releases only. A catalog entry must point to an immutable release.
+- The catalog lives in `handbooks-hub` and lists approved releases only. HandbookForge keeps only a
+  test snapshot of it (`tests/fixtures/catalog.json`).
+- The hub's history and its `toolkit-v*` tags are never rewritten or deleted: earlier pins install
+  from them.
 - `handbook-solutions-architecture-private` (renamed on 2026-12-03 from `solutions-architecture-handbook`,
   which stays the book's catalog slug) is read-only reference material. Do not modify it and do not
   migrate it without a separate owner decision.
@@ -54,7 +59,7 @@ silently rewrite the change under review.
 - Never invent sources, standards, mappings, build results or validation claims. Report the commands
   actually run and mark everything else as not run.
 - A commit or pull request may name the tool that contributed in a trailer such as
-  `Co-Authored-By`; it records provenance only and assigns no role (`HUB-DEC-025`). Each book
+  `Co-Authored-By`; it records provenance only and assigns no role (`HUB-DEC-025`, carried over by `HF-DEC-001`). Each book
   repository sets its own policy.
 - Preserve attribution and licensing. Content defaults to CC BY-SA 4.0; code defaults to MIT. A
   third-party rights review is required before importing external material.
@@ -68,8 +73,8 @@ make full     # fast checks plus full repository validators
 ```
 
 `make full` checks what this repository owns. Book artifact builds run in the `publication-build` CI
-job and the portal builds in the `portal-pages` workflow; `make full` does not replace a book's own
-artifact gate.
+job; the library portal is deployed by the hub's `portal-pages` workflow. `make full` does not
+replace a book's own artifact gate.
 
 ## Agent adapters
 

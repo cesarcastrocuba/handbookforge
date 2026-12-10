@@ -4,7 +4,7 @@
 
 P5-04 proves the hub and the public sample book work from fresh clones on more than one operating
 system, without a developer's existing checkout, virtual environment or downloaded toolchain. The
-acceptance in [`implementation-plan.md`](implementation-plan.md) is: the hub and the sample book
+acceptance in [`implementation-plan.md`](https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/implementation-plan.md) is: the hub and the sample book
 verify on Linux and one additional environment.
 
 The matrix deliberately uses a different path from the publication pipeline. It answers "does a
@@ -31,7 +31,7 @@ The hub leg uses `HUB_COMMIT`, which is the pull-request head for a workflow-cha
 2. **Hub: clone the commit under test.** Clone the hub, fetch `HUB_COMMIT`, check it out detached,
    print `HEAD` and require a clean working tree.
 3. **Hub: create a clean environment.** Create `.venv` in the clone, upgrade pip and install
-   `requirements-dev.txt`, then Playwright from `tools/scripts/requirements-edition-preview.txt`
+   `requirements-dev.txt`, then Playwright from `scripts/requirements-edition-preview.txt`
    and its Chromium browser, so that the browser tests run instead of skipping.
 4. **Hub: run the checks.** Run `make check` and `make full`, teeing each log. Then scan both logs:
    print the test summary and fail the leg if any test reports `skipped`.

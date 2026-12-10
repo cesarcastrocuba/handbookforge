@@ -1,5 +1,5 @@
 PYTHON ?= python3
-TOOLKIT = PYTHONPATH=tools/src $(PYTHON) -m handbook_toolkit
+TOOLKIT = PYTHONPATH=src $(PYTHON) -m handbook_toolkit
 
 .PHONY: check full test verify verify-full clean
 
@@ -10,7 +10,7 @@ check: test verify
 full: check verify-full
 
 test:
-	$(PYTHON) -m unittest discover -s tools/tests -v
+	$(PYTHON) -m unittest discover -s tests -v
 
 verify:
 	$(TOOLKIT) --root . verify

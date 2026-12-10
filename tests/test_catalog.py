@@ -28,7 +28,7 @@ class CatalogTests(unittest.TestCase):
         return validate_catalog(path, self.schema)
 
     def test_repository_catalog_is_valid(self) -> None:
-        result = validate_catalog(support.REPO_ROOT / "catalog/catalog.json", self.schema)
+        result = validate_catalog(support.REPO_ROOT / "tests/fixtures/catalog.json", self.schema)
         self.assertTrue(result.ok, [str(issue) for issue in result.issues])
 
     def test_valid_catalog_entry(self) -> None:

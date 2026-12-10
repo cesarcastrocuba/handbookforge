@@ -19,14 +19,14 @@ SITEMAP_NAMESPACE = "http://www.sitemaps.org/schemas/sitemap/0.9"
 _HANDBOOK_SUFFIX = " – Handbook Hub"
 _PAGE_SOURCES = {
     "index.html": (
-        "tools/src/handbook_toolkit/render_data/portal/index.qmd",
-        "tools/src/handbook_toolkit/render_data/portal/library.html",
-        "tools/src/handbook_toolkit/portal_markup.py",
+        "src/handbook_toolkit/render_data/portal/index.qmd",
+        "src/handbook_toolkit/render_data/portal/library.html",
+        "src/handbook_toolkit/portal_markup.py",
         "catalog/catalog.json",
     ),
     "design.html": (
-        "tools/src/handbook_toolkit/render_data/portal/design.qmd",
-        "tools/src/handbook_toolkit/portal_design.py",
+        "src/handbook_toolkit/render_data/portal/design.qmd",
+        "src/handbook_toolkit/portal_design.py",
     ),
 }
 
@@ -34,7 +34,7 @@ _PAGE_SOURCES = {
 def _sources(page: str) -> tuple[str, ...]:
     return _PAGE_SOURCES.get(
         page,
-        (f"tools/src/handbook_toolkit/render_data/portal/{Path(page).stem}.qmd",),
+        (f"src/handbook_toolkit/render_data/portal/{Path(page).stem}.qmd",),
     )
 
 

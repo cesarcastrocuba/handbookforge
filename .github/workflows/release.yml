@@ -1,0 +1,96 @@
+name: release
+
+# Manual only. Creates the tag vX.Y.Z and its GitHub release on a commit of main,
+# after the Owner has approved the release (docs/decisions.md). The version must already be
+# in pyproject.toml and src/handbook_toolkit/__init__.py at that commit, and
+# CHANGELOG.md must have its section. A tag that already exists is never moved or replaced.
+# See docs/releasing.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: HandbookForge version to release, such as 0.23.0
+        type: string
+        required: true
+      sha:
+        description: Full commit of main to tag (defaults to the head of main)
+        type: string
+        required: false
+      dry_run:
+        description: Check only; create no tag and no release
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # create the tag and its release
+    env:
+      VERSION: ${{ inputs.version }}
+      SHA: ${{ inputs.sha }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Refuse a run outside main
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Dispatch this workflow from main."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the version, the commit and the changelog
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version must be X.Y.Z"; exit 1; }
+          if [ -n "$SHA" ]; then
+            [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha must be a full 40-character commit"; exit 1; }
+            TARGET="$SHA"
+          else
+            TARGET="$(git rev-parse origin/main)"
+          fi
+          git merge-base --is-ancestor "$TARGET" origin/main || { echo "::error::$TARGET is not on main"; exit 1; }
+          # Read each file at the commit into a file first: piping `git show` into a reader that
+          # stops early kills it with SIGPIPE, which pipefail turns into exit code 141.
+          git show "$TARGET:pyproject.toml" > "$RUNNER_TEMP/pyproject.toml"
+          git show "$TARGET:src/handbook_toolkit/__init__.py" > "$RUNNER_TEMP/__init__.py"
+          git show "$TARGET:CHANGELOG.md" > "$RUNNER_TEMP/CHANGELOG.md"
+          PYPROJECT=$(sed -n '/^version = "/{s/^version = "\(.*\)"/\1/p;q}' "$RUNNER_TEMP/pyproject.toml")
+          PACKAGE=$(sed -n '/^__version__ = "/{s/^__version__ = "\(.*\)"/\1/p;q}' "$RUNNER_TEMP/__init__.py")
+          [ "$PYPROJECT" = "$VERSION" ] || { echo "::error::pyproject.toml at $TARGET says $PYPROJECT, not $VERSION"; exit 1; }
+          [ "$PACKAGE" = "$VERSION" ] || { echo "::error::handbook_toolkit.__version__ at $TARGET says $PACKAGE, not $VERSION"; exit 1; }
+          awk -v v="$VERSION" '
+            index($0, "## [" v "]") == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' "$RUNNER_TEMP/CHANGELOG.md" > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "::error::CHANGELOG.md at $TARGET has no section for $VERSION"; exit 1; }
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" > /dev/null 2>&1; then
+            echo "::error::tag v$VERSION already exists; tags are never moved"
+            exit 1
+          fi
+          echo "TARGET=$TARGET" >> "$GITHUB_ENV"
+          {
+            echo "### v$VERSION at \`$TARGET\`"
+            echo
+            cat notes.md
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Create the tag and the release
+        if: ${{ !inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$TARGET" \
+            --title "HandbookForge $VERSION" --notes-file notes.md --latest
+          echo "Created v$VERSION at $TARGET." >> "$GITHUB_STEP_SUMMARY"

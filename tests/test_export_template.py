@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402
 
-SCRIPT = support.REPO_ROOT / "tools" / "scripts" / "export_template.py"
+SCRIPT = support.REPO_ROOT / "scripts" / "export_template.py"
 TEMPLATE = support.REPO_ROOT / "template" / "book"
 PREFIX = "template/book"
 

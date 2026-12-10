@@ -10,8 +10,8 @@ are skipped with a recorded reason when the tool is absent, unless ``--require-t
 
 Usage::
 
-    python3 tools/scripts/edition_preview.py --repo BOOK_REPOSITORY --output DIR
-    python3 tools/scripts/edition_preview.py --template --output DIR
+    python3 scripts/edition_preview.py --repo BOOK_REPOSITORY --output DIR
+    python3 scripts/edition_preview.py --template --output DIR
 """
 
 from __future__ import annotations

@@ -154,13 +154,13 @@ def _steps(document: dict):
             yield step
 
 
-def _hub_action_shas() -> set[str]:
-    shas: set[str] = set()
+def _repository_action_shas() -> dict[str, str]:
+    shas: dict[str, str] = {}
     for path in HUB_WORKFLOWS.glob("*.yml"):
         for line in path.read_text(encoding="utf-8").splitlines():
             match = USES.match(line)
             if match:
-                shas.add(match.group(2))
+                shas[match.group(1)] = match.group(2)
     return shas
 
 
@@ -353,9 +353,11 @@ class TemplateWorkflowTests(unittest.TestCase):
         self.assertEqual(steps[-1]["if"], "${{ !inputs.dry_run }}")
         self.assertIn('gh release create "template-v$VERSION"', steps[-1]["run"])
 
-    def test_actions_are_pinned_to_hub_commit_shas(self) -> None:
-        hub_shas = _hub_action_shas()
-        self.assertTrue(hub_shas)
+    def test_actions_are_pinned_to_the_repository_commit_shas(self) -> None:
+        # Every template action is pinned to a full commit, and an action this repository's own
+        # workflows also use carries the same commit in both.
+        own = _repository_action_shas()
+        self.assertTrue(own)
         for path in sorted(TEMPLATE_WORKFLOWS.glob("*.yml")):
             document = _load(path)
             for step in _steps(document):
@@ -364,7 +366,11 @@ class TemplateWorkflowTests(unittest.TestCase):
                     continue
                 match = USES.match(f"  uses: {uses}")
                 self.assertIsNotNone(match, f"{path.name}: action is not pinned: {uses}")
-                self.assertIn(match.group(2), hub_shas, f"{path.name}: SHA is not used by the hub")
+                if match.group(1) in own:
+                    self.assertEqual(
+                        match.group(2), own[match.group(1)],
+                        f"{path.name}: {match.group(1)} differs from this repository's pin",
+                    )
 
     def test_release_checks_the_actual_deployed_site_with_read_only_permissions(self) -> None:
         jobs = _load(TEMPLATE_WORKFLOWS / 'release.yml')['jobs']

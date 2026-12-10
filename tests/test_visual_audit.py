@@ -1,4 +1,4 @@
-"""The design-contract checks of tools/scripts/visual_audit.py (change 0127)."""
+"""The design-contract checks of scripts/visual_audit.py (change 0127)."""
 import importlib.util
 from pathlib import Path
 import sys
@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import support
 
-SCRIPT = support.REPO_ROOT / "tools" / "scripts" / "visual_audit.py"
+SCRIPT = support.REPO_ROOT / "scripts" / "visual_audit.py"
 WORKFLOW = support.REPO_ROOT / ".github" / "workflows" / "ci.yml"
 
 
@@ -250,8 +250,8 @@ class HubReachableBrowserTests(unittest.TestCase):
 class WorkflowTests(unittest.TestCase):
     def test_the_sample_preview_runs_the_strict_audit_and_uploads_it(self):
         text = WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("tools/scripts/visual_audit.py capture", text)
-        self.assertIn("--strict", text.split("tools/scripts/visual_audit.py capture", 1)[1].split("\n\n", 1)[0])
+        self.assertIn("scripts/visual_audit.py capture", text)
+        self.assertIn("--strict", text.split("scripts/visual_audit.py capture", 1)[1].split("\n\n", 1)[0])
         self.assertIn("if: matrix.book == 'sample'", text)
 
 
