@@ -6,6 +6,14 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- The SDLC baseline moved to [CoreForge](https://github.com/cesarcastrocuba/coreforge)
+  (`CF-DEC-001`): `sdlc/` (templates, `repo-settings.sh`) and `reusable-hygiene.yml` are removed
+  here, `sdlc/README.md` points to CoreForge, and this repository's `hygiene` workflow calls
+  CoreForge `v0.3.0`. Callers pinned to `handbookforge@3906b02` keep working; the hub, the books,
+  the case sites and DocForge already call CoreForge. The template moves in its next release.
+
 ### Added
 
 - Template: SDLC baseline common tier for new books (`hygiene.yml` pinned to `3906b02`, Dependabot

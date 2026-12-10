@@ -32,8 +32,9 @@ make full     # fast checks + full repository validators
 run, say so in the change record; do not claim it passed.
 
 Every pull request also runs the `hygiene` workflow, the common tier of the
-[SDLC baseline](sdlc/README.md): workflow lint, workflow security, secret scan, spelling and
-`.editorconfig`. It reports findings as warnings until the repository switches it to
+[SDLC baseline](https://github.com/cesarcastrocuba/coreforge/blob/main/sdlc/README.md) shipped by
+CoreForge: branch and title conventions, workflow lint, workflow security, secret scan, spelling
+and `.editorconfig`. It reports findings as warnings until the repository switches it to
 `enforce: true`. Add a real word that `typos` flags to `_typos.toml`.
 
 ## Pull requests and changes
