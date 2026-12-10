@@ -37,10 +37,13 @@ def weights(site: Path) -> dict[str,int]:
             for suffix in ('.html','.css','.js','.woff2','.woff','.ttf','.otf')}
 
 
-def link_parity(legacy: Path,candidate: Path) -> dict[str,object]:
+def link_parity(legacy: Path,candidate: Path,forge: Path|None=None) -> dict[str,object]:
+    """Every legacy link still resolves: in the library, or on the HandbookForge site its guides moved to."""
     old=Links((legacy/'index.html').read_text())
     pages={path.relative_to(candidate).as_posix():Links(path.read_text()) for path in candidate.rglob('*.html')}
     public={link for page in pages.values() for link in page.links if link.startswith('https://')}
+    if forge is not None:
+        public|={link for path in forge.rglob('*.html') for link in Links(path.read_text()).links if link.startswith('https://')}
     missing=[]
     for link in old.links:
         parsed=urlsplit(link)
@@ -218,7 +221,7 @@ def preview(catalog: Path,output: Path) -> dict:
         path=output/'fixture.json';path.write_text(json.dumps({'schema_version':'1.1','books':fixture_books}))
         for engine in ('legacy','quarto'):build_portal(path,output/('fixture-'+engine),engine=engine)
     before=weights(output/'legacy');after=weights(output/'quarto')
-    report={'links':link_parity(output/'legacy',output/'quarto'),
+    report={'links':link_parity(output/'legacy',output/'quarto',output/'forge'),
             'llms':{'pass':(output/'legacy/llms.txt').read_bytes()==(output/'quarto/llms.txt').read_bytes()},
             'weight':{'before':before,'after':after,'pass':sum(after.values())<=sum(before.values())},
             'browser':browser_checks(output,fixture)}
