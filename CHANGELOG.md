@@ -8,6 +8,9 @@ semantic versioning once the toolkit is published.
 
 ### Added
 
+- Template: SDLC baseline common tier for new books (`hygiene.yml` pinned to `3906b02`, Dependabot
+  for actions, `SECURITY.md`, `_typos.toml` that also skips Graphviz sources, and `CONTRIBUTING.md`
+  with the repository checks). Ships with the next template release.
 - `sdlc/repo-settings.sh`: required status checks on `main` (each repository's CI gate) and a
   `--report` mode that lists classic branch protection left beside the rulesets.
 - SDLC baseline, common tier (`sdlc/README.md`): reusable workflow `reusable-hygiene.yml`
