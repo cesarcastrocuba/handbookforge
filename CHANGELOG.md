@@ -6,6 +6,16 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- The SDLC baseline moved to [CoreForge](https://github.com/cesarcastrocuba/coreforge)
+  (`CF-DEC-001`): `sdlc/` (templates, `repo-settings.sh`) and `reusable-hygiene.yml` are removed
+  here, `sdlc/README.md` points to CoreForge, and this repository's `hygiene` workflow calls
+  CoreForge `v0.3.0`. Callers pinned to `handbookforge@3906b02` keep working; the hub, the books,
+  the case sites and DocForge already call CoreForge. The template moves in its next release.
+- The `code` workflow (CoreForge `v0.4.0` code tier, report-only): Ruff `E4,E7,E9,F` on `src`,
+  `tests` and `scripts`, pip-audit and the license check.
+
 ## [0.26.0] - 2026-12-10
 
 The rename to `handbookforge` (`HF-DEC-002`) and cross-book references (`HF-DEC-003`).

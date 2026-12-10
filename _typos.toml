@@ -1,4 +1,4 @@
-# HandbookForge SDLC baseline: shared spelling configuration for `typos`.
+# CoreForge SDLC baseline: shared spelling configuration for `typos`.
 # Copy this file to the repository root as `_typos.toml`; add the repository's own words at the end.
 [default]
 extend-ignore-re = [
