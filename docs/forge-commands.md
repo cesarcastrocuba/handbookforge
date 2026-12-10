@@ -1,4 +1,4 @@
-# Forge commands: `doctor`, `status`, `release-check`, `release` and `upgrade`
+# Forge commands: `check`, `doctor`, `status`, `release-check`, `release` and `upgrade`
 
 **Status:** Implemented in `0.27.0` (`HF-DEC-004`), on CoreForge `v0.4.0`
 ([forge contract](https://github.com/cesarcastrocuba/coreforge/blob/main/docs/contract.md)).
@@ -12,6 +12,7 @@ edition in `publishing/metadata.yaml`, the cross-book lock and the book's `relea
 Run them from a book repository root, or pass `--root`:
 
 ```bash
+handbookforge check --github
 handbookforge doctor
 handbookforge doctor --build
 handbookforge status --online
@@ -29,6 +30,14 @@ summary line, `handbookforge <command>: OK` or `FAILED`. `--json` prints one
 `coreforge.result/v1` document instead, and `--github` adds GitHub annotations and a short table to
 the job summary. The exit code is `0` without errors and `1` with at least one error; warnings and
 notes never fail a command.
+
+## `check`
+
+The book's fast gate in one command and one short report: `validate-book --full`,
+`validate-references` (skipped when the descriptor or reading order already has errors) and the
+cross-book lock. With `--github`, the job summary gets one row per step and at most twenty problem
+lines, and each problem is an annotation on its file. It checks the same things as the template's
+`make check`.
 
 ## `doctor`
 

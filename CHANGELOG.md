@@ -9,6 +9,7 @@ semantic versioning once the toolkit is published.
 ### Added
 
 - Forge commands on CoreForge `v0.4.0` (`HF-DEC-004`, [docs/forge-commands.md](docs/forge-commands.md)):
+  `check` (the book's fast gate with one short CI report: one summary row per step),
   `doctor` (tools to validate or, with `--build`, to build a book), `status` (pinned, installed and,
   with `--online`, latest HandbookForge; old names; cross-book lock), `release-check VERSION`,
   `release VERSION` (checks, then `--dispatch` the book's release workflow, `--wait`, and `--catalog`

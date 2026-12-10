@@ -32,6 +32,7 @@ handbookforge --root . xref refs
 handbookforge --root . xref lock
 handbookforge --root . xref check --online
 # forge commands (see forge-commands.md):
+handbookforge check --github
 handbookforge doctor --build
 handbookforge status --online
 handbookforge release-check 1.2.0

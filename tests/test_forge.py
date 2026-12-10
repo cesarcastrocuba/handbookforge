@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import re
 import shutil
 from contextlib import redirect_stdout
@@ -276,6 +277,38 @@ class UpgradeTests(unittest.TestCase):
             root = Path(tmp)
             write_book(root)
             self.assertIn("tag-unknown", codes(forge.upgrade(root, to="v9.9.9", runner=FakeGit())))
+
+
+class CheckTests(unittest.TestCase):
+    def test_template_book_passes_with_one_row_per_step(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_book(root)
+            result, steps = forge.check(root)
+            summary = root / "summary.md"
+            os.environ["GITHUB_STEP_SUMMARY"] = str(summary)
+            try:
+                with redirect_stdout(io.StringIO()):
+                    code = forge.emit(result, github=True, steps=steps)
+            finally:
+                del os.environ["GITHUB_STEP_SUMMARY"]
+            table = summary.read_text(encoding="utf-8")
+        self.assertEqual(code, 0)
+        self.assertEqual([s.command for s in steps], ["validate-book", "validate-references", "xref"])
+        self.assertEqual(table.count("✅ OK"), 3)
+
+    def test_a_broken_reading_order_skips_the_reference_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_book(root)
+            order = root / "manuscript/book.yml"
+            order.write_text(order.read_text(encoding="utf-8").replace(
+                "  - chapters/01-example.qmd\n", "  - chapters/01-example.qmd\n  - chapters/missing.qmd\n"),
+                encoding="utf-8")
+            result, steps = forge.check(root)
+        self.assertFalse(result.ok)
+        self.assertIn("skipped", codes(steps[1]))
+        self.assertNotIn("validate-references", codes(result))
 
 
 class CliTests(unittest.TestCase):

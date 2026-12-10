@@ -430,6 +430,41 @@ def release(
     return result
 
 
+# --- check (the book's CI gate, reported briefly) ------------------------------------------
+
+
+def check(root: Path) -> tuple[Result, list[Result]]:
+    """``validate-book --full``, ``validate-references`` and the cross-book lock as one result.
+
+    Returns the combined ``check`` result and one result per step for the CI summary table.
+    """
+
+    from .books import validate_book
+    from .crossbook import check_book
+    from .references import validate_references
+    from .validation import load_schema_source
+
+    path = root / "book.yaml"
+    combined = Result(command="check", product=PRODUCT)
+    if not path.is_file():
+        combined.add("not-a-book", "no book.yaml here")
+        return combined, [combined]
+    schema = load_schema_source("book.schema.json")
+    steps = []
+    for name, run in (("validate-book", lambda: validate_book(path, schema, full=True)),
+                      ("validate-references", lambda: validate_references(path, schema)),
+                      ("xref", lambda: check_book(root))):
+        step = Result(command=name, product=PRODUCT)
+        if name == "validate-references" and not steps[0].ok:
+            step.add("skipped", "not run: the descriptor or reading order has errors", Severity.INFO)
+        else:
+            step.extend(to_problems(run(), name, root))
+        steps.append(step)
+        combined.extend(step.problems)
+    combined.data["checks"] = [{"command": s.command, "ok": s.ok, "counts": s.counts()} for s in steps]
+    return combined, steps
+
+
 # --- upgrade -------------------------------------------------------------------------------
 
 
@@ -510,13 +545,23 @@ def summary_lines(result: Result) -> list[str]:
         for name, tool in sorted((data.get("tools") or {}).items()):
             state = tool.get("version") or ("found" if tool.get("found") else "missing")
             lines.append(f"{name}: {state}")
+    elif result.command == "check":
+        for step in data.get("checks", []):
+            counts = step["counts"]
+            lines.append(f"{step['command']}: {'OK' if step['ok'] else 'FAILED'} "
+                         f"({counts['error']} error(s), {counts['warning']} warning(s))")
     elif result.command in {"release", "release-check"}:
         lines.append(f"release {data.get('tag')} of {data.get('repository')} ({data.get('branch')})")
     return lines
 
 
-def emit(result: Result, *, as_json: bool = False, github: bool = False, verbose: bool = True) -> int:
-    """Print a result the CoreForge way and return its exit code (0 ok, 1 errors)."""
+def emit(result: Result, *, as_json: bool = False, github: bool = False, verbose: bool = True,
+         steps: list[Result] | None = None) -> int:
+    """Print a result the CoreForge way and return its exit code (0 ok, 1 errors).
+
+    With ``github``, the job summary gets one table row per step (``steps``, or the result itself)
+    and at most the first twenty problems; every problem is also an annotation.
+    """
 
     if as_json:
         print(result.to_json())
@@ -527,5 +572,5 @@ def emit(result: Result, *, as_json: bool = False, github: bool = False, verbose
     if github:
         import sys
 
-        report([result], stream=sys.stdout)
+        report(steps or [result], stream=sys.stdout)
     return 0 if result.ok else 1

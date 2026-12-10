@@ -237,11 +237,14 @@ def command_xref(args: argparse.Namespace) -> int:
 
 
 def command_forge(args: argparse.Namespace) -> int:
-    """``doctor``, ``status``, ``release-check``, ``release`` and ``upgrade`` (HF-DEC-004)."""
+    """``check``, ``doctor``, ``status``, ``release-check``, ``release`` and ``upgrade`` (HF-DEC-004)."""
     from . import forge
 
     root = Path(args.root).resolve()
-    if args.command == "doctor":
+    steps = None
+    if args.command == "check":
+        result, steps = forge.check(root)
+    elif args.command == "doctor":
         result = forge.doctor(build=args.build)
     elif args.command == "status":
         result = forge.status(root, online=args.online)
@@ -252,7 +255,7 @@ def command_forge(args: argparse.Namespace) -> int:
                                catalog=args.catalog, online=not args.offline)
     else:
         result = forge.upgrade(root, to=args.to, write=not args.dry_run)
-    return forge.emit(result, as_json=args.json, github=args.github)
+    return forge.emit(result, as_json=args.json, github=args.github, steps=steps)
 
 
 def command_version(_args: argparse.Namespace) -> int:
@@ -401,6 +404,8 @@ def build_parser() -> argparse.ArgumentParser:
         command.set_defaults(func=command_forge)
         return command
 
+    forge_command("check", "run the book's fast gate (validate-book --full, validate-references, "
+                  "cross-book lock) with one short report")
     doctor = forge_command("doctor", "check that this machine has the tools to validate (or build) a book")
     doctor.add_argument("--build", action="store_true", help="treat Quarto and qpdf as required")
     status = forge_command("status", "show the pinned, installed and latest HandbookForge and the book's state")
