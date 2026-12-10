@@ -23,6 +23,11 @@ semantic versioning once the toolkit is published.
   references from the lock before any edition reads the text, and `validate-book --full` fails on
   a reference missing from the lock. Books without references are unaffected.
 
+- The library home (`--site library`) is only the library: the path doors, the "What the platform
+  does" band and the seven guide cards are gone; one sentence links HandbookForge. The HandbookForge
+  Examples page shows the sample handbook and the two newest library books, with a link to the full
+  library, instead of listing every book.
+
 ### Deprecated
 
 - The `handbook-toolkit` command and the `handbook_toolkit` module (also `python -m

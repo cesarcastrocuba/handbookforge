@@ -143,12 +143,18 @@ def apply_site_chrome(site: Path, kind: str = 'library') -> None:
 SAMPLE_URL = 'https://cesarcastrocuba.github.io/handbook-sample-01/'
 
 
+EXAMPLE_BOOKS = 2  # the Examples page shows a few library books; the library lists them all
+
+
 def _examples_page(books: list[dict[str, Any]]) -> str:
+    """The sample handbook plus the newest EXAMPLE_BOOKS library books, and a link to the rest."""
     from .portal import _repository_url
+    others = [book for book in books
+              if book.get('reading_url', '').rstrip('/') != SAMPLE_URL.rstrip('/')]
+    newest = sorted(others, key=lambda book: (book['latest_release'].get('published_at', ''),
+                                              book['title']), reverse=True)
     items = []
-    for book in books:
-        if book.get('reading_url', '').rstrip('/') == SAMPLE_URL.rstrip('/'):
-            continue  # shown above as the sample handbook
+    for book in newest[:EXAMPLE_BOOKS]:
         repository = _repository_url(book['latest_release']['url']) or ''
         items.append(
             f'<li class="example-book"><a class="example-title" href="{escape(book["reading_url"])}">'
@@ -157,6 +163,10 @@ def _examples_page(books: list[dict[str, Any]]) -> str:
             + '</li>')
     listed = ('<ul class="example-books">' + ''.join(items) + '</ul>') if items else (
         '<p>No handbook is listed in the library yet.</p>')
+    if others:
+        noun = 'handbook' if len(others) == 1 else 'handbooks'
+        listed += (f'<p class="actions"><a class="btn btn-outline-primary" href="{escape(SITE_URL)}#library">'
+                   f'See all {len(others)} {noun} in the library</a></p>')
     return resource('examples.qmd').replace('{{books}}', listed).replace('{{library}}', SITE_URL)
 
 

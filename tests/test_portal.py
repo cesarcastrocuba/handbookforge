@@ -1108,18 +1108,13 @@ class QuartoPortalTests(unittest.TestCase):
                                 self.assertEqual(
                                     page.evaluate('getComputedStyle(document.body).backgroundColor'),
                                     rgb(tokens['color']['canvas'][scheme]))
-                                # Three slim paths replace the illustrated doors (change 0136).
-                                paths = page.locator('nav.paths a')
-                                self.assertEqual(paths.count(), 3)
-                                self.assertEqual(
-                                    [paths.nth(index).get_attribute('href') for index in range(3)],
-                                    ['#library', FORGE_SITE_URL + 'create.html', FORGE_SITE_URL + 'contribute.html'])
-                                for index in range(3):
-                                    path = paths.nth(index)
-                                    self.assertGreaterEqual(path.bounding_box()['height'], 44)
-                                    self.assertEqual(path.locator('svg').get_attribute('aria-hidden'), 'true')
-                                    icon = path.locator('svg').bounding_box()
-                                    self.assertAlmostEqual(icon['width'], 24, delta=0.5)
+                                # The library is only the library (0.26.0): no path doors, platform
+                                # features or guide cards; one sentence links HandbookForge.
+                                self.assertEqual(page.locator('nav.paths').count(), 0)
+                                self.assertEqual(page.locator('.feature-band').count(), 0)
+                                self.assertEqual(page.locator('nav.guide-grid').count(), 0)
+                                forge = page.locator('.home-forge a')
+                                self.assertEqual(forge.get_attribute('href'), FORGE_SITE_URL)
                                 shelf = page.locator('.hero-shelf')
                                 self.assertEqual(shelf.get_attribute('aria-hidden'), 'true')
                                 self.assertEqual(shelf.is_visible(), width > 860)
@@ -1556,11 +1551,6 @@ class QuartoPortalTests(unittest.TestCase):
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest('Playwright is installed by the edition-preview job')
-        feature_titles = ['One manuscript, five editions', 'Checked on every push',
-                          'Verified releases', 'Free and open']
-        guide_names = ['How the platform works', 'Create your handbook',
-                       'Work with AI agents', 'Publishing and withdrawal',
-                       'Contribute to a handbook', 'Under the hood', 'Questions and answers']
         group_titles = ['Reading', 'Writing', 'Publishing', 'AI and formats', 'Licensing']
         questions = ['which-formats-does-a-handbook-have', 'does-the-hub-host-my-manuscript',
                      'what-does-verified-release-mean', 'who-decides-what-is-listed',
@@ -1581,34 +1571,8 @@ class QuartoPortalTests(unittest.TestCase):
                             with self.subTest(page='index', width=width, scheme=scheme):
                                 self.assertEqual(
                                     page.evaluate('document.documentElement.scrollWidth'), width)
-                                features = page.locator('.feature-band .feature')
-                                self.assertEqual(features.count(), 4)
-                                self.assertEqual(
-                                    [features.nth(i).locator('.feature-title').inner_text() for i in range(4)],
-                                    feature_titles)
-                                for index in range(4):
-                                    icon = features.nth(index).locator('.feature-mark .icon').bounding_box()
-                                    self.assertLessEqual(icon['width'], 18)
-                                    self.assertLessEqual(icon['height'], 18)
-                                tracks = page.evaluate(
-                                    "() => getComputedStyle(document.querySelector('.feature-band'))"
-                                    ".gridTemplateColumns.split(' ').length")
-                                if width == 768:
-                                    self.assertEqual(tracks, 2)
-                                    first = features.nth(0).bounding_box()
-                                    last = features.nth(3).bounding_box()
-                                    self.assertAlmostEqual(last['width'], first['width'], delta=1)
-                                    self.assertGreater(last['x'], first['x'])
-                                    self.assertGreater(last['y'], first['y'])
-                                elif width == 1280:
-                                    self.assertEqual(tracks, 4)
-                                cards = page.locator('nav.guide-grid .guide-card')
-                                self.assertEqual(cards.count(), 7)
-                                self.assertEqual(
-                                    [cards.nth(i).locator('.guide-title').inner_text() for i in range(7)],
-                                    guide_names)
-                                # Text cards: the illustrated thumbnails were removed (change 0136).
-                                self.assertEqual(page.locator('nav.guide-grid .guide-thumb').count(), 0)
+                                self.assertEqual(page.locator('.feature-band').count(), 0)
+                                self.assertEqual(page.locator('nav.guide-grid').count(), 0)
                             page.goto((self.forge / 'faq.html').as_uri())
                             page.evaluate('document.fonts.ready')
                             with self.subTest(page='faq', width=width, scheme=scheme):
