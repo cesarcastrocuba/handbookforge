@@ -3,6 +3,19 @@
 Books pin exact toolkit and profile versions. Upgrades are deliberate changes reviewed like any
 other contribution; nothing upgrades automatically.
 
+## Example: toolkit 0.23.x (hub) to 0.25.0 (HandbookForge)
+
+1. The toolkit moved to HandbookForge (`HUB-DEC-066`, `HF-DEC-001`). Replace the pin line in
+   `requirements.txt` with
+   `handbook-toolkit @ git+https://github.com/cesarcastrocuba/handbookforge.git@16bac1c543f9f63ab7df528536e036298007f216`
+   (`v0.25.0`; no `#subdirectory`) and set `toolkit: "0.25.0"` in `book.yaml`. The profile stays
+   `1.1.0`.
+2. Point the book's README and author notes at HandbookForge (setup, author guide, book upgrade) and
+   keep the library link, <https://cesarcastrocuba.github.io/handbooks-hub/>, for readers.
+3. `0.24.0` and `0.25.0` change no book builder: the sample built byte-identically on 0.23.1 and
+   0.24.0 apart from the version strings, and 0.25.0 changes only the portal and the HandbookForge
+   site. No desktop Word check is needed.
+
 ## Example: toolkit 0.22.x to 0.23.0
 
 1. Set `toolkit: "0.23.0"` in `book.yaml` and pin `7bbb285c507274f32ec2dbfaca16f191687f571e` in

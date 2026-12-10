@@ -1,15 +1,15 @@
-# Book template 1.16.0
+# Book template 1.17.0
 
 A starting point for an independent handbook repository. Copy this directory into a new repository,
-then replace the identifiers and content. The copy is owned by the book; the hub does not update it
-in place.
+then replace the identifiers and content. The copy is owned by the book; HandbookForge does not
+update it in place.
 
 **New to the platform? Start with [`docs/AUTHOR_QUICKSTART.md`](docs/AUTHOR_QUICKSTART.md).** It
 covers creating the repository from the template, the one-time repository settings, the Initialize
 book workflow, the first release and the catalog listing request, with no prior knowledge assumed.
 
-The template pins toolkit `0.23.0` and standard profile `1.1.0`. It contains no copied toolkit source
-and never imports a parent hub checkout.
+The template pins HandbookForge toolkit `0.25.0` and standard profile `1.1.0`. It contains no copied
+toolkit source and never imports a parent HandbookForge checkout.
 
 ## Reading the book on GitHub
 
@@ -55,11 +55,11 @@ workflow; publication and deployment alone do not count as a successful release 
 
 ## Install the pinned toolkit
 
-The book installs `handbook-toolkit` from a full hub commit, not from a parent checkout and not from
-copied hub files. `requirements.txt` contains the pin:
+The book installs `handbook-toolkit` from a full HandbookForge commit, not from a parent checkout and
+not from copied HandbookForge files. `requirements.txt` contains the pin:
 
 ```text
-handbook-toolkit @ git+https://github.com/cesarcastrocuba/handbooks-hub.git@<FULL_HUB_COMMIT_SHA>#subdirectory=tools
+handbook-toolkit @ git+https://github.com/cesarcastrocuba/handbookforge.git@<FULL_COMMIT_SHA>
 ```
 
 Create a venv inside the book clone and install it:
@@ -74,7 +74,7 @@ python3 -m pip install -r requirements.txt
 The `.venv` lives inside the book clone and must be ignored by the book's `.gitignore`.
 
 Tested on Linux (Ubuntu 24.04) with Python 3.12. Native Windows commands are not tested; see the
-hub's [`docs/setup.md`](https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/setup.md) for
+HandbookForge [`docs/setup.md`](https://github.com/cesarcastrocuba/handbookforge/blob/main/docs/setup.md) for
 prerequisites, no-make guidance and troubleshooting.
 
 ## Check and build
@@ -134,16 +134,16 @@ handbook-toolkit build-book --repo . --commit "$(git rev-parse HEAD)" --output .
    title.
 2. Replace `publishing/metadata.yaml` with the real version and status.
 3. Keep the `toolkit` and `profile.version` pins exact; never use a range.
-4. Replace the hub commit SHA in `requirements.txt` with the reviewed commit.
+4. Replace the HandbookForge commit SHA in `requirements.txt` with the reviewed commit.
 5. Replace `01-example.qmd` with the approved brief and outline.
 6. Replace the copyright and attribution in `NOTICE.md` with the book's own.
-7. Add the book's own `AGENTS.md` rules without copying hub source code.
+7. Add the book's own `AGENTS.md` rules without copying HandbookForge source code.
 8. Run `make check` and the book's own reviews.
 
 ## Upgrade the book
 
-Books upgrade deliberately, not automatically. Follow the hub's
-[`docs/book-upgrade.md`](https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/book-upgrade.md):
+Books upgrade deliberately, not automatically. Follow HandbookForge's
+[`docs/book-upgrade.md`](https://github.com/cesarcastrocuba/handbookforge/blob/main/docs/book-upgrade.md):
 read the changelog, update the toolkit commit and the profile pin together, reinstall, run
 `make check` and `make full`, and review the rendered HTML/PDF/DOCX before merging.
 

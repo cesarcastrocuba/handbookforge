@@ -1,4 +1,4 @@
-# Pinned shared toolkit. Direct VCS install from the public hub repository.
+# Pinned shared toolkit. Direct VCS install from the public HandbookForge repository.
 # No parent checkout, no editable install, no copied toolkit code or schemas.
-# Hub release merge 7bbb285 (toolkit 0.23.0). Replace the full SHA with the reviewed hub commit when this template is copied.
-handbook-toolkit @ git+https://github.com/cesarcastrocuba/handbooks-hub.git@7bbb285c507274f32ec2dbfaca16f191687f571e#subdirectory=tools
+# HandbookForge v0.25.0 (16bac1c). Replace the full SHA with the reviewed HandbookForge commit when this template is copied.
+handbook-toolkit @ git+https://github.com/cesarcastrocuba/handbookforge.git@16bac1c543f9f63ab7df528536e036298007f216

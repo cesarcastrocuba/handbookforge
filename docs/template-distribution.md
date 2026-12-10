@@ -4,7 +4,7 @@ The book template has one canonical source and one generated mirror:
 
 | Location | Role |
 | --- | --- |
-| `template/book/` in this hub | Canonical source, changed only by a reviewed hub pull request |
+| `template/book/` in HandbookForge | Canonical source, changed only by a reviewed HandbookForge pull request |
 | `cesarcastrocuba/handbooks-template` | Generated mirror used by authors with **Use this template** |
 
 The mirror is never edited directly. Every file in it comes from an export of the tracked template
@@ -26,7 +26,7 @@ The output contains `book.yaml`, `AGENTS.md`, `Makefile`, `README.md`, `LICENSE`
 
 ## Publish the mirror
 
-Run this from a clean hub clone with the template change already merged. Replace `1.1.1` with the
+Run this from a clean HandbookForge clone with the template change already merged. Replace `1.1.1` with the
 template version recorded in the change.
 
 ```bash
@@ -107,5 +107,5 @@ A template distribution is complete when:
 5. A throwaway repository created from the mirror passes `make check`; the initialize workflow is
    exercised there before the template is announced.
 
-HandbookForge's own tests copy `template/book/` and run its `make check`, so a broken template fails the
-hub before it reaches the mirror.
+HandbookForge's own tests copy `template/book/` and run its `make check`, so a broken template fails
+HandbookForge's CI before it reaches the mirror.

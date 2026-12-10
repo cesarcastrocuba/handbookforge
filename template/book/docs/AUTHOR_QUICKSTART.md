@@ -4,7 +4,7 @@ This page is the shortest path from an empty repository to a published, listed h
 you are new to the platform; every step names the exact screen or command.
 
 The template uses Quarto, Python and a pinned `handbook-toolkit` package. You do not copy shared
-scripts, and you do not need to understand the hub internals to publish a book.
+scripts, and you do not need to understand the HandbookForge internals to publish a book.
 
 ## 1. Create your repository from the template
 
@@ -16,8 +16,8 @@ scripts, and you do not need to understand the hub internals to publish a book.
    repository.
 
 If the template repository is not marked as a template yet, ask the Owner. Do not copy the files by
-hand: the export and mirror procedure is described in the hub's
-[template distribution guide](https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/template-distribution.md).
+hand: the export and mirror procedure is described in HandbookForge's
+[template distribution guide](https://github.com/cesarcastrocuba/handbookforge/blob/main/docs/template-distribution.md).
 
 ## 2. Configure the repository once
 
@@ -94,12 +94,12 @@ not open a pull request.
    Pages serves.
 
 Never edit the release assets by hand. If a release is wrong, follow the withdrawal procedure in the
-hub's [author guide](https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/author-guide.md)
+HandbookForge [author guide](https://github.com/cesarcastrocuba/handbookforge/blob/main/docs/author-guide.md)
 instead of replacing files.
 
 ## 7. Request catalog listing
 
-1. Keep the release page and the reading site live; the hub verifies both.
+1. Keep the release page and the reading site live; the library (Handbook Hub) verifies both.
 2. Open the listing form:
    <https://github.com/cesarcastrocuba/handbooks-hub/issues/new?template=request-listing.yml>
 3. Provide the repository URL, the release tag and URL, the reading site URL, the summary, the
@@ -111,9 +111,9 @@ instead of replacing files.
 
 ## Where to go next
 
-- [Hub author guide](https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/author-guide.md):
+- [HandbookForge author guide](https://github.com/cesarcastrocuba/handbookforge/blob/main/docs/author-guide.md):
   the whole lifecycle, release contents, listing and withdrawal rules, FAQ.
-- [Book upgrade guide](https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/book-upgrade.md):
+- [Book upgrade guide](https://github.com/cesarcastrocuba/handbookforge/blob/main/docs/book-upgrade.md):
   upgrade the toolkit pin deliberately.
 - [README](../README.md): the file map, the build commands and the repository rules.
 
