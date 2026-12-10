@@ -6,6 +6,10 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-10
+
+The rename to `handbookforge` (`HF-DEC-002`) and cross-book references (`HF-DEC-003`).
+
 ### Added
 
 - Template: SDLC baseline common tier for new books (`hygiene.yml` pinned to `3906b02`, Dependabot
