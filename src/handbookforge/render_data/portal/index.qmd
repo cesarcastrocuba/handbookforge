@@ -29,5 +29,6 @@ title-block-style: none
 :::
 
 ```{=html}
-<p class="home-forge">Every handbook here is built with <a href="{{forge}}">HandbookForge</a>, the open toolkit for writing and releasing your own.</p>
+<!-- Old deep links to the guide cards (#how-it-works, #create, …) land on this pointer. -->
+<p class="home-forge"><span id="how-it-works"></span><span id="create"></span><span id="agents"></span><span id="publishing"></span><span id="contribute"></span><span id="stack"></span><span id="faq"></span>Every handbook here is built with <a href="{{forge}}">HandbookForge</a>, the open toolkit for writing and releasing your own.</p>
 ```
