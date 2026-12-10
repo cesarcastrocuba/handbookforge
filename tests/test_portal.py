@@ -1181,7 +1181,7 @@ class QuartoPortalTests(unittest.TestCase):
             high, low = sorted((luminance(parse(first)), luminance(parse(second))), reverse=True)
             return (high + 0.05) / (low + 0.05)
 
-        with support.serve(self.site) as base:
+        with support.serve(self.forge) as base:
             with sync_playwright() as playwright:
                 for engine in ('chromium',):
                     browser = getattr(playwright, engine).launch()
