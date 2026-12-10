@@ -1,0 +1,22 @@
+# HandbookForge SDLC baseline: shared spelling configuration for `typos`.
+# Copy this file to the repository root as `_typos.toml`; add the repository's own words at the end.
+[default]
+extend-ignore-re = [
+  # Short and full commit hashes in changelogs, status pages and change records.
+  "\\b[0-9a-f]{7,40}\\b",
+]
+
+[default.extend-words]
+# Recovery time objective, PDF and PNG terms, and names used across the books and tools.
+rto = "rto"
+pn = "pn"
+ist = "ist"
+flate = "flate"
+paeth = "paeth"
+skelton = "skelton"
+weill = "weill"
+aks = "aks"
+packt = "packt"
+
+[files]
+extend-exclude = ["*.lock", "*.svg", "*.json", "*.bundle"]
