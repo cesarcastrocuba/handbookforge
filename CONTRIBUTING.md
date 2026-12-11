@@ -107,4 +107,5 @@ or this table drift.
 | Runner | ubuntu-24.04 |
 | CoreForge | v0.13.0 |
 | DesignForge | v0.5.0 |
+| DiagramForge | v0.2.0 |
 <!-- coreforge:stack:end -->
