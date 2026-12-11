@@ -19,6 +19,9 @@ Never self-review or self-merge.
 4. Run the book's fast checks on every commit and the full build before review.
 5. Record commands actually run; mark everything else as not run.
 6. Update the change record and status in the same change.
+7. Before writing a reference to another book, read that book's card and chapter summaries (linked
+   from the library's `llms.txt`) instead of the whole book; `make context` writes this book's own
+   into `_build/context/`.
 
 ## Content
 

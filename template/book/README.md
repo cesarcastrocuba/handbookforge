@@ -1,4 +1,4 @@
-# Book template 1.20.1
+# Book template 1.21.0
 
 A starting point for an independent handbook repository. Copy this directory into a new repository,
 then replace the identifiers and content. The copy is owned by the book; HandbookForge does not
@@ -8,7 +8,7 @@ update it in place.
 covers creating the repository from the template, the one-time repository settings, the Initialize
 book workflow, the first release and the catalog listing request, with no prior knowledge assumed.
 
-The template pins HandbookForge toolkit `0.27.0` and standard profile `1.1.0`. It contains no copied
+The template pins HandbookForge toolkit `0.28.0` and standard profile `1.1.0`. It contains no copied
 toolkit source and never imports a parent HandbookForge checkout.
 
 ## Reading the book on GitHub
@@ -89,7 +89,8 @@ make check
 cross-reference/label/local image gate and checks the cross-book lock, with one line per step. It is
 the fast check suitable for every commit; in CI it also writes annotations and a short job summary.
 `make doctor` lists the tools this machine has and `make status` compares the pinned, installed and
-latest HandbookForge.
+latest HandbookForge. `make context` writes the book card and chapter summaries into `_build/context/`
+(see [book card and chapter summaries](https://github.com/cesarcastrocuba/handbookforge/blob/main/docs/book-context.md)).
 
 ```bash
 make build

@@ -8,6 +8,9 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- Template `1.21.0`: pins HandbookForge `v0.28.0` (`9ec5857`); `make context` writes the book card
+  and chapter summaries into `_build/context/`, and `AGENTS.md` asks to read another book's card and
+  summaries (from the library's `llms.txt`) before writing a reference to it.
 - The SDLC baseline is blocking here: `hygiene.yml` and `code.yml` run with `enforce: true`.
   Ruff findings are fixed (unused imports and variables, a duplicate constant); compact one-line
   statements in a few older test and evidence scripts are listed in `per-file-ignores` until the
