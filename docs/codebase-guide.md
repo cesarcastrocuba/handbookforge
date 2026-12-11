@@ -89,7 +89,8 @@ output directory is new and outside the repository. Then, in a private staging d
 7. Print layout inputs (`print_layout.py`, `page_geometry.py`): cover, Contents, Document Control.
 8. Quarto renders HTML, Typst/PDF and DOCX with the packaged resources (`render_resources.py`,
    `render_data/`); the reading site gets its cover, navigation, chrome, search and social metadata
-   (`reading_site.py`, `site_chrome.py`, `book_seo.py`, `web_lists.py`, `stars.py`).
+   (`reading_site.py`, `book_seo.py`, `web_lists.py`, `stars.py`; the chrome, icons and table
+   wrappers come from DesignForge's `designforge.sitechrome`).
 9. Word post-processing (`docx_post.py`, `docx_tables.py`, `docx_fields.py`, `docx_pages.py`,
    `docx_fonts.py`, `docx_figure_place.py`) and validation (`docx_validation.py`); the PDF is
    compacted with qpdf.

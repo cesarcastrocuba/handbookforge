@@ -13,7 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402
 
-from handbookforge import design, site_chrome  # noqa: E402
+from designforge import sitechrome as site_chrome  # noqa: E402
+from handbookforge import design  # noqa: E402
 from handbookforge.reading_site import (  # noqa: E402
     add_chapter_headers,
     chapter_header_html,
