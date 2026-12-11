@@ -98,6 +98,12 @@ def hub_source_item(url: str | None = None) -> dict[str, str]:
     return stars.source_item(url, repository, stars.star_count(repository))
 
 
+def platform_item() -> dict[str, str]:
+    """Navbar link to the Forge Platform home, shared by every site's header (PLAT-DEC-006)."""
+    title, url = site_chrome.PLATFORM_LINK
+    return {'text': title, 'href': url}
+
+
 def _prefetch_star_counts(books: list[dict[str, Any]], site: str = 'library') -> None:
     """Read each distinct repository once, concurrently, before the cards are rendered."""
     from .portal import FORGE_URL, HUB_URL, _repository_url
@@ -117,11 +123,12 @@ def apply_site_chrome(site: Path, kind: str = 'library') -> None:
     from .portal import FORGE_URL, HUB_URL
     if kind == 'forge':
         links = [('HandbookForge', 'index.html'), ('Library', SITE_URL),
-                 ('Design contract', 'design.html'), ('HandbookForge on GitHub', FORGE_URL)]
+                 ('Design contract', 'design.html'), site_chrome.PLATFORM_LINK,
+                 ('HandbookForge on GitHub', FORGE_URL)]
         brand, base = 'HandbookForge', ''
     else:
         links = [('Library', 'index.html'), ('HandbookForge', FORGE_SITE_URL),
-                 ('Handbook Hub on GitHub', HUB_URL)]
+                 site_chrome.PLATFORM_LINK, ('Handbook Hub on GitHub', HUB_URL)]
         brand, base = 'Handbook Hub', FORGE_SITE_URL
     guides = {slug for slug, _title in GUIDE_ORDER} if kind == 'forge' else set()
     for path in sorted(site.glob('*.html')):
@@ -198,7 +205,8 @@ def stage_site(workspace: Path, books: list[dict[str, Any]], *, design_only: boo
         (workspace/'index.qmd').write_text(
             library_page(books).replace('{{forge}}', FORGE_SITE_URL),encoding='utf-8')
         navigation=[{'text':'Library','href':'index.qmd'},
-                    {'text':'HandbookForge','href':FORGE_SITE_URL}, hub_source_item()]
+                    {'text':'HandbookForge','href':FORGE_SITE_URL}, platform_item(),
+                    hub_source_item()]
     else:
         (workspace/'index.qmd').write_text(
             resource('forge-index.qmd').replace('{{library}}', SITE_URL),encoding='utf-8')
@@ -210,7 +218,8 @@ def stage_site(workspace: Path, books: list[dict[str, Any]], *, design_only: boo
         navigation=[{'text':'Guides','menu':[{'href':name+'.qmd'} for name in PAGES]},
                     {'text':'Design','href':'design.qmd'},
                     {'text':'Examples','href':'examples.qmd'},
-                    {'text':'Library','href':SITE_URL}, hub_source_item(FORGE_URL)]
+                    {'text':'Library','href':SITE_URL}, platform_item(),
+                    hub_source_item(FORGE_URL)]
         footer=(footer.replace('{{source}}', FORGE_URL)
                 .replace('{{source-label}}', 'Source and contribution guide')
                 .replace('{{lead}}', 'HandbookForge — the open toolkit behind the Handbook Hub library.')

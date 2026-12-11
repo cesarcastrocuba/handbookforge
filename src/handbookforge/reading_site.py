@@ -19,6 +19,7 @@ from .print_layout import (
     validate_document_control_version,
 )
 from . import design, stars
+from designforge.sitechrome import PLATFORM_LINK
 from designforge.sitechrome import mark_table_scrollers, mark_table_scrollers_html  # noqa: F401  (re-exported)
 from .render_resources import RENDER_DIRECTORY
 
@@ -214,8 +215,33 @@ def prepare_reading_site(workspace: Path, config: dict[str, Any], book: dict[str
     if release:
         footer += f' · <a href="{escape(release, quote=True)}">Release</a>'
     bc["page-footer"] = {"center": footer}
+    _add_platform_link(bc)
     _add_star_link(bc)
     return config
+
+
+def _add_platform_link(bc: dict[str, Any]) -> None:
+    """Put the Forge Platform link in the book's header (PLAT-DEC-006).
+
+    It goes right after the "Handbook Hub" item (first when there is none), so books get the
+    link at their next build without editing their ``_quarto.yml``. A book that already lists
+    the platform keeps its own item.
+    """
+
+    title, url = PLATFORM_LINK
+    navbar = bc.setdefault("navbar", {})
+    right = navbar.setdefault("right", [])
+    if not isinstance(right, list):
+        return
+    if any(isinstance(item, dict) and str(item.get("href", "")).rstrip("/") == url.rstrip("/")
+           for item in right):
+        return
+    position = 0
+    for index, item in enumerate(right):
+        if isinstance(item, dict) and str(item.get("text", "")).strip().lower() == "handbook hub":
+            position = index + 1
+            break
+    right.insert(position, {"text": title, "href": url})
 
 
 def _add_star_link(bc: dict[str, Any]) -> None:
