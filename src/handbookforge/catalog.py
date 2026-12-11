@@ -30,6 +30,30 @@ from .validation import (
 )
 
 
+def _series_issues(data: dict[str, Any], label: str) -> list[Issue]:
+    """A series has one title, and each position is used once (schema 1.3)."""
+
+    issues: list[Issue] = []
+    titles: dict[str, str] = {}
+    positions: dict[tuple[str, int], str] = {}
+    for index, book in enumerate(data["books"]):
+        series = book.get("series")
+        if series is None:
+            continue
+        location = f"{label}:books[{index}].series"
+        if data["schema_version"] != "1.3":
+            issues.append(Issue(location, "series require catalog schema_version 1.3"))
+        title = titles.setdefault(series["id"], series["title"])
+        if title != series["title"]:
+            issues.append(Issue(location, f"series {series['id']!r} is titled {title!r} elsewhere"))
+        key = (series["id"], series["position"])
+        if key in positions:
+            issues.append(Issue(location, f"position {series['position']} of {series['id']!r} is also "
+                                          f"{positions[key]!r}"))
+        positions.setdefault(key, book["slug"])
+    return issues
+
+
 def validate_catalog(path: Path, schema: dict[str, Any]) -> CheckResult:
     """Validate a catalog document against its schema and release invariants."""
 
@@ -147,6 +171,8 @@ def validate_catalog(path: Path, schema: dict[str, Any]) -> CheckResult:
                     "published_at must be a real ISO date (YYYY-MM-DD)",
                 )
             )
+
+    issues.extend(_series_issues(data, label))
 
     slugs = [book["slug"] for book in books]
     if slugs != sorted(slugs):

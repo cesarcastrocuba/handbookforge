@@ -19,6 +19,10 @@ semantic versioning once the toolkit is published.
   change record written).
   Each has `--json` (`coreforge.result/v1`) and `--github` (annotations and a short job summary).
   `handbookforge` now depends on `coreforge` at its `v0.4.0` commit.
+- Catalog schema `1.3` (`HF-DEC-005`): an optional `series` (`id`, `title`, `position`) per book. The
+  validator checks that a series has one title and unique positions and that series use `1.3`; the
+  library shows a series' books together in position order, each card with a line such as
+  "Architecture trilogy · Book 2 of 3". Catalogs `1.0` to `1.2` are unchanged.
 
 ### Changed
 

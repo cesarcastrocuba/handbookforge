@@ -290,6 +290,9 @@ input, button, select { max-width: 100%; min-width: 0; min-height: {{control}}; 
 .book .byline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 {{inset}}; margin: 0 0 {{chip-gap}}; color: var(--muted); font-size: var(--web-small-px); font-variant-numeric: tabular-nums; }
 .book .byline > * + *::before { content: "·"; margin-inline-end: {{inset}}; }
 .book .byline .authors { margin: 0; }
+.book .series { display: flex; flex-wrap: wrap; gap: 0 {{inset}}; margin: 0; color: var(--muted); font-size: var(--web-small-px); font-variant-numeric: tabular-nums; }
+.book .series > * + *::before { content: "·"; margin-inline-end: {{inset}}; }
+.book .series-title { color: var(--accent); font-weight: 600; }
 /* A card title is not a section: its anchor icon only pushed short titles onto a second line. */
 #quarto-document-content .book h2 .anchorjs-link { display: none; }
 #quarto-document-content .book h2 .read { color: var(--accent); text-decoration: none; }

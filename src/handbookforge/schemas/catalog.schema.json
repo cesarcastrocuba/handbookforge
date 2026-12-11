@@ -14,7 +14,8 @@
       "enum": [
         "1.0",
         "1.1",
-        "1.2"
+        "1.2",
+        "1.3"
       ]
     },
     "books": {
@@ -182,6 +183,32 @@
               "maxLength": 120,
               "pattern": "^[^|\\s](?:[^|]*[^|\\s])?$"
             }
+          },
+          "series": {
+            "description": "The series the book belongs to (schema 1.3): books with the same id are shown together in position order.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "position"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{1,63}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "position": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 99
+              }
+            }
           }
         }
       }
@@ -195,7 +222,10 @@
         ],
         "properties": {
           "schema_version": {
-            "const": "1.2"
+            "enum": [
+              "1.2",
+              "1.3"
+            ]
           }
         }
       },
