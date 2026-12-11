@@ -6,6 +6,10 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-11
+
+The book card and chapter summaries (`HF-DEC-006`); templates `1.19.0` and `1.20.0`.
+
 ### Added
 
 - Book card and chapter summaries (`HF-DEC-006`, [docs/book-context.md](docs/book-context.md)):
