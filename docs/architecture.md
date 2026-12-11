@@ -1,6 +1,6 @@
 # Architecture
 
-**Date:** 2026-12-10. **Scope:** the platform at toolkit `0.25.0` (the HandbookForge site; `0.24.0` was the first HandbookForge release, `HF-DEC-001`), template `1.17.0` (tagged `template-v1.17.0`, the first to pin HandbookForge)
+**Date:** 2026-12-10. **Scope:** the platform at toolkit `0.26.0` (the rename to `handbookforge`, `HF-DEC-002`, and cross-book references, `HF-DEC-003`; `0.24.0` was the first HandbookForge release, `HF-DEC-001`), template `1.18.0` (tagged `template-v1.18.0`, the first to install `handbookforge` by its new name)
 and the books listed in `catalog/catalog.json`. Current status lives in
 [`STATUS.md`](../STATUS.md); decisions live in [`decisions.md`](decisions.md).
 
@@ -13,7 +13,7 @@ portal; each book owns its manuscript, its release and its reading site.
 ```mermaid
 flowchart LR
   subgraph Forge[handbookforge]
-    TK[handbookforge 0.25.0]
+    TK[handbookforge 0.26.0]
     SCH[schemas + standard profile]
     TPL[template/book]
   end
@@ -75,7 +75,7 @@ deliberate upgrade pull request (`docs/template-distribution.md`, `docs/book-upg
 | Book repository | Own canonical Quarto sources, book-specific tests, release workflow and reading site | Copy shared validators, depend on a parent checkout, publish unapproved content |
 | `handbookforge` | Validate book descriptors, profiles, catalog entries, manuscripts and references; build and verify publications; build the portal and reading-site resources | Contain book prose, credentials or hidden network calls |
 | Standard profile `1.1.0` | Declare required editorial elements, labels, placements and exceptions | Encode one book's topic or voice |
-| Template `1.17.0` | Provide a working book repository with CI, release and initialize workflows | Become a second copy of the toolkit |
+| Template `1.18.0` | Provide a working book repository with CI, release and initialize workflows | Become a second copy of the toolkit |
 | Catalog schema `1.2` | List approved books and immutable release pointers, with authors and optional download links | Link to branches, drafts or unverified builds |
 | Portal | Render a static Quarto discovery site from the catalog | Host canonical content or mutate release assets |
 
@@ -87,7 +87,7 @@ pin through `requirements.txt` and the Quarto pin through its copied workflows.
 | Layer | Tool and version | Used for |
 | --- | --- | --- |
 | Language | Python `>=3.11`; CI runs **3.12** | Toolkit, validators, build orchestration |
-| Toolkit | `handbookforge` **0.25.0** (`pyproject.toml`) | Validators, `build-book`, catalog update, portal and release verification |
+| Toolkit | `handbookforge` **0.26.0** (`pyproject.toml`) | Validators, `build-book`, catalog update, portal and release verification |
 | Toolkit dependencies | `jsonschema >=4.10,<5` (CI resolves 4.26.0), `PyYAML >=6.0,<7` (6.0.4) | Schema and YAML parsing |
 | Test dependencies | `fonttools 4.68.0`, `brotli 1.2.1`, `tinycss2 1.5.1` | Font, archive and CSS tests |
 | Browser tests | Playwright **1.60.0** with Chromium, plus Firefox and WebKit for the phone-table tests | Portal, reading-site and screenshot evidence |

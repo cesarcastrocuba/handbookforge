@@ -24,7 +24,7 @@ material stays under its owner's license and must be attributed in the book itse
 
 ## Toolkit dependency
 
-The book depends on the pinned `handbook-toolkit` package. That package keeps its own MIT license;
+The book depends on the pinned `handbookforge` package. That package keeps its own MIT license;
 copying this template does not copy HandbookForge source code into the book.
 
 ## Fonts in published editions

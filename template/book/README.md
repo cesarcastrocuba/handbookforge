@@ -1,4 +1,4 @@
-# Book template 1.17.0
+# Book template 1.18.0
 
 A starting point for an independent handbook repository. Copy this directory into a new repository,
 then replace the identifiers and content. The copy is owned by the book; HandbookForge does not
@@ -8,7 +8,7 @@ update it in place.
 covers creating the repository from the template, the one-time repository settings, the Initialize
 book workflow, the first release and the catalog listing request, with no prior knowledge assumed.
 
-The template pins HandbookForge toolkit `0.25.0` and standard profile `1.1.0`. It contains no copied
+The template pins HandbookForge toolkit `0.26.0` and standard profile `1.1.0`. It contains no copied
 toolkit source and never imports a parent HandbookForge checkout.
 
 ## Reading the book on GitHub
@@ -57,11 +57,11 @@ workflow; publication and deployment alone do not count as a successful release 
 
 ## Install the pinned toolkit
 
-The book installs `handbook-toolkit` from a full HandbookForge commit, not from a parent checkout and
+The book installs `handbookforge` from a full HandbookForge commit, not from a parent checkout and
 not from copied HandbookForge files. `requirements.txt` contains the pin:
 
 ```text
-handbook-toolkit @ git+https://github.com/cesarcastrocuba/handbookforge.git@<FULL_COMMIT_SHA>
+handbookforge @ git+https://github.com/cesarcastrocuba/handbookforge.git@<FULL_COMMIT_SHA>
 ```
 
 Create a venv inside the book clone and install it:
@@ -124,9 +124,9 @@ When present, `release.yml` runs `make release-assets RELEASE_ASSETS_DIR="$RUNNE
 Without `make`, run the same commands directly:
 
 ```bash
-handbook-toolkit --root . validate-book --full
-handbook-toolkit --root . validate-references book.yaml
-handbook-toolkit build-book --repo . --commit "$(git rev-parse HEAD)" --output ../dist --mode chapter
+handbookforge --root . validate-book --full
+handbookforge --root . validate-references book.yaml
+handbookforge build-book --repo . --commit "$(git rev-parse HEAD)" --output ../dist --mode chapter
 ```
 
 ## Before the first commit

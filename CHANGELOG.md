@@ -23,9 +23,14 @@ semantic versioning once the toolkit is published.
   (`CF-DEC-001`): `sdlc/` (templates, `repo-settings.sh`) and `reusable-hygiene.yml` are removed
   here, `sdlc/README.md` points to CoreForge, and this repository's `hygiene` workflow calls
   CoreForge `v0.3.0`. Callers pinned to `handbookforge@3906b02` keep working; the hub, the books,
-  the case sites and DocForge already call CoreForge. The template moves in its next release.
+  the case sites and DocForge already call CoreForge. The template moves in template `1.18.0`.
 - The `code` workflow (CoreForge `v0.4.0` code tier, report-only): Ruff `E4,E7,E9,F` on `src`,
   `tests` and `scripts`, pip-audit and the license check.
+- Template `1.18.0`: pins HandbookForge `v0.26.0` (`5a0bf66`) as `handbookforge`, and its Makefile
+  (`TOOLKIT ?= handbookforge`), release workflow (`python3 -m handbookforge.site_check`, virtual
+  environment `handbookforge-venv`), README, quickstart and NOTICE use the new names. The hygiene
+  caller moves to the CoreForge reusable workflow (`v0.3.0`). No manuscript change. The guides show
+  template `1.18.0` and toolkit `0.26.0`.
 
 ## [0.26.0] - 2026-12-10
 
