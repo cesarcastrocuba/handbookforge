@@ -295,7 +295,6 @@ def release_check(root: Path, version: str, *, online: bool = True, runner: Runn
     except (OSError, subprocess.SubprocessError) as exc:
         result.add("git-unavailable", str(exc), Severity.WARNING)
     from .books import validate_book
-    from .context import context_problems
     from .crossbook import check_book
     from .validation import load_schema_source
 
