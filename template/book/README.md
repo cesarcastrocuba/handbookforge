@@ -1,4 +1,4 @@
-# Book template 1.19.0
+# Book template 1.20.0
 
 A starting point for an independent handbook repository. Copy this directory into a new repository,
 then replace the identifiers and content. The copy is owned by the book; HandbookForge does not
@@ -31,7 +31,7 @@ working cross-references, starting at the branch's `README.md`. Link it from the
 | `LICENSE`, `LICENSE-CODE`, `NOTICE.md` | Licensing and attribution |
 | `AGENTS.md`, `CONTRIBUTING.md` | Book-owned contributor rules and the repository checks |
 | `SECURITY.md`, `_typos.toml` | Vulnerability reporting policy and spelling exceptions of the SDLC baseline |
-| `.github/workflows/` | `ci.yml` (fast checks), `release.yml` (guarded release and Pages), `initialize-book.yml` (one-time identity rewrite), `template-release.yml` (tags the template mirror; does nothing in a book), `hygiene.yml` (common checks of the SDLC baseline, report-only) |
+| `.github/workflows/` | `ci.yml` (fast checks), `release.yml` (guarded release and Pages), `initialize-book.yml` (one-time identity rewrite), `template-release.yml` (tags the template mirror; does nothing in a book), `hygiene.yml` (common checks of the SDLC baseline, report-only), `content.yml` (content checks of the SDLC baseline: documentation lint, offline link checks and an edition preview build, report-only) |
 | `.github/dependabot.yml` | Weekly grouped updates of the pinned actions |
 | `.github/ISSUE_TEMPLATE/` | Plain-language forms for a content correction and a content proposal |
 | `.github/scripts/initialize_book.py` | Book-owned bootstrap rewrite used by `initialize-book.yml` |
