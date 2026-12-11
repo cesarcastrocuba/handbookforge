@@ -11,8 +11,8 @@ downloads. The published books are listed in the library,
 **Template:** [`handbooks-template`](https://github.com/cesarcastrocuba/handbooks-template) ·
 **Documentation:** [docs/](docs/codebase-guide.md)
 
-Current versions: toolkit `0.27.0` in development (the `doctor`, `status`, `release-check`, `release`
-and `upgrade` commands on CoreForge, `HF-DEC-004`), `0.26.0` released (the package, command and
+Current versions: toolkit `0.27.0` (tag `v0.27.0`: the `doctor`, `status`, `release-check`, `release`
+and `upgrade` commands on CoreForge, `HF-DEC-004`, and catalog series, `HF-DEC-005`), `0.26.0` (the package, command and
 module renamed to `handbookforge`; `0.24.0` was the first release from this repository, `HF-DEC-001`) and
 template `1.18.0`. Current status is in [`STATUS.md`](STATUS.md); decisions are in
 [`docs/decisions.md`](docs/decisions.md).
