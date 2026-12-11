@@ -9,9 +9,10 @@ semantic versioning once the toolkit is published.
 ### Added
 
 - Template `1.20.0`: `content.yml` calls the CoreForge content tier (`reusable-content.yml` at
-  `v0.5.0`, report-only): Markdown lint and an offline link and anchor check of the documentation,
+  `v0.6.0`, report-only): Markdown lint and an offline link and anchor check of the documentation,
   Ruff on helper scripts, and an edition preview build (`build-book --preview`) whose HTML is
-  link-checked offline and uploaded as `content-preview`. The template's CONTRIBUTING describes it
+  link-checked offline and uploaded as `content-preview`. A weekly scheduled run also checks external URLs
+  (`.lycheeignore` lists exceptions). The template's CONTRIBUTING describes it
   and links the SDLC baseline in CoreForge.
 
 ### Changed

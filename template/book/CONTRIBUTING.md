@@ -21,6 +21,9 @@ offline link and anchor check (lychee) of the repository documentation, Ruff on 
 a build of the edition preview whose HTML is link-checked offline and uploaded as the
 `content-preview` artifact.
 
+A weekly scheduled run of `content` also checks external URLs; list any that must be skipped in
+`.lycheeignore`.
+
 Both workflows report findings as warnings until they are switched to `enforce: true`.
 Dependabot keeps the pinned actions current, and [`SECURITY.md`](SECURITY.md) explains how to
 report a vulnerability.
