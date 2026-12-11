@@ -223,8 +223,12 @@ def _one_line(text: str) -> str:
     return " ".join(text.replace("[", "(").replace("]", ")").split())
 
 
-def llms_text(books: list[dict]) -> str:
-    """Return the ``llms.txt`` index: one link per handbook, to its Markdown edition when it has one."""
+def llms_text(books: list[dict], context: set[str] | frozenset[str] = frozenset()) -> str:
+    """Return the ``llms.txt`` index: one link per handbook, to its Markdown edition when it has one.
+
+    ``context`` names the slugs whose book card and chapter summaries the site publishes under
+    ``context/<slug>/`` (``handbookforge context library``, HF-DEC-006).
+    """
 
     lines = [
         "# Handbook Hub",
@@ -245,6 +249,15 @@ def llms_text(books: list[dict]) -> str:
             f"- [{_one_line(book['title'])}]({markdown or book['reading_url']}): "
             f"{_one_line(book['summary'])} Version {release['version']}, {edition}."
         )
+    listed = [book for book in books if book["slug"] in context]
+    if listed:
+        lines += ["", "## Context", "",
+                  "Short extracts for writing and review: a one-page book card and per-chapter summaries "
+                  "(introduction, when to use, key takeaway, sections with anchors, terms).", ""]
+        for book in listed:
+            base = f"context/{book['slug']}/"
+            lines.append(f"- [{_one_line(book['title'])}: book card]({base}book-card.md)")
+            lines.append(f"- [{_one_line(book['title'])}: chapter summaries]({base}chapter-summaries.md)")
     lines += ["", "## Optional", "", f"- [Author guide]({GUIDE_URL}): how to create and publish a handbook.", ""]
     return "\n".join(lines)
 

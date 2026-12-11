@@ -74,3 +74,12 @@ again in the next edition of the citing book and review the diff of `xrefs.lock.
 
 Links back from an earlier book to a later one are added only in a deliberate review edition of the
 earlier book, never by editing a published edition.
+
+## Finding the target
+
+Before writing a reference, read the other book's card and chapter summaries rather than the whole
+book: they list its key, its chapters, every numbered section with its anchor and the terms each
+chapter defines. The library publishes them for every released book (`context/<slug>/` on the
+library site, listed in its `llms.txt`), and `handbookforge context book` writes them for the book
+you are in. See [book card and chapter summaries](book-context.md).
+

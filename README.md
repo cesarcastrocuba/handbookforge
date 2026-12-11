@@ -127,6 +127,8 @@ Guides: [setup](docs/setup.md) ·
 [publication build](docs/publication-build.md) ·
 [book upgrade](docs/book-upgrade.md) ·
 [cross-book references](docs/cross-book-references.md) ·
+[book card and chapter summaries](docs/book-context.md) ·
+[forge commands](docs/forge-commands.md) ·
 [template distribution](docs/template-distribution.md) ·
 [profile distribution](docs/profile-distribution.md) ·
 [shared rendering](docs/shared-rendering.md) ·

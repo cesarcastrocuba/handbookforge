@@ -18,6 +18,14 @@ semantic versioning once the toolkit is published.
 
 ### Added
 
+- Book card and chapter summaries (`HF-DEC-006`, [docs/book-context.md](docs/book-context.md)):
+  `handbookforge context book` writes `book-card.md`, `chapter-summaries.md` and
+  `chapter-summaries.json` into `_build/context/`, extracted from each chapter's introduction,
+  "When to Use This Chapter", "Key Takeaway", numbered sections and the glossary's "Defined in";
+  `handbookforge context library` builds them for every catalog book from its release source into
+  a library site's `context/` and lists them in `llms.txt`. `check` gets a `context` step that
+  only warns.
+
 - Template `1.20.0`: `content.yml` calls the CoreForge content tier (`reusable-content.yml` at
   `v0.6.0`, report-only): Markdown lint and an offline link and anchor check of the documentation,
   Ruff on helper scripts, and an edition preview build (`build-book --preview`) whose HTML is

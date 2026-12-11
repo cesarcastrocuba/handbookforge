@@ -294,8 +294,8 @@ class CheckTests(unittest.TestCase):
                 del os.environ["GITHUB_STEP_SUMMARY"]
             table = summary.read_text(encoding="utf-8")
         self.assertEqual(code, 0)
-        self.assertEqual([s.command for s in steps], ["validate-book", "validate-references", "xref"])
-        self.assertEqual(table.count("✅ OK"), 3)
+        self.assertEqual([s.command for s in steps], ["validate-book", "validate-references", "xref", "context"])
+        self.assertEqual(table.count("✅ OK"), 4)
 
     def test_a_broken_reading_order_skips_the_reference_check(self):
         with tempfile.TemporaryDirectory() as tmp:
