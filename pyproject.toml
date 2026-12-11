@@ -29,3 +29,18 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 handbookforge = ["schemas/*.json", "design/*.json", "profile_data/*.yaml", "render_data/filters/*.lua", "render_data/typst/*.typ", "render_data/docx/*.docx", "render_data/html/*.css", "render_data/html/*.svg", "render_data/html/*.js", "render_data/figures/*.svg", "render_data/portal/*.html", "render_data/portal/*.qmd", "render_data/portal/*.css", "render_data/portal/*.js", "render_data/portal/*.png", "render_data/fonts/*/*.ttf", "render_data/fonts/*/*.woff2", "render_data/fonts/*/*.txt"]
+
+[tool.ruff.lint.per-file-ignores]
+# Compact one-line statements in these older test and evidence scripts predate the SDLC code
+# tier. The planned `ruff format` pull request removes them; new code must not add any.
+"scripts/motion_evidence.py" = ["E701", "E702"]
+"scripts/portal_preview.py" = ["E701", "E702"]
+"tests/test_appendices_document_control.py" = ["E741"]
+"tests/test_build.py" = ["E701", "E702", "E731"]
+"tests/test_docx_pages.py" = ["E702"]
+"tests/test_numbering_parity.py" = ["E741"]
+"tests/test_portal.py" = ["E701", "E702", "E731"]
+"tests/test_reading_site.py" = ["E701", "E702"]
+"tests/test_stars.py" = ["E702"]
+"tests/test_table_fit.py" = ["E731"]
+"tests/test_tables_figures_build.py" = ["E731"]

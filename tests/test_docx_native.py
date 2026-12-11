@@ -9,13 +9,11 @@ from unittest.mock import patch
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
-import support
 from handbookforge.artifacts import inspect_payload
 from handbookforge.docx_post import prepare_docx, _format_table_headers, _style_table_cells, _center_captions
 from handbookforge.docx_fields import add_indexes, bookmark_name, cached_field, Entry, set_cached_pages
 from handbookforge.docx_fonts import font_table
 from handbookforge.docx_xml import W, fields, field_run, instruction_run, text_of
-from handbookforge.docx_validation import validate_docx
 
 
 def paragraph(parent: ET.Element, text: str, style: str = 'Normal') -> ET.Element:

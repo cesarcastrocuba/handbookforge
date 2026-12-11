@@ -1395,7 +1395,6 @@ class QuartoPortalTests(unittest.TestCase):
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest('Playwright is installed by the edition-preview job')
-        from handbookforge.portal_quarto import PAGES
         # The measured library column before change 0094: 947 px at 992 and 1135 px at both
         # desktop widths. Guide pages reserve a rail (change 0123) and are checked by
         # test_guide_pages_share_the_home_width_without_overflow instead.

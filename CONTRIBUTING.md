@@ -34,13 +34,14 @@ run, say so in the change record; do not claim it passed.
 Every pull request also runs the `hygiene` workflow, the common tier of the
 [SDLC baseline](https://github.com/cesarcastrocuba/coreforge/blob/main/sdlc/README.md) shipped by
 CoreForge: branch and title conventions, workflow lint, workflow security, secret scan, spelling
-and `.editorconfig`. It reports findings as warnings until the repository switches it to
-`enforce: true`. Add a real word that `typos` flags to `_typos.toml`.
+and `.editorconfig`. It is blocking (`enforce: true`): a finding fails the job and the pull
+request cannot merge. Add a real word that `typos` flags to `_typos.toml`.
 
 The `code` workflow, the code tier of the same baseline, runs Ruff (rules `E4,E7,E9,F`), a
 known-vulnerability audit of the installed packages (pip-audit) and a license check
-(`coreforge licenses`). It is report-only too: its job summary lists what to fix before it becomes
-blocking.
+(`coreforge licenses`). It is blocking too. A few older test and evidence scripts keep compact
+one-line statements through `per-file-ignores` in `pyproject.toml` until the planned `ruff format`
+pull request; new code must not add any.
 
 ## Pull requests and changes
 

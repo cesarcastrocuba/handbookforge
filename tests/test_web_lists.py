@@ -4,7 +4,6 @@ import re
 import tempfile
 import unittest
 
-import support
 from handbookforge import design
 from handbookforge.web_lists import caption_references, generate_list_pages
 from handbookforge.build import BuildError

@@ -6,6 +6,16 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- The SDLC baseline is blocking here: `hygiene.yml` and `code.yml` run with `enforce: true`.
+  Ruff findings are fixed (unused imports and variables, a duplicate constant); compact one-line
+  statements in a few older test and evidence scripts are listed in `per-file-ignores` until the
+  `ruff format` pull request. CONTRIBUTING says so.
+- Template `1.20.1`: `hygiene.yml` and `content.yml` are blocking (`enforce: true`);
+  `initialize-book.yml` sets `persist-credentials: true` for the push it makes (zizmor
+  `artipacked`); the README marks its Makefile example for markdownlint (tabs are required there).
+
 ### Added
 
 - Template `1.20.0`: `content.yml` calls the CoreForge content tier (`reusable-content.yml` at

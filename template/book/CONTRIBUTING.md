@@ -24,6 +24,7 @@ a build of the edition preview whose HTML is link-checked offline and uploaded a
 A weekly scheduled run of `content` also checks external URLs; list any that must be skipped in
 `.lycheeignore`.
 
-Both workflows report findings as warnings until they are switched to `enforce: true`.
+Both workflows are blocking (`enforce: true`): a finding fails the job and the pull request
+cannot merge until it is fixed.
 Dependabot keeps the pinned actions current, and [`SECURITY.md`](SECURITY.md) explains how to
 report a vulnerability.

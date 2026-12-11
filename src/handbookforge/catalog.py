@@ -21,7 +21,7 @@ ASSET_FILES = {
 EXTRAS_ARCHIVE = "book-extras.zip"
 EXTRAS_CHECKSUMS = "EXTRAS-SHA256SUMS.txt"
 
-from .validation import (
+from .validation import (  # noqa: E402 - kept after the constants above
     CheckResult,
     DocumentError,
     Issue,

@@ -1,11 +1,9 @@
 """Tests for lossless artifact optimization (change 0055, PDF in change 0062)."""
 
 import hashlib
-from io import BytesIO
 import json
 import os
 from pathlib import Path
-import shutil
 import struct
 import subprocess
 import tempfile
@@ -14,7 +12,6 @@ from unittest import mock
 import zipfile
 import zlib
 
-import support
 from handbookforge.artifact_optimize import (
     PNG_SIGNATURE,
     QPDF_MINIMUM_MAJOR,

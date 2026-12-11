@@ -16,7 +16,6 @@ from pathlib import Path
 import tempfile
 import unittest
 
-import support
 from handbookforge.manuscript import validate_manuscript
 from handbookforge.profile_resources import load_profile
 

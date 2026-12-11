@@ -1,4 +1,4 @@
-# Book template 1.20.0
+# Book template 1.20.1
 
 A starting point for an independent handbook repository. Copy this directory into a new repository,
 then replace the identifiers and content. The copy is owned by the book; HandbookForge does not
@@ -31,7 +31,7 @@ working cross-references, starting at the branch's `README.md`. Link it from the
 | `LICENSE`, `LICENSE-CODE`, `NOTICE.md` | Licensing and attribution |
 | `AGENTS.md`, `CONTRIBUTING.md` | Book-owned contributor rules and the repository checks |
 | `SECURITY.md`, `_typos.toml` | Vulnerability reporting policy and spelling exceptions of the SDLC baseline |
-| `.github/workflows/` | `ci.yml` (fast checks), `release.yml` (guarded release and Pages), `initialize-book.yml` (one-time identity rewrite), `template-release.yml` (tags the template mirror; does nothing in a book), `hygiene.yml` (common checks of the SDLC baseline, report-only), `content.yml` (content checks of the SDLC baseline: documentation lint, offline link checks and an edition preview build, report-only) |
+| `.github/workflows/` | `ci.yml` (fast checks), `release.yml` (guarded release and Pages), `initialize-book.yml` (one-time identity rewrite), `template-release.yml` (tags the template mirror; does nothing in a book), `hygiene.yml` (common checks of the SDLC baseline, blocking), `content.yml` (content checks of the SDLC baseline: documentation lint, offline link checks and an edition preview build, blocking) |
 | `.github/dependabot.yml` | Weekly grouped updates of the pinned actions |
 | `.github/ISSUE_TEMPLATE/` | Plain-language forms for a content correction and a content proposal |
 | `.github/scripts/initialize_book.py` | Book-owned bootstrap rewrite used by `initialize-book.yml` |
@@ -116,11 +116,15 @@ with `make build OUTPUT=/external/path`.
 
 If the book produces additional release deliverables (such as checklist exports, templates or data files), the book can opt in by adding a `release-assets` target to its `Makefile`:
 
+<!-- markdownlint-disable MD010 - a Makefile recipe needs tab indentation -->
+
 ```makefile
 release-assets:
 	mkdir -p "$(RELEASE_ASSETS_DIR)"
 	cp _build/exports/* "$(RELEASE_ASSETS_DIR)/"
 ```
+
+<!-- markdownlint-enable MD010 -->
 
 When present, `release.yml` runs `make release-assets RELEASE_ASSETS_DIR="$RUNNER_TEMP/extra-assets"`, validates file constraints (regular files, safe names, size caps, no collisions with core payloads), confirms the working tree stays clean, packages them deterministically into `book-extras.zip`, and writes `EXTRAS-SHA256SUMS.txt`. Books without this target publish only the standard seven files.
 

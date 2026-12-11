@@ -1,7 +1,11 @@
 """Real multi-page tables, physical raster widths and SVG regression."""
 
 from pathlib import Path
-import json, posixpath, re, subprocess, tempfile, unittest, xml.etree.ElementTree as ET
+import posixpath
+import subprocess
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 from unittest.mock import patch
 from test_build import make_book, commit_all, build_book, BUILD_AVAILABLE

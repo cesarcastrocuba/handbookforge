@@ -19,7 +19,6 @@ from .validation import (
 )
 from .xref_links import (
     HEADING,
-    ATTRIBUTES,
     SEPARATOR,
     cells,
     _visible,
