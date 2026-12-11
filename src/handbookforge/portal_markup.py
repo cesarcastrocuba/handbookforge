@@ -57,7 +57,44 @@ def link(url: str, label: str, *, css: str = '', accessible: str | None = None) 
                     label=text(accessible or label), **{'class': text(css)})
 
 
-def card(book: dict[str, Any]) -> str:
+def series_order(books: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Catalog order, except that a series is shown together, in position order, where its
+    first book would be (schema 1.3)."""
+    members: dict[str, list[dict[str, Any]]] = {}
+    for book in books:
+        if book.get('series'):
+            members.setdefault(book['series']['id'], []).append(book)
+    ordered: list[dict[str, Any]] = []
+    placed: set[str] = set()
+    for book in books:
+        series = book.get('series')
+        if not series:
+            ordered.append(book)
+        elif series['id'] not in placed:
+            placed.add(series['id'])
+            ordered.extend(sorted(members[series['id']], key=lambda item: item['series']['position']))
+    return ordered
+
+
+def series_sizes_of(books: list[dict[str, Any]]) -> dict[str, int]:
+    sizes: dict[str, int] = {}
+    for book in books:
+        if book.get('series'):
+            sizes[book['series']['id']] = sizes.get(book['series']['id'], 0) + 1
+    return sizes
+
+
+def series_line(book: dict[str, Any], sizes: dict[str, int] | None) -> str:
+    series = book.get('series')
+    if not series:
+        return ''
+    total = (sizes or {}).get(series['id'])
+    place = f"Book {series['position']} of {total}" if total and total >= series['position'] else f"Book {series['position']}"
+    return (f'<p class="series" data-series="{text(series["id"])}">'
+            f'<span class="series-title">{text(series["title"])}</span><span>{text(place)}</span></p>')
+
+
+def card(book: dict[str, Any], series_sizes: dict[str, int] | None = None) -> str:
     from .portal import FORMATS, _repository_url, authors_text
     release = book['latest_release']
     repository = _repository_url(release['url'])
@@ -70,6 +107,7 @@ def card(book: dict[str, Any]) -> str:
                   cover_author=f'<span class="cover-author">{byline}</span>' if byline else '',
                   authors_line=f'<span class="authors">By {byline}</span>' if byline else '',
                   archived=resource('archived.html') if book['status']=='archived' else '',
+                  series_line=series_line(book, series_sizes),
                   release_url=text(release['url']), manifest_url=text(release['manifest_url']),
                   checksums_url=text(release['checksums_url']))
     owner_name = stars.github_repository(repository)
@@ -101,6 +139,7 @@ TOOLS_MIN_BOOKS = 6
 def library_page(books: list[dict[str, Any]]) -> str:
     from .portal import CATEGORIES
     categories = sorted({category for book in books for category in book['categories']})
+    sizes = series_sizes_of(books)
     if books:
         controls = ''.join(template('category.html', category=text(category), label=text(category.title())) for category in categories)
         author_names = sorted({name for book in books for name in book.get('authors', [])},
@@ -113,7 +152,7 @@ def library_page(books: list[dict[str, Any]]) -> str:
                  if len(books) >= TOOLS_MIN_BOOKS else '')
         content = '```{=html}\n' + template('library.html', categories=controls, tools=tools,
                        count=str(len(books)), noun='handbook' if len(books)==1 else 'handbooks',
-                       cards=''.join(map(card, books))) + '\n```'
+                       cards=''.join(card(book, sizes) for book in series_order(books))) + '\n```'
     else:
         content = resource('empty.qmd')
     planned = sorted(CATEGORIES-set(categories))

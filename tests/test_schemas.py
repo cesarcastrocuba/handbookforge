@@ -83,7 +83,7 @@ class CatalogSchemaTests(unittest.TestCase):
                 self.assertFalse(self.validator.is_valid(self.document("1.2", authors)))
 
     def test_unknown_schema_version_is_invalid(self) -> None:
-        self.assertFalse(self.validator.is_valid(self.document("1.3", ["Example Author"])))
+        self.assertFalse(self.validator.is_valid(self.document("1.4", ["Example Author"])))
 
 
 class PublicationManifestSchemaTests(unittest.TestCase):
