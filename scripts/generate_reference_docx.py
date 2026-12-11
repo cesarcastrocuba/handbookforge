@@ -10,7 +10,6 @@ Usage: python3 scripts/generate_reference_docx.py [output.docx]
 """
 from __future__ import annotations
 
-import json
 import xml.etree.ElementTree as ET
 import sys
 import zipfile
@@ -18,16 +17,15 @@ from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from handbookforge.design import docx_callout_styles, docx_values
+from handbookforge.design import asset_dir, docx_callout_styles, docx_values, load_tokens
 from handbookforge.docx_fonts import font_table
 from handbookforge.docx_xml import W, register_namespaces
 
-TOKENS = Path(__file__).resolve().parents[1] / "src/handbookforge/design/tokens.json"
-_TOKENS = json.loads(TOKENS.read_text(encoding="utf-8"))
+# The Handbook tokens and the reference document both live in DesignForge (CF-DEC-005); run this
+# against an editable DesignForge checkout to regenerate its packaged reference.
+_TOKENS = load_tokens()
 _PRINT = {role: values["print"].lstrip("#") for role, values in _TOKENS["color"].items()}
-DEFAULT_OUTPUT = (
-    Path(__file__).resolve().parents[1] / "src/handbookforge/render_data/docx/reference.docx"
-)
+DEFAULT_OUTPUT = Path(str(asset_dir("docx/reference.docx")))
 WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 BODY_FONT = _TOKENS["type"]["brand"]["docx_text_family"]
 DISPLAY_FONT = _TOKENS["type"]["brand"]["docx_display_family"]

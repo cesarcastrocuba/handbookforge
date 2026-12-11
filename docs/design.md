@@ -21,15 +21,18 @@ covers and a strip of three paths, and the guide cards dropped their illustrated
 
 | Path | Purpose | License |
 | --- | --- | --- |
-| `src/handbookforge/design/tokens.json` | Semantic values for every surface | MIT, as toolkit code |
-| `src/handbookforge/schemas/design-tokens.schema.json` | Shape contract for the token document | MIT, as toolkit code |
-| `src/handbookforge/design.py` | Loader, role checks and WCAG contrast validation | MIT, as toolkit code |
-| `tests/test_design.py` | Completeness, contrast and packaging tests | MIT, as toolkit code |
-| `tests/test_design_conformance.py` | Conformance of every generated surface with the tokens | MIT, as toolkit code |
+| DesignForge `src/designforge/themes/handbook/tokens.json` | Semantic values for every surface (the `handbook` theme) | MIT |
+| DesignForge `src/designforge/schemas/design-tokens.schema.json` | Shape contract for the token document | MIT |
+| DesignForge `src/designforge/design.py` | Loader, role checks and the generated stylesheets, Typst and DOCX values (contrast maths from CoreForge) | MIT |
+| DesignForge `src/designforge/assets/` | Fonts, book and portal stylesheets, scripts, favicon, DOCX reference, Typst theme | MIT; fonts SIL OFL 1.1 |
+| DesignForge `tests/test_design.py` | Completeness, contrast and packaging tests | MIT |
+| `src/handbookforge/design.py` | Re-exports DesignForge's `design` for HandbookForge callers; the template artwork | MIT, as toolkit code |
+| `tests/test_design_conformance.py`, `tests/test_design_source.py` | Conformance of every generated surface with the tokens; no copy of the look left here | MIT, as toolkit code |
 | `docs/design.md` | This contract and its rationale | CC BY-SA 4.0 |
 
-The tokens ship inside the installed toolkit package. A book receives them with its pinned toolkit
-and never imports a HandbookForge checkout or copies a shared stylesheet.
+The look moved to [DesignForge](https://github.com/cesarcastrocuba/designforge) with its history
+(`CF-DEC-005`); HandbookForge installs a released DesignForge and keeps no copy. A book receives
+the look with its pinned toolkit and never imports a checkout or copies a shared stylesheet.
 
 ## Principles
 

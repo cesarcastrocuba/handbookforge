@@ -1,7 +1,6 @@
 """The Word edition embeds the packaged Inter and JetBrains Mono fonts."""
 from __future__ import annotations
 
-from importlib.resources import files as resource_files
 import unittest
 from xml.etree import ElementTree as ET
 
@@ -12,7 +11,7 @@ from handbookforge.docx_xml import NS, W
 R = '{' + NS['r'] + '}'
 PR = '{' + NS['pr'] + '}'
 CT = '{' + NS['ct'] + '}'
-FONTS = resource_files('handbookforge').joinpath('render_data', 'fonts')
+FONTS = support.ASSETS / 'fonts'  # DesignForge's fonts (CF-DEC-005)
 
 
 def package() -> dict[str, bytes]:

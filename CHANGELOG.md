@@ -11,6 +11,13 @@ semantic versioning once the toolkit is published.
 - Template `1.21.0`: pins HandbookForge `v0.28.0` (`9ec5857`); `make context` writes the book card
   and chapter summaries into `_build/context/`, and `AGENTS.md` asks to read another book's card and
   summaries (from the library's `llms.txt`) before writing a reference to it.
+- The look comes from DesignForge `0.2.0` (`CF-DEC-005`): `handbookforge.design` re-exports
+  `designforge.design`, and the staged render resources, the DOCX font embedding and the portal
+  scripts read DesignForge's packaged assets. **Removed** from HandbookForge: `design/tokens.json`,
+  `schemas/design-tokens.schema.json`, `render_data/html`, `render_data/fonts`,
+  `render_data/docx`, `render_data/typst`, `render_data/portal/portal.css` and
+  `tests/test_design.py` (DesignForge carries them with their history). The generated outputs are
+  unchanged: the assets are byte-identical.
 - The SDLC baseline is blocking here: `hygiene.yml` and `code.yml` run with `enforce: true`.
   Ruff findings are fixed (unused imports and variables, a duplicate constant); compact one-line
   statements in a few older test and evidence scripts are listed in `per-file-ignores` until the

@@ -8,9 +8,11 @@ from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 from pathlib import Path
 
+import support
+
 TOOLS = Path(__file__).resolve().parents[1]
 SCRIPT = TOOLS / "scripts/generate_reference_docx.py"
-PACKAGED = TOOLS / "src/handbookforge/render_data/docx/reference.docx"
+PACKAGED = support.ASSETS / "docx/reference.docx"
 
 
 class ReferenceDocxTests(unittest.TestCase):

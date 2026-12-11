@@ -12,11 +12,12 @@ import re
 from pathlib import Path
 import sys
 
+from designforge.assets import asset_dir
 from fontTools.ttLib import TTFont
 
 TOOLS = Path(__file__).resolve().parents[1]
 ROOT = TOOLS.parent
-FONT = TOOLS / "src/handbookforge/render_data/fonts/inter/Inter-Bold.ttf"
+FONT = Path(str(asset_dir("fonts/inter/Inter-Bold.ttf")))  # from DesignForge (CF-DEC-005)
 FILTER = TOOLS / "src/handbookforge/render_data/filters/table-layout.lua"
 BEGIN = "-- BEGIN GENERATED INTER BOLD WIDTHS"
 END = "-- END GENERATED INTER BOLD WIDTHS"

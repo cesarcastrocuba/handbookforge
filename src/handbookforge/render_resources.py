@@ -4,7 +4,11 @@ from importlib.resources import files
 from pathlib import Path
 import shutil
 import json
-from .design import docx_callout_styles, book_layout_css, reading_css, favicon_svg
+from .design import asset_bytes, docx_callout_styles, book_layout_css, reading_css, favicon_svg
+
+# The look (stylesheets, scripts, fonts, DOCX and Typst references) comes from DesignForge; the
+# Lua filters are HandbookForge's own.
+DESIGNFORGE_FOLDERS = ("html/", "fonts/", "docx/", "typst/")
 
 # The staged resources sit inside the rendered project, and the stylesheets, fonts and favicon
 # are served from this directory. Its name must not start with a dot: static hosts (GitHub Pages
@@ -68,7 +72,10 @@ def stage_render_resources(destination: Path) -> dict[str, Path]:
         for name in RESOURCE_NAMES:
             target = destination / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(package.joinpath(*name.split("/")).read_bytes())
+            if name.startswith(DESIGNFORGE_FOLDERS):
+                target.write_bytes(asset_bytes(name))
+            else:
+                target.write_bytes(package.joinpath(*name.split("/")).read_bytes())
             if name == "filters/docx-callouts.lua":
                 entries = ",\n".join(
                     "  [%s] = {title = %s, body = %s}" % (json.dumps(kind), json.dumps(names["title"]), json.dumps(names["body"]))

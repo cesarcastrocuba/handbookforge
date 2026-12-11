@@ -133,7 +133,7 @@ class ChapterHeaderBrowserTests(unittest.TestCase):
         cls.temp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.temp.cleanup)
         root = Path(cls.temp.name)
-        render = support.TOOLS_ROOT / "src/handbookforge/render_data"
+        render = support.ASSETS
         (root / "tokens.css").write_text(design.book_theme_css(), encoding="utf-8")
         (root / "handbook.css").write_text(design.book_layout_css(), encoding="utf-8")
         (root / "reading.css").write_text(design.reading_css(), encoding="utf-8")
@@ -287,7 +287,7 @@ format:
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest("Playwright is installed by the edition-preview job")
-        palette = (support.SRC / "handbookforge/render_data/html/search-palette.js").read_text(encoding="utf-8")
+        palette = (support.ASSETS / "html/search-palette.js").read_text(encoding="utf-8")
         with support.serve(self.site) as base, sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
