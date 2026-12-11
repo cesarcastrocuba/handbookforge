@@ -6,6 +6,12 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- A "Forge Platform" link (DesignForge `sitechrome.PLATFORM_LINK`) in the header and phone drawer
+  of the library and HandbookForge sites, and in every book's header at its next build: it goes
+  right after "Handbook Hub", with no `_quarto.yml` change (`PLAT-DEC-006`).
+
 ### Changed
 
 - Template `1.21.1` and HandbookForge itself pin CoreForge `0.13.0` (`ad319ca`) and DesignForge
