@@ -13,7 +13,7 @@ library of published books (catalog and deployed portal) lives in
 
 | Part | Path | Kind |
 | --- | --- | --- |
-| `handbookforge` | `pyproject.toml`, `src/`, `tests/`, `scripts/` | Python library and CLI (setuptools, Python 3.11 or later, runtime dependencies `jsonschema` and `PyYAML`) |
+| `handbookforge` | `pyproject.toml`, `src/`, `tests/`, `scripts/` | Python library and CLI (setuptools, Python 3.14 or later, runtime dependencies `jsonschema` and `PyYAML`) |
 | Standard editorial profile | `profiles/standard/profile.yaml` | Data, validated by the toolkit and packaged inside it |
 | Book template | `template/book/` | A complete book repository, exported to the `handbooks-template` mirror |
 | Catalog format | `src/handbookforge/schemas/catalog.schema.json`, `catalog.py` | The schema and checks the hub's catalog follows; `tests/fixtures/catalog.json` is a snapshot for tests |

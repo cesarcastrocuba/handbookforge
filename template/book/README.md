@@ -1,4 +1,4 @@
-# Book template 1.20.1
+# Book template 1.21.0
 
 A starting point for an independent handbook repository. Copy this directory into a new repository,
 then replace the identifiers and content. The copy is owned by the book; HandbookForge does not
@@ -8,7 +8,7 @@ update it in place.
 covers creating the repository from the template, the one-time repository settings, the Initialize
 book workflow, the first release and the catalog listing request, with no prior knowledge assumed.
 
-The template pins HandbookForge toolkit `0.27.0` and standard profile `1.1.0`. It contains no copied
+The template pins HandbookForge toolkit `0.28.0` and standard profile `1.1.0`. It contains no copied
 toolkit source and never imports a parent HandbookForge checkout.
 
 ## Reading the book on GitHub
@@ -75,7 +75,7 @@ python3 -m pip install -r requirements.txt
 
 The `.venv` lives inside the book clone and must be ignored by the book's `.gitignore`.
 
-Tested on Linux (Ubuntu 24.04) with Python 3.12. Native Windows commands are not tested; see the
+Tested on Linux (Ubuntu 24.04) with Python 3.14. Native Windows commands are not tested; see the
 HandbookForge [`docs/setup.md`](https://github.com/cesarcastrocuba/handbookforge/blob/main/docs/setup.md) for
 prerequisites, no-make guidance and troubleshooting.
 

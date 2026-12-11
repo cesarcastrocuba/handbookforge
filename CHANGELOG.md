@@ -6,10 +6,21 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-11
+
 ### Changed
 
-- The SDLC baseline callers (`hygiene.yml`, `code.yml` and the template's `hygiene.yml` and `content.yml`) pin CoreForge `0.11.0`: the workflow lint job checks the technical stack (`CF-DEC-007`), and `code.yml` adds the "Minimum Python" job (compile and import on Python 3.11).
-
+- Python 3.14 (CoreForge `CF-DEC-009`): `requires-python = ">=3.14"` and every workflow, the
+  template's included, runs 3.14. Contributors and book authors need Python 3.14 locally
+  (`docs/setup.md`).
+- CoreForge `0.12.1` (package and every SDLC caller, the template's included) and DesignForge
+  `0.4.2`: the hygiene check holds the repository to the shared stack (`CF-DEC-008`), and
+  `CONTRIBUTING.md` (this repository's and the template's) carries the generated stack block
+  (`coreforge stack-docs --write`). Dependabot leaves forge pins (`cesarcastrocuba/*`) to the
+  alignment pull requests.
+- Template `1.21.0`: Python 3.14, CoreForge `0.12.1`, the stack block, and the HandbookForge pin
+  and `toolkit` moved to `v0.28.0`.
+- The SDLC baseline callers pinned CoreForge `0.11.0` on the way: the workflow lint job checks the technical stack (`CF-DEC-007`), and `code.yml` adds the "Minimum Python" job.
 - The forges' common footer (DesignForge `0.4.1`, `DF-DEC-003`; pin moved from `0.3.0`; DesignForge
   `0.4.1` needs CoreForge `0.8.0`, so that pin moves from `0.7.0`). Every
   book, the library portal and this site now end with a full-width band in the navbar's surface

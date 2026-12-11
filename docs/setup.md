@@ -23,7 +23,7 @@ tests instead of skipping them.
 | Item | Tested state |
 | --- | --- |
 | OS | Ubuntu 24.04 (GitHub Actions `ubuntu-24.04`) and a Linux workstation |
-| Python | 3.12 (3.11+ required by the toolkit) |
+| Python | 3.14 (required by the toolkit; CoreForge `CF-DEC-009`) |
 | Git | 2.43+ |
 | pip | Installed with the Python environment |
 | venv | Python's `venv` module; `ensurepip` must be available |
@@ -46,11 +46,15 @@ sudo apt update
 sudo apt install -y git python3 python3-pip python3-venv make
 ```
 
+Ubuntu 24.04's `python3` is 3.12; the toolkit needs Python 3.14. Install it alongside, for example
+with `uv python install 3.14` or the deadsnakes PPA (`python3.14`, `python3.14-venv`), and create
+`.venv` with that interpreter.
+
 If `python3 -m venv` reports that `ensurepip` is missing, install the venv package for the exact
 Python minor version, for example:
 
 ```bash
-sudo apt install -y python3.12-venv
+sudo apt install -y python3.14-venv
 ```
 
 Substitute your installed version. Then delete and recreate `.venv`.
@@ -124,7 +128,7 @@ rm -rf .venv
 python3 -m venv .venv
 ```
 
-If a version-specific package is required, use `python3.12-venv` or the matching minor version.
+If a version-specific package is required, use `python3.14-venv` or the matching minor version.
 
 ### `pip: command not found`
 
@@ -157,7 +161,7 @@ Install `make` or use the [no-make path](#5-no-make-path).
 
 ### `python3` is too old
 
-The toolkit requires Python 3.11 or newer. Check `python3 --version`; install or select a supported
+The toolkit requires Python 3.14 or newer. Check `python3 --version`; install or select a supported
 interpreter and recreate `.venv` with that interpreter.
 
 ### The environment or scanner rejects an in-repo `.venv`

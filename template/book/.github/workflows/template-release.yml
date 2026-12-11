@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Template version to release, such as 1.20.1
+        description: Template version to release, such as 1.21.0
         type: string
         required: true
       sha:

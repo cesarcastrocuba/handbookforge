@@ -1,6 +1,6 @@
 # Architecture
 
-**Date:** 2026-12-11. **Scope:** the platform at toolkit `0.27.0` (the forge commands, `HF-DEC-004`, and catalog series, `HF-DEC-005`; `0.26.0` renamed it to `handbookforge`, `HF-DEC-002`, and added cross-book references, `HF-DEC-003`; `0.24.0` was the first HandbookForge release, `HF-DEC-001`), template `1.20.1` (tagged `template-v1.20.1`: the CoreForge hygiene and content checks are blocking; `1.20.0` added the content checks; `1.19.0` made `make check` run `handbookforge check` with a short CI report)
+**Date:** 2026-12-11. **Scope:** the platform at toolkit `0.29.0` (the forge commands, `HF-DEC-004`, and catalog series, `HF-DEC-005`; `0.26.0` renamed it to `handbookforge`, `HF-DEC-002`, and added cross-book references, `HF-DEC-003`; `0.24.0` was the first HandbookForge release, `HF-DEC-001`), template `1.21.0` (tagged `template-v1.21.0`: the CoreForge hygiene and content checks are blocking; `1.20.0` added the content checks; `1.19.0` made `make check` run `handbookforge check` with a short CI report)
 and the books listed in `catalog/catalog.json`. Current status lives in
 [`STATUS.md`](../STATUS.md); decisions live in [`decisions.md`](decisions.md).
 
@@ -75,7 +75,7 @@ deliberate upgrade pull request (`docs/template-distribution.md`, `docs/book-upg
 | Book repository | Own canonical Quarto sources, book-specific tests, release workflow and reading site | Copy shared validators, depend on a parent checkout, publish unapproved content |
 | `handbookforge` | Validate book descriptors, profiles, catalog entries, manuscripts and references; build and verify publications; build the portal and reading-site resources | Contain book prose, credentials or hidden network calls |
 | Standard profile `1.1.0` | Declare required editorial elements, labels, placements and exceptions | Encode one book's topic or voice |
-| Template `1.20.1` | Provide a working book repository with CI, release and initialize workflows | Become a second copy of the toolkit |
+| Template `1.21.0` | Provide a working book repository with CI, release and initialize workflows | Become a second copy of the toolkit |
 | Catalog schema `1.3` | List approved books and immutable release pointers, with authors, optional download links and an optional series (`1.3`) | Link to branches, drafts or unverified builds |
 | Portal | Render a static Quarto discovery site from the catalog | Host canonical content or mutate release assets |
 
@@ -86,7 +86,7 @@ pin through `requirements.txt` and the Quarto pin through its copied workflows.
 
 | Layer | Tool and version | Used for |
 | --- | --- | --- |
-| Language | Python `>=3.11`; CI runs **3.12** | Toolkit, validators, build orchestration |
+| Language | Python `>=3.14`; CI runs **3.14** (CoreForge `CF-DEC-009`) | Toolkit, validators, build orchestration |
 | Toolkit | `handbookforge` **0.26.0** (`pyproject.toml`) | Validators, `build-book`, catalog update, portal and release verification |
 | Toolkit dependencies | `jsonschema >=4.10,<5` (CI resolves 4.26.0), `PyYAML >=6.0,<7` (6.0.4) | Schema and YAML parsing |
 | Test dependencies | `fonttools 4.68.0`, `brotli 1.2.1`, `tinycss2 1.5.1` | Font, archive and CSS tests |
@@ -141,7 +141,7 @@ The workflow `.github/workflows/ci.yml` runs on every pull request and on `main`
 
 | Job | What it proves |
 | --- | --- |
-| `checks` | `make check` and `make full` on Ubuntu 24.04 with Python 3.12, Poppler and qpdf |
+| `checks` | `make check` and `make full` on Ubuntu 24.04 with Python 3.14, Poppler and qpdf |
 | `quickstart` | The documented in-repo `.venv` path and the no-`make` commands work from a clean checkout |
 | `template-install` | The pinned toolkit installs into an independent copy of `template/book/` and validates it with decoy schemas |
 | `publication-build` | A real seven-file build, render resources, table/raster layout, numbering, appendices, glossary, portal/SEO and phone-table browser tests |

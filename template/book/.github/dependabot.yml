@@ -1,6 +1,7 @@
 # SDLC baseline: weekly, grouped updates of the pinned GitHub Actions and reusable workflows.
 # For content repositories (books, template, case sites). The toolkit pin in requirements.txt or
-# docforge.lock is moved by the release process, not by Dependabot.
+# docforge.lock is moved by the release process, not by Dependabot. Forge pins
+# (cesarcastrocuba/*) move with the alignment pull requests that follow a CoreForge stack change.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -9,6 +10,8 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    ignore:
+      - dependency-name: "cesarcastrocuba/*"
     groups:
       actions:
         patterns: ["*"]
