@@ -8,6 +8,9 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- Template `1.21.1` and HandbookForge itself pin CoreForge `0.13.0` (`ad319ca`) and DesignForge
+  `0.5.0` (`7505bc7`, no CoreForge commit of its own, DesignForge `DF-DEC-004`); the stack blocks
+  in `CONTRIBUTING.md` and the template's follow.
 - Template `1.21.0` pins HandbookForge `v0.29.0` (`9e67809`), the release with the shared stack, so
   books created or upgraded from it start on Python 3.14, CoreForge `0.12.1` and DesignForge `0.4.3`.
 
