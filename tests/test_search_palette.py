@@ -19,7 +19,7 @@ from handbookforge.render_resources import RESOURCE_NAMES  # noqa: E402
 
 
 def _palette_assets(directory: Path) -> None:
-    render = support.TOOLS_ROOT / "src/handbookforge/render_data"
+    render = support.ASSETS
     (directory / "tokens.css").write_text(design.book_theme_css(), encoding="utf-8")
     (directory / "handbook.css").write_text(design.book_layout_css(), encoding="utf-8")
     script = (render / "html/search-palette.js").read_text(encoding="utf-8")

@@ -23,6 +23,8 @@ from handbookforge.docx_figure_place import (
     place_figures,
     print_scale,
 )
+import support
+from handbookforge import design
 from handbookforge.build_types import BuildError
 from handbookforge.docx_xml import NS, W
 from test_figure_layout import png
@@ -30,7 +32,7 @@ from test_figure_layout import png
 WP = "{" + NS["wp"] + "}"
 A = "{" + NS["a"] + "}"
 R = "{" + NS["r"] + "}"
-FONTS = Path(__file__).resolve().parents[1] / "src/handbookforge/render_data/fonts"
+FONTS = support.ASSETS / "fonts"
 
 
 def paragraph(parent, text="", style=None, keep=False):
@@ -232,8 +234,7 @@ class ConstantParityTests(unittest.TestCase):
         # docs/publication-build.md says the two sets change together; a
         # one-sided edit must fail here instead of drifting the editions.
         typst = (
-            Path(__file__).resolve().parents[1]
-            / "src/handbookforge/render_data/typst/table-fit.typ"
+            design.asset_dir("typst/table-fit.typ")
         ).read_text()
 
         def value(name):

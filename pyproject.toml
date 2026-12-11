@@ -12,6 +12,9 @@ license = { text = "MIT for code; bundled schemas, profiles, fonts and render da
 dependencies = [
   # The shared forge model and helpers (CoreForge CF-DEC-002), pinned to a release commit.
   "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@c898c25f87892e173887d4ed7a19f19de2e39892", # v0.7.0
+  # The Handbook look: tokens, stylesheets, scripts, fonts, DOCX and Typst references
+  # (CoreForge CF-DEC-005), pinned to a DesignForge release commit.
+  "designforge @ git+https://github.com/cesarcastrocuba/designforge@b21974425ba02c8579cb9d4c4884bf58fdd2b6d6", # v0.2.0
   "jsonschema>=4.10,<5",
   "PyYAML>=6.0,<7",
 ]
@@ -28,7 +31,7 @@ include-package-data = true
 where = ["src"]
 
 [tool.setuptools.package-data]
-handbookforge = ["schemas/*.json", "design/*.json", "profile_data/*.yaml", "render_data/filters/*.lua", "render_data/typst/*.typ", "render_data/docx/*.docx", "render_data/html/*.css", "render_data/html/*.svg", "render_data/html/*.js", "render_data/figures/*.svg", "render_data/portal/*.html", "render_data/portal/*.qmd", "render_data/portal/*.css", "render_data/portal/*.js", "render_data/portal/*.png", "render_data/fonts/*/*.ttf", "render_data/fonts/*/*.woff2", "render_data/fonts/*/*.txt"]
+handbookforge = ["schemas/*.json", "profile_data/*.yaml", "render_data/filters/*.lua", "render_data/figures/*.svg", "render_data/portal/*.html", "render_data/portal/*.qmd", "render_data/portal/*.js", "render_data/portal/*.png"]
 
 [tool.ruff.lint.per-file-ignores]
 # Compact one-line statements in these older test and evidence scripts predate the SDLC code

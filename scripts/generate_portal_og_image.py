@@ -28,7 +28,7 @@ MARGIN = 80
 def main() -> Path:
     tokens = design.load_tokens()
     colour = tokens["color"]
-    fonts = Path(design.__file__).parent / "render_data" / "fonts" / "inter"
+    fonts = Path(str(design.asset_dir("fonts/inter")))
 
     image = Image.new("RGB", (WIDTH, HEIGHT), colour["canvas"]["light"])
     draw = ImageDraw.Draw(image)

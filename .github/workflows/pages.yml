@@ -15,10 +15,8 @@ on:
       - main
     paths:
       - "src/handbookforge/render_data/portal/**"
-      - "src/handbookforge/render_data/html/**"
-      - "src/handbookforge/render_data/fonts/**"
-      - "src/handbookforge/design/**"
       - "src/handbookforge/design.py"
+      - "pyproject.toml"
       - "src/handbookforge/portal*.py"
       - "src/handbookforge/site_chrome.py"
       - ".github/workflows/pages.yml"

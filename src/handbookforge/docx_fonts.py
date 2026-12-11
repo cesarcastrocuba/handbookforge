@@ -8,12 +8,11 @@ machine without them installed. Both fonts are SIL OFL 1.1 with an installable e
 from __future__ import annotations
 
 import hashlib
-from importlib.resources import files as resource_files
 import re
 import uuid
 from xml.etree import ElementTree as ET
 
-from .design import docx_values
+from .design import asset_dir, docx_values
 from .docx_xml import NS, W, order_properties, register_namespaces
 
 FALLBACKS = {
@@ -22,7 +21,7 @@ FALLBACKS = {
     'code_font': ('Consolas', 'Courier New'),
 }
 
-# Packaged TTF files per Word family, below ``render_data/fonts``, in CT_Font embed order.
+# DesignForge's TTF files per Word family, below its ``assets/fonts``, in CT_Font embed order.
 EMBEDDED_FONTS: dict[str, tuple[tuple[str, str], ...]] = {
     'Inter': (
         ('embedRegular', 'inter/Inter-Regular.ttf'),
@@ -84,7 +83,7 @@ def embed_fonts(members: dict[str, bytes]) -> int:
         return 0
     register_namespaces()
     table = ET.fromstring(members['word/fontTable.xml'])
-    package = resource_files('handbookforge').joinpath('render_data', 'fonts')
+    package = asset_dir('fonts')
     for name in [name for name in members if name.startswith('word/fonts/')]:
         del members[name]
     relationships = []

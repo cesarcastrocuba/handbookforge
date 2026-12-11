@@ -26,8 +26,11 @@ remains unchanged and is not a dependency.
 
 ## Bundled render resources
 
-The toolkit ships third-party files under `src/handbookforge/render_data/` so that builds
-are reproducible. They are not covered by this repository's MIT or CC BY-SA licenses.
+Since toolkit `0.29.0` the fonts, the Typst theme and the DOCX reference below ship in
+[DesignForge](https://github.com/cesarcastrocuba/designforge) (`CF-DEC-005`), which HandbookForge
+installs at a released commit and whose `NOTICE.md` carries the same rows; HandbookForge no longer
+bundles them. The paths below are relative to DesignForge's `src/designforge/assets/`. They are
+not covered by this repository's MIT or CC BY-SA licenses.
 
 | Resource | Version and upstream | License |
 | --- | --- | --- |

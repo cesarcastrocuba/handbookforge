@@ -81,10 +81,10 @@ def stage_theme(workspace: Path) -> dict[str, Any]:
             'toc':True, 'respect-user-color-scheme':True,'canonical-url':True,
             'include-in-header':[{'text':resource('metadata.html').replace('{{light-canvas}}',design.load_tokens()['color']['canvas']['light']).replace('{{dark-canvas}}',design.load_tokens()['color']['canvas']['dark'])}],
             'include-after-body':[{'text':resource('filter.html').replace('{{script}}',resource('filter.js'))},
-                                   {'text':'<script id="handbook-search-palette">'+files('handbookforge').joinpath('render_data/html/search-palette.js').read_text(encoding='utf-8')+'</script>'},
+                                   {'text':'<script id="handbook-search-palette">'+design.asset_text('html/search-palette.js')+'</script>'},
                                    {'text':'<script id="handbook-theme-transition">'+design.theme_transition_js()+'</script>'},
                                    {'text':'<script id="handbook-page-transition">'+design.page_transition_js()+'</script>'},
-                                   {'text':'<script id="handbook-reading-nav">'+files('handbookforge').joinpath('render_data/html/reading-nav.js').read_text(encoding='utf-8')+'</script>'}]}
+                                   {'text':'<script id="handbook-reading-nav">'+design.asset_text('html/reading-nav.js')+'</script>'}]}
 
 
 def hub_source_item(url: str | None = None) -> dict[str, str]:
