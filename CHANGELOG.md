@@ -6,6 +6,10 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-11
+
+The forge commands on CoreForge (`HF-DEC-004`) and series in the catalog (`HF-DEC-005`).
+
 ### Added
 
 - Forge commands on CoreForge `v0.4.0` (`HF-DEC-004`, [docs/forge-commands.md](docs/forge-commands.md)):
