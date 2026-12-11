@@ -8,6 +8,11 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- The forges' common footer (DesignForge `0.4.1`, `DF-DEC-003`; pin moved from `0.3.0`; DesignForge
+  `0.4.1` needs CoreForge `0.8.0`, so that pin moves from `0.7.0`). Every
+  book, the library portal and this site now end with a full-width band in the navbar's surface
+  tone, with a rule on top and the text centred on the navbar width. The portal and forge-site
+  footer's first line is now a bold `.footer-lead`.
 - The site chrome comes from DesignForge `0.3.0` (`designforge.sitechrome`, `DF-DEC-002`; pin
   moved from `0.2.0`): **removed** `site_chrome.py` and its tests, the portal `metadata.html`, the
   stroke icons in `portal_markup`, the table scroll wrappers in `reading_site` and the markup of
