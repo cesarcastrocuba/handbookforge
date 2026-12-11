@@ -45,4 +45,4 @@ jobs:
           test "$(qpdf --version | head -1 | cut -d' ' -f3 | cut -d. -f1)" -ge 11
 
       - name: Run the fast checks
-        run: make check
+        run: make check CHECK_FLAGS=--github

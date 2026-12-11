@@ -69,8 +69,8 @@ not open a pull request.
    make check
    ```
 
-   `make check` validates the descriptor, the reading order, the cross-reference gate and local
-   images. It needs no Quarto. `make full` additionally renders the editions and needs Quarto
+   `make check` validates the descriptor, the reading order, the cross-reference gate, local
+   images and the cross-book lock; `make doctor` says which tools are missing. It needs no Quarto. `make full` additionally renders the editions and needs Quarto
    `1.11.9` and Poppler `pdfinfo`. The build writes its verified directory to `../dist`, outside the
    book repository, because the toolkit refuses an output path inside the source tree; use
    `make build OUTPUT=/an/external/path` to change it.

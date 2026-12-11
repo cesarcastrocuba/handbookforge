@@ -6,6 +6,13 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- Template `1.19.0`: pins HandbookForge `v0.27.0` (`edcdb42`); `make check` runs
+  `handbookforge check` (descriptor, reading order, references and the cross-book lock, one line
+  per step), CI passes `CHECK_FLAGS=--github` for annotations and a short job summary, and new
+  `make doctor` and `make status` targets. README and quickstart say so.
+
 ## [0.27.0] - 2026-12-11
 
 The forge commands on CoreForge (`HF-DEC-004`) and series in the catalog (`HF-DEC-005`).
