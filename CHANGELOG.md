@@ -13,7 +13,6 @@ semantic versioning once the toolkit is published.
   stroke icons in `portal_markup`, the table scroll wrappers in `reading_site` and the markup of
   `stars.source_item`/`compact` (`stars` keeps the star fetch and the display threshold). The
   generated HTML is unchanged.
-
 - The generic web utilities come from CoreForge `v0.7.0` (`CF-DEC-005`; pin moved from `v0.4.0`)
   and the local copies are deleted: `handbookforge.site_check` only forwards to
   `coreforge site-check` (kept for pinned book and hub workflows; the HandbookForge site's own
