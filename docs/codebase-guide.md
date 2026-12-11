@@ -66,8 +66,10 @@ directory override, default the packaged schemas).
 | `version` | `__init__.py` | Prints the toolkit version |
 
 Three modules are also run directly with `python -m`: `handbookforge.catalog_verification` (the
-online release gate), `handbookforge.portal` and `handbookforge.site_check` (requests every
-local asset of a deployed site).
+online release gate), `handbookforge.portal` and `handbookforge.site_check`, which forwards to
+CoreForge's `coreforge site-check` (requests every local asset of a deployed site) until the
+template and the hub call that command. The portal's `llms.txt`, `robots.txt`, sitemap dates,
+JSON-LD and `og:url`/`og:type` are written with `coreforge.site` (`CF-DEC-005`).
 
 ## Main execution flow: `build-book`
 

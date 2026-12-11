@@ -1,4 +1,7 @@
-"""Deployed-site check: a page whose stylesheet is not served must fail the check."""
+"""``handbookforge.site_check`` forwards to ``coreforge site-check`` (CF-DEC-005).
+
+The check itself is tested in CoreForge; these tests keep the old entry point honest for the
+pinned book and hub workflows that still call it."""
 
 from __future__ import annotations
 
@@ -9,19 +12,12 @@ import sys
 import tempfile
 import threading
 import unittest
-from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import support  # noqa: E402,F401
 
-from handbookforge.site_check import (  # noqa: E402
-    SiteCheckError,
-    check_site,
-    local_assets,
-    main,
-    missing_assets,
-)
+from handbookforge.site_check import main  # noqa: E402
 
 PAGE = """<!doctype html><html><head>
 <link rel="stylesheet" href="assets/site.css">
@@ -56,52 +52,18 @@ class DeployedSiteCheckTests(unittest.TestCase):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.url = f"http://127.0.0.1:{server.server_address[1]}/"
 
-    def test_only_same_origin_assets_are_collected_once(self) -> None:
-        self.assertEqual(
-            local_assets("https://example.org/book/", PAGE),
-            [
-                "https://example.org/book/assets/site.css",
-                "https://example.org/book/assets/site.js",
-                "https://example.org/book/assets/logo.svg",
-            ],
-        )
-
     def test_a_complete_site_passes(self) -> None:
-        self.assertEqual(missing_assets(self.url, [""]), (3, []))
         self.assertEqual(main([self.url, "--attempts", "1"]), 0)
 
-    def test_an_asset_that_is_not_served_fails_and_is_named(self) -> None:
+    def test_an_asset_that_is_not_served_fails(self) -> None:
         (self.site / "assets" / "site.css").unlink()
-        count, failures = missing_assets(self.url, [""])
-        self.assertEqual(count, 3)
-        self.assertEqual(failures, [f"404 {self.url}assets/site.css (loaded by {self.url})"])
         self.assertEqual(main([self.url, "--attempts", "1"]), 1)
 
     def test_a_missing_page_fails(self) -> None:
-        self.assertEqual(missing_assets(self.url, ["design.html"]), (0, [f"404 {self.url}design.html"]))
-
-    def test_it_retries_a_bounded_number_of_times(self) -> None:
-        (self.site / "assets" / "site.js").unlink()
-        with patch("handbookforge.site_check.time.sleep") as sleep:
-            count, failures = check_site(self.url, [""], attempts=3, wait=7)
-        self.assertEqual(len(failures), 1)
-        self.assertEqual([call.args for call in sleep.call_args_list], [(7,), (7,)])
-
-    def test_a_deployment_that_appears_later_passes(self) -> None:
-        missing = self.site / "assets" / "site.js"
-        missing.unlink()
-        with patch("handbookforge.site_check.time.sleep", side_effect=lambda _: missing.write_text("x")):
-            self.assertEqual(check_site(self.url, [""], attempts=2, wait=1), (3, []))
+        self.assertEqual(main([self.url, "--page", "design.html", "--attempts", "1"]), 1)
 
     def test_plain_http_is_refused_except_on_loopback(self) -> None:
-        with self.assertRaises(SiteCheckError):
-            missing_assets("http://example.org/", [""])
         self.assertEqual(main(["http://example.org/", "--attempts", "1"]), 2)
-
-    def test_at_least_one_attempt_is_required(self) -> None:
-        with self.assertRaises(SiteCheckError):
-            check_site(self.url, [""], attempts=0)
-
 
 if __name__ == "__main__":
     unittest.main()
