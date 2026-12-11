@@ -14,7 +14,7 @@ dependencies = [
   "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@c898c25f87892e173887d4ed7a19f19de2e39892", # v0.7.0
   # The Handbook look: tokens, stylesheets, scripts, fonts, DOCX and Typst references
   # (CoreForge CF-DEC-005), pinned to a DesignForge release commit.
-  "designforge @ git+https://github.com/cesarcastrocuba/designforge@0074b6a9ddb9c683f117d680ca3fae8e94814e59", # v0.3.0
+  "designforge @ git+https://github.com/cesarcastrocuba/designforge@96c541543eb42607bf930651bcad70f6f3f74ee9", # v0.4.0
   "jsonschema>=4.10,<5",
   "PyYAML>=6.0,<7",
 ]
