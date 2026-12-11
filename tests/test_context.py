@@ -183,8 +183,8 @@ class IntegrationTests(unittest.TestCase):
             root = Path(tmp)
             write_book(root)
             result, steps = forge.check(root)
-        self.assertEqual([s.command for s in steps][-1], "context")
-        [problem] = steps[-1].problems
+        [step] = [s for s in steps if s.command == "context"]
+        [problem] = step.problems
         self.assertEqual(problem.severity, Severity.WARNING)
         self.assertEqual(problem.file, "manuscript/appendices/glossary.qmd")
 

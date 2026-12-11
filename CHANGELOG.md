@@ -8,6 +8,13 @@ semantic versioning once the toolkit is published.
 
 ### Added
 
+- `handbookforge diagrams` renders a book's Graphviz figures (`assets/diagrams/src/*.dot`) with
+  DiagramForge `0.2.0` (`1cbc147`, new dependency, `DG-DEC-002`), and `handbookforge check` gets a
+  `diagrams` step that verifies them against `render-manifest.json` without Graphviz. A new book
+  gets the `transparent` style (readable on the light and dark site themes and the PDF page); the
+  existing books keep the `classic` style, byte-identical to their `scripts/render_diagrams.py`,
+  which they can now delete ([docs/book-diagrams.md](docs/book-diagrams.md)).
+
 - A "Forge Platform" link (DesignForge `sitechrome.PLATFORM_LINK`) in the header and phone drawer
   of the library and HandbookForge sites, and in every book's header at its next build: it goes
   right after "Handbook Hub", with no `_quarto.yml` change (`PLAT-DEC-006`).
