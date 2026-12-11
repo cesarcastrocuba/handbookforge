@@ -8,6 +8,8 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- The SDLC baseline callers (`hygiene.yml`, `code.yml` and the template's `hygiene.yml` and `content.yml`) pin CoreForge `0.11.0`: the workflow lint job checks the technical stack (`CF-DEC-007`), and `code.yml` adds the "Minimum Python" job (compile and import on Python 3.11).
+
 - The forges' common footer (DesignForge `0.4.1`, `DF-DEC-003`; pin moved from `0.3.0`; DesignForge
   `0.4.1` needs CoreForge `0.8.0`, so that pin moves from `0.7.0`). Every
   book, the library portal and this site now end with a full-width band in the navbar's surface
