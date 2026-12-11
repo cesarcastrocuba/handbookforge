@@ -2,13 +2,21 @@ TOOLKIT ?= handbookforge
 COMMIT ?= $(shell git rev-parse HEAD)
 OUTPUT ?= ../dist
 BUILD_FLAGS ?=
+CHECK_FLAGS ?=
 
-.PHONY: check full build
+.PHONY: check full build doctor status
 
-# Fast checks: descriptor, reading order and cross-reference gate.
+# Fast checks: descriptor, reading order, cross-reference gate and cross-book lock, with one short
+# report (CI passes CHECK_FLAGS=--github for annotations and a job summary).
 check:
-	$(TOOLKIT) --root . validate-book --full
-	$(TOOLKIT) --root . validate-references book.yaml
+	$(TOOLKIT) --root . check $(CHECK_FLAGS)
+
+# Which tools this machine has (add --build for the build tools) and which HandbookForge is pinned.
+doctor:
+	$(TOOLKIT) doctor
+
+status:
+	$(TOOLKIT) --root . status --online
 
 # Full check: fast checks plus a real seven-file local build. Requires Quarto 1.11.9 and pdfinfo.
 full: check build

@@ -1,6 +1,6 @@
 # Architecture
 
-**Date:** 2026-12-10. **Scope:** the platform at toolkit `0.26.0` (the rename to `handbookforge`, `HF-DEC-002`, and cross-book references, `HF-DEC-003`; `0.24.0` was the first HandbookForge release, `HF-DEC-001`), template `1.18.0` (tagged `template-v1.18.0`, the first to install `handbookforge` by its new name)
+**Date:** 2026-12-11. **Scope:** the platform at toolkit `0.27.0` (the forge commands, `HF-DEC-004`, and catalog series, `HF-DEC-005`; `0.26.0` renamed it to `handbookforge`, `HF-DEC-002`, and added cross-book references, `HF-DEC-003`; `0.24.0` was the first HandbookForge release, `HF-DEC-001`), template `1.19.0` (tagged `template-v1.19.0`: `make check` runs `handbookforge check` with a short CI report)
 and the books listed in `catalog/catalog.json`. Current status lives in
 [`STATUS.md`](../STATUS.md); decisions live in [`decisions.md`](decisions.md).
 
@@ -75,7 +75,7 @@ deliberate upgrade pull request (`docs/template-distribution.md`, `docs/book-upg
 | Book repository | Own canonical Quarto sources, book-specific tests, release workflow and reading site | Copy shared validators, depend on a parent checkout, publish unapproved content |
 | `handbookforge` | Validate book descriptors, profiles, catalog entries, manuscripts and references; build and verify publications; build the portal and reading-site resources | Contain book prose, credentials or hidden network calls |
 | Standard profile `1.1.0` | Declare required editorial elements, labels, placements and exceptions | Encode one book's topic or voice |
-| Template `1.18.0` | Provide a working book repository with CI, release and initialize workflows | Become a second copy of the toolkit |
+| Template `1.19.0` | Provide a working book repository with CI, release and initialize workflows | Become a second copy of the toolkit |
 | Catalog schema `1.3` | List approved books and immutable release pointers, with authors, optional download links and an optional series (`1.3`) | Link to branches, drafts or unverified builds |
 | Portal | Render a static Quarto discovery site from the catalog | Host canonical content or mutate release assets |
 
