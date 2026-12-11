@@ -133,7 +133,7 @@ class ChapterHeaderBrowserTests(unittest.TestCase):
         cls.temp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.temp.cleanup)
         root = Path(cls.temp.name)
-        render = support.TOOLS_ROOT / "src/handbookforge/render_data"
+        render = support.ASSETS
         (root / "tokens.css").write_text(design.book_theme_css(), encoding="utf-8")
         (root / "handbook.css").write_text(design.book_layout_css(), encoding="utf-8")
         (root / "reading.css").write_text(design.reading_css(), encoding="utf-8")

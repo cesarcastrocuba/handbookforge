@@ -202,7 +202,7 @@ class ReadingSiteTests(unittest.TestCase):
         self.assertEqual(motion_violations(design.book_layout_css()), [])
         self.assertEqual(motion_violations(design.book_theme_css()), [])
         self.assertEqual(motion_violations(design.portal_layout_css()), [])
-        for path in (support.SRC / 'handbookforge/render_data').rglob('*.css'):
+        for path in [*(support.SRC / 'handbookforge/render_data').rglob('*.css'), *(support.ASSETS / 'html').rglob('*.css'), *(support.ASSETS / 'portal').rglob('*.css')]:
             with self.subTest(stylesheet=path.name):
                 self.assertEqual(motion_violations(path.read_text()), [])
         self.assertEqual(motion_violations('a {transition: color 1s}'), ['transition'])

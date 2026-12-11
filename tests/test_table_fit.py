@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+import support
 from handbookforge import design
 from handbookforge.docx_tables import (
     candidates,
@@ -378,7 +379,7 @@ AFTERTEXT
     def test_a_checklist_on_decisions_prints_the_checklist_tint(self):
         # A real compile, not only the source order: the checklist title also
         # contains "Decision", so the wrong branch paints the important tint.
-        package = Path(__file__).resolve().parents[1] / "src/handbookforge/render_data"
+        package = support.ASSETS
         fonts = package / "fonts"
         tokens = design.load_tokens()["callout"]
 
@@ -511,7 +512,7 @@ LEADTEXT
     def test_a_long_callout_stays_whole(self):
         # The real template's callout, not a grep: a long box is unbreakable, so
         # its first and last lines share a page even when it has to move whole.
-        package = Path(__file__).resolve().parents[1] / "src/handbookforge/render_data"
+        package = support.ASSETS
         fonts = package / "fonts"
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
