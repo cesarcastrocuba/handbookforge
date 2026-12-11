@@ -18,6 +18,9 @@ import os
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from designforge.sitechrome import compact
+from designforge.sitechrome import source_item as _source_item
+
 FETCH_VARIABLE = "HANDBOOK_STARS"
 COUNTS_VARIABLE = "HANDBOOK_STAR_COUNTS"
 # A small count reads as an empty room ("★ Star · 0" on every page, audit finding B3): pages show
@@ -139,16 +142,6 @@ def _given_count(repository: str, counts: str | None) -> int | None:
                  if isinstance(name, str) and name.casefold() == wanted), None)
 
 
-def compact(count: int) -> str:
-    """1234 -> "1.2k", 12000 -> "12k", as GitHub shows large counts."""
-
-    if count < 1000:
-        return str(count)
-    if count < 10000:
-        return f"{count / 1000:.1f}".rstrip("0").rstrip(".") + "k"
-    return f"{count // 1000}k"
-
-
 def minimum_shown(environ: Mapping[str, str] | None = None) -> int:
     """The smallest count a page shows; an invalid ``HANDBOOK_STAR_MIN`` keeps the default."""
 
@@ -177,16 +170,11 @@ def label(repository: str, count: int | None) -> str:
 def source_item(href: str, repository: str, count: int | None, text: str = "Source") -> dict[str, str]:
     """The navbar link to the repository, with the star count when it is shown (change 0136).
 
-    One link replaces the former "Source" and "★ Star" pair, which both opened the repository.
-    Quarto parses the text as Markdown: ``.source-link`` lets CSS size the link as a 44 px touch
-    target and ``.star-count`` carries the baked-in count.
+    The markup is DesignForge's (``designforge.sitechrome.source_item``, ``DF-DEC-002``); this
+    adds the display threshold (:func:`shown`).
     """
 
-    count = shown(count)
-    hidden = " on GitHub" if count is None else f" on GitHub, {count} {'star' if count == 1 else 'stars'}"
-    number = "" if count is None else f' [★ {compact(count)}]{{.star-count aria-hidden="true"}}'
-    # Quarto drops a navbar item's aria-label when it has no icon, so the name is visually hidden text.
-    return {"text": f"[{text}]{{.source-link}}[{hidden}]{{.visually-hidden}}{number}", "href": href}
+    return _source_item(href, shown(count), text)
 
 
 GITHUB_SVG = ('<svg class="icon github" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="currentColor">'

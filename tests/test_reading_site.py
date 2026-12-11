@@ -15,7 +15,8 @@ import zlib
 import tinycss2
 import yaml
 import support
-from handbookforge import design, site_chrome
+from designforge import sitechrome as site_chrome
+from handbookforge import design
 from handbookforge.artifact_optimize import png_pixels
 from handbookforge.build import BuildError
 from handbookforge.reading_site import (

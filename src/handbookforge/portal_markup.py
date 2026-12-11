@@ -5,37 +5,12 @@ from importlib.resources import files
 from string import Template
 from typing import Any
 
+from designforge.sitechrome import ICONS, icon  # noqa: F401  (ICONS re-exported)
+
 from . import stars
 
 
-# Stroke icons drawn in currentColor, so they follow both themes and need no icon font: the web
-# font subsets do not carry symbols such as a check mark or a star.
-ICONS = {
-    'check': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    'hash': '<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',
-    'layout': '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 10v10"/>',
-    'shield': '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
-    'pin': '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/>',
-    'design': '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
-    'people': '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.4 5 2.8 5 5.8"/>',
-    'open': '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.7-1.5"/>',
-    'editions': '<rect x="3" y="5" width="11" height="14" rx="1.5"/><path d="M17 7h2.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5H17M7 9h3M7 13h3"/>',
-    'chapter': '<path d="M6 4h9a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2z"/><path d="M9 8h5M9 12h5M9 16h3"/>',
-    'spark': '<path d="M12 3l1.7 4.8L18.5 9.5l-4.8 1.7L12 16l-1.7-4.8L5.5 9.5l4.8-1.7z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/>',
-    'door': '<path d="M5 21V4a1 1 0 0 1 1-1h8v18"/><path d="M14 3l5 2v16l-5 1"/><circle cx="11" cy="12" r="1"/><path d="M3 21h17"/>',
-    'home': '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
-    'pencil': '<path d="M4 20h4L20 8l-4-4L4 16z"/>',
-    'chevron': '<path d="M9 6l6 6-6 6"/>',
-    'download': '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>',
-    'star': '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',
-}
 ICON = re.compile(r'\{\{icon:([a-z]+)\}\}')
-
-
-def icon(name: str) -> str:
-    return ('<svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" '
-            'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
-            + ICONS[name] + '</svg>')
 
 
 def resource(name: str) -> str:

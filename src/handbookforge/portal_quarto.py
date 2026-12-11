@@ -16,7 +16,10 @@ from html import escape
 from typing import Any
 import yaml
 
-from . import design, portal_seo, site_chrome, stars
+from designforge import sitechrome as site_chrome
+from designforge.assets import asset_text
+
+from . import design, portal_seo, stars
 from .artifacts import omit_sitemap_times
 from .portal_catalog import read_catalog
 from .portal_design import design_page
@@ -79,7 +82,7 @@ def stage_theme(workspace: Path) -> dict[str, Any]:
         theme[scheme]=['cosmo',name]
     return {'theme':theme, 'css':[str(path.relative_to(workspace)) for path in sorted(folder.glob('*.css'))],
             'toc':True, 'respect-user-color-scheme':True,'canonical-url':True,
-            'include-in-header':[{'text':resource('metadata.html').replace('{{light-canvas}}',design.load_tokens()['color']['canvas']['light']).replace('{{dark-canvas}}',design.load_tokens()['color']['canvas']['dark'])}],
+            'include-in-header':[{'text':asset_text('portal/metadata.html').replace('{{light-canvas}}',design.load_tokens()['color']['canvas']['light']).replace('{{dark-canvas}}',design.load_tokens()['color']['canvas']['dark'])}],
             'include-after-body':[{'text':resource('filter.html').replace('{{script}}',resource('filter.js'))},
                                    {'text':'<script id="handbook-search-palette">'+design.asset_text('html/search-palette.js')+'</script>'},
                                    {'text':'<script id="handbook-theme-transition">'+design.theme_transition_js()+'</script>'},
