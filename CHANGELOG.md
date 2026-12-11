@@ -6,6 +6,11 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- Template `1.21.0` pins HandbookForge `v0.29.0` (`9e67809`), the release with the shared stack, so
+  books created or upgraded from it start on Python 3.14, CoreForge `0.12.1` and DesignForge `0.4.3`.
+
 ## [0.29.0] - 2026-12-11
 
 ### Changed
@@ -18,8 +23,7 @@ semantic versioning once the toolkit is published.
   `CONTRIBUTING.md` (this repository's and the template's) carries the generated stack block
   (`coreforge stack-docs --write`). Dependabot leaves forge pins (`cesarcastrocuba/*`) to the
   alignment pull requests.
-- Template `1.21.0`: Python 3.14, CoreForge `0.12.1`, the stack block, and the HandbookForge pin
-  and `toolkit` moved to `v0.28.0`.
+- Template `1.21.0` (source): Python 3.14, CoreForge `0.12.1` and the stack block.
 - The SDLC baseline callers pinned CoreForge `0.11.0` on the way: the workflow lint job checks the technical stack (`CF-DEC-007`), and `code.yml` adds the "Minimum Python" job.
 - The forges' common footer (DesignForge `0.4.1`, `DF-DEC-003`; pin moved from `0.3.0`; DesignForge
   `0.4.1` needs CoreForge `0.8.0`, so that pin moves from `0.7.0`). Every

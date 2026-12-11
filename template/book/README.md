@@ -8,7 +8,7 @@ update it in place.
 covers creating the repository from the template, the one-time repository settings, the Initialize
 book workflow, the first release and the catalog listing request, with no prior knowledge assumed.
 
-The template pins HandbookForge toolkit `0.28.0` and standard profile `1.1.0`. It contains no copied
+The template pins HandbookForge toolkit `0.29.0` and standard profile `1.1.0`. It contains no copied
 toolkit source and never imports a parent HandbookForge checkout.
 
 ## Reading the book on GitHub
