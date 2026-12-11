@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 license = { text = "MIT for code; bundled schemas, profiles, fonts and render data keep the licenses in NOTICE.md" }
 dependencies = [
   # The shared forge model and helpers (CoreForge CF-DEC-002), pinned to a release commit.
-  "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@c0e1824baba7b5d2fd13911384ac2f48f5d4b4f3", # v0.4.0
+  "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@c898c25f87892e173887d4ed7a19f19de2e39892", # v0.7.0
   # The Handbook look: tokens, stylesheets, scripts, fonts, DOCX and Typst references
   # (CoreForge CF-DEC-005), pinned to a DesignForge release commit.
   "designforge @ git+https://github.com/cesarcastrocuba/designforge@b21974425ba02c8579cb9d4c4884bf58fdd2b6d6", # v0.2.0

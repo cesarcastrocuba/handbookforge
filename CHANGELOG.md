@@ -8,6 +8,14 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- The generic web utilities come from CoreForge `v0.7.0` (`CF-DEC-005`; pin moved from `v0.4.0`)
+  and the local copies are deleted: `handbookforge.site_check` only forwards to
+  `coreforge site-check` (kept for pinned book and hub workflows; the HandbookForge site's own
+  `verify` job calls `coreforge site-check`); the portal's `llms.txt` is written with
+  `coreforge.site.llms_txt` (the Context links now carry a short note instead of a paragraph);
+  `portal_seo` uses `coreforge.site` for JSON-LD, `og:url`/`og:type`, `robots.txt` and sitemap
+  stamping (JSON-LD keys are now sorted and the sitemap is indented); `hidden_site_paths` comes
+  from `coreforge.site`.
 - The look comes from DesignForge `0.2.0` (`CF-DEC-005`): `handbookforge.design` re-exports
   `designforge.design`, and the staged render resources, the DOCX font embedding and the portal
   scripts read DesignForge's packaged assets. **Removed** from HandbookForge: `design/tokens.json`,

@@ -15,7 +15,7 @@ from unittest.mock import patch
 import support
 from html_support import Document
 from handbookforge import design
-from handbookforge.artifacts import hidden_site_paths
+from coreforge.site import hidden_site_paths
 from handbookforge.catalog import ASSET_FILES
 from handbookforge.portal import CATEGORIES, FORGE_SITE_URL, FORMATS, HUB_URL, build_portal
 from handbookforge.portal_catalog import read_catalog
