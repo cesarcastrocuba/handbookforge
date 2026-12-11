@@ -18,11 +18,11 @@ the parts and the book repositories fit together.
 
 | For | You need |
 | --- | --- |
-| The checks (`make check`, `make full`) | Git, Python 3.11 or later with `venv` and `pip`, `make` |
+| The checks (`make check`, `make full`) | Git, Python 3.14 or later with `venv` and `pip`, `make` |
 | Building a book edition (`build-book`) | Also Quarto at the version the template pins, Poppler `pdfinfo` and qpdf 11 or later; LibreOffice Writer for `--require-page-numbers` |
 | The portal | Quarto |
 
-Ubuntu 24.04 with Python 3.12 is the tested platform; macOS runs in the weekly `clean-clone` matrix.
+Ubuntu 24.04 with Python 3.14 is the tested platform; macOS runs in the weekly `clean-clone` matrix.
 Platform notes are in [`setup.md`](setup.md).
 
 ## Local setup and checks

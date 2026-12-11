@@ -8,6 +8,8 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    ignore:
+      - dependency-name: "cesarcastrocuba/*"
     groups:
       actions:
         patterns: ["*"]

@@ -19,11 +19,11 @@ jobs:
   code:
     permissions:
       contents: read
-    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-code.yml@a8d5c9485108c8bdeadc16af3aa26fd62b7f601f # v0.11.0
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-code.yml@abc4600ef57a4b1514db5261de22c5851882282d # v0.12.1
     with:
       enforce: true
       install: python -m pip install -r requirements-dev.txt
-      # Installs on the stack's minimum Python (3.11) and runs this; see CoreForge sdlc/README.md.
+      # Installs on the stack's minimum Python (3.14) and runs this; see CoreForge sdlc/README.md.
       minimum-python-command: python -m compileall -q src && python -c "import handbookforge.cli"
       ruff-select: E4,E7,E9,F
       ruff-paths: src tests scripts
