@@ -1,4 +1,4 @@
-# Forge commands: `check`, `doctor`, `status`, `release-check`, `release` and `upgrade`
+# Forge commands: `check`, `doctor`, `status`, `release`, `upgrade`, `new-book` and `retire-book`
 
 **Status:** Implemented in `0.27.0` (`HF-DEC-004`), on CoreForge `v0.4.0`
 ([forge contract](https://github.com/cesarcastrocuba/coreforge/blob/main/docs/contract.md)).
@@ -21,6 +21,8 @@ handbookforge release 1.2.0
 handbookforge release 1.2.0 --dispatch --catalog
 handbookforge upgrade --dry-run
 handbookforge upgrade --to v0.27.0
+handbookforge new-book --title "Security Architecture Handbook" --author "Name" --summary "A vendor-neutral guide." --category security --key SEC --hub ../handbooks-hub
+handbookforge --root ../handbooks-hub retire-book my-handbook --reason "Superseded by the second edition." --dry-run
 ```
 
 ## Output and exit codes
@@ -92,3 +94,32 @@ pin line (also from the old `handbook-toolkit` name), the `HandbookForge vX.Y.Z 
 above it and `toolkit:` in `book.yaml`. `--dry-run` reports the change without writing it. It does not
 install anything or change workflows: install the new pin, run `make check`, compare with the
 template's release notes in [book-upgrade.md](book-upgrade.md) and open a pull request.
+
+## `new-book`
+
+Starts a book. From the title it derives the book identifier and catalog slug in natural word order
+(`security-architecture-handbook`) and the repository name `handbook-<topic>`
+(`handbook-security-architecture`, hub `HUB-DEC-043`). It checks the cross-book key (1-8 capitals
+and digits, not already in the registry), the category, the summary (at most 280 characters;
+longer than 160 is a warning because the library home shows 160) and, with `--hub`, that the slug is
+not in the catalog. Without `--create` it changes nothing and lists the steps. With `--create`
+(`GH_TOKEN`), it:
+
+1. creates the repository from the `handbooks-template` mirror (public unless `--private`);
+2. starts its `initialize-book` workflow with the title, identifier, author, summary and category;
+3. with `--hub`, adds the key to the hub checkout's `catalog/xref-books.yaml` as a draft
+   (`repository`, `ref: main`, `reading_url`), for a hub pull request.
+
+Then turn on GitHub Pages (GitHub Actions) and run CoreForge's `repo-settings.sh` for the new
+repository; both need the repository owner. When the book is first listed, its registry entry
+becomes `slug: <catalog slug>`.
+
+## `retire-book SLUG`
+
+Run in a `handbooks-hub` checkout (`--root`). It removes the book's catalog entry; keeps its
+cross-book key resolvable by turning it into a draft entry at the last listed release (`ref`, the
+release's `source` bundle, `retired: <date>`), because keys are never reused and other books may cite
+it; and writes the next change record under `sdd/changes/` with the reason. Update `STATUS.md` and
+`CHANGELOG.md` and open a hub pull request: the Owner approves every withdrawal. Release files and
+reading sites are not touched; deleting a defective release's files is a separate, later step.
+`--dry-run` reports the change without writing it.

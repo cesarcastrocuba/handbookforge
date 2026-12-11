@@ -242,7 +242,17 @@ def command_forge(args: argparse.Namespace) -> int:
 
     root = Path(args.root).resolve()
     steps = None
-    if args.command == "check":
+    if args.command in {"new-book", "retire-book"}:
+        from . import lifecycle
+
+        if args.command == "new-book":
+            result = lifecycle.new_book(title=args.title, author=args.author, summary=args.summary,
+                                        category=args.category, key=args.key, owner=args.owner, repo=args.repo,
+                                        private=args.private, create=args.create,
+                                        hub=Path(args.hub).resolve() if args.hub else None)
+        else:
+            result = lifecycle.retire_book(root, args.slug, reason=args.reason, write=not args.dry_run)
+    elif args.command == "check":
         result, steps = forge.check(root)
     elif args.command == "doctor":
         result = forge.doctor(build=args.build)
@@ -421,6 +431,22 @@ def build_parser() -> argparse.ArgumentParser:
     release.add_argument("--catalog", action="store_true",
                          help="after a successful final release, start the hub's catalog-update (implies --wait)")
     release.add_argument("--offline", action="store_true", help="skip the remote tag and branch checks")
+    new_book = forge_command("new-book", "create a book repository from the template and register its key")
+    new_book.add_argument("--title", required=True, help="book title, such as 'Security Architecture Handbook'")
+    new_book.add_argument("--author", required=True, help="author or copyright holder")
+    new_book.add_argument("--summary", required=True, help="catalog summary (at most 280 characters, 160 shown)")
+    new_book.add_argument("--category", required=True, help="primary catalog category, such as security")
+    new_book.add_argument("--key", required=True, help="cross-book key, such as SEC")
+    new_book.add_argument("--owner", default="cesarcastrocuba", help="GitHub owner of the new repository")
+    new_book.add_argument("--repo", help="repository name (default: handbook-<topic> from the title)")
+    new_book.add_argument("--private", action="store_true", help="create a private repository")
+    new_book.add_argument("--create", action="store_true",
+                          help="create the repository and start initialize-book (needs GH_TOKEN)")
+    new_book.add_argument("--hub", help="handbooks-hub checkout whose registry gets the draft key")
+    retire = forge_command("retire-book", "in a hub checkout: remove a book from the catalog, keep its key")
+    retire.add_argument("slug", help="catalog slug of the book")
+    retire.add_argument("--reason", required=True, help="why the book leaves the catalog")
+    retire.add_argument("--dry-run", action="store_true", help="report the change without writing it")
     upgrade = forge_command("upgrade", "move requirements.txt and book.yaml to a HandbookForge release")
     upgrade.add_argument("--to", help="release tag such as v0.27.0 (default: the latest)")
     upgrade.add_argument("--dry-run", action="store_true", help="report the change without writing it")

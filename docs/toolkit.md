@@ -2,7 +2,7 @@
 
 The shared, versioned Python package for handbook repositories. It validates the contracts that
 books and the catalog must honour. It contains no book prose. Only `xref lock`, `xref check --online`,
-`status --online`, `release-check`, `release` and `upgrade` reach the network.
+`status --online`, `release-check`, `release`, `upgrade` and `new-book --create` reach the network.
 
 ## Install
 
@@ -37,6 +37,7 @@ handbookforge doctor --build
 handbookforge status --online
 handbookforge release-check 1.2.0
 handbookforge upgrade --dry-run
+handbookforge --root ../handbooks-hub retire-book my-handbook --reason "Superseded." --dry-run
 # local publication build; does not publish
 handbookforge build-book --repo /path/to/book --commit <FULL_SHA> --output /external/release --mode chapter
 ```
