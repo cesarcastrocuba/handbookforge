@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate the self-hosted WOFF2 fonts from the committed TTF files.
 
-The toolkit ships two font families under ``render_data/fonts/``: Inter (text and display) and
+DesignForge ships two font families under ``assets/fonts/``: Inter (text and display) and
 JetBrains Mono (code), both under the SIL Open Font License 1.1. The OFL requires a modified font
 with a Reserved Font Name to be renamed, and its copyright and license to travel with every copy.
 Neither family declares a Reserved Font Name.
@@ -28,10 +28,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from designforge.assets import asset_dir
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
-FONT_DIR = Path(__file__).resolve().parents[1] / "src/handbookforge/render_data/fonts"
+# The fonts ship in DesignForge (CF-DEC-005); run this against an editable DesignForge checkout.
+FONT_DIR = Path(str(asset_dir("fonts")))
 UNICODES = [
     *range(0x0000, 0x0100),
     *range(0x0100, 0x0180),

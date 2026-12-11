@@ -43,10 +43,10 @@ class RenderResourceTests(unittest.TestCase):
         missing = sorted(name for name in files
                          if not any(fnmatch.fnmatch(name, pattern) for pattern in patterns))
         self.assertEqual(missing, [])
-        self.assertIn("render_data/html/table-scrollers.js", files)
-        self.assertIn("render_data/html/reading-nav.js", files)
-        self.assertIn("render_data/html/theme-transition.js", files)
-        self.assertIn("render_data/html/page-transition.js", files)
+        self.assertIn("render_data/filters/table-layout.lua", files)
+        # The look ships in DesignForge, not here (CF-DEC-005).
+        for folder in ("html", "fonts", "docx", "typst"):
+            self.assertFalse((package / "render_data" / folder).exists(), folder)
 
     def test_resources_load_from_zip_outside_checkout(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -174,7 +174,7 @@ class RenderResourceTests(unittest.TestCase):
 class RoundedTableTests(unittest.TestCase):
     def test_rounded_print_table_keeps_all_rows_and_repeated_headers(self):
         from handbookforge import design
-        theme = (support.SRC / 'handbookforge/render_data/typst/handbook-typst.typ').read_text()
+        theme = (support.ASSETS / 'typst/handbook-typst.typ').read_text()
         with tempfile.TemporaryDirectory() as folder:
             stage_render_resources(Path(folder) / 'handbook-render')
             source = Path(folder) / 'long-table.typ'
@@ -184,7 +184,7 @@ class RoundedTableTests(unittest.TestCase):
   ..range(100).map(n => ([#n], [A repeated row that must split across pages.])).flatten())
 ''')
             result = subprocess.run(['quarto', 'typst', 'compile', '--font-path',
-                                     str(support.SRC / 'handbookforge/render_data/fonts'), str(source)],
+                                     str(support.ASSETS / 'fonts'), str(source)],
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run(['pdftotext', '-layout', str(source.with_suffix('.pdf')), '-'],
