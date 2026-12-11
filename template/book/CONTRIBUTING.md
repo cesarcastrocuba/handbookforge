@@ -6,8 +6,8 @@ Owner reviews and merges. See [`AGENTS.md`](AGENTS.md) for roles and rules.
 ## Repository checks
 
 Besides this repository's own checks, every pull request runs the `hygiene` workflow, the common
-tier of the [SDLC baseline](https://github.com/cesarcastrocuba/handbookforge/blob/main/sdlc/README.md)
-shipped by HandbookForge:
+tier of the [SDLC baseline](https://github.com/cesarcastrocuba/coreforge/blob/main/sdlc/README.md)
+shipped by CoreForge:
 
 - the branch is named `<type>/<topic>` (for example `fix/broken-link` or `content/chapter-5`) and the
   pull request title is a Conventional Commit (for example `fix(ch05): correct the latency figure`);
@@ -16,6 +16,14 @@ shipped by HandbookForge:
 - a secret scan of the whole history (gitleaks);
 - spelling (typos), with this repository's exceptions in `_typos.toml`.
 
-The workflow reports findings as warnings until it is switched to `enforce: true`. Dependabot keeps
-the pinned actions current, and [`SECURITY.md`](SECURITY.md) explains how to report a
-vulnerability.
+It also runs the `content` workflow, the content tier: Markdown lint (markdownlint-cli2) and an
+offline link and anchor check (lychee) of the repository documentation, Ruff on helper scripts, and
+a build of the edition preview whose HTML is link-checked offline and uploaded as the
+`content-preview` artifact.
+
+A weekly scheduled run of `content` also checks external URLs; list any that must be skipped in
+`.lycheeignore`.
+
+Both workflows report findings as warnings until they are switched to `enforce: true`.
+Dependabot keeps the pinned actions current, and [`SECURITY.md`](SECURITY.md) explains how to
+report a vulnerability.

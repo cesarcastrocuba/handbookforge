@@ -332,11 +332,12 @@ class TemplateTests(unittest.TestCase):
 
 
 class TemplateWorkflowTests(unittest.TestCase):
-    def test_all_five_workflows_exist(self) -> None:
+    def test_all_six_workflows_exist(self) -> None:
         names = {path.name for path in TEMPLATE_WORKFLOWS.glob("*.yml")}
         self.assertEqual(
             names,
-            {"ci.yml", "release.yml", "initialize-book.yml", "template-release.yml", "hygiene.yml"},
+            {"ci.yml", "release.yml", "initialize-book.yml", "template-release.yml", "hygiene.yml",
+             "content.yml"},
         )
 
     def test_template_release_runs_only_in_the_template_mirror(self) -> None:
