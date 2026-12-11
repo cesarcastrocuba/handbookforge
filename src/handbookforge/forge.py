@@ -74,7 +74,8 @@ def _location(location: str, root: Path | None) -> str | None:
     return location
 
 
-def to_problems(check: CheckResult, code: str | None = None, root: Path | None = None) -> list[Problem]:
+def to_problems(check: CheckResult, code: str | None = None, root: Path | None = None,
+                severity: Severity = Severity.ERROR) -> list[Problem]:
     """HandbookForge ``Issue(location, message)`` as CoreForge problems of one check.
 
     The code is the check's label (its file name for file checks); a location under ``root``
@@ -82,7 +83,7 @@ def to_problems(check: CheckResult, code: str | None = None, root: Path | None =
     """
 
     name = code or _code(check.label)
-    return [Problem(name, issue.message, Severity.ERROR, file=_location(issue.location, root))
+    return [Problem(name, issue.message, severity, file=_location(issue.location, root))
             for issue in check.issues]
 
 
@@ -294,6 +295,7 @@ def release_check(root: Path, version: str, *, online: bool = True, runner: Runn
     except (OSError, subprocess.SubprocessError) as exc:
         result.add("git-unavailable", str(exc), Severity.WARNING)
     from .books import validate_book
+    from .context import context_problems
     from .crossbook import check_book
     from .validation import load_schema_source
 
@@ -440,6 +442,7 @@ def check(root: Path) -> tuple[Result, list[Result]]:
     """
 
     from .books import validate_book
+    from .context import context_problems
     from .crossbook import check_book
     from .references import validate_references
     from .validation import load_schema_source
@@ -461,6 +464,14 @@ def check(root: Path) -> tuple[Result, list[Result]]:
             step.extend(to_problems(run(), name, root))
         steps.append(step)
         combined.extend(step.problems)
+    # Book card and chapter summaries (HF-DEC-006): what would come out empty is a warning.
+    step = Result(command="context", product=PRODUCT)
+    if steps[0].ok:
+        step.extend(to_problems(context_problems(root), "context", root, severity=Severity.WARNING))
+    else:
+        step.add("skipped", "not run: the descriptor or reading order has errors", Severity.INFO)
+    steps.append(step)
+    combined.extend(step.problems)
     combined.data["checks"] = [{"command": s.command, "ok": s.ok, "counts": s.counts()} for s in steps]
     return combined, steps
 
