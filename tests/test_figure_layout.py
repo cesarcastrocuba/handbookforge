@@ -1,7 +1,10 @@
 """Synthetic raster metadata and staging protections."""
 
 from pathlib import Path
-import struct, tempfile, unittest, zlib
+import struct
+import tempfile
+import unittest
+import zlib
 from handbookforge.figure_layout import (
     RasterSize,
     figure_width,

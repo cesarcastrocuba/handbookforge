@@ -5,15 +5,11 @@ import shutil
 import sys
 import tempfile
 import unittest
-import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import support
 from handbookforge.build_staging import (
     _appendix_letter,
-    _count_tables,
-    _is_unnumbered,
     _prepare_render,
     _render_config,
     _strip_heading_number,

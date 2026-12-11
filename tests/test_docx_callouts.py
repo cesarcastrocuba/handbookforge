@@ -92,7 +92,7 @@ class CalloutBoxTests(unittest.TestCase):
         # moved with it and left an empty line at the top of the page (Owner Word
         # check 2026-11-25: after Table 1.5 and Figure 2.1).
         body = ET.Element(W + "body")
-        text = paragraph(body, "A short paragraph before the decision.")
+        paragraph(body, "A short paragraph before the decision.")
         title = paragraph(body, "Decision & Trade-off", "CalloutImportantTitle")
         inner = ET.SubElement(body, W + "tbl")
         ET.SubElement(ET.SubElement(inner, W + "tblPr"), W + "tblLook", {W + "firstRow": "1"})
@@ -160,8 +160,8 @@ class CalloutBoxTests(unittest.TestCase):
         body = ET.Element(W + "body")
         data_table(body)  # a candidate, so the normal measured path runs
         cell = callout_table(body)
-        title = paragraph(cell, "Common Pitfall", "CalloutWarningTitle")
-        body_text = paragraph(cell, "A warning.")
+        paragraph(cell, "Common Pitfall", "CalloutWarningTitle")
+        paragraph(cell, "A warning.")
         data_table(cell, "TablePlain", keep_first=True)
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "book.docx"

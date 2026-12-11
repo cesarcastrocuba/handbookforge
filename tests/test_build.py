@@ -482,8 +482,6 @@ class MarkdownEditionTests(unittest.TestCase):
         self.assertIn("| Content license | CC BY-SA 4.0 |", header)
 
 
-WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
-W = "{%s}" % WORD_NS
 
 
 class DocxHelperTests(unittest.TestCase):

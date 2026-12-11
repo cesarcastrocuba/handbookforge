@@ -6,7 +6,6 @@ from unittest.mock import patch
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
-import support
 from handbookforge.build_types import BuildError
 from handbookforge.docx_fields import Entry, cached_field, cached_links
 from handbookforge.docx_pages import (ConvergenceError, Section, cache_page_numbers,

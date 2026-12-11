@@ -2,7 +2,7 @@ name: content
 
 # The content tier of the SDLC baseline, for the template, the books and the case sites.
 # Source: https://github.com/cesarcastrocuba/coreforge/blob/main/sdlc/README.md
-# Dependabot keeps the pinned commit current. Set `enforce: true` once the documentation is clean.
+# Dependabot keeps the pinned commit current. Findings fail the job (`enforce: true`).
 #
 # This book also builds the edition preview on every pull request; its HTML is link-checked offline
 # and uploaded as the `content-preview` artifact.
@@ -30,7 +30,7 @@ jobs:
       contents: read
     uses: cesarcastrocuba/coreforge/.github/workflows/reusable-content.yml@3af830b01d5aad9caff9a50a026d723b8d0b5948 # v0.6.0
     with:
-      enforce: false
+      enforce: true
       external-links: ${{ github.event_name == 'schedule' }}
       quarto-version: "1.11.9"
       apt-packages: "qpdf poppler-utils libreoffice-writer unzip"

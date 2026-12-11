@@ -2,7 +2,7 @@ name: hygiene
 
 # The common tier of the SDLC baseline, shared by every repository of the project.
 # Source: https://github.com/cesarcastrocuba/coreforge/blob/main/sdlc/README.md
-# Dependabot keeps the pinned commit current. Set `enforce: true` once the repository is clean.
+# Dependabot keeps the pinned commit current. Findings fail the job (`enforce: true`).
 on:
   pull_request:
   push:
@@ -22,4 +22,4 @@ jobs:
       contents: read
     uses: cesarcastrocuba/coreforge/.github/workflows/reusable-hygiene.yml@7137400c1b4a8d0d9fca6a05e1feee56f6b2da2f # v0.3.0
     with:
-      enforce: false
+      enforce: true

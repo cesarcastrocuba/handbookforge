@@ -2,7 +2,7 @@ name: code
 
 # The code tier of the SDLC baseline, shipped by CoreForge:
 # https://github.com/cesarcastrocuba/coreforge/blob/main/sdlc/README.md
-# Report-only (enforce: false) until the findings in its job summary are fixed.
+# Findings fail the job (`enforce: true`).
 on:
   pull_request:
   push:
@@ -21,7 +21,7 @@ jobs:
       contents: read
     uses: cesarcastrocuba/coreforge/.github/workflows/reusable-code.yml@c0e1824baba7b5d2fd13911384ac2f48f5d4b4f3 # v0.4.0
     with:
-      enforce: false
+      enforce: true
       install: python -m pip install -r requirements-dev.txt
       ruff-select: E4,E7,E9,F
       ruff-paths: src tests scripts

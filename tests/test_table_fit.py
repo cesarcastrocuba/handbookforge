@@ -1,7 +1,12 @@
 """Native Typst measurement and Word keep chains."""
 
 from pathlib import Path
-import json, re, shutil, subprocess, tempfile, unittest
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
 import xml.etree.ElementTree as ET
 from handbookforge import design
 from handbookforge.docx_tables import (

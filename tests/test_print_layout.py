@@ -3,13 +3,9 @@
 import unittest
 
 from handbookforge.print_layout import (
-    DEFAULT_RUNNING_HEADER,
     document_control_table,
-    edition_date,
-    edition_fields,
     heading_levels,
     inject_document_control,
-    license_label,
     toc_depth,
     typst_book_data,
     typst_front,
