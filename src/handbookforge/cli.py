@@ -190,6 +190,32 @@ def command_design_preview(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_context(args: argparse.Namespace) -> int:
+    from .build_types import BuildError
+    from . import context
+    from .crossbook import DEFAULT_CATALOG, DEFAULT_REGISTRY
+
+    try:
+        if args.context_command == "book":
+            root = Path(args.root).resolve()
+            output = Path(args.output) if args.output else root / context.DEFAULT_OUTPUT
+            result = context.book_context(root, output, offline=args.offline,
+                                          registry=args.registry or DEFAULT_REGISTRY,
+                                          catalog=args.catalog or DEFAULT_CATALOG)
+            for issue in result.issues:
+                print(f"CONTEXT WARNING: {issue}", file=sys.stderr)
+            print(f"CONTEXT: wrote {context.CARD_NAME}, {context.SUMMARIES_MD} and "
+                  f"{context.SUMMARIES_JSON} to {output}")
+            return 0
+        slugs = context.library_site(args.catalog or DEFAULT_CATALOG, args.registry or DEFAULT_REGISTRY,
+                                     Path(args.site))
+        print(f"CONTEXT: {len(slugs)} book(s) in {Path(args.site) / 'context'}: {', '.join(slugs)}")
+        return 0
+    except (BuildError, OSError, ValueError, KeyError) as error:
+        print(f"CONTEXT: FAILED: {error}", file=sys.stderr)
+        return 1
+
+
 def command_xref(args: argparse.Namespace) -> int:
     from .build_types import BuildError
     from . import crossbook
@@ -405,6 +431,22 @@ def build_parser() -> argparse.ArgumentParser:
                                  help="also report targets that moved since the lock was written")
             command.add_argument("--strict", action="store_true", help="with --online, fail on drift")
     xref.set_defaults(func=command_xref)
+
+    context_parser = subparsers.add_parser(
+        "context", help="book card and chapter summaries extracted from the manuscript (HF-DEC-006)")
+    context_commands = context_parser.add_subparsers(dest="context_command", required=True)
+    context_book = context_commands.add_parser(
+        "book", help="write book-card.md and the chapter summaries of this book (default _build/context)")
+    context_book.add_argument("--output", help="directory to write (default: _build/context, ignored by Git)")
+    context_book.add_argument("--offline", action="store_true",
+                              help="skip the registry and catalog: no key, edition or series")
+    context_library = context_commands.add_parser(
+        "library", help="write context/<slug>/ for every catalog book into a built library site")
+    context_library.add_argument("--site", required=True, help="the built portal directory (gets context/)")
+    for command in (context_book, context_library):
+        command.add_argument("--registry", default=None, help="book registry URL or path")
+        command.add_argument("--catalog", default=None, help="library catalog URL or path")
+    context_parser.set_defaults(func=command_context)
 
     def forge_command(name: str, text: str) -> argparse.ArgumentParser:
         command = subparsers.add_parser(name, help=text)
