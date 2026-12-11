@@ -19,6 +19,7 @@ subtitle: "A person approves every step that matters"
 <li class="role-reviewer"><span class="stop-dot" aria-hidden="true">{{icon:people}}</span><span class="step-title">Review</span><span class="step-text">A reviewer who did not prepare the change checks it.</span><span class="step-meta">Reviewer</span></li>
 <li class="role-owner"><span class="stop-dot" aria-hidden="true">{{icon:home}}</span><span class="step-title">Merge</span><span class="step-text">The hub owner merges. The library is rebuilt, deployed and checked automatically.</span><span class="step-meta">Owner</span></li>
 </ol>
+<p class="split-note">From the book's checkout, <code>handbookforge release X.Y.Z</code> checks that the commit is ready; with <code>--dispatch --catalog</code> it also runs the release workflow and prepares the catalog change for review. See the <a href="https://github.com/cesarcastrocuba/handbookforge/blob/main/docs/forge-commands.md">forge commands</a>.</p>
 
 <p class="section-kicker">Withdrawal</p>
 <h2>Readers stop being sent to a bad release first.</h2>

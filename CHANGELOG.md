@@ -8,6 +8,17 @@ semantic versioning once the toolkit is published.
 
 ### Added
 
+- Forge commands on CoreForge `v0.4.0` (`HF-DEC-004`, [docs/forge-commands.md](docs/forge-commands.md)):
+  `check` (the book's fast gate with one short CI report: one summary row per step),
+  `doctor` (tools to validate or, with `--build`, to build a book), `status` (pinned, installed and,
+  with `--online`, latest HandbookForge; old names; cross-book lock), `release-check VERSION`,
+  `release VERSION` (checks, then `--dispatch` the book's release workflow, `--wait`, and `--catalog`
+  the hub's `catalog-update`) and `upgrade` (rewrites the pin and `book.yaml`, `--to`, `--dry-run`).
+  `new-book` (repository from the template mirror, `initialize-book`, draft registry key; `--create`,
+  `--hub`) and `retire-book` (in a hub checkout: catalog entry removed, key kept at the last release,
+  change record written).
+  Each has `--json` (`coreforge.result/v1`) and `--github` (annotations and a short job summary).
+  `handbookforge` now depends on `coreforge` at its `v0.4.0` commit.
 - Catalog schema `1.3` (`HF-DEC-005`): an optional `series` (`id`, `title`, `position`) per book. The
   validator checks that a series has one title and unique positions and that series use `1.3`; the
   library shows a series' books together in position order, each card with a line such as
