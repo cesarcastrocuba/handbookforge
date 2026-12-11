@@ -287,7 +287,7 @@ format:
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest("Playwright is installed by the edition-preview job")
-        palette = (support.SRC / "handbookforge/render_data/html/search-palette.js").read_text(encoding="utf-8")
+        palette = (support.ASSETS / "html/search-palette.js").read_text(encoding="utf-8")
         with support.serve(self.site) as base, sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:

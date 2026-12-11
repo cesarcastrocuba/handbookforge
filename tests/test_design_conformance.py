@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import support  # noqa: E402
 from handbookforge import design  # noqa: E402
 
-RENDER = support.SRC / "handbookforge" / "render_data"
+RENDER = support.ASSETS  # the look ships in DesignForge (CF-DEC-005)
 HEX = re.compile(r"#[0-9A-Fa-f]{6}")
 COLOUR_LITERAL = re.compile(r"#[0-9A-Fa-f]{6}\b|[\"'][0-9A-Fa-f]{6}[\"']")
 
@@ -59,7 +59,8 @@ class GeneratedSurfaceTests(unittest.TestCase):
 
     def test_all_packaged_book_styles_use_central_values(self) -> None:
         dimensions = re.compile(r"(?<![\w-])-?(?:\d*\.)?\d+(?:px|rem|em|ch|vw|ms|s)\b")
-        for path in RENDER.rglob("*.css"):
+        # The book and portal styles; DesignForge's docs-site layout (site/) is not a book style.
+        for path in [*(RENDER / "html").glob("*.css"), *(RENDER / "portal").glob("*.css")]:
             with self.subTest(resource=path.name):
                 source = path.read_text()
                 self.assertEqual(HEX.findall(source), [])

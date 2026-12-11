@@ -22,6 +22,11 @@ SCHEMAS = TOOLS_ROOT / "src" / "handbookforge" / "schemas"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
+import designforge  # noqa: E402  - the look lives in DesignForge (CF-DEC-005)
+
+# DesignForge's packaged look: html/, fonts/, docx/, typst/ and portal/portal.css.
+ASSETS = Path(designforge.__file__).resolve().parent / "assets"
+
 
 @contextmanager
 def serve_directory(directory: Path):

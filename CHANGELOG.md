@@ -8,6 +8,13 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- The look comes from DesignForge `0.2.0` (`CF-DEC-005`): `handbookforge.design` re-exports
+  `designforge.design`, and the staged render resources, the DOCX font embedding and the portal
+  scripts read DesignForge's packaged assets. **Removed** from HandbookForge: `design/tokens.json`,
+  `schemas/design-tokens.schema.json`, `render_data/html`, `render_data/fonts`,
+  `render_data/docx`, `render_data/typst`, `render_data/portal/portal.css` and
+  `tests/test_design.py` (DesignForge carries them with their history). The generated outputs are
+  unchanged: the assets are byte-identical.
 - The SDLC baseline is blocking here: `hygiene.yml` and `code.yml` run with `enforce: true`.
   Ruff findings are fixed (unused imports and variables, a duplicate constant); compact one-line
   statements in a few older test and evidence scripts are listed in `per-file-ignores` until the

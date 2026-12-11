@@ -176,7 +176,7 @@ class ReadingSiteTests(unittest.TestCase):
         self.assertNotIn('toc', front)
 
     def test_the_progress_bar_is_hidden_until_the_scroll_timeline_drives_it(self):
-        css = (support.SRC / 'handbookforge/render_data/html/reading.css').read_text()
+        css = (support.ASSETS / 'html/reading.css').read_text()
         declarations = rule_declarations(css, 'body::before')
         self.assertEqual(declarations['transform'], 'scaleX(0)')
         self.assertEqual(declarations['animation-timeline'], 'scroll(root block)')
@@ -1451,8 +1451,8 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
         (root / 'references.qmd').write_text(
             '# references\n\nShort page.\n\n## Section\n\nShort section.\n', encoding='utf-8')
         style = design.book_theme_css() + design.book_layout_css() + design.reading_css()
-        nav = (support.SRC / 'handbookforge/render_data/html/reading-nav.js').read_text()
-        palette = (support.SRC / 'handbookforge/render_data/html/search-palette.js').read_text()
+        nav = (support.ASSETS / 'html/reading-nav.js').read_text()
+        palette = (support.ASSETS / 'html/search-palette.js').read_text()
         # Files, not inline text: Quarto passes inline includes to Pandoc as one argument, and the
         # whole chrome passes the operating system's per-argument limit.
         (root / 'chrome-head.html').write_text('<style>' + style + '</style>', encoding='utf-8')
@@ -1470,7 +1470,7 @@ class SidebarAndPhoneBrowserTests(unittest.TestCase):
         cls.site = root / '_site'
         site_chrome.apply_book_site(cls.site)
         two = cls.site / 'two.html'
-        track = (support.SRC / 'handbookforge/render_data/html/chapter-header.js').read_text()
+        track = (support.ASSETS / 'html/chapter-header.js').read_text()
         two.write_text(chapter_header_html(two.read_text(encoding='utf-8'), kind='chapter', number=2, total=3)
                        .replace('</body>', f'<script id="handbook-chapter-track">{track}</script></body>'),
                        encoding='utf-8')

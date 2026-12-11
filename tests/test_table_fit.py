@@ -178,8 +178,7 @@ class TableFitTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             helper = (
-                Path(__file__).resolve().parents[1]
-                / "src/handbookforge/render_data/typst/table-fit.typ"
+                design.asset_dir("typst/table-fit.typ")
             )
             script = """#set page(paper:"a4",margin:(x:2.2cm,y:2.4cm))
 #set table(inset:6pt)
@@ -307,13 +306,11 @@ class TableFitTests(unittest.TestCase):
         from test_figure_layout import png as fixture
 
         template = (
-            Path(__file__).resolve().parents[1]
-            / "src/handbookforge/render_data/typst/handbook-typst.typ"
+            design.asset_dir("typst/handbook-typst.typ")
         ).read_text()
         self.assertNotIn("placement: auto", template)
         helper = (
-            Path(__file__).resolve().parents[1]
-            / "src/handbookforge/render_data/typst/table-fit.typ"
+            design.asset_dir("typst/table-fit.typ")
         )
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -362,8 +359,7 @@ AFTERTEXT
     def test_a_checklist_on_decisions_keeps_the_checklist_colour(self):
         # This only reads the template: it needs neither Quarto nor Poppler.
         template = (
-            Path(__file__).resolve().parents[1]
-            / "src/handbookforge/render_data/typst/handbook-typst.typ"
+            design.asset_dir("typst/handbook-typst.typ")
         ).read_text()
         callout = template[template.index("#let callout("):]
         # "Architecture Review Checklist — Decisions" contains both words.
@@ -372,8 +368,7 @@ AFTERTEXT
     def test_a_callout_is_never_split(self):
         # Source assertion only: it needs neither Quarto nor Poppler.
         template = (
-            Path(__file__).resolve().parents[1]
-            / "src/handbookforge/render_data/typst/handbook-typst.typ"
+            design.asset_dir("typst/handbook-typst.typ")
         ).read_text()
         callout = template[template.index("#let callout("):]
         self.assertIn("breakable: false", callout[: callout.index("fill: tint")])
@@ -438,8 +433,7 @@ AFTERTEXT
     @unittest.skipUnless(shutil.which("quarto"), "Quarto Typst required")
     def test_the_gap_gate_and_safety_margin_are_pinned(self):
         helper = (
-            Path(__file__).resolve().parents[1]
-            / "src/handbookforge/render_data/typst/table-fit.typ"
+            design.asset_dir("typst/table-fit.typ")
         )
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "gaps.typ"
@@ -461,8 +455,7 @@ AFTERTEXT
     @unittest.skipUnless(shutil.which("quarto"), "Quarto Typst required")
     def test_the_print_scale_rounds_to_one_before_scaling(self):
         helper = (
-            Path(__file__).resolve().parents[1]
-            / "src/handbookforge/render_data/typst/table-fit.typ"
+            design.asset_dir("typst/table-fit.typ")
         )
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "scale.typ"
@@ -482,8 +475,7 @@ AFTERTEXT
                          "native pagination tools required")
     def test_a_group_taller_than_a_page_is_not_wrapped(self):
         helper = (
-            Path(__file__).resolve().parents[1]
-            / "src/handbookforge/render_data/typst/table-fit.typ"
+            design.asset_dir("typst/table-fit.typ")
         )
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -563,8 +555,7 @@ LEADTEXT
         from test_figure_layout import png as fixture
 
         helper = (
-            Path(__file__).resolve().parents[1]
-            / "src/handbookforge/render_data/typst/table-fit.typ"
+            design.asset_dir("typst/table-fit.typ")
         )
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -606,8 +597,7 @@ LEADTEXT
     )
     def test_heading_and_caption_stay_with_boundary_height_tables(self):
         helper = (
-            Path(__file__).resolve().parents[1]
-            / "src/handbookforge/render_data/typst/table-fit.typ"
+            design.asset_dir("typst/table-fit.typ")
         )
         source = f"""#set page(width:160mm,height:120mm,margin:10mm)
 #set table(inset:6pt)
