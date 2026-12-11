@@ -325,8 +325,8 @@ breadcrumb, metadata, list and rail wrap without horizontal scrolling.
 ## Book navigation and phone bars
 
 The book reading site keeps the book's own `_quarto.yml` structure; the sidebar does not invent
-parts or editorial groups. The build writes the chrome into the HTML (`site_chrome.py`, change
-`0130`): it enhances Quarto's native sidebar on book pages, writes the guide rail on the portal's help
+parts or editorial groups. The build writes the chrome into the HTML (DesignForge's `designforge.sitechrome`,
+`DF-DEC-002`, change `0130`): it enhances Quarto's native sidebar on book pages, writes the guide rail on the portal's help
 pages and writes both phone bars into every page. CSS alone decides which chrome a width shows, so a
 page is never seen first as Quarto left it and then rebuilt, with or without JavaScript.
 `reading-nav.js` keeps only state: the read marks and counts, the guide drawer, the scroll-hidden
