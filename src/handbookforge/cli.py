@@ -296,6 +296,27 @@ def command_forge(args: argparse.Namespace) -> int:
     return forge.emit(result, as_json=args.json, github=args.github, steps=steps)
 
 
+def command_catalogs(args: argparse.Namespace) -> int:
+    """Generate or check the book's catalog appendices from its chapters (``HF-DEC-008``)."""
+    from .catalogs import CatalogError, catalog_problems, load_config
+
+    root = Path(args.root).resolve()
+    try:
+        if load_config(root) is None:
+            print("CATALOGS: no catalogs.yaml; nothing to generate")
+            return 0
+        problems = catalog_problems(root, write=not args.check)
+    except (CatalogError, OSError, KeyError, ValueError) as exc:
+        print(f"handbookforge catalogs: {exc}", file=sys.stderr)
+        return 2
+    for location, message in problems:
+        print(f"{location}: {message}")
+    if problems:
+        return 1
+    print(f"CATALOGS: appendices {'checked' if args.check else 'generated'}")
+    return 0
+
+
 def command_diagrams(args: argparse.Namespace) -> int:
     """Render or check the book's Graphviz figures with DiagramForge (``DG-DEC-002``)."""
     from diagramforge.graphviz import main as diagrams_main
@@ -506,6 +527,12 @@ def build_parser() -> argparse.ArgumentParser:
     upgrade = forge_command("upgrade", "move requirements.txt and book.yaml to a HandbookForge release")
     upgrade.add_argument("--to", help="release tag such as v0.27.0 (default: the latest)")
     upgrade.add_argument("--dry-run", action="store_true", help="report the change without writing it")
+
+    catalogs = subparsers.add_parser(
+        "catalogs", help="generate the catalog appendices (callouts, patterns) named in catalogs.yaml")
+    catalogs.add_argument("--check", action="store_true",
+                          help="fail when a committed appendix is out of date (also run by check)")
+    catalogs.set_defaults(func=command_catalogs)
 
     diagrams = subparsers.add_parser(
         "diagrams", help="render the book's Graphviz figures (assets/diagrams) or check their manifest")

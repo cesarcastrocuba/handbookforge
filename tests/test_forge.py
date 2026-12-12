@@ -295,8 +295,8 @@ class CheckTests(unittest.TestCase):
             table = summary.read_text(encoding="utf-8")
         self.assertEqual(code, 0)
         self.assertEqual([s.command for s in steps],
-                         ["validate-book", "validate-references", "xref", "context", "diagrams"])
-        self.assertEqual(table.count("✅ OK"), 5)
+                         ["validate-book", "validate-references", "xref", "context", "diagrams", "catalogs"])
+        self.assertEqual(table.count("✅ OK"), 6)
 
     def test_a_broken_reading_order_skips_the_reference_check(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -335,9 +335,9 @@ class DiagramTests(unittest.TestCase):
             (src / "ch01-flow.dot").write_text(self.SOURCE, encoding="utf-8")
             result, steps = forge.check(root)
         self.assertFalse(result.ok)
-        self.assertFalse(steps[-1].ok)
-        self.assertEqual(steps[-1].problems[0].file, "assets/diagrams/render-manifest.json")
-        self.assertIn("handbookforge diagrams", steps[-1].problems[0].message)
+        self.assertFalse(steps[-2].ok)
+        self.assertEqual(steps[-2].problems[0].file, "assets/diagrams/render-manifest.json")
+        self.assertIn("handbookforge diagrams", steps[-2].problems[0].message)
 
     @unittest.skipUnless(shutil.which("dot"), "Graphviz is not installed")
     def test_render_then_check_and_detect_an_edited_source(self):

@@ -3,18 +3,15 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
 from copy import deepcopy
-from functools import partial
 from html.parser import HTMLParser
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import sys
-from threading import Thread
 from urllib.parse import urlsplit, unquote
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
+from coreforge import evidence
 from handbookforge import design
 from handbookforge.portal import build_portal, _repository_url
 from handbookforge.portal_catalog import read_catalog
@@ -56,16 +53,8 @@ def link_parity(legacy: Path,candidate: Path,forge: Path|None=None) -> dict[str,
     return {'pass':not missing,'missing':sorted(missing),'checked':len(old.links)}
 
 
-class QuietHandler(SimpleHTTPRequestHandler):
-    def log_message(self,*args):pass
-
-
-@contextmanager
-def serve(root: Path):
-    server=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=str(root)))
-    worker=Thread(target=server.serve_forever,daemon=True);worker.start()
-    try:yield f'http://127.0.0.1:{server.server_port}/'
-    finally:server.shutdown();server.server_close();worker.join()
+# The local server is CoreForge's (coreforge.evidence, CF-DEC-010).
+serve = evidence.serve
 
 
 def browser_checks(root: Path,fixture: bool) -> dict:

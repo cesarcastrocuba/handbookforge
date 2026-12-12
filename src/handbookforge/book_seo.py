@@ -23,27 +23,26 @@ without altering ``<body>`` markup, stylesheets, or print/Markdown/source payloa
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
-from html import escape, unescape
-from html.parser import HTMLParser
-import json
 import os
-from pathlib import Path
 import posixpath
 import re
 import struct
 import subprocess
 import tempfile
+from dataclasses import dataclass, field
+from datetime import date, datetime, timezone
+from html import unescape
+from html.parser import HTMLParser
+from pathlib import Path
 from typing import Any
-from urllib.parse import quote, unquote
+from urllib.parse import quote
 from xml.etree import ElementTree
 
 import yaml
+from coreforge.site import HeadTag, serialize_json_ld, set_head_tags, stamp_sitemap
+from designforge.social import typst_card
 
-from . import design
 from .artifact_optimize import PNG_SIGNATURE, png_recompress
-from .artifacts import SITEMAP_NAMESPACE
 from .books import _resolve_inside
 from .build_staging import _strip_heading_number
 from .build_types import BuildError, _run
@@ -501,56 +500,6 @@ def _image_dimensions(data: bytes, suffix: str) -> tuple[int | None, int | None]
     return None, None
 
 
-def _typst_str(value: str) -> str:
-    escaped = (
-        value.replace("\\", "\\\\")
-        .replace('"', '\\"')
-        .replace("\n", " ")
-        .replace("\r", " ")
-    )
-    return f'"{escaped}"'
-
-
-def _social_card_typst(
-    *,
-    title: str,
-    summary: str,
-    author: str,
-    version: str,
-    license_text: str,
-    series_label: str,
-) -> str:
-    tokens = design.load_tokens()
-    colours = tokens["color"]
-    kicker = (series_label or "Handbooks Hub").upper()
-    title_size = 52 if len(title) <= 44 else (44 if len(title) <= 72 else 36)
-    summary_text = trim_description(summary, limit=200)
-    footer_parts = [part for part in (author, f"Edition {version}", license_text) if part]
-    footer_line = " · ".join(footer_parts)
-    return "\n".join(
-        [
-            f'#set page(width: {SOCIAL_CARD_WIDTH}pt, height: {SOCIAL_CARD_HEIGHT}pt, margin: 0pt, fill: rgb("{colours["canvas"]["light"]}"))',
-            f'#set text(font: "Inter", fill: rgb("{colours["text"]["light"]}"), lang: "en")',
-            f'#place(top + left, rect(width: 100%, height: 14pt, fill: rgb("{colours["accent_solid"]["light"]}")))',
-            "#pad(x: 84pt, top: 82pt, bottom: 64pt)[",
-            "  #block(width: 100%, height: 100%, clip: true)[",
-            f'    #text(size: 17pt, weight: "bold", tracking: 1.4pt, fill: rgb("{colours["accent"]["light"]}"))[#{_typst_str(kicker)}]',
-            "    #v(22pt)",
-            f'    #text(size: {title_size}pt, weight: "bold", fill: rgb("{colours["heading"]["light"]}"))[#{_typst_str(title)}]',
-            "    #v(18pt)",
-            f'    #text(size: 23pt, fill: rgb("{colours["muted"]["light"]}"))[#{_typst_str(summary_text)}]',
-            "    #place(bottom + left)[",
-            f'      #line(length: 100%, stroke: 1.5pt + rgb("{colours["border"]["light"]}"))',
-            "      #v(16pt)",
-            f'      #text(size: 19pt, weight: "medium", fill: rgb("{colours["text"]["light"]}"))[#{_typst_str(footer_line)}]',
-            "    ]",
-            "  ]",
-            "]",
-            "",
-        ]
-    )
-
-
 def resolve_or_render_share_image(
     site: Path, seo: BookSeoContext
 ) -> ShareImage | None:
@@ -591,13 +540,11 @@ def resolve_or_render_share_image(
 
     license_id = str(seo.book.get("license", {}).get("content") or "")
     series_label = str(seo.metadata.get("series_label") or "")
-    typ_source = _social_card_typst(
+    typ_source = typst_card(
         title=title,
-        summary=blurb,
-        author=seo.author,
-        version=seo.book_version,
-        license_text=license_label(license_id),
-        series_label=series_label,
+        summary=trim_description(blurb, limit=200),
+        footer=(seo.author, f"Edition {seo.book_version}", license_label(license_id)),
+        kicker=series_label or "Handbooks Hub",
     )
     rel_path = f"{RENDER_DIRECTORY}/html/{SOCIAL_CARD_FILENAME}"
     target = site / rel_path
@@ -700,16 +647,9 @@ def _date_published(metadata: dict[str, Any]) -> str | None:
 
 
 def serialize_jsonld(payload: dict[str, Any]) -> str:
-    """Serialize JSON-LD safely for embedding inside an HTML <script> element."""
+    """Serialize JSON-LD safely for embedding inside an HTML <script> element (CoreForge)."""
 
-    raw = json.dumps(payload, ensure_ascii=False)
-    return (
-        raw.replace("&", "\\u0026")
-        .replace("<", "\\u003c")
-        .replace(">", "\\u003e")
-        .replace("\u2028", "\\u2028")
-        .replace("\u2029", "\\u2029")
-    )
+    return serialize_json_ld(payload)
 
 
 def build_jsonld_blocks(
@@ -812,58 +752,19 @@ def build_jsonld_blocks(
     return [page_entity, breadcrumbs]
 
 
-class _SingleTagParser(HTMLParser):
-    def __init__(self, snippet: str) -> None:
+class _MetaReader(HTMLParser):
+    """The ``content`` of each ``<meta property=...>`` in a ``<head>``."""
+
+    def __init__(self, head: str) -> None:
         super().__init__(convert_charrefs=True)
-        self.tag = ""
-        self.attrs: dict[str, str] = {}
-        self.feed(snippet)
+        self.properties: dict[str, str] = {}
+        self.feed(head)
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if not self.tag:
-            self.tag = tag.lower()
-            self.attrs = {k.lower(): (v or "") for k, v in attrs}
-
-
-def _iter_tag_spans(head: str, tag_name: str) -> list[tuple[int, int, dict[str, str]]]:
-    """Locate quote-aware ``<tag_name ...>`` start-tag spans inside ``<head>``."""
-
-    pattern = re.compile(rf"<{tag_name}\b", re.IGNORECASE)
-    spans: list[tuple[int, int, dict[str, str]]] = []
-    pos = 0
-    length = len(head)
-    while pos < length:
-        match = pattern.search(head, pos)
-        if not match:
-            break
-        start = match.start()
-        idx = match.end()
-        quote_char = ""
-        while idx < length:
-            ch = head[idx]
-            if quote_char:
-                if ch == quote_char:
-                    quote_char = ""
-            elif ch in {'"', "'"}:
-                quote_char = ch
-            elif ch == ">":
-                idx += 1
-                break
-            idx += 1
-        parsed = _SingleTagParser(head[start:idx])
-        spans.append((start, idx, parsed.attrs))
-        pos = idx
-    return spans
-
-
-def _remove_ld_json_scripts(head: str) -> str:
-    """Strip any existing application/ld+json script blocks from <head> before inserting ours."""
-
-    pattern = re.compile(
-        r"\s*<script\b[^>]*type=[\"']application/ld\+json[\"'][^>]*>.*?</script>",
-        re.IGNORECASE | re.DOTALL,
-    )
-    return pattern.sub("", head)
+        if tag.lower() == "meta":
+            values = {key.lower(): (value or "") for key, value in attrs}
+            if values.get("property") and values.get("content"):
+                self.properties[values["property"]] = values["content"]
 
 
 def enrich_html_head(
@@ -880,84 +781,47 @@ def enrich_html_head(
     share_image_height: int | None,
     jsonld_blocks: list[dict[str, Any]],
 ) -> str:
-    """Update SEO tags inside ``<head>`` only, keeping ``</head>`` onward byte-identical."""
+    """Update SEO tags inside ``<head>`` only, keeping ``</head>`` onward byte-identical.
+
+    The replacement itself is CoreForge's ``set_head_tags`` (``CF-DEC-010``); this function says
+    which description, Open Graph and Twitter tags a book page carries.
+    """
 
     close_match = re.search(r"</head\s*>", html_text, flags=re.IGNORECASE)
     if not close_match:
         raise BuildError("rendered HTML page has no closing </head> tag")
-    head = _remove_ld_json_scripts(html_text[: close_match.start()])
-    tail = html_text[close_match.start() :]
-
-    managed_names = {"description", "twitter:description", "twitter:card"}
-    managed_props = {"og:description", "og:type", "og:site_name", "og:locale"}
-    if canonical_url:
-        managed_props.add("og:url")
-
-    existing_og_image: str | None = None
-    existing_og_alt: str | None = None
-    for _, _, attrs in _iter_tag_spans(head, "meta"):
-        if attrs.get("property") == "og:image" and attrs.get("content"):
-            existing_og_image = attrs["content"]
-        elif attrs.get("property") == "og:image:alt" and attrs.get("content"):
-            existing_og_alt = attrs["content"]
-
-    if share_image_url:
-        managed_props.update({"og:image", "og:image:width", "og:image:height", "og:image:alt"})
-        managed_names.update({"twitter:image", "twitter:image:alt"})
-
-    to_remove: list[tuple[int, int]] = []
-    for start, end, attrs in _iter_tag_spans(head, "meta"):
-        name_val = attrs.get("name", "").lower()
-        prop_val = attrs.get("property", "").lower()
-        if name_val in managed_names or prop_val in managed_props:
-            line_start = start
-            while line_start > 0 and head[line_start - 1] in " \t":
-                line_start -= 1
-            if line_start > 0 and head[line_start - 1] == "\n":
-                line_start -= 1
-            to_remove.append((line_start, end))
-
-    for start, end in reversed(to_remove):
-        head = head[:start] + head[end:]
-
+    existing_og_image = _MetaReader(html_text[: close_match.start()]).properties.get("og:image")
     effective_image = share_image_url or existing_og_image
     twitter_card = "summary_large_image" if effective_image else "summary"
 
-    meta_lines = [
-        f'<meta name="description" content="{escape(description, quote=True)}">',
-        f'<meta property="og:type" content="{escape(og_type, quote=True)}">',
-        f'<meta property="og:site_name" content="{escape(site_name, quote=True)}">',
-        f'<meta property="og:locale" content="{escape(locale, quote=True)}">',
+    tags = [
+        HeadTag("name", "description", description),
+        HeadTag("property", "og:type", og_type),
+        HeadTag("property", "og:site_name", site_name),
+        HeadTag("property", "og:locale", locale),
     ]
     if canonical_url:
-        meta_lines.append(f'<meta property="og:url" content="{escape(canonical_url, quote=True)}">')
-    meta_lines.append(f'<meta property="og:description" content="{escape(description, quote=True)}">')
-
+        tags.append(HeadTag("property", "og:url", canonical_url))
+    tags.append(HeadTag("property", "og:description", description))
+    remove: list[tuple[str, str]] = []
     if share_image_url:
         alt_text = share_image_alt or site_name
-        meta_lines.append(f'<meta property="og:image" content="{escape(share_image_url, quote=True)}">')
+        tags.append(HeadTag("property", "og:image", share_image_url))
         if share_image_width is not None and share_image_height is not None:
-            meta_lines.append(f'<meta property="og:image:width" content="{share_image_width}">')
-            meta_lines.append(f'<meta property="og:image:height" content="{share_image_height}">')
-        meta_lines.append(f'<meta property="og:image:alt" content="{escape(alt_text, quote=True)}">')
-
-    meta_lines.append(f'<meta name="twitter:card" content="{twitter_card}">')
-    meta_lines.append(f'<meta name="twitter:description" content="{escape(description, quote=True)}">')
+            tags.append(HeadTag("property", "og:image:width", str(share_image_width)))
+            tags.append(HeadTag("property", "og:image:height", str(share_image_height)))
+        else:
+            remove += [("property", "og:image:width"), ("property", "og:image:height")]
+        tags.append(HeadTag("property", "og:image:alt", alt_text))
+    tags.append(HeadTag("name", "twitter:card", twitter_card))
+    tags.append(HeadTag("name", "twitter:description", description))
     if share_image_url:
-        alt_text = share_image_alt or site_name
-        meta_lines.append(f'<meta name="twitter:image" content="{escape(share_image_url, quote=True)}">')
-        meta_lines.append(f'<meta name="twitter:image:alt" content="{escape(alt_text, quote=True)}">')
-    elif existing_og_image and existing_og_alt:
-        # Preserve Quarto's inline figure alt if no book share card is used.
+        tags.append(HeadTag("name", "twitter:image", share_image_url))
+        tags.append(HeadTag("name", "twitter:image:alt", share_image_alt or site_name))
+    else:
+        # Quarto's own image tags stay when the book stages no share card.
         pass
-
-    for block in jsonld_blocks:
-        meta_lines.append(
-            f'<script type="application/ld+json">{serialize_jsonld(block)}</script>'
-        )
-
-    injected = "\n".join("  " + line for line in meta_lines)
-    return head.rstrip() + "\n" + injected + "\n" + tail
+    return set_head_tags(html_text, tags, remove=remove, json_ld=jsonld_blocks)
 
 
 def _share_image_url_for_page(
@@ -1200,100 +1064,39 @@ def stamp_book_sitemap(
     commit: str | None,
     default_epoch: int,
 ) -> None:
-    """Write deterministic per-URL ``<lastmod>`` into ``sitemap.xml`` and include extra pages."""
+    """Write deterministic per-URL ``<lastmod>`` into ``sitemap.xml`` and list every page.
 
-    sitemap_path = site / "sitemap.xml"
-    if not sitemap_path.exists():
+    CoreForge's ``stamp_sitemap`` (``CF-DEC-010``) canonicalises the URLs and adds the pages
+    Quarto left out; the book supplies the dates: the last commit of each page's sources, or
+    ``SOURCE_DATE_EPOCH``, never the build clock.
+    """
+
+    if not (site / "sitemap.xml").exists() or not site_url:
         return
-    try:
-        tree = ElementTree.parse(sitemap_path)
-    except ElementTree.ParseError as exc:
-        raise ValueError(f"cannot parse Quarto sitemap: {exc}") from exc
-
-    root = tree.getroot()
-    ns_url = f"{{{SITEMAP_NAMESPACE}}}url"
-    ns_loc = f"{{{SITEMAP_NAMESPACE}}}loc"
-    ns_lastmod = f"{{{SITEMAP_NAMESPACE}}}lastmod"
-
-    base = (site_url.rstrip("/") + "/") if site_url else ""
     fallback = _fallback_epoch(default_epoch)
-    seen_rel_paths: set[str] = set()
     cache: dict[tuple[str, ...], str] = {}
 
-    def lastmod_for_paths(source_paths: tuple[str, ...]) -> str:
+    def lastmod(rel: str) -> str:
+        spec = pages.get(rel)
+        if spec and spec.source_paths:
+            source_paths = spec.source_paths
+        else:
+            stem = rel.removesuffix(".html")
+            source_paths = (f"{stem}.qmd", f"{stem}.md", rel) if rel.endswith(".html") else (rel,)
         if source_paths not in cache:
             ts = _git_last_commit_epoch(repo, commit, source_paths)
             cache[source_paths] = _format_lastmod(ts if ts is not None else fallback)
         return cache[source_paths]
 
-    def resolve_rel_path(loc_text: str) -> str | None:
-        if base and loc_text.startswith(base):
-            rel = unquote(loc_text[len(base) :])
-            return "index.html" if rel in {"", "/"} else rel.lstrip("/")
-        return None
-
-    for url_elem in root.findall(ns_url):
-        for old_mod in list(url_elem.findall(ns_lastmod)):
-            url_elem.remove(old_mod)
-        loc_elem = url_elem.find(ns_loc)
-        if loc_elem is None or not (loc_elem.text and loc_elem.text.strip()):
-            continue
-        loc_text = loc_elem.text.strip()
-        rel = resolve_rel_path(loc_text)
-        if rel == "index.html" and base:
-            # The home canonical is the trailing-slash URL, not index.html.
-            loc_elem.text = base
-        if rel:
-            seen_rel_paths.add(rel)
-        spec = pages.get(rel or "")
-        if spec and spec.source_paths:
-            stamp = lastmod_for_paths(spec.source_paths)
-        elif rel:
-            stem = rel.removesuffix(".html")
-            candidates = tuple(f"{stem}{ext}" for ext in (".qmd", ".md", ".html"))
-            stamp = lastmod_for_paths(candidates)
-        else:
-            stamp = _format_lastmod(fallback)
-
-        mod_elem = ElementTree.Element(ns_lastmod)
-        mod_elem.text = stamp
-        children = list(url_elem)
-        loc_idx = children.index(loc_elem)
-        url_elem.insert(loc_idx + 1, mod_elem)
-
-    # Include optional downloads / llms pages (or any extra HTML page) if present in the site.
-    if base:
-        extra_candidates: list[str] = []
-        for candidate in ("downloads.html", "llms.html"):
-            if (site / candidate).is_file() and candidate not in seen_rel_paths:
-                extra_candidates.append(candidate)
-        for html_file in sorted(site.rglob("*.html")):
-            rel = html_file.relative_to(site).as_posix()
-            if rel == "404.html" or rel.startswith("site_libs/") or rel.startswith(f"{RENDER_DIRECTORY}/"):
-                continue
-            if rel not in seen_rel_paths and rel not in extra_candidates:
-                extra_candidates.append(rel)
-
-        for rel in extra_candidates:
-            seen_rel_paths.add(rel)
-            spec = pages.get(rel)
-            if spec and spec.source_paths:
-                stamp = lastmod_for_paths(spec.source_paths)
-            else:
-                stem = rel.removesuffix(".html")
-                candidates = tuple(
-                    [rel] if not rel.endswith(".html") else [f"{stem}.qmd", f"{stem}.md", rel]
-                )
-                stamp = lastmod_for_paths(candidates)
-            url_elem = ElementTree.SubElement(root, ns_url)
-            loc_elem = ElementTree.SubElement(url_elem, ns_loc)
-            loc_elem.text = base + quote(rel, safe="/")
-            mod_elem = ElementTree.SubElement(url_elem, ns_lastmod)
-            mod_elem.text = stamp
-
-    ElementTree.register_namespace("", SITEMAP_NAMESPACE)
-    ElementTree.indent(tree, space="  ")
-    tree.write(sitemap_path, encoding="utf-8", xml_declaration=True)
+    try:
+        stamp_sitemap(
+            site,
+            site_url=site_url,
+            lastmod=lastmod,
+            exclude=("404.html", "site_libs/", f"{RENDER_DIRECTORY}/"),
+        )
+    except ElementTree.ParseError as exc:
+        raise ValueError(f"cannot parse Quarto sitemap: {exc}") from exc
 
 
 def _fallback_page_spec(html_file: Path, rel_html: str, book_title: str) -> PageSpec:

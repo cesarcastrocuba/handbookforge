@@ -20,17 +20,15 @@ from __future__ import annotations
 
 import argparse
 import base64
-from contextlib import contextmanager
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import re
 from pathlib import Path
 import shutil
 import sys
 import tempfile
-from threading import Thread
 import time
+
+from coreforge import evidence
 
 VIEWPORTS = {"desktop": (1440, 900), "phone": (390, 844)}
 SCHEMES = ("light", "dark")
@@ -47,22 +45,9 @@ class AuditError(RuntimeError):
     pass
 
 
-class QuietHandler(SimpleHTTPRequestHandler):
-    def log_message(self, *args):  # noqa: D102 - silence the per-request log
-        pass
-
-
-@contextmanager
-def serve(root: Path):
-    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(root)))
-    worker = Thread(target=server.serve_forever, daemon=True)
-    worker.start()
-    try:
-        yield f"http://127.0.0.1:{server.server_port}/"
-    finally:
-        server.shutdown()
-        server.server_close()
-        worker.join()
+# The local server and the before/after comparison are CoreForge's (``coreforge.evidence``,
+# ``CF-DEC-010``).
+serve = evidence.serve
 
 
 def chapter_pages(site: Path) -> list[Path]:
@@ -612,45 +597,12 @@ def summary(checks: list[dict]) -> str:
 
 
 def compare(before: Path, after: Path, output: Path) -> dict:
-    from playwright.sync_api import sync_playwright
-
     if output.exists():
         raise AuditError(f"output already exists: {output}")
-    output.mkdir(parents=True)
-    names = sorted({path.name for path in (before / "screenshots").glob("*.png")}
-                   & {path.name for path in (after / "screenshots").glob("*.png")})
-    if not names:
-        raise AuditError("the two captures share no screenshot")
-    report = {}
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
-        page = browser.new_page()
-        for name in names:
-            pair = [base64.b64encode((root / "screenshots" / name).read_bytes()).decode()
-                    for root in (before, after)]
-            result = page.evaluate("""async ([a, b]) => {
-              const load = async s => createImageBitmap(await (await fetch('data:image/png;base64,' + s)).blob());
-              const [x, y] = await Promise.all([load(a), load(b)]);
-              const w = Math.max(x.width, y.width), h = Math.max(x.height, y.height);
-              const read = (image) => { const c = new OffscreenCanvas(w, h); const g = c.getContext('2d');
-                g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(image, 0, 0); return g.getImageData(0, 0, w, h).data; };
-              const p = read(x), q = read(y); let changed = 0;
-              for (let i = 0; i < p.length; i += 4)
-                if (p[i] !== q[i] || p[i + 1] !== q[i + 1] || p[i + 2] !== q[i + 2]) changed++;
-              const gap = 16, label = 28, c = document.createElement('canvas');
-              c.width = w * 2 + gap; c.height = h + label;
-              const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-              g.fillStyle = '#111'; g.font = 'bold 18px sans-serif';
-              g.fillText('Before', 8, 20); g.fillText('After', w + gap + 8, 20);
-              g.drawImage(x, 0, label); g.drawImage(y, w + gap, label);
-              return {changed, total: w * h, png: c.toDataURL('image/png').split(',')[1]};
-            }""", pair)
-            (output / name).write_bytes(base64.b64decode(result.pop("png")))
-            result["ratio"] = round(result["changed"] / result["total"], 6)
-            report[name] = result
-        browser.close()
-    (output / "compare.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    return report
+    try:
+        return evidence.compare(before / "screenshots", after / "screenshots", output)
+    except evidence.EvidenceError as exc:
+        raise AuditError(str(exc)) from exc
 
 
 def main(argv: list[str] | None = None) -> int:
