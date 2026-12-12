@@ -6,6 +6,12 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- Template `1.23.0` pins HandbookForge `v0.30.0` (`971f562`): books created or upgraded from it
+  get `handbookforge diagrams` and the `diagrams` step in `make check`, and its workflows pin
+  CoreForge `0.13.1`.
+
 ## [0.30.0] - 2026-12-12
 
 ### Added

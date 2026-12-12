@@ -17,7 +17,7 @@ step on DiagramForge `0.2.0`, CoreForge `0.13.1`), `0.29.0` ( Python 3.14, CoreF
 `0.27.0` (the `doctor`, `status`, `release-check`, `release`
 and `upgrade` commands on CoreForge, `HF-DEC-004`, and catalog series, `HF-DEC-005`), `0.26.0` (the package, command and
 module renamed to `handbookforge`; `0.24.0` was the first release from this repository, `HF-DEC-001`) and
-template `1.22.0`. Current status is in [`STATUS.md`](STATUS.md); decisions are in
+template `1.23.0`. Current status is in [`STATUS.md`](STATUS.md); decisions are in
 [`docs/decisions.md`](docs/decisions.md).
 
 HandbookForge was split from `handbooks-hub` on 2026-12-10 (`HUB-DEC-066`). Its history up to
