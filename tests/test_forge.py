@@ -294,8 +294,9 @@ class CheckTests(unittest.TestCase):
                 del os.environ["GITHUB_STEP_SUMMARY"]
             table = summary.read_text(encoding="utf-8")
         self.assertEqual(code, 0)
-        self.assertEqual([s.command for s in steps], ["validate-book", "validate-references", "xref", "context"])
-        self.assertEqual(table.count("✅ OK"), 4)
+        self.assertEqual([s.command for s in steps],
+                         ["validate-book", "validate-references", "xref", "context", "diagrams"])
+        self.assertEqual(table.count("✅ OK"), 5)
 
     def test_a_broken_reading_order_skips_the_reference_check(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -309,6 +310,52 @@ class CheckTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertIn("skipped", codes(steps[1]))
         self.assertNotIn("validate-references", codes(result))
+
+
+class DiagramTests(unittest.TestCase):
+    """The book's Graphviz figures through DiagramForge (DG-DEC-002)."""
+
+    SOURCE = 'digraph G { a [label="Shop"]; b [label="Pay", class="focal"]; a -> b [label="order"]; }\n'
+
+    def test_a_book_without_diagram_sources_has_nothing_to_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(forge.diagram_problems(Path(tmp)), [])
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = main(["--root", tmp, "diagrams", "--check"])
+        self.assertEqual(code, 0)
+        self.assertIn("DIAGRAMS_OK", out.getvalue())
+
+    def test_sources_without_a_manifest_fail_the_check_step(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_book(root)
+            src = root / "assets/diagrams/src"
+            src.mkdir(parents=True)
+            (src / "ch01-flow.dot").write_text(self.SOURCE, encoding="utf-8")
+            result, steps = forge.check(root)
+        self.assertFalse(result.ok)
+        self.assertFalse(steps[-1].ok)
+        self.assertEqual(steps[-1].problems[0].file, "assets/diagrams/render-manifest.json")
+        self.assertIn("handbookforge diagrams", steps[-1].problems[0].message)
+
+    @unittest.skipUnless(shutil.which("dot"), "Graphviz is not installed")
+    def test_render_then_check_and_detect_an_edited_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "assets/diagrams/src"
+            src.mkdir(parents=True)
+            (src / "ch01-flow.dot").write_text(self.SOURCE, encoding="utf-8")
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["--root", tmp, "diagrams"]), 0)
+            manifest = json.loads((root / "assets/diagrams/render-manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["style"]["name"], "transparent")
+            self.assertTrue((root / "assets/diagrams/rendered/ch01-flow.png").is_file())
+            self.assertEqual(forge.diagram_problems(root), [])
+            (src / "ch01-flow.dot").write_text(self.SOURCE.replace("Pay", "Settle"), encoding="utf-8")
+            problems = forge.diagram_problems(root)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("ch01-flow", problems[0].message)
 
 
 class CliTests(unittest.TestCase):

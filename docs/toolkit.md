@@ -38,6 +38,9 @@ handbookforge status --online
 handbookforge release-check 1.2.0
 handbookforge upgrade --dry-run
 handbookforge --root ../handbooks-hub retire-book my-handbook --reason "Superseded." --dry-run
+# Graphviz figures (see book-diagrams.md):
+handbookforge diagrams
+handbookforge diagrams --check
 # book card and chapter summaries (see book-context.md):
 handbookforge context book
 handbookforge context library --site _site --catalog catalog/catalog.json --registry catalog/xref-books.yaml

@@ -294,6 +294,18 @@ def command_forge(args: argparse.Namespace) -> int:
     return forge.emit(result, as_json=args.json, github=args.github, steps=steps)
 
 
+def command_diagrams(args: argparse.Namespace) -> int:
+    """Render or check the book's Graphviz figures with DiagramForge (``DG-DEC-002``)."""
+    from diagramforge.graphviz import main as diagrams_main
+
+    argv = [*args.names, "--root", str(Path(args.root).resolve())]
+    if args.check:
+        argv.append("--check")
+    if args.style:
+        argv += ["--style", args.style]
+    return diagrams_main(argv, prog="handbookforge diagrams")
+
+
 def command_version(_args: argparse.Namespace) -> int:
     print(f"handbookforge {__version__}")
     return 0
@@ -492,6 +504,15 @@ def build_parser() -> argparse.ArgumentParser:
     upgrade = forge_command("upgrade", "move requirements.txt and book.yaml to a HandbookForge release")
     upgrade.add_argument("--to", help="release tag such as v0.27.0 (default: the latest)")
     upgrade.add_argument("--dry-run", action="store_true", help="report the change without writing it")
+
+    diagrams = subparsers.add_parser(
+        "diagrams", help="render the book's Graphviz figures (assets/diagrams) or check their manifest")
+    diagrams.add_argument("names", nargs="*", help="source names without .dot (default: all)")
+    diagrams.add_argument("--check", action="store_true",
+                          help="verify sources, renders and manifest; needs no Graphviz (also run by check)")
+    diagrams.add_argument("--style", choices=("classic", "transparent"),
+                          help="switch the book's house style and render every figure")
+    diagrams.set_defaults(func=command_diagrams)
 
     version = subparsers.add_parser("version", help="print the toolkit version")
     version.set_defaults(func=command_version)

@@ -435,7 +435,8 @@ def release(
 
 
 def check(root: Path) -> tuple[Result, list[Result]]:
-    """``validate-book --full``, ``validate-references`` and the cross-book lock as one result.
+    """``validate-book --full``, ``validate-references``, the cross-book lock, the context and
+    the diagram manifest as one result.
 
     Returns the combined ``check`` result and one result per step for the CI summary table.
     """
@@ -471,8 +472,28 @@ def check(root: Path) -> tuple[Result, list[Result]]:
         step.add("skipped", "not run: the descriptor or reading order has errors", Severity.INFO)
     steps.append(step)
     combined.extend(step.problems)
+    step = Result(command="diagrams", product=PRODUCT)
+    step.extend(diagram_problems(root))
+    steps.append(step)
+    combined.extend(step.problems)
     combined.data["checks"] = [{"command": s.command, "ok": s.ok, "counts": s.counts()} for s in steps]
     return combined, steps
+
+
+def diagram_problems(root: Path) -> list[Problem]:
+    """The book's Graphviz figures against their manifest (DiagramForge ``DG-DEC-002``).
+
+    Needs no Graphviz. A book without ``assets/diagrams/src`` has nothing to check.
+    """
+
+    from diagramforge.graphviz import Book, check_manifest
+
+    book = Book(root)
+    if not book.src.is_dir():
+        return []
+    manifest = _location(str(book.manifest), root)
+    return [Problem("diagrams", f"{message} (render with `handbookforge diagrams`)", Severity.ERROR,
+                    file=manifest) for message in check_manifest(book)]
 
 
 # --- upgrade -------------------------------------------------------------------------------

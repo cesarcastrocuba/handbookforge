@@ -83,7 +83,8 @@ numbered steps, a figure or a table.
   would make harder to follow. Decorative images and word clouds are not figures.
 - A section may have no figure. Do not add one for completeness; absence is not an exception.
 - Graphviz is the default source format for diagrams. A rendered figure keeps its source in the book
-  repository.
+  repository; `handbookforge diagrams` renders it in the book's house style and `make check`
+  verifies the render ([book-diagrams.md](book-diagrams.md)).
 - Preserve aspect ratio. Do not upscale a small diagram to fill the text column.
 - At least 10 pt effective text in print. The reference handbook's RC5 work showed that nominal font
   size is not enough; validate the rendered and placed size.

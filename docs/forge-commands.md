@@ -38,7 +38,8 @@ notes never fail a command.
 The book's fast gate in one command and one short report: `validate-book --full`,
 `validate-references` (skipped when the descriptor or reading order already has errors) and the
 cross-book lock, plus a `context` step that only warns when a chapter summary would come out empty
-([book-context.md](book-context.md)). With `--github`, the job summary gets one row per step and at most twenty problem
+([book-context.md](book-context.md)) and a `diagrams` step that checks the Graphviz figures against
+their manifest ([book-diagrams.md](book-diagrams.md)). With `--github`, the job summary gets one row per step and at most twenty problem
 lines, and each problem is an annotation on its file. It checks the same things as the template's
 `make check`.
 
