@@ -3,6 +3,14 @@
 Books pin exact toolkit and profile versions. Upgrades are deliberate changes reviewed like any
 other contribution; nothing upgrades automatically.
 
+## Example: HandbookForge 0.31.0 to 0.32.0 (`site_check` forwarder removed)
+
+1. Run `handbookforge upgrade --to v0.32.0` (it moves `requirements.txt` and `book.yaml`).
+2. In `.github/workflows/release.yml`, the `verify` job's last step becomes
+   `python3 -m coreforge site-check "$PAGE_URL" --product handbookforge` (template `1.25.0`).
+   `handbookforge.site_check` and `handbook_toolkit.site_check` no longer exist in 0.32.0; CoreForge
+   is installed with the toolkit, so the step needs no other change.
+
 ## Example: toolkit 0.25.0 to 0.26.0 (the rename to `handbookforge`)
 
 1. 0.26.0 renames the Python distribution, the command and the module from `handbook-toolkit` /
@@ -11,7 +19,7 @@ other contribution; nothing upgrades automatically.
    `handbookforge @ git+https://github.com/cesarcastrocuba/handbookforge.git@<full commit of v0.26.0>`.
    Set `toolkit: "0.26.0"` in `book.yaml`; the field keeps its name. The profile stays `1.1.0`.
 2. The book's workflows and `Makefile` may keep calling `handbook-toolkit`, `toolkit-venv` and
-   `python3 -m handbook_toolkit.site_check` for now: 0.26.0 installs both commands and the old module
+   `python3 -m handbook_toolkit.site_check` for now (until 0.32.0): 0.26.0 installs both commands and the old module
    name loads the new one, printing a deprecation notice. Template `1.18.0` uses the new names;
    copy its workflows when convenient. The aliases are removed in 1.0.0.
 3. No builder changed, so the editions build as on 0.25.0 apart from the version strings, and no

@@ -48,7 +48,7 @@ Terms as HandbookForge's code, contracts and records use them.
 | **Catalog** | `catalog/catalog.json`: one entry per listed book, naming an immutable release and its download links. |
 | **Catalog update** | The manual `catalog-update` workflow that moves an already listed book to a newer verified release. |
 | **Catalog verification** | `catalog_verification.py`: downloads the published bytes and checks them against the manifest and checksums before a catalog change ships. |
-| **Site check** | `coreforge site-check` (from CoreForge; `handbookforge.site_check` forwards to it): requests every local stylesheet, script and image of a deployed site. |
+| **Site check** | `coreforge site-check` (from CoreForge; HandbookForge's own forwarder was removed in 0.32.0): requests every local stylesheet, script and image of a deployed site. |
 | **Documentation currency** | `doc_currency.py`: versions stated in current-state documents must match their source of truth. |
 
 ## Governance

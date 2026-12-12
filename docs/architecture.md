@@ -184,7 +184,7 @@ Pre-releases are published with `--prerelease --latest=false` and are never list
 ## Pages deployment and external verification
 
 - **Book reading site.** The release workflow uploads the verified HTML ZIP contents to Pages and
-  then verifies the live site with `handbookforge.site_check`: every stylesheet, script and image
+  then verifies the live site with CoreForge's `site-check`: every stylesheet, script and image
   the pages load must answer 200.
 - **Portal.** `portal-pages` runs `catalog_verification` (online release gate) before building, then
   renders `handbookforge.portal --engine quarto` into `_site`, configures Pages, uploads the exact

@@ -369,4 +369,4 @@ jobs:
       - name: Check that the deployed site serves its assets
         env:
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
-        run: python3 -m handbookforge.site_check "$PAGE_URL"
+        run: python3 -m coreforge site-check "$PAGE_URL" --product handbookforge

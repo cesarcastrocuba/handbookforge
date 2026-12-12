@@ -21,9 +21,9 @@ class LegacyAliasTests(unittest.TestCase):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", DeprecationWarning)
             import handbook_toolkit
-            import handbook_toolkit.site_check as old
+            import handbook_toolkit.catalog_verification as old
         import handbookforge
-        import handbookforge.site_check as new
+        import handbookforge.catalog_verification as new
 
         self.assertIs(old, new)
         self.assertEqual(handbook_toolkit.__version__, handbookforge.__version__)
@@ -48,7 +48,7 @@ class LegacyAliasTests(unittest.TestCase):
         self.assertIn("handbook-toolkit is now handbookforge", result.stderr)
 
     def test_python_dash_m_old_submodule_runs_the_module(self) -> None:
-        result = self._run("-m", "handbook_toolkit.site_check", "--help")
+        result = self._run("-m", "handbook_toolkit.catalog_verification", "--help")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("usage:", result.stdout)
 
