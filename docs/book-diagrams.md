@@ -1,6 +1,6 @@
 # Book diagrams: `handbookforge diagrams`
 
-**Status:** Implemented in the next release (DiagramForge `0.2.0`, `DG-DEC-002`).
+**Status:** Implemented in `0.30.0` (DiagramForge `0.2.0`, `DG-DEC-002`).
 
 Books draw their figures with Graphviz. One renderer, `diagramforge.graphviz`, replaces the copies
 of `scripts/render_diagrams.py` that each book carried; HandbookForge installs it (pinned to a

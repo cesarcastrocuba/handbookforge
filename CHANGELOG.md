@@ -6,6 +6,8 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-12
+
 ### Added
 
 - `handbookforge diagrams` renders a book's Graphviz figures (`assets/diagrams/src/*.dot`) with
@@ -14,13 +16,15 @@ semantic versioning once the toolkit is published.
   gets the `transparent` style (readable on the light and dark site themes and the PDF page); the
   existing books keep the `classic` style, byte-identical to their `scripts/render_diagrams.py`,
   which they can now delete ([docs/book-diagrams.md](docs/book-diagrams.md)).
-
 - A "Forge Platform" link (DesignForge `sitechrome.PLATFORM_LINK`) in the header and phone drawer
   of the library and HandbookForge sites, and in every book's header at its next build: it goes
   right after "Handbook Hub", with no `_quarto.yml` change (`PLAT-DEC-006`).
 
 ### Changed
 
+- HandbookForge and the template's workflows pin CoreForge `0.13.1` (`8b214ad`), whose registry
+  lists DiagramForge `0.2.0` and HandbookForge's use of it; the stack blocks in `CONTRIBUTING.md`
+  and the template's follow. The template becomes `1.22.0` once it pins this release.
 - Template `1.21.1` and HandbookForge itself pin CoreForge `0.13.0` (`ad319ca`) and DesignForge
   `0.5.0` (`7505bc7`, no CoreForge commit of its own, DesignForge `DF-DEC-004`); the stack blocks
   in `CONTRIBUTING.md` and the template's follow.

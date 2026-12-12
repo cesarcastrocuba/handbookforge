@@ -1,6 +1,6 @@
 # Architecture
 
-**Date:** 2026-12-11. **Scope:** the platform at toolkit `0.29.0` (the forge commands, `HF-DEC-004`, and catalog series, `HF-DEC-005`; `0.26.0` renamed it to `handbookforge`, `HF-DEC-002`, and added cross-book references, `HF-DEC-003`; `0.24.0` was the first HandbookForge release, `HF-DEC-001`), template `1.21.1` (tagged `template-v1.21.1` once published, CoreForge `0.13.0`; `1.21.0` moved to Python 3.14; the CoreForge hygiene and content checks are blocking; `1.20.0` added the content checks; `1.19.0` made `make check` run `handbookforge check` with a short CI report)
+**Date:** 2026-12-11. **Scope:** the platform at toolkit `0.30.0` (the forge commands, `HF-DEC-004`, and catalog series, `HF-DEC-005`; `0.26.0` renamed it to `handbookforge`, `HF-DEC-002`, and added cross-book references, `HF-DEC-003`; `0.24.0` was the first HandbookForge release, `HF-DEC-001`), template `1.21.1` (tagged `template-v1.21.1` once published, CoreForge `0.13.0`; `1.21.0` moved to Python 3.14; the CoreForge hygiene and content checks are blocking; `1.20.0` added the content checks; `1.19.0` made `make check` run `handbookforge check` with a short CI report)
 and the books listed in `catalog/catalog.json`. Current status lives in
 [`STATUS.md`](../STATUS.md); decisions live in [`decisions.md`](decisions.md).
 
