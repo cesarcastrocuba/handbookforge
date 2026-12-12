@@ -65,10 +65,10 @@ directory override, default the packaged schemas).
 | `design-preview` | `design.py`, `portal_design.py` | Renders the living design contract |
 | `version` | `__init__.py` | Prints the toolkit version |
 
-Three modules are also run directly with `python -m`: `handbookforge.catalog_verification` (the
-online release gate), `handbookforge.portal` and `handbookforge.site_check`, which forwards to
-CoreForge's `coreforge site-check` (requests every local asset of a deployed site) until the
-template and the hub call that command. The portal's `llms.txt`, `robots.txt`, sitemap dates,
+Two modules are also run directly with `python -m`: `handbookforge.catalog_verification` (the
+online release gate) and `handbookforge.portal`. Deployed sites are checked with CoreForge's
+`python3 -m coreforge site-check` (requests every local asset of a deployed site); the
+`handbookforge.site_check` forwarder was removed in 0.32.0. The portal's `llms.txt`, `robots.txt`, sitemap dates,
 JSON-LD and `og:url`/`og:type` are written with `coreforge.site` (`CF-DEC-005`).
 
 ## Main execution flow: `build-book`

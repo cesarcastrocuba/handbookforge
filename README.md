@@ -11,8 +11,9 @@ downloads. The published books are listed in the library,
 **Template:** [`handbooks-template`](https://github.com/cesarcastrocuba/handbooks-template) ·
 **Documentation:** [docs/](docs/codebase-guide.md)
 
-Current versions: toolkit `0.31.0` (tag `v0.31.0`: books link their worked examples to their
-companion case sites, `HF-DEC-007`), `0.30.0` ( `handbookforge diagrams` and the `diagrams` check
+Current versions: toolkit `0.32.0` (tag `v0.32.0`: shared Word fonts, archives and generators
+from DesignForge and CoreForge, `site_check` forwarder removed), `0.31.0` (books link their worked
+examples to their companion case sites, `HF-DEC-007`), `0.30.0` ( `handbookforge diagrams` and the `diagrams` check
 step on DiagramForge `0.2.0`, CoreForge `0.13.1`), `0.29.0` ( Python 3.14, CoreForge `0.12.1` and DesignForge
 `0.4.3`, the shared stack of CoreForge `CF-DEC-008`/`CF-DEC-009`), `0.28.0` ( the book card and chapter summaries, `HF-DEC-006`),
 `0.27.0` (the `doctor`, `status`, `release-check`, `release`

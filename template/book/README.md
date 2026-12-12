@@ -52,7 +52,7 @@ working cross-references, starting at the branch's `README.md`. Link it from the
   actionable without knowing the internal review process.
 
 The release workflow checks the deployed reading site's local stylesheets, scripts and images
-using the pinned toolkit's `site_check` command after Pages deployment. A missing asset fails the
+with CoreForge's `site-check` command (installed with the pinned toolkit) after Pages deployment. A missing asset fails the
 workflow; publication and deployment alone do not count as a successful release check.
 
 ## Install the pinned toolkit

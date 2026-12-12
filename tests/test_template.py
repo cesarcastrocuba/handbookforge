@@ -383,9 +383,9 @@ class TemplateWorkflowTests(unittest.TestCase):
         self.assertIs(checkout['with']['persist-credentials'], False)
         install = next(step for step in verify['steps'] if 'pip install' in step.get('run', ''))
         self.assertIn('-r requirements.txt', install['run'])
-        check = next(step for step in verify['steps'] if 'handbookforge.site_check' in step.get('run', ''))
+        check = next(step for step in verify['steps'] if 'coreforge site-check' in step.get('run', ''))
         self.assertEqual(check['env']['PAGE_URL'], '${{ needs.deploy.outputs.page_url }}')
-        self.assertEqual(check['run'], 'python3 -m handbookforge.site_check "$PAGE_URL"')
+        self.assertEqual(check['run'], 'python3 -m coreforge site-check "$PAGE_URL" --product handbookforge')
 
     def test_no_expression_is_interpolated_into_a_shell_script(self) -> None:
         for path in sorted(TEMPLATE_WORKFLOWS.glob("*.yml")):

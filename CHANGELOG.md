@@ -6,8 +6,12 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-12
+
 ### Removed
 
+- `handbookforge.site_check` (and its `handbook_toolkit.site_check` alias): the template and the hub
+  call CoreForge's `python3 -m coreforge site-check` directly (book upgrade: docs/book-upgrade.md).
 - Copies of shared code that moved out (Forge Platform extraction clean-up, wave 1 of 2026-12-12):
   `docx_fonts.py` (now DesignForge's `designforge.docx`, called with this toolkit's font-key salt so
   the Word edition's bytes do not change), `artifacts.archive_tree` (now CoreForge's
@@ -23,8 +27,8 @@ semantic versioning once the toolkit is published.
 
 - Dependencies: CoreForge `v0.14.0` and DesignForge `v0.6.0`.
 - The `pages` workflow calls CoreForge's `reusable-pages.yml` (build, deploy, `site-check`).
-- The template source (`template/book/`) calls CoreForge `v0.14.0` workflows; it ships with the
-  next template release.
+- The template source (`template/book/`) calls CoreForge `v0.14.0` workflows and checks the deployed
+  site with `python3 -m coreforge site-check`; it ships with template `1.25.0`.
 
 - Template `1.24.0` pins HandbookForge `v0.31.0` (`f354fc8`): books created or upgraded from it
   link their worked examples to their companion case sites through `xref lock` (`HF-DEC-007`).
