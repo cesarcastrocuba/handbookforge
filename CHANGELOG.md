@@ -14,6 +14,9 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- Template `1.22.0`: `make context` writes the book card and chapter summaries into
+  `_build/context/` (`HF-DEC-006`), and `AGENTS.md` asks to read another book's card and summaries
+  (from the library's `llms.txt`) before writing a reference to it.
 - Template `1.21.1` and HandbookForge itself pin CoreForge `0.13.0` (`ad319ca`) and DesignForge
   `0.5.0` (`7505bc7`, no CoreForge commit of its own, DesignForge `DF-DEC-004`); the stack blocks
   in `CONTRIBUTING.md` and the template's follow.
