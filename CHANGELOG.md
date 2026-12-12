@@ -6,6 +6,10 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- Template `1.26.0` pins HandbookForge `v0.34.0` (`21db683`) and CoreForge `v0.16.0`: `handbookforge check` runs the `catalogs` step (nothing to do without a `catalogs.yaml`).
+
 ## [0.34.0] - 2026-12-12
 
 ### Added
