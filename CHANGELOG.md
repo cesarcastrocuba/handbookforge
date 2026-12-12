@@ -6,6 +6,11 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- Template `1.24.0` pins HandbookForge `v0.31.0` (`f354fc8`): books created or upgraded from it
+  link their worked examples to their companion case sites through `xref lock` (`HF-DEC-007`).
+
 ## [0.31.0] - 2026-12-12
 
 ### Added
