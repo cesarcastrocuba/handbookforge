@@ -1,8 +1,9 @@
 name: pages
 
 # Builds and deploys the HandbookForge site (guides, design contract, examples) to
-# https://cesarcastrocuba.github.io/handbookforge/. The library itself is deployed by the
-# hub's portal-pages workflow from a pinned HandbookForge release.
+# https://cesarcastrocuba.github.io/handbookforge/ through CoreForge's reusable-pages.yml, which
+# also checks the deployed pages. The library itself is deployed by the hub's portal-pages
+# workflow from a pinned HandbookForge release.
 on:
   workflow_dispatch:
     inputs:
@@ -24,80 +25,29 @@ on:
   schedule:
     - cron: "41 4 * * *"
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
-env:
-  LIBRARY_CATALOG: https://raw.githubusercontent.com/cesarcastrocuba/handbooks-hub/main/catalog/catalog.json
-
 jobs:
-  build:
-    runs-on: ubuntu-24.04
+  pages:
     permissions:
       contents: read
-      pages: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          # Sitemap lastmod dates come from each page's last commit.
-          fetch-depth: 0
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14"
-      - uses: quarto-dev/quarto-actions/setup@8a96df13519ee81fd526f2dfca5962811136661b # v2.2.0
-        with:
-          version: "1.11.9"
-      - name: Install the toolkit
-        run: python -m pip install -r requirements-dev.txt
-      - name: Read the library catalog
-        run: curl --fail --silent --show-error --location "$LIBRARY_CATALOG" --output "$RUNNER_TEMP/catalog.json"
-      - name: Build the HandbookForge site
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          HANDBOOK_STARS: fetch
-        run: python -m handbookforge.portal "$RUNNER_TEMP/catalog.json" --output _site --engine quarto --site forge
-      - name: Configure Pages
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.deploy)
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - name: Upload the exact generated site
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: _site
-  deploy:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.deploy)
-    needs: build
-    runs-on: ubuntu-24.04
-    permissions:
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    outputs:
-      page_url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy the site artifact
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-  # A deployment can succeed and still serve pages whose stylesheets answer 404.
-  verify:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.deploy)
-    needs: deploy
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install CoreForge at the pin in pyproject.toml
-        run: python3 -m pip install "$(grep -o 'coreforge @ git+[^"]*' pyproject.toml)"
-      - name: Check that the deployed site serves every asset its pages load
-        env:
-          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
-        run: python3 -m coreforge site-check "$PAGE_URL" --page design.html --page create.html --page examples.html --product handbookforge
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-pages.yml@52c4c12f45785e020cd92630713301ff663550a9 # v0.14.0
+    with:
+      quarto-version: "1.11.9"
+      pip-requirements: requirements-dev.txt
+      # Star counts are read once at build time with the run's read-only token (stars.py).
+      expose-token: true
+      build-command: |
+        catalog="$RUNNER_TEMP/catalog.json"
+        curl --fail --silent --show-error --location \
+          https://raw.githubusercontent.com/cesarcastrocuba/handbooks-hub/main/catalog/catalog.json --output "$catalog"
+        HANDBOOK_STARS=fetch python -m handbookforge.portal "$catalog" --output _site --engine quarto --site forge
+      deploy: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.deploy) }}
+      check-pages: design.html create.html examples.html
+      product: handbookforge

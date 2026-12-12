@@ -8,7 +8,9 @@ from zipfile import ZipFile, ZipInfo
 import yaml
 
 import support  # noqa: F401
-from handbookforge.artifacts import archive_tree, inspect_payload, omit_sitemap_times
+from coreforge.reproducible import zip_tree as archive_tree
+
+from handbookforge.artifacts import inspect_payload, omit_sitemap_times
 
 
 class ArtifactTests(unittest.TestCase):

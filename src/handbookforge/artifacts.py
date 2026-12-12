@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
 import posixpath
@@ -10,7 +9,7 @@ import re
 import subprocess
 from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
-from zipfile import BadZipFile, ZipFile, ZipInfo, ZIP_DEFLATED
+from zipfile import BadZipFile, ZipFile
 import zlib
 
 import yaml
@@ -29,33 +28,6 @@ INLINE_CODE = re.compile(r"(`+)(?:(?!\1).)*?\1")
 CONTROL_TABLE = "| Field | Value |"
 VERSION_ROW = re.compile(r"^\| Version \| (.+?) \|\s*$", re.MULTILINE)
 COMMIT_ROW = re.compile(r"^\| Commit \| ([0-9a-f]{40}) \|\s*$", re.MULTILINE)
-
-
-def archive_tree(source: Path, output: Path, epoch: int, compresslevel: int | None = 9) -> None:
-    """Archive regular files in sorted order with fixed timestamps and permissions."""
-    source = source.resolve()
-    output = output.resolve()
-    if type(epoch) is not int or epoch < 0:
-        raise ValueError("source epoch must be a nonnegative integer")
-    if output == source or source in output.parents:
-        raise ValueError("archive output must be outside its source tree")
-    timestamp = datetime.fromtimestamp(max(epoch, 315532800), timezone.utc)
-    stamp = (min(timestamp.year, 2107), timestamp.month, timestamp.day,
-             timestamp.hour, timestamp.minute, timestamp.second)
-    paths = sorted(source.rglob("*"))
-    if any(path.is_symlink() for path in paths):
-        raise ValueError("archive inputs must not contain symlinks")
-    files = [path for path in paths if path.is_file()]
-    if not files:
-        raise ValueError("cannot archive an empty source tree")
-    zip_kwargs = {"compresslevel": compresslevel} if compresslevel is not None else {}
-    with ZipFile(output, "x", compression=ZIP_DEFLATED, **zip_kwargs) as archive:
-        for path in files:
-            info = ZipInfo(path.relative_to(source).as_posix(), stamp)
-            info.compress_type = ZIP_DEFLATED
-            info.create_system = 3
-            info.external_attr = 0o100644 << 16
-            archive.writestr(info, path.read_bytes(), **zip_kwargs)
 
 
 SITEMAP_NAMESPACE = "http://www.sitemaps.org/schemas/sitemap/0.9"

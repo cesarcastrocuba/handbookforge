@@ -212,7 +212,7 @@ apply the same `--measure` to running prose, while cards, grids, tables and acti
 | Portal | Generated `:root` variables in the deployed Quarto website pages (and the legacy single-page generator) plus the eight same-origin WOFF2 files |
 | Book HTML | Generated `design-tokens.css` loaded before the layout stylesheet; dark values on `body.quarto-dark` and on the OS media query |
 | PDF | Generated `design-tokens.typ` constants read by the Typst theme and print layout |
-| DOCX | `generate_reference_docx.py` reads the tokens at generation time; Inter for body text and headings and JetBrains Mono for code |
+| DOCX | DesignForge's `designforge.reference_docx` reads the tokens at generation time; Inter for body text and headings and JetBrains Mono for code |
 
 The Typst theme, the print layout and the DOCX reference no longer carry private palette constants.
 The callout accent and tint values are defined in the token document under `callout`, with a light,

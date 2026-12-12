@@ -97,7 +97,7 @@ pin through `requirements.txt` and the Quarto pin through its copied workflows.
 | Word post-processing | Python OOXML processing in `docx_post.py` (parsed XML, no Office automation) | Styles, callouts, table properties, bookmarks, fields, embedded fonts |
 | Word pagination probe | LibreOffice Writer (`libreoffice-writer`) | DOCX→PDF conversion for cached page numbers and edition previews |
 | Fonts | **Inter 4.1** (text and headings) and **JetBrains Mono** (code), both SIL OFL 1.1 | Seven self-hosted WOFF2 subsets on the web; embedded TTF subsets in DOCX and PDF |
-| Image tooling | Pillow **11.3.0** (`scripts/requirements-image.txt`) | Committed Open Graph social card |
+| Image tooling | Pillow through DesignForge's `designforge.social` (extra `images`) | Committed Open Graph social card, regenerated with `python -m designforge.social` |
 | CI runner | `ubuntu-24.04`; clean-clone also `macos-15` | All workflows |
 
 Quarto owns the HTML and print rendering; the toolkit generates the configuration, authoring

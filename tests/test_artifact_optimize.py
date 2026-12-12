@@ -24,7 +24,7 @@ from handbookforge.artifact_optimize import (
     qpdf_path,
     qpdf_version,
 )
-from handbookforge.artifacts import archive_tree
+from coreforge.reproducible import zip_tree as archive_tree
 from handbookforge.build import build_book
 from handbookforge.build_types import BuildError
 from test_build import BUILD_AVAILABLE, PROFILE, commit_all, make_book

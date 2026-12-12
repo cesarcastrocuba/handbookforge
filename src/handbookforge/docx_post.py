@@ -6,10 +6,20 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+from designforge.docx import embed_fonts, name_fonts
+
 from . import design
 from .docx_fields import add_indexes
-from .docx_fonts import embed_fonts, font_table
 from .docx_xml import order_properties, register_namespaces
+
+# The font-key salt of the former handbookforge.docx_fonts: it keeps the Word edition's bytes.
+FONT_KEY_SALT = "handbook-toolkit"
+
+
+def font_table(existing: bytes | None = None) -> bytes:
+    """The Word font table naming the theme's text, display and code fonts with their fallbacks."""
+    values = design.docx_values()
+    return name_fonts(existing, (values["body_font"], values["display_font"], values["code_font"]))
 
 
 def _paragraph_style(paragraph: ET.Element, word: str) -> str:
@@ -439,7 +449,8 @@ def prepare_docx(path: Path, compresslevel: int | None = 9) -> None:
         members = {name: archive.read(name) for name in archive.namelist()}
     root = ET.fromstring(members["word/document.xml"])
     members["word/fontTable.xml"] = font_table(members.get("word/fontTable.xml"))
-    embed_fonts(members)
+    embed_fonts(members, salt=FONT_KEY_SALT)
+    register_namespaces()
     _format_table_headers(root, word)
     _style_docx_callouts(root, word)
     _style_table_cells(root)
