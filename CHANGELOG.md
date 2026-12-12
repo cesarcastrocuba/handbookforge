@@ -6,6 +6,8 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-12
+
 ### Added
 
 - Companion case sites (`HF-DEC-007`): the hub's book registry can name each book's case sites
