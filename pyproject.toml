@@ -4,17 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "handbookforge"
-version = "0.33.0"
+version = "0.34.0"
 description = "Shared deterministic validators for the handbook platform"
 readme = "README.md"
 requires-python = ">=3.14"
 license = { text = "MIT for code; bundled schemas, profiles, fonts and render data keep the licenses in NOTICE.md" }
 dependencies = [
   # The shared forge model and helpers (CoreForge CF-DEC-002), pinned to a release commit.
-  "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@71511764f2be701be908e82c12bc8e51635ac097", # v0.15.0
+  "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@238e7335f987f2ce4cca51dc91d64519113f0fd1", # v0.16.0
   # The Handbook look: tokens, stylesheets, scripts, fonts, DOCX and Typst references
   # (CoreForge CF-DEC-005), pinned to a DesignForge release commit.
-  "designforge @ git+https://github.com/cesarcastrocuba/designforge@f375affe26f6645343cad2d0cab4a3f0b2b0ac44", # v0.7.0
+  "designforge @ git+https://github.com/cesarcastrocuba/designforge@f9650df35606319ae52d21376ff0eb40d42a4d82", # v0.8.0
   # The books' Graphviz renderer (`handbookforge diagrams`, DiagramForge DG-DEC-002), pinned to a
   # DiagramForge release commit.
   "diagramforge @ git+https://github.com/cesarcastrocuba/diagramforge@541d1335ee472627130f1762e4f5c5586d8989c7", # v0.3.0

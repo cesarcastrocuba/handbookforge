@@ -135,6 +135,7 @@ Guides: [setup](docs/setup.md) ·
 [cross-book references](docs/cross-book-references.md) ·
 [book card and chapter summaries](docs/book-context.md) ·
 [book diagrams](docs/book-diagrams.md) ·
+[book catalogs](docs/book-catalogs.md) ·
 [forge commands](docs/forge-commands.md) ·
 [template distribution](docs/template-distribution.md) ·
 [profile distribution](docs/profile-distribution.md) ·

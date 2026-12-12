@@ -6,7 +6,25 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-12
+
+### Added
+
+- `handbookforge catalogs [--check]`: catalog appendices (callouts, pattern index) generated from the
+  chapters per an opt-in `catalogs.yaml`; `handbookforge check` gains a `catalogs` step
+  (`HF-DEC-008`, [book catalogs](docs/book-catalogs.md)).
+
 ### Changed
+
+- Documentation currency runs on `coreforge.currency` (CoreForge v0.16.0); HandbookForge declares only
+  its facts and statements.
+- Book SEO replaces head tags with `coreforge.site.set_head_tags`, serialises JSON-LD with
+  `serialize_json_ld` and stamps the sitemap with `coreforge.site.stamp_sitemap` (redirect pages and
+  hidden paths are no longer added; the order of added pages is the file order). The social card's
+  Typst source comes from DesignForge v0.8.0 (`designforge.social.typst_card`), byte-identical.
+- `scripts/edition_preview.py`, `visual_audit.py` and `portal_preview.py` take their local server,
+  screenshots and before/after comparison from `coreforge.evidence`; edition screenshots are taken
+  over a local HTTP server instead of `file://` URLs.
 
 - Depends on DiagramForge v0.3.0 (the stack's version); `handbookforge diagrams` output unchanged.
 - Template `1.25.0` pins HandbookForge `v0.33.0` (`86db879`) and CoreForge `v0.15.0`: the release

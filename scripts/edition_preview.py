@@ -25,6 +25,7 @@ import sys
 import tempfile
 import zipfile
 
+from coreforge import evidence
 import yaml
 
 SCRIPTS = Path(__file__).resolve().parent
@@ -117,8 +118,7 @@ def select_pages(site: Path) -> list[Path]:
 
 
 def screenshot_name(site: Path, page: Path, viewport: str, scheme: str) -> str:
-    stem = page.relative_to(site).with_suffix("").as_posix().replace("/", "--")
-    return f"{stem}.{viewport}.{scheme}.png"
+    return evidence.screenshot_name(page.relative_to(site).as_posix(), viewport, scheme)
 
 
 def unpack_site(archive: Path, site: Path) -> None:
@@ -141,24 +141,16 @@ def convert_with_libreoffice(docx: Path, directory: Path) -> None:
 
 
 def capture_screenshots(site: Path, pages: list[Path], directory: Path) -> None:
-    from playwright.sync_api import sync_playwright
+    """Screenshots of each page at every viewport and scheme, with CoreForge's evidence helpers."""
 
-    directory.mkdir(parents=True)
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
-        try:
-            for viewport, (width, height) in VIEWPORTS.items():
-                for scheme in COLOR_SCHEMES:
-                    context = browser.new_context(
-                        viewport={"width": width, "height": height}, color_scheme=scheme
-                    )
-                    tab = context.new_page()
-                    for page in pages:
-                        tab.goto(page.as_uri(), wait_until="load")
-                        tab.screenshot(path=str(directory / screenshot_name(site, page, viewport, scheme)))
-                    context.close()
-        finally:
-            browser.close()
+    with evidence.serve(site) as base:
+        evidence.capture(
+            base,
+            [page.relative_to(site).as_posix() for page in pages],
+            directory,
+            viewports=VIEWPORTS,
+            schemes=COLOR_SCHEMES,
+        )
 
 
 def _playwright_available() -> bool:

@@ -435,8 +435,8 @@ def release(
 
 
 def check(root: Path) -> tuple[Result, list[Result]]:
-    """``validate-book --full``, ``validate-references``, the cross-book lock, the context and
-    the diagram manifest as one result.
+    """``validate-book --full``, ``validate-references``, the cross-book lock, the context, the
+    diagram manifest and the catalog appendices as one result.
 
     Returns the combined ``check`` result and one result per step for the CI summary table.
     """
@@ -476,8 +476,24 @@ def check(root: Path) -> tuple[Result, list[Result]]:
     step.extend(diagram_problems(root))
     steps.append(step)
     combined.extend(step.problems)
+    step = Result(command="catalogs", product=PRODUCT)
+    step.extend(catalog_check_problems(root))
+    steps.append(step)
+    combined.extend(step.problems)
     combined.data["checks"] = [{"command": s.command, "ok": s.ok, "counts": s.counts()} for s in steps]
     return combined, steps
+
+
+def catalog_check_problems(root: Path) -> list[Problem]:
+    """Committed catalog appendices against the chapters (``HF-DEC-008``); none without catalogs.yaml."""
+
+    from .catalogs import CatalogError, catalog_problems
+
+    try:
+        found = catalog_problems(root)
+    except (CatalogError, OSError, KeyError) as exc:
+        return [Problem("catalogs", str(exc), Severity.ERROR, file="catalogs.yaml")]
+    return [Problem("catalogs", message, Severity.ERROR, file=location) for location, message in found]
 
 
 def diagram_problems(root: Path) -> list[Problem]:

@@ -16,17 +16,28 @@ the few statements that name a current version to the file that owns it:
 
 Dated records (decisions, the implementation plan, upgrade notes, change records) are history and
 are not checked.
+
+The engine is CoreForge's (``coreforge.currency``, ``CF-DEC-010``); this module only declares the
+facts HandbookForge's files own and the statements that repeat them.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
-from pathlib import Path
 import re
 import tomllib
+from dataclasses import dataclass
+from pathlib import Path
 
 import yaml
+from coreforge.currency import (
+    FORBID,
+    CurrencyConfig,
+    Fact,
+    Stale,
+    Statement,
+    check_currency,
+)
 
 from .validation import CheckResult, Issue
 
@@ -36,7 +47,6 @@ VERSION_STATEMENT_FILES = ("README.md", "STATUS.md")
 DOCUMENTATION_VERSION_FILES = (
     "docs/architecture.md", "docs/design.md", "docs/portal.md", "docs/setup.md")
 PORTAL_DIRECTORY = "src/handbookforge/render_data/portal"
-HISTORY_SECTION = re.compile(r"^##\s+(Implemented|History|Changelog|Release notes)\b", re.IGNORECASE)
 CATALOG_FREE_FILES = ("README.md",)
 HISTORY_FILES = frozenset(
     {"docs/decisions.md", "docs/implementation-plan.md", "docs/book-upgrade.md", "CHANGELOG.md"}
@@ -92,110 +102,52 @@ def load_release_facts(root: Path) -> ReleaseFacts:
     return ReleaseFacts(frozenset({development, released}), heading.group(1), released, slugs)
 
 
-def _lines(path: Path) -> list[tuple[int, str]]:
-    return list(enumerate(path.read_text(encoding="utf-8").splitlines(), start=1))
+TOOLKIT_MESSAGE = "states toolkit {found}; pyproject.toml and the template pin say {expected}"
+TEMPLATE_MESSAGE = "states template {found}; template/book/README.md says {expected}"
+PIN_MESSAGE = "states the template's pinned toolkit {found}; template/book/book.yaml says {expected}"
+CATALOG_MESSAGE = (
+    "repeats the release {groups[1]} of {found}; link to the catalog instead, because the catalog "
+    "changes without this file"
+)
 
 
-def _version_issues(path: Path, facts: ReleaseFacts, *, stop_at_history: bool = False) -> list[Issue]:
-    issues: list[Issue] = []
-    expected_toolkit = " or ".join(sorted(facts.toolkit))
-    for number, line in _lines(path):
-        if stop_at_history and HISTORY_SECTION.match(line.strip()):
-            break
-        for match in TOOLKIT_STATEMENT.finditer(line):
-            if match.group(1) not in facts.toolkit:
-                issues.append(
-                    Issue(
-                        f"{path}:{number}",
-                        f"states toolkit {match.group(1)}; pyproject.toml and the template "
-                        f"pin say {expected_toolkit}",
-                    )
+def currency_config(facts: ReleaseFacts) -> CurrencyConfig:
+    """HandbookForge's facts and the statements that repeat them, for ``coreforge.currency``."""
+
+    portal = f"{PORTAL_DIRECTORY}/*.qmd"
+    prose = (TOOLKIT_STATEMENT, TEMPLATE_STATEMENT)
+    statements: list[Statement] = []
+    for files, stop in ((VERSION_STATEMENT_FILES, False), (DOCUMENTATION_VERSION_FILES, True), ((portal,), False)):
+        for pattern in prose:
+            is_toolkit = pattern is TOOLKIT_STATEMENT
+            statements.append(
+                Statement(
+                    "toolkit" if is_toolkit else "template",
+                    pattern,
+                    tuple(files),
+                    stop_at_history=stop,
+                    message=TOOLKIT_MESSAGE if is_toolkit else TEMPLATE_MESSAGE,
                 )
-        for match in TEMPLATE_STATEMENT.finditer(line):
-            if match.group(1) != facts.template:
-                issues.append(
-                    Issue(
-                        f"{path}:{number}",
-                        f"states template {match.group(1)}; template/book/README.md says "
-                        f"{facts.template}",
-                    )
-                )
-    return issues
-
-
-def _portal_version_issues(path: Path, facts: ReleaseFacts) -> list[Issue]:
-    """The portal's narrow version statements: stack rows, pinned toolkit and code spans."""
-    issues: list[Issue] = []
-    expected_toolkit = " or ".join(sorted(facts.toolkit))
-    for number, line in _lines(path):
-        for match in PORTAL_TOOLKIT_ROW.finditer(line):
-            if match.group(1) not in facts.toolkit:
-                issues.append(
-                    Issue(
-                        f"{path}:{number}",
-                        f"states toolkit {match.group(1)}; pyproject.toml and the template "
-                        f"pin say {expected_toolkit}",
-                    )
-                )
-        for match in PORTAL_TEMPLATE_ROW.finditer(line):
-            if match.group(1) != facts.template:
-                issues.append(
-                    Issue(
-                        f"{path}:{number}",
-                        f"states template {match.group(1)}; template/book/README.md says "
-                        f"{facts.template}",
-                    )
-                )
-        for match in PORTAL_TEMPLATE_CODE.finditer(line):
-            if match.group(1) != facts.template:
-                issues.append(
-                    Issue(
-                        f"{path}:{number}",
-                        f"states template {match.group(1)}; template/book/README.md says "
-                        f"{facts.template}",
-                    )
-                )
-        for pattern in (PORTAL_PINNED_TOOLKIT, PORTAL_TOOLKIT_CODE):
-            for match in pattern.finditer(line):
-                if match.group(1) != facts.template_pin:
-                    issues.append(
-                        Issue(
-                            f"{path}:{number}",
-                            f"states the template's pinned toolkit {match.group(1)}; "
-                            f"template/book/book.yaml says {facts.template_pin}",
-                        )
-                    )
-    unique: dict[tuple[str, str], Issue] = {}
-    for issue in issues:
-        unique.setdefault((issue.location, issue.message), issue)
-    return list(unique.values())
-
-
-def _catalog_issues(path: Path, facts: ReleaseFacts) -> list[Issue]:
-    return [
-        Issue(
-            f"{path}:{number}",
-            f"repeats the release {match.group(2)} of {match.group(1)}; link to the catalog "
-            "instead, because the catalog changes without this file",
-        )
-        for number, line in _lines(path)
-        for match in RELEASE_STATEMENT.finditer(line)
-        if match.group(1) in facts.slugs
+            )
+    statements += [
+        Statement("toolkit", PORTAL_TOOLKIT_ROW, (portal,), message=TOOLKIT_MESSAGE),
+        Statement("template", PORTAL_TEMPLATE_ROW, (portal,), message=TEMPLATE_MESSAGE),
+        Statement("template", PORTAL_TEMPLATE_CODE, (portal,), message=TEMPLATE_MESSAGE),
+        Statement("pin", PORTAL_PINNED_TOOLKIT, (portal,), message=PIN_MESSAGE),
+        Statement("pin", PORTAL_TOOLKIT_CODE, (portal,), message=PIN_MESSAGE),
+        Statement("catalog", RELEASE_STATEMENT, CATALOG_FREE_FILES, mode=FORBID, message=CATALOG_MESSAGE),
     ]
-
-
-def _stale_phrase_issues(path: Path) -> list[Issue]:
-    return [
-        Issue(f"{path}:{number}", f"describes shipped work as pending: {phrase!r}")
-        for number, line in _lines(path)
-        for phrase in STALE_PHRASES
-        if phrase in line.lower()
-    ]
-
-
-def _current_state_documents(root: Path) -> list[Path]:
-    candidates = sorted(root.glob("*.md")) + sorted((root / "docs").glob("*.md"))
-    return [path for path in candidates if path.relative_to(root).as_posix() not in HISTORY_FILES]
+    return CurrencyConfig(
+        facts={
+            "toolkit": Fact("toolkit", facts.toolkit, "pyproject.toml and the template pin"),
+            "template": Fact("template", frozenset({facts.template}), "template/book/README.md"),
+            "pin": Fact("pin", frozenset({facts.template_pin}), "template/book/book.yaml"),
+            "catalog": Fact("catalog", facts.slugs, "catalog/catalog.json"),
+        },
+        statements=tuple(statements),
+        stale=Stale(STALE_PHRASES, ("*.md", "docs/*.md")),
+        history=HISTORY_FILES,
+    )
 
 
 def check_documentation_currency(root: Path) -> CheckResult:
@@ -206,22 +158,5 @@ def check_documentation_currency(root: Path) -> CheckResult:
         facts = load_release_facts(root)
     except SourceError as exc:
         return CheckResult(LABEL, (Issue(str(root), str(exc)),))
-
-    issues: list[Issue] = []
-    for name in VERSION_STATEMENT_FILES:
-        if (root / name).is_file():
-            issues += _version_issues(root / name, facts)
-    for name in DOCUMENTATION_VERSION_FILES:
-        if (root / name).is_file():
-            issues += _version_issues(root / name, facts, stop_at_history=True)
-    portal = root / PORTAL_DIRECTORY
-    if portal.is_dir():
-        for path in sorted(portal.glob("*.qmd")):
-            issues += _version_issues(path, facts)
-            issues += _portal_version_issues(path, facts)
-    for name in CATALOG_FREE_FILES:
-        if (root / name).is_file():
-            issues += _catalog_issues(root / name, facts)
-    for path in _current_state_documents(root):
-        issues += _stale_phrase_issues(path)
-    return CheckResult(LABEL, tuple(issues))
+    problems = check_currency(root, currency_config(facts))
+    return CheckResult(LABEL, tuple(Issue(problem.location, problem.message) for problem in problems))
