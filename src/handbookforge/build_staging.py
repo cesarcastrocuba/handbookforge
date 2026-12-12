@@ -7,6 +7,8 @@ import re
 from typing import Any
 import zipfile
 import yaml
+from designforge import quarto
+
 from . import design
 from .manuscript import validate_manuscript
 from .references import FENCE, IMAGE
@@ -628,12 +630,8 @@ def _render_config(
 
     html_format = config["format"]["html"]
     html_format.setdefault("toc-title", "Contents")
-    themes = {}
-    for scheme in ("light", "dark"):
-        theme = workspace / f"handbook-{scheme}.scss"
-        theme.write_text(design.book_scss(scheme), encoding="utf-8")
-        themes[scheme] = ["cosmo", theme.name]
-    html_format["theme"] = themes
+    quarto.write_scss(workspace)
+    html_format["theme"] = quarto.theme()
     html_tokens = resources["html/handbook.css"].parent / "design-tokens.css"
     html_tokens.write_text(design.book_theme_css(), encoding="utf-8")
     tokens_css = html_tokens.relative_to(workspace).as_posix()
