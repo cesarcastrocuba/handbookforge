@@ -20,6 +20,6 @@ jobs:
   hygiene:
     permissions:
       contents: read
-    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-hygiene.yml@52c4c12f45785e020cd92630713301ff663550a9 # v0.14.0
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-hygiene.yml@71511764f2be701be908e82c12bc8e51635ac097 # v0.15.0
     with:
       enforce: true

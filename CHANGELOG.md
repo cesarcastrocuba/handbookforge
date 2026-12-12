@@ -16,6 +16,7 @@ semantic versioning once the toolkit is published.
   (Forge Platform extraction plan, wave 2). The staged files and the `format.html` keys are
   byte-identical to 0.32.0's.
 - Pins DesignForge v0.7.0 (`f375aff`).
+- Pins CoreForge v0.15.0 (`7151176`). A book's companion case sites come from CoreForge's packaged registry (`companion_of`) when the hub's `xref-books.yaml` lists none, so the hub stops repeating their addresses.
 
 ## [0.32.0] - 2026-12-12
 

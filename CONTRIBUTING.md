@@ -105,7 +105,7 @@ or this table drift.
 | Python in CI | 3.14 |
 | Quarto | 1.11.9 |
 | Runner | ubuntu-24.04 |
-| CoreForge | v0.14.0 |
+| CoreForge | v0.15.0 |
 | DesignForge | v0.7.0 |
 | DiagramForge | v0.2.0 |
 <!-- coreforge:stack:end -->

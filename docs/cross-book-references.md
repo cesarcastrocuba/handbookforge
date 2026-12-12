@@ -81,7 +81,11 @@ A worked example can be developed in full as a case on a companion site built wi
 brief and every architecture document it calls for. The book links each such example to its case
 without any change to the manuscript (`HF-DEC-007`).
 
-The registry names each book's companion sites:
+CoreForge's repository registry names each book's companion sites: a case site's
+`companion_of` names its book's repository, and the registry ships with the pinned CoreForge
+(`coreforge.repos.packaged_registry()`, since HandbookForge 0.33.0 with CoreForge 0.15.0). The
+book is found by the `slug` of its key, so the hub's `xref-books.yaml` needs no list of sites.
+A book registry may still list them itself; its `companions` then win:
 
 ```yaml
 companions:
