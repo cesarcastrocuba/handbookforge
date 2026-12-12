@@ -1,4 +1,4 @@
-# Book template 1.21.1
+# Book template 1.22.0
 
 A starting point for an independent handbook repository. Copy this directory into a new repository,
 then replace the identifiers and content. The copy is owned by the book; HandbookForge does not
