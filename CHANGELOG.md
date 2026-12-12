@@ -24,7 +24,10 @@ semantic versioning once the toolkit is published.
 
 - HandbookForge and the template's workflows pin CoreForge `0.13.1` (`8b214ad`), whose registry
   lists DiagramForge `0.2.0` and HandbookForge's use of it; the stack blocks in `CONTRIBUTING.md`
-  and the template's follow. The template becomes `1.22.0` once it pins this release.
+  and the template's follow. The template becomes `1.23.0` once it pins this release.
+- Template `1.22.0`: `make context` writes the book card and chapter summaries into
+  `_build/context/` (`HF-DEC-006`), and `AGENTS.md` asks to read another book's card and summaries
+  (from the library's `llms.txt`) before writing a reference to it.
 - Template `1.21.1` and HandbookForge itself pin CoreForge `0.13.0` (`ad319ca`) and DesignForge
   `0.5.0` (`7505bc7`, no CoreForge commit of its own, DesignForge `DF-DEC-004`); the stack blocks
   in `CONTRIBUTING.md` and the template's follow.
