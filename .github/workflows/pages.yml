@@ -37,7 +37,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-pages.yml@COREFORGE_0_14_0 # v0.14.0
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-pages.yml@52c4c12f45785e020cd92630713301ff663550a9 # v0.14.0
     with:
       quarto-version: "1.11.9"
       pip-requirements: requirements-dev.txt

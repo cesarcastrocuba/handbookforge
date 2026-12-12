@@ -23,6 +23,8 @@ semantic versioning once the toolkit is published.
 
 - Dependencies: CoreForge `v0.14.0` and DesignForge `v0.6.0`.
 - The `pages` workflow calls CoreForge's `reusable-pages.yml` (build, deploy, `site-check`).
+- The template source (`template/book/`) calls CoreForge `v0.14.0` workflows; it ships with the
+  next template release.
 
 - Template `1.24.0` pins HandbookForge `v0.31.0` (`f354fc8`): books created or upgraded from it
   link their worked examples to their companion case sites through `xref lock` (`HF-DEC-007`).
