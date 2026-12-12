@@ -80,7 +80,7 @@ class CompanionTests(unittest.TestCase):
         self.index.write_bytes(_index([_case("sale", "The sale", ["1.2"]), _case("first", "First | case", ["A.1"])]))
         self.registry = self.base / "xref-books.yaml"
         self.registry.write_text(
-            "books:\n  MY:\n    slug: my-handbook\n  OT:\n    slug: other-handbook\n"
+            "books:\n  MY:\n    slug: my-handbook\n  OB:\n    slug: other-handbook\n"
             "companions:\n  MY:\n    - title: My worked cases\n      site: https://example.org/cases/\n"
             "      repository: https://github.com/example/cases\n"
             f"      index: {self.index}\n",
