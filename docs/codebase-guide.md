@@ -116,7 +116,7 @@ The seven files are `book-html.zip`, `book.pdf`, `book.docx`, `book.md`, `book-s
 | `publishing/_quarto.yml` | each book | Quarto project settings |
 | `profiles/standard/profile.yaml` | HandbookForge | `profiles.py`; packaged under `profile_data/` |
 | `catalog/catalog.json` | the library hub | `catalog.py`, `catalog_verification.py`, the portal |
-| `src/handbookforge/design/` | HandbookForge | `design.py`: tokens every renderer consumes |
+| DesignForge `src/designforge/themes/handbook/` | DesignForge | `design.py` re-exports `designforge.design`: tokens every renderer consumes |
 
 Environment variables the toolkit reads:
 

@@ -3,6 +3,17 @@
 Books pin exact toolkit and profile versions. Upgrades are deliberate changes reviewed like any
 other contribution; nothing upgrades automatically.
 
+## Example: HandbookForge 0.33.0 to 0.34.0 (catalogs; currency, SEO and previews on CoreForge)
+
+Run `handbookforge upgrade --to v0.34.0` (template `1.26.0`). The manuscript does not change: the
+documentation currency, the book SEO's head and sitemap work and the social card now run on CoreForge
+`0.16.0` and DesignForge `0.8.0` with the same output, except that the sitemap no longer lists redirect
+pages and hidden paths. A book may then opt into generated catalog appendices: add a `catalogs.yaml`
+and run `handbookforge catalogs` ([book catalogs](book-catalogs.md), `HF-DEC-008`); `handbookforge
+check` runs the `catalogs` step whenever that file exists. Adopting catalogs changes published
+appendices, so it goes with the book's next edition. A book coming from 0.32.0 also applies the step
+below.
+
 ## Example: HandbookForge 0.32.0 to 0.33.0 (Quarto theme from DesignForge)
 
 Run `handbookforge upgrade --to v0.33.0`. Nothing else changes: the theme files and the HTML

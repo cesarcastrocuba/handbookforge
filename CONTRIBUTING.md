@@ -74,7 +74,7 @@ versioned API changes:
 2. Keep backward compatibility or state the migration explicitly.
 3. Update tests and fixtures for both accepted and rejected input.
 4. Bump the toolkit and profile versions according to the compatibility rules in
-   [`docs/implementation-plan.md`](https://github.com/cesarcastrocuba/handbooks-hub/blob/main/docs/implementation-plan.md).
+   [`docs/releasing.md`](docs/releasing.md) and [`docs/book-upgrade.md`](docs/book-upgrade.md).
 5. Obtain owner approval for profile or licensing changes.
 
 ## Adding a book

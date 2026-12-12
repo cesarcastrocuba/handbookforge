@@ -1,6 +1,6 @@
 # Architecture
 
-**Date:** 2026-12-11. **Scope:** the platform at toolkit `0.34.0` (companion case sites, `HF-DEC-007`; the forge commands, `HF-DEC-004`, and catalog series, `HF-DEC-005`; `0.26.0` renamed it to `handbookforge`, `HF-DEC-002`, and added cross-book references, `HF-DEC-003`; `0.24.0` was the first HandbookForge release, `HF-DEC-001`), template `1.26.0` (pins toolkit `0.34.0` and CoreForge `0.16.0`; `1.25.0` pinned HandbookForge 0.33.0; `1.24.0` pinned HandbookForge 0.31 with companion case sites; `1.23.0` pinned HandbookForge 0.30 with `handbookforge diagrams`; `1.22.0` added `make context` and an `AGENTS.md` step to read another book's card before referencing it; `1.21.1`, tagged `template-v1.21.1`, CoreForge `0.13.0`; `1.21.0` moved to Python 3.14; the CoreForge hygiene and content checks are blocking; `1.20.0` added the content checks; `1.19.0` made `make check` run `handbookforge check` with a short CI report)
+**Date:** 2026-12-12. **Scope:** the platform at toolkit `0.34.0` (companion case sites, `HF-DEC-007`; the forge commands, `HF-DEC-004`, and catalog series, `HF-DEC-005`; `0.26.0` renamed it to `handbookforge`, `HF-DEC-002`, and added cross-book references, `HF-DEC-003`; `0.24.0` was the first HandbookForge release, `HF-DEC-001`), template `1.26.0` (pins toolkit `0.34.0` and CoreForge `0.16.0`; `1.25.0` pinned HandbookForge 0.33.0; `1.24.0` pinned HandbookForge 0.31 with companion case sites; `1.23.0` pinned HandbookForge 0.30 with `handbookforge diagrams`; `1.22.0` added `make context` and an `AGENTS.md` step to read another book's card before referencing it; `1.21.1`, tagged `template-v1.21.1`, CoreForge `0.13.0`; `1.21.0` moved to Python 3.14; the CoreForge hygiene and content checks are blocking; `1.20.0` added the content checks; `1.19.0` made `make check` run `handbookforge check` with a short CI report)
 and the books listed in `catalog/catalog.json`. Current status lives in
 [`STATUS.md`](../STATUS.md); decisions live in [`decisions.md`](decisions.md).
 
@@ -13,7 +13,7 @@ portal; each book owns its manuscript, its release and its reading site.
 ```mermaid
 flowchart LR
   subgraph Forge[handbookforge]
-    TK[handbookforge 0.26.0]
+    TK[handbookforge 0.34.0]
     SCH[schemas + standard profile]
     TPL[template/book]
   end
@@ -43,7 +43,7 @@ flowchart LR
   Books -->|HTML edition| PAGES
   CAT --> PORTAL
   TK -->|pinned VCS install| Hub
-  PORTAL -->|deploy + site_check| PAGES
+  PORTAL -->|deploy + coreforge site-check| PAGES
   HCI -->|verifies and updates| CAT
   REL -->|release metadata and bytes| HCI
   READERS[(readers)] --> PAGES
@@ -123,13 +123,13 @@ flowchart TD
   G -->|any failure| X
   G --> H[gh release create: seven files, immutable tag]
   G --> I[Deploy the same HTML to GitHub Pages]
-  I --> J[site_check the deployed reading site]
+  I --> J[coreforge site-check the deployed reading site]
   H --> K[Owner or implementer runs catalog-update]
   K --> L[Update latest_release for each pair, catalog_verification, make full]
   L --> M[Push catalog branch, dispatch ci.yml, open PR]
   M --> N[Independent review, Owner merge to main]
   N --> O[portal-pages: catalog_verification, build Quarto portal, deploy]
-  O --> P[site_check the deployed portal]
+  O --> P[coreforge site-check the deployed portal]
 ```
 
 The catalog entry changes only after the release bytes verify. A failed Pages deployment leaves the
@@ -157,7 +157,7 @@ Other workflows:
   ([releasing](releasing.md)).
 - `pages.yml` builds the HandbookForge site (`--site forge`: guides, design contract, Examples) from
   the live library catalog and deploys it to <https://cesarcastrocuba.github.io/handbookforge/> on
-  portal changes to `main` and daily; a `verify` job runs `site_check` on the deployed site.
+  portal changes to `main` and daily; a `verify` job runs `coreforge site-check` on the deployed site.
 - The hub (`handbooks-hub`) runs `catalog-update.yml` and `portal-pages.yml` with a pinned
   HandbookForge release; they are described below because the toolkit implements them.
 
@@ -177,7 +177,7 @@ A book repository carries its own `ci.yml` (`Fast checks`), a manual `release.ym
    files plus the optional book-owned extras pair;
 5. verifies `SHA256SUMS.txt`, the manifest commit/version, qpdf compaction and the HTML ZIP;
 6. publishes every verified file with `gh release create`, deploys the same HTML bytes to Pages, and
-   runs `site_check` on the deployed reading site.
+   runs `python3 -m coreforge site-check` on the deployed reading site.
 
 Pre-releases are published with `--prerelease --latest=false` and are never listed in the catalog.
 
