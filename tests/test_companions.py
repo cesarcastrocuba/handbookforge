@@ -131,6 +131,16 @@ class CompanionTests(unittest.TestCase):
         lock, problems = self.lock()
         self.assertEqual((lock["companions"], problems), ([], []))
 
+    def test_companions_come_from_the_coreforge_registry_when_not_listed(self) -> None:
+        found = companions.load_companions({"books": {"SW": {"slug": "software-architecture-handbook"},
+                                                      "MY": {"slug": "my-handbook"}}})
+        self.assertEqual(found, {"SW": [{
+            "title": "Software architecture cases",
+            "site": "https://cesarcastrocuba.github.io/docforge-software-architecture/",
+            "repository": "https://github.com/cesarcastrocuba/docforge-software-architecture"}]})
+        self.assertEqual(companions.load_companions({"books": {"SW": {"slug": "software-architecture-handbook"}},
+                                                     "companions": {}}), {})
+
     def test_registry_rejects_bad_companions(self) -> None:
         books = {"MY": {"slug": "my-handbook"}}
         for raw in ({"ZZ": [{"title": "t", "site": "https://a", "repository": "https://b"}]},

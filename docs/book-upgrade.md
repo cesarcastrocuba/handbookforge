@@ -3,6 +3,11 @@
 Books pin exact toolkit and profile versions. Upgrades are deliberate changes reviewed like any
 other contribution; nothing upgrades automatically.
 
+## Example: HandbookForge 0.32.0 to 0.33.0 (Quarto theme from DesignForge)
+
+Run `handbookforge upgrade --to v0.33.0`. Nothing else changes: the theme files and the HTML
+format keys are byte-identical to 0.32.0's. A book coming from 0.31.0 also applies the step below.
+
 ## Example: HandbookForge 0.31.0 to 0.32.0 (`site_check` forwarder removed)
 
 1. Run `handbookforge upgrade --to v0.32.0` (it moves `requirements.txt` and `book.yaml`).

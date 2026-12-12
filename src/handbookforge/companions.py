@@ -1,8 +1,11 @@
 """Companion case sites: a book links each worked example to the case that develops it (HF-DEC-007).
 
 A case site built with DocForge publishes ``cases-index.json`` (schema ``docforge.cases-index/1``)
-with every case, its page and the sections of its source book that it develops. The library's
-book registry (``catalog/xref-books.yaml`` in the hub) names each book's companion sites:
+with every case, its page and the sections of its source book that it develops. CoreForge's
+repository registry names each book's companion sites (``companion_of`` on a case site, read from
+the registry that ships with the pinned CoreForge), so the library's book registry
+(``catalog/xref-books.yaml`` in the hub) only maps its keys to catalog slugs. A book registry may
+still list them itself, which wins:
 
 .. code-block:: yaml
 
@@ -50,8 +53,32 @@ NUMBER = re.compile(r"^([0-9]+(?:\.[0-9]+)+|[A-Z](?:\.[0-9]+)+)(?=\s|$)")
 # --- registry --------------------------------------------------------------------------------
 
 
+def registry_companions(books: dict[str, Any]) -> dict[str, list[dict[str, str]]]:
+    """Book key -> its case sites, from CoreForge's packaged registry (``companion_of``).
+
+    A key's book is the registered book whose ``catalog`` slug is the key's ``slug``.
+    """
+    from coreforge.repos import packaged_registry
+
+    registry = packaged_registry()
+    result: dict[str, list[dict[str, str]]] = {}
+    for key, entry in books.items():
+        slug = entry.get("slug") if isinstance(entry, dict) else None
+        book = registry.by_catalog(str(slug)) if slug else None
+        if book is None:
+            continue
+        sites = [{"title": repo.title, "site": str(repo.site), "repository": registry.repository(repo.name)}
+                 for repo in registry.companions(book.name)]
+        if sites:
+            result[str(key)] = sites
+    return result
+
+
 def load_companions(document: dict[str, Any], location: str = "registry") -> dict[str, list[dict[str, str]]]:
-    """The registry's ``companions`` mapping: book key -> list of {title, site, repository[, index]}."""
+    """Book key -> list of {title, site, repository[, index]}: the book registry's ``companions``
+    when it lists them, else CoreForge's registry (:func:`registry_companions`)."""
+    if "companions" not in document:
+        return registry_companions(document.get("books") or {})
     raw = document.get("companions") or {}
     if not isinstance(raw, dict):
         raise BuildError(f"{location}: 'companions' is a mapping of book keys to lists of sites")

@@ -16,8 +16,9 @@ from html import escape
 from typing import Any
 import yaml
 
+from designforge import quarto
 from designforge import sitechrome as site_chrome
-from designforge.assets import asset_text
+
 
 from . import design, portal_seo, stars
 from .artifacts import omit_sitemap_times
@@ -60,34 +61,23 @@ REDIRECT = ('<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">'
 
 def stage_theme(workspace: Path) -> dict[str, Any]:
     """Consume WP3/WP4's shared generators verbatim; no private portal theme copy."""
-    folder=workspace/RENDER_DIRECTORY/'html'
-    folder.mkdir(parents=True)
-    for name,content in [('design-tokens.css',design.book_theme_css()),('handbook.css',design.book_layout_css()),
-                         ('reading.css',design.reading_css()),('favicon.svg',design.favicon_svg()),
-                         ('portal.css',design.portal_layout_css())]:
-        (folder/name).write_text(content,encoding='utf-8')
-    for relative,data in {**design.font_assets(),**design.font_licenses()}.items():
-        target=workspace/RENDER_DIRECTORY/'fonts'/relative
-        target.parent.mkdir(parents=True,exist_ok=True)
-        target.write_bytes(data)
+    render = workspace/RENDER_DIRECTORY
+    styles = ('design-tokens.css', 'handbook.css', 'portal.css', 'reading.css')
+    quarto.write_styles(render/'html', styles)
+    (render/'html'/'favicon.svg').write_text(design.favicon_svg(), encoding='utf-8')
+    quarto.write_fonts(render/'fonts')
     # Preserve the old, public OFL notice URLs as well as the shared book font layout.
     for relative,data in design.font_licenses().items():
         target=workspace/'fonts'/relative
         target.parent.mkdir(parents=True,exist_ok=True)
         target.write_bytes(data)
-    theme={}
-    for scheme in ('light','dark'):
-        name=f'handbook-{scheme}.scss'
-        (workspace/name).write_text(design.book_scss(scheme),encoding='utf-8')
-        theme[scheme]=['cosmo',name]
-    return {'theme':theme, 'css':[str(path.relative_to(workspace)) for path in sorted(folder.glob('*.css'))],
+    quarto.write_scss(workspace)
+    return {'theme':quarto.theme(), 'css':[f'{RENDER_DIRECTORY}/html/{name}' for name in styles],
             'toc':True, 'respect-user-color-scheme':True,'canonical-url':True,
-            'include-in-header':[{'text':asset_text('portal/metadata.html').replace('{{light-canvas}}',design.load_tokens()['color']['canvas']['light']).replace('{{dark-canvas}}',design.load_tokens()['color']['canvas']['dark'])}],
+            'include-in-header':[{'text':quarto.metadata_header()}],
             'include-after-body':[{'text':resource('filter.html').replace('{{script}}',resource('filter.js'))},
-                                   {'text':'<script id="handbook-search-palette">'+design.asset_text('html/search-palette.js')+'</script>'},
-                                   {'text':'<script id="handbook-theme-transition">'+design.theme_transition_js()+'</script>'},
-                                   {'text':'<script id="handbook-page-transition">'+design.page_transition_js()+'</script>'},
-                                   {'text':'<script id="handbook-reading-nav">'+design.asset_text('html/reading-nav.js')+'</script>'}]}
+                                   *quarto.script_includes(('handbook-search-palette','handbook-theme-transition',
+                                                            'handbook-page-transition','handbook-reading-nav'))]}
 
 
 def hub_source_item(url: str | None = None) -> dict[str, str]:
