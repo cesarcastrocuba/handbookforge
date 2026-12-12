@@ -204,6 +204,11 @@ def build_book(
         canonical_sources = {
             entry: (workspace / entry).read_text(encoding="utf-8") for entry in entries
         }
+        # Worked examples link to the cases that develop them, from the companions in the lock
+        # (HF-DEC-007): a line at the end of each section and a column in case index tables.
+        from .companions import stage_case_links
+        from .crossbook import read_lock
+        stage_case_links(workspace, entries, read_lock(workspace))
         book_version = _book_version(workspace, version)
         _require_prerelease_version(book_version, mode, preview)
         resources = stage_render_resources(workspace / RENDER_DIRECTORY)

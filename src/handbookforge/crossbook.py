@@ -34,7 +34,9 @@ from .build_types import BuildError
 from .validation import CheckResult, Issue
 
 LOCK_NAME = "xrefs.lock.json"
-LOCK_SCHEMA = "1.0"
+LOCK_SCHEMA = "1.1"
+# 1.1 adds "companions", the case sites that develop the book's sections (HF-DEC-007).
+LOCK_SCHEMAS = {"1.0", "1.1"}
 INDEX_SCHEMA = "1.0"
 DEFAULT_REGISTRY = (
     "https://raw.githubusercontent.com/cesarcastrocuba/handbooks-hub/main/catalog/xref-books.yaml"
@@ -230,7 +232,10 @@ def _fetch(location: str) -> bytes:
 
 def load_registry(location: str) -> dict[str, dict[str, Any]]:
     """The hub's book registry: key -> {slug} or {repository, ref, reading_url}."""
-    document = yaml.safe_load(_fetch(location).decode("utf-8"))
+    return _registry_books(yaml.safe_load(_fetch(location).decode("utf-8")), location)
+
+
+def _registry_books(document: Any, location: str) -> dict[str, dict[str, Any]]:
     if not isinstance(document, dict) or not isinstance(document.get("books"), dict):
         raise BuildError(f"{location}: a registry is a mapping with a 'books' mapping")
     books: dict[str, dict[str, Any]] = {}
@@ -322,13 +327,25 @@ def write_lock(
     root: Path, *, registry: str = DEFAULT_REGISTRY, catalog: str = DEFAULT_CATALOG
 ) -> tuple[dict[str, Any], list[str]]:
     """Resolve every keyed reference and write ``xrefs.lock.json``; return it and the problems."""
+    from . import companions
+
     used = book_references(root)
     keys = sorted({reference.split(":", 1)[0] for reference in used})
-    books_by_key = load_registry(registry) if keys else {}
+    registry_document = yaml.safe_load(_fetch(registry).decode("utf-8"))
+    books_by_key = _registry_books(registry_document, registry)
+    companion_sites = companions.load_companions(registry_document, registry)
     needs_catalog = any("slug" in books_by_key.get(key, {}) for key in keys)
     catalog_document = json.loads(_fetch(catalog).decode("utf-8")) if needs_catalog else None
     problems: list[str] = []
-    lock: dict[str, Any] = {"schema_version": LOCK_SCHEMA, "books": {}, "targets": {}}
+    lock: dict[str, Any] = {"schema_version": LOCK_SCHEMA, "books": {}, "targets": {}, "companions": []}
+    book_document, _groups, _entries = _book_entries(root)
+    key_of_book = companions.own_key(books_by_key, book_document)
+    if key_of_book and companion_sites.get(key_of_book):
+        sections = section_index(root)["sections"]
+        for site in companion_sites[key_of_book]:
+            entry, notes = companions.lock_companion(site, _fetch(companions.index_location(site)), sections)
+            lock["companions"].append(entry)
+            problems.extend(notes)
     indexes: dict[str, dict[str, Any]] = {}
     for key in keys:
         if key not in books_by_key:
@@ -377,7 +394,7 @@ def read_lock(root: Path) -> dict[str, Any] | None:
     if not path.is_file():
         return None
     document = json.loads(path.read_text(encoding="utf-8"))
-    if document.get("schema_version") != LOCK_SCHEMA:
+    if document.get("schema_version") not in LOCK_SCHEMAS:
         raise BuildError(f"{path}: unsupported schema_version {document.get('schema_version')!r}")
     return document
 
@@ -390,15 +407,24 @@ def check_book(root: Path) -> CheckResult:
         lock = read_lock(root)
     except (BuildError, OSError, ValueError, yaml.YAMLError) as exc:
         return CheckResult(label, (Issue(label, str(exc)),))
+    issues: list[Issue] = []
+    if lock and lock.get("companions"):
+        from . import companions
+
+        try:
+            sections = section_index(root)["sections"]
+        except (BuildError, OSError, ValueError, yaml.YAMLError) as exc:
+            return CheckResult(label, (Issue(label, str(exc)),))
+        issues += [Issue(label, problem) for problem in companions.check_sections(lock, sections)]
     if not used:
-        return CheckResult(label, ())
+        return CheckResult(label, tuple(issues))
     if lock is None:
         return CheckResult(
             label,
             (Issue(label, f"the manuscript has {len(used)} cross-book reference(s) but no lock; "
                           "run `handbookforge xref lock`"),),
         )
-    issues = [
+    issues += [
         Issue(places[0], f"{{{reference}}} is not in {LOCK_NAME}; run `handbookforge xref lock`")
         for reference, places in sorted(used.items())
         if reference not in lock.get("targets", {})
@@ -411,10 +437,26 @@ def check_drift(root: Path, *, registry: str = DEFAULT_REGISTRY, catalog: str = 
     lock = read_lock(root)
     if lock is None:
         return []
-    books_by_key = load_registry(registry)
+    from . import companions
+
+    registry_document = yaml.safe_load(_fetch(registry).decode("utf-8"))
+    books_by_key = _registry_books(registry_document, registry)
     needs_catalog = any("slug" in books_by_key.get(key, {}) for key in lock["books"])
     catalog_document = json.loads(_fetch(catalog).decode("utf-8")) if needs_catalog else None
     notes: list[str] = []
+    book_document, _groups, _entries = _book_entries(root)
+    key_of_book = companions.own_key(books_by_key, book_document)
+    current_sites = companions.load_companions(registry_document, registry).get(key_of_book or "", [])
+    locked_sites = {site["site"]: site for site in lock.get("companions") or []}
+    if current_sites or locked_sites:
+        sections = section_index(root)["sections"]
+        for site in current_sites:
+            current, _notes = companions.lock_companion(site, _fetch(companions.index_location(site)), sections)
+            if site["site"] not in locked_sites:
+                notes.append(f"{site['title']}: new companion site; run `handbookforge xref lock`")
+                continue
+            notes += companions.drift(locked_sites.pop(site["site"]), current)
+        notes += [f"{site['title']}: no longer a companion in the registry" for site in locked_sites.values()]
     indexes: dict[str, tuple[dict[str, str], dict[str, Any]]] = {}
     for key, locked in lock["books"].items():
         if key not in books_by_key:

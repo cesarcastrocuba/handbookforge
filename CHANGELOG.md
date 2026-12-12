@@ -6,6 +6,17 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- Companion case sites (`HF-DEC-007`): the hub's book registry can name each book's case sites
+  (`companions`); `xref lock` reads each site's latest `cases-index.json` (DocForge `0.6.0`) and
+  stores the book's cases in `xrefs.lock.json` (lock schema `1.1`, `1.0` still read). The build adds
+  a "Worked cases" button on the reading site's cover and header, a "Developed as a case" line at
+  the end of each section a case develops and a "Worked case" column in case index tables, with no
+  manuscript change. `xref check` fails when a locked case's section is gone; `--online` reports
+  cases added, removed or moved. `python -m handbookforge.portal --registry` links the sites from
+  the library's cards ([docs/cross-book-references.md](docs/cross-book-references.md)).
+
 ### Changed
 
 - Template `1.23.0` pins HandbookForge `v0.30.0` (`971f562`): books created or upgraded from it
