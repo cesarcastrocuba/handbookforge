@@ -19,6 +19,8 @@ from .print_layout import (
     validate_document_control_version,
 )
 from . import design, stars
+from designforge.sitechrome import PLATFORM_LINK
+from designforge.sitechrome import mark_table_scrollers, mark_table_scrollers_html  # noqa: F401  (re-exported)
 from .render_resources import RENDER_DIRECTORY
 
 PARTS = (("front", "Front matter"), ("chapters", "Chapters"),
@@ -213,8 +215,33 @@ def prepare_reading_site(workspace: Path, config: dict[str, Any], book: dict[str
     if release:
         footer += f' · <a href="{escape(release, quote=True)}">Release</a>'
     bc["page-footer"] = {"center": footer}
+    _add_platform_link(bc)
     _add_star_link(bc)
     return config
+
+
+def _add_platform_link(bc: dict[str, Any]) -> None:
+    """Put the Forge Platform link in the book's header (PLAT-DEC-006).
+
+    It goes right after the "Handbook Hub" item (first when there is none), so books get the
+    link at their next build without editing their ``_quarto.yml``. A book that already lists
+    the platform keeps its own item.
+    """
+
+    title, url = PLATFORM_LINK
+    navbar = bc.setdefault("navbar", {})
+    right = navbar.setdefault("right", [])
+    if not isinstance(right, list):
+        return
+    if any(isinstance(item, dict) and str(item.get("href", "")).rstrip("/") == url.rstrip("/")
+           for item in right):
+        return
+    position = 0
+    for index, item in enumerate(right):
+        if isinstance(item, dict) and str(item.get("text", "")).strip().lower() == "handbook hub":
+            position = index + 1
+            break
+    right.insert(position, {"text": title, "href": url})
 
 
 def _add_star_link(bc: dict[str, Any]) -> None:
@@ -240,119 +267,6 @@ def _add_star_link(bc: dict[str, Any]) -> None:
             right[index] = stars.source_item(item["href"], repository, count, str(item["text"]).strip())
             return
     right.append(stars.source_item(f"https://github.com/{repository}", repository, count))
-
-
-_TABLE_CAPTION = re.compile(
-    r'<figcaption\b[^>]*\bid="([^"]+)"[^>]*>(.*?)</figcaption>', re.S | re.I)
-_TABLE_WRAPPER = re.compile(
-    r'<div (?P<attrs>[^>]*\baria-describedby="(?P<id>[^"]+)"[^>]*)>'
-    r'(?P<lead>\s*)<table\b', re.I)
-_TABLE_TOKEN = re.compile(r'<table\b|</table\s*>', re.I)
-_TABLE_CAPTION_TAG = re.compile(r'<caption\b[^>]*>(.*?)</caption>', re.S | re.I)
-_TABLE_FIRST_HEADER = re.compile(r'<th\b[^>]*>(.*?)</th>', re.S | re.I)
-_SCROLLER_CLASS = 'handbook-table-scroller'
-
-
-def _caption_label(markup: str) -> str:
-    """The caption's text without tags, entities or repeated whitespace."""
-    text = unescape(re.sub(r'<[^>]+>', '', markup))
-    return " ".join(text.split())
-
-
-def _with_scroller_class(attrs: str) -> str:
-    """Add the scroll-wrapper class to a start tag's attributes without duplicating it."""
-    match = re.search(r'\bclass="([^"]*)"', attrs)
-    if match:
-        classes = match.group(1).split()
-        if _SCROLLER_CLASS in classes:
-            return attrs
-        classes.append(_SCROLLER_CLASS)
-        return attrs[:match.start()] + f'class="{" ".join(classes)}"' + attrs[match.end():]
-    return f'{attrs} class="{_SCROLLER_CLASS}"'
-
-
-def _table_spans(html: str) -> list[tuple[int, int]]:
-    """The spans of top-level tables; a table nested in a cell is inside its outer span."""
-    spans: list[tuple[int, int]] = []
-    depth = 0
-    start = 0
-    for match in _TABLE_TOKEN.finditer(html):
-        if match.group(0)[1] != '/':
-            if depth == 0:
-                start = match.start()
-            depth += 1
-        elif depth:
-            depth -= 1
-            if depth == 0:
-                spans.append((start, match.end()))
-    return spans
-
-
-def _table_label(table: str) -> str:
-    """The caption, else the first header cell, else a generic label."""
-    match = _TABLE_CAPTION_TAG.search(table) or _TABLE_FIRST_HEADER.search(table)
-    if match:
-        text = _caption_label(match.group(1))
-        if text:
-            return text
-    return 'Table'
-
-
-def _wrap_table(html: str, start: int, end: int, label: str) -> str:
-    # The new wrapper gets the label only: with JavaScript the script adds the stop when the
-    # wrapper overflows, and without it no invisible desktop stop appears for a table that had no
-    # wrapper before. Float wrappers keep the build-time attributes (today's no-JS behaviour).
-    opening = (f'<div class="{_SCROLLER_CLASS} {_SCROLLER_CLASS}--bare" '
-               f'aria-label="{escape(label, quote=True)}">')
-    return html[:start] + opening + html[start:end] + '</div>' + html[end:]
-
-
-def mark_table_scrollers_html(html: str) -> tuple[str, int]:
-    """Give every table a keyboard-reachable scroll wrapper and a region role.
-
-    Quarto wraps a captioned float table in ``<div aria-describedby="..."><table>``; other
-    tables (in callouts and bare prose) have no wrapper. The phone stylesheet makes the wrapper
-    the horizontal scroller, so both kinds get the ``handbook-table-scroller`` class, a caption
-    or first-header label, and the conservative ``tabindex``/``role`` defaults: a reader without
-    JavaScript keeps keyboard access, and ``table-scrollers.js`` removes the stop from wrappers
-    that do not overflow. A table nested in a cell stays inside its outer table's wrapper.
-    """
-    captions = {match.group(1): _caption_label(match.group(2))
-                for match in _TABLE_CAPTION.finditer(html)}
-    marked = 0
-
-    def mark(match: re.Match[str]) -> str:
-        nonlocal marked
-        attrs = match.group('attrs')
-        if 'tabindex=' in attrs:
-            return match.group(0)
-        marked += 1
-        label = captions.get(match.group('id')) or 'Table'
-        return (f'<div {_with_scroller_class(attrs)} tabindex="0" role="region" '
-                f'aria-label="{escape(label, quote=True)}">{match.group("lead")}<table')
-
-    html = _TABLE_WRAPPER.sub(mark, html)
-
-    prefix = re.compile(r'<div\b[^>]*\bclass="[^"]*' + _SCROLLER_CLASS + r'[^"]*"[^>]*>\s*$',
-                        re.I)
-    for start, end in reversed(_table_spans(html)):
-        if prefix.search(html[max(0, start - 1200):start]):
-            continue
-        html = _wrap_table(html, start, end, _table_label(html[start:end]))
-        marked += 1
-    return html, marked
-
-
-def mark_table_scrollers(directory: Path) -> int:
-    """Mark every table in the rendered HTML site; returns the count."""
-    marked = 0
-    for path in sorted(directory.rglob("*.html")):
-        html = path.read_text(encoding="utf-8")
-        updated, count = mark_table_scrollers_html(html)
-        if count:
-            path.write_text(updated, encoding="utf-8")
-            marked += count
-    return marked
 
 
 _CALLOUT_START = re.compile(r'<div\b[^>]*\bclass="[^"]*\bcallout\b[^"]*"[^>]*>', re.I)

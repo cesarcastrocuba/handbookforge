@@ -6,11 +6,52 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- A "Forge Platform" link (DesignForge `sitechrome.PLATFORM_LINK`) in the header and phone drawer
+  of the library and HandbookForge sites, and in every book's header at its next build: it goes
+  right after "Handbook Hub", with no `_quarto.yml` change (`PLAT-DEC-006`).
+
 ### Changed
 
-- Template `1.21.0`: pins HandbookForge `v0.28.0` (`9ec5857`); `make context` writes the book card
-  and chapter summaries into `_build/context/`, and `AGENTS.md` asks to read another book's card and
-  summaries (from the library's `llms.txt`) before writing a reference to it.
+- Template `1.21.1` and HandbookForge itself pin CoreForge `0.13.0` (`ad319ca`) and DesignForge
+  `0.5.0` (`7505bc7`, no CoreForge commit of its own, DesignForge `DF-DEC-004`); the stack blocks
+  in `CONTRIBUTING.md` and the template's follow.
+- Template `1.21.0` pins HandbookForge `v0.29.0` (`9e67809`), the release with the shared stack, so
+  books created or upgraded from it start on Python 3.14, CoreForge `0.12.1` and DesignForge `0.4.3`.
+
+## [0.29.0] - 2026-12-11
+
+### Changed
+
+- Python 3.14 (CoreForge `CF-DEC-009`): `requires-python = ">=3.14"` and every workflow, the
+  template's included, runs 3.14. Contributors and book authors need Python 3.14 locally
+  (`docs/setup.md`).
+- CoreForge `0.12.1` (package and every SDLC caller, the template's included) and DesignForge
+  `0.4.2`: the hygiene check holds the repository to the shared stack (`CF-DEC-008`), and
+  `CONTRIBUTING.md` (this repository's and the template's) carries the generated stack block
+  (`coreforge stack-docs --write`). Dependabot leaves forge pins (`cesarcastrocuba/*`) to the
+  alignment pull requests.
+- Template `1.21.0` (source): Python 3.14, CoreForge `0.12.1` and the stack block.
+- The SDLC baseline callers pinned CoreForge `0.11.0` on the way: the workflow lint job checks the technical stack (`CF-DEC-007`), and `code.yml` adds the "Minimum Python" job.
+- The forges' common footer (DesignForge `0.4.1`, `DF-DEC-003`; pin moved from `0.3.0`; DesignForge
+  `0.4.1` needs CoreForge `0.8.0`, so that pin moves from `0.7.0`). Every
+  book, the library portal and this site now end with a full-width band in the navbar's surface
+  tone, with a rule on top and the text centred on the navbar width. The portal and forge-site
+  footer's first line is now a bold `.footer-lead`.
+- The site chrome comes from DesignForge `0.3.0` (`designforge.sitechrome`, `DF-DEC-002`; pin
+  moved from `0.2.0`): **removed** `site_chrome.py` and its tests, the portal `metadata.html`, the
+  stroke icons in `portal_markup`, the table scroll wrappers in `reading_site` and the markup of
+  `stars.source_item`/`compact` (`stars` keeps the star fetch and the display threshold). The
+  generated HTML is unchanged.
+- The generic web utilities come from CoreForge `v0.7.0` (`CF-DEC-005`; pin moved from `v0.4.0`)
+  and the local copies are deleted: `handbookforge.site_check` only forwards to
+  `coreforge site-check` (kept for pinned book and hub workflows; the HandbookForge site's own
+  `verify` job calls `coreforge site-check`); the portal's `llms.txt` is written with
+  `coreforge.site.llms_txt` (the Context links now carry a short note instead of a paragraph);
+  `portal_seo` uses `coreforge.site` for JSON-LD, `og:url`/`og:type`, `robots.txt` and sitemap
+  stamping (JSON-LD keys are now sorted and the sitemap is indented); `hidden_site_paths` comes
+  from `coreforge.site`.
 - The look comes from DesignForge `0.2.0` (`CF-DEC-005`): `handbookforge.design` re-exports
   `designforge.design`, and the staged render resources, the DOCX font embedding and the portal
   scripts read DesignForge's packaged assets. **Removed** from HandbookForge: `design/tokens.json`,

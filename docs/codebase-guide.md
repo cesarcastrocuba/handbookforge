@@ -13,7 +13,7 @@ library of published books (catalog and deployed portal) lives in
 
 | Part | Path | Kind |
 | --- | --- | --- |
-| `handbookforge` | `pyproject.toml`, `src/`, `tests/`, `scripts/` | Python library and CLI (setuptools, Python 3.11 or later, runtime dependencies `jsonschema` and `PyYAML`) |
+| `handbookforge` | `pyproject.toml`, `src/`, `tests/`, `scripts/` | Python library and CLI (setuptools, Python 3.14 or later, runtime dependencies `jsonschema` and `PyYAML`) |
 | Standard editorial profile | `profiles/standard/profile.yaml` | Data, validated by the toolkit and packaged inside it |
 | Book template | `template/book/` | A complete book repository, exported to the `handbooks-template` mirror |
 | Catalog format | `src/handbookforge/schemas/catalog.schema.json`, `catalog.py` | The schema and checks the hub's catalog follows; `tests/fixtures/catalog.json` is a snapshot for tests |
@@ -66,8 +66,10 @@ directory override, default the packaged schemas).
 | `version` | `__init__.py` | Prints the toolkit version |
 
 Three modules are also run directly with `python -m`: `handbookforge.catalog_verification` (the
-online release gate), `handbookforge.portal` and `handbookforge.site_check` (requests every
-local asset of a deployed site).
+online release gate), `handbookforge.portal` and `handbookforge.site_check`, which forwards to
+CoreForge's `coreforge site-check` (requests every local asset of a deployed site) until the
+template and the hub call that command. The portal's `llms.txt`, `robots.txt`, sitemap dates,
+JSON-LD and `og:url`/`og:type` are written with `coreforge.site` (`CF-DEC-005`).
 
 ## Main execution flow: `build-book`
 
@@ -87,7 +89,8 @@ output directory is new and outside the repository. Then, in a private staging d
 7. Print layout inputs (`print_layout.py`, `page_geometry.py`): cover, Contents, Document Control.
 8. Quarto renders HTML, Typst/PDF and DOCX with the packaged resources (`render_resources.py`,
    `render_data/`); the reading site gets its cover, navigation, chrome, search and social metadata
-   (`reading_site.py`, `site_chrome.py`, `book_seo.py`, `web_lists.py`, `stars.py`).
+   (`reading_site.py`, `book_seo.py`, `web_lists.py`, `stars.py`; the chrome, icons and table
+   wrappers come from DesignForge's `designforge.sitechrome`).
 9. Word post-processing (`docx_post.py`, `docx_tables.py`, `docx_fields.py`, `docx_pages.py`,
    `docx_fonts.py`, `docx_figure_place.py`) and validation (`docx_validation.py`); the PDF is
    compacted with qpdf.

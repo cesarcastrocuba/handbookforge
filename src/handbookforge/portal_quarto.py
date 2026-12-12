@@ -16,7 +16,10 @@ from html import escape
 from typing import Any
 import yaml
 
-from . import design, portal_seo, site_chrome, stars
+from designforge import sitechrome as site_chrome
+from designforge.assets import asset_text
+
+from . import design, portal_seo, stars
 from .artifacts import omit_sitemap_times
 from .portal_catalog import read_catalog
 from .portal_design import design_page
@@ -79,7 +82,7 @@ def stage_theme(workspace: Path) -> dict[str, Any]:
         theme[scheme]=['cosmo',name]
     return {'theme':theme, 'css':[str(path.relative_to(workspace)) for path in sorted(folder.glob('*.css'))],
             'toc':True, 'respect-user-color-scheme':True,'canonical-url':True,
-            'include-in-header':[{'text':resource('metadata.html').replace('{{light-canvas}}',design.load_tokens()['color']['canvas']['light']).replace('{{dark-canvas}}',design.load_tokens()['color']['canvas']['dark'])}],
+            'include-in-header':[{'text':asset_text('portal/metadata.html').replace('{{light-canvas}}',design.load_tokens()['color']['canvas']['light']).replace('{{dark-canvas}}',design.load_tokens()['color']['canvas']['dark'])}],
             'include-after-body':[{'text':resource('filter.html').replace('{{script}}',resource('filter.js'))},
                                    {'text':'<script id="handbook-search-palette">'+design.asset_text('html/search-palette.js')+'</script>'},
                                    {'text':'<script id="handbook-theme-transition">'+design.theme_transition_js()+'</script>'},
@@ -93,6 +96,12 @@ def hub_source_item(url: str | None = None) -> dict[str, str]:
     url = url or HUB_URL
     repository = stars.github_repository(url)
     return stars.source_item(url, repository, stars.star_count(repository))
+
+
+def platform_item() -> dict[str, str]:
+    """Navbar link to the Forge Platform home, shared by every site's header (PLAT-DEC-006)."""
+    title, url = site_chrome.PLATFORM_LINK
+    return {'text': title, 'href': url}
 
 
 def _prefetch_star_counts(books: list[dict[str, Any]], site: str = 'library') -> None:
@@ -114,11 +123,12 @@ def apply_site_chrome(site: Path, kind: str = 'library') -> None:
     from .portal import FORGE_URL, HUB_URL
     if kind == 'forge':
         links = [('HandbookForge', 'index.html'), ('Library', SITE_URL),
-                 ('Design contract', 'design.html'), ('HandbookForge on GitHub', FORGE_URL)]
+                 ('Design contract', 'design.html'), site_chrome.PLATFORM_LINK,
+                 ('HandbookForge on GitHub', FORGE_URL)]
         brand, base = 'HandbookForge', ''
     else:
         links = [('Library', 'index.html'), ('HandbookForge', FORGE_SITE_URL),
-                 ('Handbook Hub on GitHub', HUB_URL)]
+                 site_chrome.PLATFORM_LINK, ('Handbook Hub on GitHub', HUB_URL)]
         brand, base = 'Handbook Hub', FORGE_SITE_URL
     guides = {slug for slug, _title in GUIDE_ORDER} if kind == 'forge' else set()
     for path in sorted(site.glob('*.html')):
@@ -195,7 +205,8 @@ def stage_site(workspace: Path, books: list[dict[str, Any]], *, design_only: boo
         (workspace/'index.qmd').write_text(
             library_page(books).replace('{{forge}}', FORGE_SITE_URL),encoding='utf-8')
         navigation=[{'text':'Library','href':'index.qmd'},
-                    {'text':'HandbookForge','href':FORGE_SITE_URL}, hub_source_item()]
+                    {'text':'HandbookForge','href':FORGE_SITE_URL}, platform_item(),
+                    hub_source_item()]
     else:
         (workspace/'index.qmd').write_text(
             resource('forge-index.qmd').replace('{{library}}', SITE_URL),encoding='utf-8')
@@ -207,7 +218,8 @@ def stage_site(workspace: Path, books: list[dict[str, Any]], *, design_only: boo
         navigation=[{'text':'Guides','menu':[{'href':name+'.qmd'} for name in PAGES]},
                     {'text':'Design','href':'design.qmd'},
                     {'text':'Examples','href':'examples.qmd'},
-                    {'text':'Library','href':SITE_URL}, hub_source_item(FORGE_URL)]
+                    {'text':'Library','href':SITE_URL}, platform_item(),
+                    hub_source_item(FORGE_URL)]
         footer=(footer.replace('{{source}}', FORGE_URL)
                 .replace('{{source-label}}', 'Source and contribution guide')
                 .replace('{{lead}}', 'HandbookForge — the open toolkit behind the Handbook Hub library.')

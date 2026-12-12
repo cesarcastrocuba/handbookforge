@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
@@ -15,6 +14,7 @@ from zipfile import BadZipFile, ZipFile, ZipInfo, ZIP_DEFLATED
 import zlib
 
 import yaml
+from coreforge.site import hidden_site_paths
 
 from .books import READING_KEYS
 from .docx_validation import validate_docx
@@ -167,13 +167,6 @@ def _source(archive: ZipFile, names: set[str], commit: str | None) -> None:
     discovered = {name for name in names if name.startswith(prefix) and name.endswith(".qmd")}
     if len(set(listed)) != len(listed) or set(listed) != discovered:
         raise ValueError("source reading order must cover every canonical manuscript exactly once")
-
-
-def hidden_site_paths(names: Iterable[str]) -> list[str]:
-    """Paths a static host will not publish: any component that starts with a dot."""
-    return sorted(
-        name for name in names if any(part.startswith(".") for part in PurePosixPath(name).parts)
-    )
 
 
 def _html(archive: ZipFile, names: set[str], build_invariants: bool) -> None:

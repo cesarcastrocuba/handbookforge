@@ -10,8 +10,9 @@ import shutil
 import tempfile
 from urllib.parse import urlsplit
 
+from coreforge.site import Link, hidden_site_paths, llms_txt
+
 from . import design, stars
-from .artifacts import hidden_site_paths
 from .portal_catalog import read_catalog
 
 CATEGORIES = {"architecture", "authoring", "cloud", "data", "engineering",
@@ -219,47 +220,40 @@ def _card(book: dict) -> str:
 <div class="assets"><a href="{escape(release['manifest_url'], quote=True)}">Manifest</a><a href="{escape(release['checksums_url'], quote=True)}">Checksums</a>{extras_checksums}</div></div></article>'''
 
 
-def _one_line(text: str) -> str:
-    return " ".join(text.replace("[", "(").replace("]", ")").split())
-
-
 def llms_text(books: list[dict], context: set[str] | frozenset[str] = frozenset()) -> str:
     """Return the ``llms.txt`` index: one link per handbook, to its Markdown edition when it has one.
 
     ``context`` names the slugs whose book card and chapter summaries the site publishes under
-    ``context/<slug>/`` (``handbookforge context library``, HF-DEC-006).
+    ``context/<slug>/`` (``handbookforge context library``, HF-DEC-006). The file format comes
+    from CoreForge (``coreforge.site.llms_txt``, ``CF-DEC-005``).
     """
 
-    lines = [
-        "# Handbook Hub",
-        "",
-        "> Independent technical handbooks published as verified releases. Each entry links to the whole "
-        "book as one Markdown file when its release provides one, and otherwise to its reading site.",
-        "",
-        "## Handbooks",
-        "",
-    ]
-    if not books:
-        lines.append("No handbook is listed yet.")
+    handbooks = []
     for book in books:
         release = book["latest_release"]
         markdown = release.get("assets", {}).get("markdown")
         edition = "Markdown edition" if markdown else "reading site"
-        lines.append(
-            f"- [{_one_line(book['title'])}]({markdown or book['reading_url']}): "
-            f"{_one_line(book['summary'])} Version {release['version']}, {edition}."
-        )
-    listed = [book for book in books if book["slug"] in context]
-    if listed:
-        lines += ["", "## Context", "",
-                  "Short extracts for writing and review: a one-page book card and per-chapter summaries "
-                  "(introduction, when to use, key takeaway, sections with anchors, terms).", ""]
-        for book in listed:
+        handbooks.append(Link(book["title"], markdown or book["reading_url"],
+                              f"{book['summary']} Version {release['version']}, {edition}."))
+    summaries = []
+    for book in books:
+        if book["slug"] in context:
             base = f"context/{book['slug']}/"
-            lines.append(f"- [{_one_line(book['title'])}: book card]({base}book-card.md)")
-            lines.append(f"- [{_one_line(book['title'])}: chapter summaries]({base}chapter-summaries.md)")
-    lines += ["", "## Optional", "", f"- [Author guide]({GUIDE_URL}): how to create and publish a handbook.", ""]
-    return "\n".join(lines)
+            summaries.append(Link(f"{book['title']}: book card", f"{base}book-card.md",
+                                  "one page: scope, audience, chapters and terms."))
+            summaries.append(Link(f"{book['title']}: chapter summaries", f"{base}chapter-summaries.md",
+                                  "introduction, when to use, key takeaway, sections with anchors and terms per chapter."))
+    sections = [("Handbooks", handbooks)]
+    if summaries:  # ``empty`` below is for the handbook list only
+        sections.append(("Context", summaries))
+    sections.append(("Optional", [Link("Author guide", GUIDE_URL, "how to create and publish a handbook.")]))
+    return llms_txt(
+        "Handbook Hub",
+        "Independent technical handbooks published as verified releases. Each entry links to the whole "
+        "book as one Markdown file when its release provides one, and otherwise to its reading site.",
+        sections,
+        empty="No handbook is listed yet.",
+    )
 
 
 def _require_publishable(site: Path) -> None:

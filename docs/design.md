@@ -4,7 +4,7 @@ The visual language of the platform is data, not taste applied per pull request.
 document defines the colour roles, type roles, spacing and contrast floors that the portal, the book
 HTML, the Typst/PDF edition and the DOCX edition must share.
 
-**Status:** Implemented and current for toolkit `0.28.0` (`HF-DEC-001`, `HF-DEC-002`; the guides and this contract's page moved to the HandbookForge site), template `1.21.0` (tagged `template-v1.21.0`) and catalog schema `1.3`.
+**Status:** Implemented and current for toolkit `0.29.0` (`HF-DEC-001`, `HF-DEC-002`; the guides and this contract's page moved to the HandbookForge site), template `1.21.1` (tagged `template-v1.21.1` after this release) and catalog schema `1.3`.
 The portal, the book stylesheet, the Typst theme and the DOCX reference document take their values
 from this contract; the template exposes search, repository actions and a light/dark book theme. The
 sections below keep the version history from `0.9` onward; the deployed surface is the Quarto portal
@@ -325,8 +325,8 @@ breadcrumb, metadata, list and rail wrap without horizontal scrolling.
 ## Book navigation and phone bars
 
 The book reading site keeps the book's own `_quarto.yml` structure; the sidebar does not invent
-parts or editorial groups. The build writes the chrome into the HTML (`site_chrome.py`, change
-`0130`): it enhances Quarto's native sidebar on book pages, writes the guide rail on the portal's help
+parts or editorial groups. The build writes the chrome into the HTML (DesignForge's `designforge.sitechrome`,
+`DF-DEC-002`, change `0130`): it enhances Quarto's native sidebar on book pages, writes the guide rail on the portal's help
 pages and writes both phone bars into every page. CSS alone decides which chrome a width shows, so a
 page is never seen first as Quarto left it and then rebuilt, with or without JavaScript.
 `reading-nav.js` keeps only state: the read marks and counts, the guide drawer, the scroll-hidden
