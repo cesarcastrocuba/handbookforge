@@ -6,7 +6,23 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Removed
+
+- Copies of shared code that moved out (Forge Platform extraction clean-up, wave 1 of 2026-12-12):
+  `docx_fonts.py` (now DesignForge's `designforge.docx`, called with this toolkit's font-key salt so
+  the Word edition's bytes do not change), `artifacts.archive_tree` (now CoreForge's
+  `coreforge.reproducible.zip_tree`, byte-identical), and the scripts
+  `generate_reference_docx.py`, `generate_portal_og_image.py` (with `requirements-image.txt`) and
+  `subset_web_fonts.py`, which now live in DesignForge as `designforge.reference_docx`,
+  `designforge.social` and `scripts/subset_web_fonts.py`. The portal card is regenerated with
+  `python -m designforge.social --title "Handbook Hub" --line "Independent technical handbooks"
+  --line "published as verified releases." --url cesarcastrocuba.github.io/handbooks-hub --out
+  src/handbookforge/render_data/portal/og-image.png`.
+
 ### Changed
+
+- Dependencies: CoreForge `v0.14.0` and DesignForge `v0.6.0`.
+- The `pages` workflow calls CoreForge's `reusable-pages.yml` (build, deploy, `site-check`).
 
 - Template `1.24.0` pins HandbookForge `v0.31.0` (`f354fc8`): books created or upgraded from it
   link their worked examples to their companion case sites through `xref lock` (`HF-DEC-007`).

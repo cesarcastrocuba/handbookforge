@@ -32,7 +32,7 @@ PDF inspection requires Poppler's `pdfinfo` (`poppler-utils` on Debian/Ubuntu).
 Missing inspection tools are failures, not skipped successes. These structural
 checks do not replace visual review of figures, tables, layout or factual accuracy.
 
-`archive_tree(source, output, epoch)` writes a fresh ZIP with sorted entries,
+CoreForge's `coreforge.reproducible.zip_tree(source, output, epoch)` writes a fresh ZIP with sorted entries,
 fixed UTC timestamps and normalized permissions. Its output must be outside the
 input tree. Source archives should instead come from the approved Git commit.
 Byte reproducibility is bounded to the pinned Python/zlib toolchain; their exact

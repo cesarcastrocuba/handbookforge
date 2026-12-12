@@ -3,12 +3,15 @@
 from __future__ import annotations
 from pathlib import Path
 import shutil
+
+from coreforge.reproducible import zip_tree
+
 from . import design
 from .book_seo import BookSeoContext, apply_book_seo
 from .docx_post import (
     prepare_docx,
 )
-from .artifacts import archive_tree, omit_sitemap_times
+from .artifacts import omit_sitemap_times
 
 from .build_types import BuildError, PAYLOADS
 from .render_resources import RENDER_DIRECTORY
@@ -53,7 +56,7 @@ def _payload_paths(
             omit_sitemap_times(site)
         except ValueError as exc:
             raise BuildError(str(exc)) from exc
-    archive_tree(site, dist / PAYLOADS["html"], epoch, compresslevel=compresslevel)
+    zip_tree(site, dist / PAYLOADS["html"], epoch, compresslevel=compresslevel)
     pdf = _one_file(output, ".pdf")
     docx = _one_file(output, ".docx")
     shutil.copy2(pdf, dist / PAYLOADS["pdf"])

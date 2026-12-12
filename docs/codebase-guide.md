@@ -92,7 +92,8 @@ output directory is new and outside the repository. Then, in a private staging d
    (`reading_site.py`, `book_seo.py`, `web_lists.py`, `stars.py`; the chrome, icons and table
    wrappers come from DesignForge's `designforge.sitechrome`).
 9. Word post-processing (`docx_post.py`, `docx_tables.py`, `docx_fields.py`, `docx_pages.py`,
-   `docx_fonts.py`, `docx_figure_place.py`) and validation (`docx_validation.py`); the PDF is
+   `docx_figure_place.py`; the fonts are embedded by DesignForge's `designforge.docx`) and validation
+   (`docx_validation.py`); the PDF is
    compacted with qpdf.
 10. Every payload is inspected, a manifest and `SHA256SUMS.txt` are written (`publication.py`,
     `build_identity.py`) and the staging directory is renamed into place in one step.
