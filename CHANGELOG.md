@@ -6,6 +6,13 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- Template `1.25.0` pins HandbookForge `v0.33.0` (`86db879`) and CoreForge `v0.15.0`: the release
+  `verify` step calls `python3 -m coreforge site-check` (the toolkit's forwarder left in 0.32.0), the
+  Quarto theme comes from DesignForge's `designforge.quarto`, and companion case sites come from
+  CoreForge's registry.
+
 ## [0.33.0] - 2026-12-12
 
 ### Changed
