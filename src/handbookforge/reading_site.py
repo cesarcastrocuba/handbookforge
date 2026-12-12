@@ -124,7 +124,8 @@ def first_reading_page(workspace: Path, groups: dict[str, list[str]]) -> str:
 
 def _write_cover(workspace: Path, book: dict[str, Any], metadata: dict[str, Any],
                  first_page: str, author: str, version: str, date: str,
-                 status: str, license_text: str, downloads: dict[str, str]) -> None:
+                 status: str, license_text: str, downloads: dict[str, str],
+                 companions: list[tuple[str, str]] | None = None) -> None:
     subtitle = str(metadata.get("subtitle") or "")
     summary = str(book["catalog"]["summary"])
     front = {"title": "# " + book["title"] + " {.unnumbered}", "subtitle": subtitle,
@@ -137,6 +138,8 @@ def _write_cover(workspace: Path, book: dict[str, Any], metadata: dict[str, Any]
              f'<a class="btn btn-primary" href="{escape(quote(first_page.removesuffix(".qmd") + ".html", safe="/"), quote=True)}">Start reading</a>']
     for role, url in downloads.items():
         lines.append(f'<a class="btn btn-outline-primary" href="{escape(url, quote=True)}">{EDITION_LABELS[role]}</a>')
+    for label, url in companions or []:
+        lines.append(f'<a class="btn btn-outline-primary" href="{escape(url, quote=True)}">{escape(label)}</a>')
     lines += [":::", ":::", ""]
     (workspace / "index.qmd").write_text("\n".join(lines), encoding="utf-8")
 
@@ -195,8 +198,11 @@ def prepare_reading_site(workspace: Path, config: dict[str, Any], book: dict[str
     license_text = license_label(book["license"]["content"])
     status = cover_status(version, preview)
     release, downloads = release_links(metadata, preview)
+    from .companions import site_links
+    from .crossbook import read_lock
+    case_sites = site_links(read_lock(workspace))
     _write_cover(workspace, book, metadata, first_reading_page(workspace, groups), author, version, date,
-                 status, license_text, downloads)
+                 status, license_text, downloads, case_sites)
     bc = config["book"]
     bc["chapters"] = chapters
     bc.pop("appendices", None)
@@ -216,8 +222,23 @@ def prepare_reading_site(workspace: Path, config: dict[str, Any], book: dict[str
         footer += f' · <a href="{escape(release, quote=True)}">Release</a>'
     bc["page-footer"] = {"center": footer}
     _add_platform_link(bc)
+    _add_case_sites(bc, case_sites)
     _add_star_link(bc)
     return config
+
+
+def _add_case_sites(bc: dict[str, Any], sites: list[tuple[str, str]]) -> None:
+    """Put each companion case site in the book's header, before the repository link (HF-DEC-007)."""
+    if not sites:
+        return
+    navbar = bc.setdefault("navbar", {})
+    right = navbar.setdefault("right", [])
+    if not isinstance(right, list):
+        return
+    known = {str(item.get("href", "")).rstrip("/") for item in right if isinstance(item, dict)}
+    for label, url in sites:
+        if url.rstrip("/") not in known:
+            right.append({"text": label, "href": url})
 
 
 def _add_platform_link(bc: dict[str, Any]) -> None:

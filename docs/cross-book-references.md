@@ -75,6 +75,43 @@ again in the next edition of the citing book and review the diff of `xrefs.lock.
 Links back from an earlier book to a later one are added only in a deliberate review edition of the
 earlier book, never by editing a published edition.
 
+## Companion case sites
+
+A worked example can be developed in full as a case on a companion site built with DocForge: the
+brief and every architecture document it calls for. The book links each such example to its case
+without any change to the manuscript (`HF-DEC-007`).
+
+The registry names each book's companion sites:
+
+```yaml
+companions:
+  SW:
+    - title: DocForge software architecture examples
+      site: https://OWNER.github.io/docforge-software-architecture/
+      repository: https://github.com/OWNER/docforge-software-architecture
+      # index: optional URL or path; default: the latest release's cases-index.json
+```
+
+Each site's release publishes `cases-index.json` (DocForge `site build`): every case with its page
+and the sections of the book it develops, from the `source.section` of the case's `case.md`.
+`xref lock` reads the latest index of each companion of the book being locked (the book is found in
+the registry by its catalog slug) and stores in `xrefs.lock.json` the cases whose sections the
+manuscript has; a case that names a section the book lacks stops the lock and is named. The build
+then adds, from the lock alone:
+
+- a **Worked cases** button on the reading site's cover and an item in its header;
+- at the end of each section a case develops, the line *Developed as a case:* followed by the
+  case's title linked to its page (several cases share one line);
+- in every case index table, a table whose first header is `Case` and whose rows all start with a
+  section number, a **Worked case** column with the link where a row's section has a case.
+
+The source archive keeps the manuscript as written, and every edition (HTML, PDF, DOCX, Markdown
+and the GitHub edition) gets the same links. `xref check` fails when the manuscript drops or
+renumbers a section a locked case develops, and `xref check --online` lists cases added, removed or
+moved on the site since the lock. Refresh the lock in the book's next edition, as for references.
+The library's portal reads the same registry (`python -m handbookforge.portal ... --registry
+catalog/xref-books.yaml`) and gives each book's card a "Worked cases" link.
+
 ## Finding the target
 
 Before writing a reference, read the other book's card and chapter summaries rather than the whole

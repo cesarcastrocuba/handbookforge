@@ -259,8 +259,11 @@ def _run(command: list[str], workspace: Path, environment: dict[str,str]) -> str
 
 
 def build_quarto_portal(catalog: Path | None, output: Path, *, design_only: bool=False,
-                        site: str='library') -> Path:
+                        site: str='library', registry: Path | None=None) -> Path:
     books=[] if catalog is None else read_catalog(catalog)
+    if registry is not None:
+        from .companions import attach_companions
+        attach_companions(books, Path(registry))
     output=Path(output).absolute()
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)

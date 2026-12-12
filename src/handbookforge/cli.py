@@ -243,7 +243,9 @@ def command_xref(args: argparse.Namespace) -> int:
                 print(f"XREF LOCK: FAILED, {len(problems)} problem(s); {crossbook.LOCK_NAME} unchanged",
                       file=sys.stderr)
                 return 1
-            print(f"XREF LOCK: {len(lock['targets'])} target(s) in {len(lock['books'])} book(s)")
+            cases = sum(len(site["cases"]) for site in lock.get("companions", []))
+            print(f"XREF LOCK: {len(lock['targets'])} target(s) in {len(lock['books'])} book(s); "
+                  f"{cases} case(s) from {len(lock.get('companions', []))} companion site(s)")
             return 0
         result = crossbook.check_book(root)
         _print_result(result)
@@ -433,7 +435,7 @@ def build_parser() -> argparse.ArgumentParser:
     xref_index = xref_commands.add_parser("index", help="print this book's section index (number -> page, anchor, title)")
     xref_index.add_argument("--output", help="write the JSON here instead of standard output")
     xref_commands.add_parser("refs", help="list the keyed references the manuscript uses")
-    for name, text in (("lock", "resolve every reference and write xrefs.lock.json"),
+    for name, text in (("lock", "resolve every reference and the book's companion cases; write xrefs.lock.json"),
                        ("check", "fail when a reference is missing from xrefs.lock.json (offline)")):
         command = xref_commands.add_parser(name, help=text)
         command.add_argument("--registry", default=None, help="book registry URL or path")

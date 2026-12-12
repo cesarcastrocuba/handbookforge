@@ -263,18 +263,20 @@ def _require_publishable(site: Path) -> None:
         raise ValueError("portal has paths that static hosts do not publish: " + ", ".join(hidden[:5]))
 
 
-def build_portal(catalog: Path, output: Path, *, engine: str = "legacy", site: str = "library") -> Path:
+def build_portal(catalog: Path, output: Path, *, engine: str = "legacy", site: str = "library",
+                 registry: Path | None = None) -> Path:
     """Build a fresh static directory from a validated catalog; never fetch drafts.
 
     This offline build checks structure. Release bytes and URLs must independently
     verify before the catalog update is accepted and this directory is deployed. *site* chooses
-    the Quarto site: the ``library`` portal or the ``forge`` site of HandbookForge.
+    the Quarto site: the ``library`` portal or the ``forge`` site of HandbookForge. *registry*, the
+    library's book registry, adds each book's companion case sites to its card (HF-DEC-007).
     """
     if site != "library" and engine != "quarto":
         raise ValueError("only the quarto engine builds the HandbookForge site")
     if engine == "quarto":
         from .portal_quarto import build_quarto_portal
-        index = build_quarto_portal(catalog, output, site=site)
+        index = build_quarto_portal(catalog, output, site=site, registry=registry)
         _require_publishable(index.parent)
         return index
     if engine != "legacy":
@@ -340,9 +342,12 @@ def main() -> int:
     parser.add_argument("--engine", choices=("legacy", "quarto"), default="legacy")
     parser.add_argument("--site", choices=("library", "forge"), default="library",
                         help="library: the Handbook Hub portal; forge: the HandbookForge site (quarto engine)")
+    parser.add_argument("--registry", type=Path, default=None,
+                        help="the book registry (catalog/xref-books.yaml): cards link companion case sites")
     args = parser.parse_args()
     try:
-        print(build_portal(args.catalog, args.output, engine=args.engine, site=args.site))
+        print(build_portal(args.catalog, args.output, engine=args.engine, site=args.site,
+                           registry=args.registry))
     except (OSError, ValueError) as error:
         parser.exit(1, f"portal build failed: {error}\n")
     return 0

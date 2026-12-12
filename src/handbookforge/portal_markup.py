@@ -94,6 +94,12 @@ def card(book: dict[str, Any], series_sizes: dict[str, int] | None = None) -> st
     github = book.get('github_edition')
     values['github'] = (link(github, 'Read on GitHub', css='github-edition',
                              accessible=f'Read {book["title"]} on GitHub') if github else '')
+    # Companion case sites from the library's book registry (HF-DEC-007).
+    sites = book.get('companions') or []
+    values['cases'] = ''.join(
+        link(site['site'], 'Worked cases' if len(sites) == 1 else site['title'], css='worked-cases',
+             accessible=f'{site["title"]}: worked cases for {book["title"]}')
+        for site in sites)
     assets = release.get('assets', {})
     editions = ' '.join(link(assets[role], label, css='fmt', accessible=f'Download {book["title"]} as {label}')
                        for role, label in FORMATS.items() if role in assets)
