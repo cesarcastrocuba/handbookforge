@@ -8,6 +8,7 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- CoreForge `v0.18.0` (`10604bb`, the documentation checks, forge-platform `PLAT-DEC-008`) in every workflow and `pyproject.toml`; the hygiene "Documentation" job runs report-only (`docs-enforce: false`), `doc-currency.toml` and the PR template's Documentation section are added, and CONTRIBUTING gains the generated versions, links and testing blocks. Template `1.26.2` pins it and ships its own `doc-currency.toml`.
 - CoreForge `v0.17.0` (`5e2e9eb`, the platform testing strategy, forge-platform `PLAT-DEC-007`) in every workflow and `pyproject.toml`; the code tier runs the report-only "Architecture" job (`coreforge arch-check`). Template `1.26.1` pins it in its hygiene and content workflows.
 - Template `1.26.0` pins HandbookForge `v0.34.0` (`21db683`) and CoreForge `v0.16.0`: `handbookforge check` runs the `catalogs` step (nothing to do without a `catalogs.yaml`).
 
