@@ -43,6 +43,12 @@ known-vulnerability audit of the installed packages (pip-audit) and a license ch
 one-line statements through `per-file-ignores` in `pyproject.toml` until the planned `ruff format`
 pull request; new code must not add any.
 
+It also runs "Architecture" (`coreforge arch-check`, the platform's testing strategy,
+forge-platform `PLAT-DEC-007`): HandbookForge imports only the forges CoreForge's registry lists
+in its `uses` (CoreForge, DesignForge, DiagramForge), never a higher layer. It reports only until
+the rollout makes it blocking. Coverage joins once the suite runs with its system tools in that
+job.
+
 ## Pull requests and changes
 
 - Keep one concern per change and one writer per file.
@@ -105,7 +111,7 @@ or this table drift.
 | Python in CI | 3.14 |
 | Quarto | 1.11.9 |
 | Runner | ubuntu-24.04 |
-| CoreForge | v0.16.0 |
+| CoreForge | v0.17.0 |
 | DesignForge | v0.8.0 |
 | DiagramForge | v0.3.0 |
 <!-- coreforge:stack:end -->
