@@ -2,6 +2,11 @@
 
 What changes and why. Link the decision (`HF-DEC-NNN`) and any issue.
 
+## Documentation
+
+<!-- The "Documentation" check reads this section (PLAT-DEC-008). Keep one line: -->
+Docs: updated (list the files) | not needed because <reason>
+
 ## Scope
 
 - Change record:

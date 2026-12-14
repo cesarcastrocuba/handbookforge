@@ -1,0 +1,26 @@
+# The documentation facts of this repository (coreforge doc-currency and docs-check, PLAT-DEC-008).
+# Source: https://github.com/cesarcastrocuba/coreforge/blob/main/sdlc/README.md#verified-documentation
+#
+# A fact is a value that one file owns; a statement is where the prose repeats it. Versions of
+# the forges this repository pins belong in a generated block instead (<!-- coreforge:versions -->,
+# `coreforge docs-blocks --write`): use a statement only for prose that cannot be a block.
+
+# [facts.version]
+# source = { file = "pyproject.toml", toml = "project.version" }
+#
+# [[statements]]
+# fact = "version"
+# pattern = 'current release is `v?(\d+\.\d+\.\d+)`'
+# files = ["README.md", "STATUS.md", "docs/*.md"]
+
+# Wording that describes shipped work as future.
+[stale]
+phrases = ["status: planned"]
+files = ["*.md", "docs/*.md"]
+
+# Files that record what was true then; never checked.
+history = ["CHANGELOG.md", "docs/decisions.md"]
+
+# [docs]
+# exclude = ["docs/specs/*"]          # skipped by the command and link checks
+# clis = ["handbookforge"]            # CLIs whose commands are checked (default: every forge)
