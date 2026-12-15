@@ -54,11 +54,11 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends poppler-utils qpdf libreoffice-writer
+          sudo apt-get install -y --no-install-recommends poppler-utils qpdf libreoffice-writer graphviz
       - name: Install system dependencies (macOS)
         if: runner.os == 'macOS'
         run: |
-          brew install poppler qpdf
+          brew install poppler qpdf graphviz
           brew install --cask libreoffice
           echo "/Applications/LibreOffice.app/Contents/MacOS" >> "$GITHUB_PATH"
       - name: Verify the qpdf version
@@ -72,7 +72,7 @@ jobs:
           make --version | head -n 1
           test "$(quarto --version)" = "$QUARTO_VERSION"
           quarto --version
-          command -v pdfinfo pdftotext qpdf soffice
+          command -v pdfinfo pdftotext qpdf soffice dot
           pdfinfo -v 2>&1 | head -n 1 || true
 
       - name: "Hub: clone the commit under test"
