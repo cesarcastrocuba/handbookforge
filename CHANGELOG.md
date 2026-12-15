@@ -8,6 +8,7 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- Pins CoreForge v0.19.0 (`c4ab4f0`: security tests, blocking architecture and coverage checks, `PLAT-DEC-007`) where used; the generated blocks are refreshed. The code tier measures coverage of the package with Poppler and qpdf installed (floor 75 %); template 1.26.2 pins CoreForge v0.19.0. Temporarily, the `template-install` CI job installs this checkout's CoreForge over the one HandbookForge v0.34.0 brings (its 0.16.0 package lacks `coreforge.site.HeadTag`); it goes when the template pins HandbookForge 0.35.0.
 - CoreForge `v0.18.0` (`10604bb`, the documentation checks, forge-platform `PLAT-DEC-008`) in every workflow and `pyproject.toml`; the hygiene "Documentation" job runs report-only (`docs-enforce: false`), `doc-currency.toml` and the PR template's Documentation section are added, and CONTRIBUTING gains the generated versions, links and testing blocks. Template `1.26.2` pins it and ships its own `doc-currency.toml`.
 - CoreForge `v0.17.0` (`5e2e9eb`, the platform testing strategy, forge-platform `PLAT-DEC-007`) in every workflow and `pyproject.toml`; the code tier runs the report-only "Architecture" job (`coreforge arch-check`). Template `1.26.1` pins it in its hygiene and content workflows.
 - Template `1.26.0` pins HandbookForge `v0.34.0` (`21db683`) and CoreForge `v0.16.0`: `handbookforge check` runs the `catalogs` step (nothing to do without a `catalogs.yaml`).
