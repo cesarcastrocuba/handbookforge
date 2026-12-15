@@ -6,6 +6,10 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Fixed
+
+- The `clean-clone` workflow installs Graphviz on Linux and macOS, so the DiagramForge figure test runs instead of being skipped, which that workflow forbids.
+
 ### Changed
 
 - Template `1.26.2` pins HandbookForge `v0.35.0` (`43e9173`, on CoreForge `0.19.0`). The temporary `template-install` step that installed this checkout's CoreForge over 0.34.0's is removed. The book upgrade guide covers 0.34.0 to 0.35.0.
