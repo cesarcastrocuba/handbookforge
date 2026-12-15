@@ -6,6 +6,16 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- A book's web home page opens with the shared full-width hero of the product sites (owner
+  decision 2026-12-15; DesignForge `DF-DEC-005`): breadcrumbs back to the library, the title, the
+  subtitle, the author, date, edition, status and licence, and the Start reading and download
+  buttons that were in the cover block; below it, one card per part of the book (front matter,
+  chapters, appendices). Only the home page carries DesignForge's site components; chapters, the
+  PDF and the Word edition are unchanged (checked on the sample handbook: PDF and DOCX
+  byte-identical).
+
 ### Fixed
 
 - The `clean-clone` workflow installs Graphviz on Linux and macOS, so the DiagramForge figure test runs instead of being skipped, which that workflow forbids.
