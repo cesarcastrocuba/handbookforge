@@ -27,7 +27,7 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
-- Pins DesignForge `v0.9.0` (`d081ab9`, the shared site components).
+- Pins DesignForge `v0.9.1` (`fcd258c`, the shared site components).
 - Template `1.26.2` pins HandbookForge `v0.35.0` (`43e9173`, on CoreForge `0.19.0`). The temporary `template-install` step that installed this checkout's CoreForge over 0.34.0's is removed. The book upgrade guide covers 0.34.0 to 0.35.0.
 
 ## [0.35.0] - 2026-12-15
