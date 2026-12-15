@@ -35,7 +35,8 @@ SCHEMES = ("light", "dark")
 HUB_HOST = "cesarcastrocuba.github.io/handbooks-hub"
 # The library link of a book; the sample handbook (edition 0.7.0 on) links the HandbookForge site.
 HUB_HOSTS = [HUB_HOST, "cesarcastrocuba.github.io/handbookforge"]
-MONO_ALLOWED = "code, pre, kbd, samp, .sourceCode, .manuscript-card"
+# DesignForge's shared hero (DF-DEC-005) sets its breadcrumbs and pill in the mono face by design.
+MONO_ALLOWED = "code, pre, kbd, samp, .sourceCode, .manuscript-card, .site-crumbs, .site-pill"
 
 # Checks that the toolkit fails today. A fix removes its id in the same pull request.
 KNOWN_GAPS: frozenset[str] = frozenset()
@@ -444,7 +445,10 @@ def evaluate_checks(measure: dict) -> list[dict]:
           bars)
 
     home, guide = desk.get("portal-home/desktop/light", {}), desk.get("portal-guide/desktop/light", {})
-    check("B1-same-title-scale", home.get("h1") == guide.get("h1") and home.get("h1") is not None,
+    # The shared hero (DF-DEC-005): one weight; the home's display title is at least the guides' size.
+    check("B1-same-title-scale",
+          home.get("h1") is not None and guide.get("h1") is not None
+          and home["h1"]["weight"] == guide["h1"]["weight"] and home["h1"]["size"] >= guide["h1"]["size"],
           {"portal-home": home.get("h1"), "portal-guide": guide.get("h1")})
     missing = {}
     for key, value in measure.items():

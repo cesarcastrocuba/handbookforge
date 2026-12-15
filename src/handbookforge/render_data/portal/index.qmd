@@ -8,16 +8,16 @@ title-block-style: none
 ---
 
 ```{=html}
-<section class="home-hero" aria-labelledby="home-title">
-<div class="hero-copy">
-<p class="hero-eyebrow">Independent books · shared standards</p>
-<h1 id="home-title" class="hero-title">Knowledge worth keeping. <span>Handbooks worth sharing.</span></h1>
-<p class="hero-lede">An open library of practical technical handbooks. Read online, download an edition, or write the next one.</p>
-<p class="hero-actions"><a class="btn btn-primary" href="#library">Browse the library</a><a class="btn btn-outline-primary" href="{{forge}}create.html">Create your handbook</a></p>
-<ul class="hero-facts" aria-label="At a glance">{{facts}}</ul>
+<section class="site-hero site-hero-home" aria-labelledby="home-title"><div class="site-hero-in site-hero-split">
+<div class="site-hero-text">
+<span class="site-pill">Independent books · shared standards</span>
+<h1 id="home-title">Knowledge worth keeping. <span>Handbooks worth sharing.</span></h1>
+<p>An open library of practical technical handbooks. Read online, download an edition, or write the next one.</p>
+<p class="site-actions"><a class="site-btn" href="#library">Browse the library</a><a class="site-btn site-btn-ghost" href="{{forge}}create.html">Create your handbook</a></p>
+<dl class="site-hero-meta" aria-label="At a glance">{{facts}}</dl>
 </div>
 <div class="hero-shelf" aria-hidden="true">{{shelf}}</div>
-</section>
+</div></section>
 ```
 
 ::: {#library}

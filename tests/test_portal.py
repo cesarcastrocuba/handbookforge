@@ -570,15 +570,16 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertEqual(library.find('nav', **{'aria-label': 'Platform guides'}), [])
         page = Document((self.forge / 'index.html').read_text()).root
         guides = page.find('nav', **{'aria-label': 'Platform guides'})[0]
-        cards = guides.find('a', **{'class': 'guide-card'})
+        cards = guides.find('a', **{'class': 'site-card'})
         self.assertEqual(len(cards), 8)
         self.assertEqual({card.attrs['href'] for card in cards},
                          {name + '.html' for name in ('how-it-works', 'create', 'agents', 'publishing', 'contribute', 'stack', 'examples', 'faq')})
         for card in cards:
             self.assertEqual(len(card.find('a')), 1)  # the card itself; no nested links
-            self.assertTrue(card.find('span', **{'class': 'guide-title'})[0].text())
-            self.assertTrue(card.find('span', **{'class': 'guide-description'})[0].text())
-            self.assertEqual(card.find('span', **{'class': 'guide-arrow'})[0].attrs['aria-hidden'], 'true')
+            # The shared DesignForge link card (DF-DEC-005): title, sentence and a foot.
+            self.assertTrue(card.find('h3')[0].text())
+            self.assertTrue(card.find('p')[0].text())
+            self.assertTrue(card.find('span', **{'class': 'site-card-foot'})[0].text())
 
     def test_browser_scale_targets_focus_and_uniform_scrollable_tables(self):
         try:
@@ -602,28 +603,29 @@ class QuartoPortalTests(unittest.TestCase):
                         self.assertEqual(computed('.links a', 'color'), expected_accent)
                         self.assertEqual(computed('body', 'fontSize'), '15px')
                         self.assertEqual(computed('body', 'lineHeight'), '23.25px')
-                        # The home title shares the guides' page-title scale (change 0133, B1).
-                        self.assertEqual(computed('h1', 'fontSize'), '48px' if width == 1280 else '32px')
-                        self.assertEqual(computed('h1', 'fontWeight'), '600')
+                        # The home title sits in the shared full-width hero (DF-DEC-005).
+                        self.assertEqual(computed('h1', 'fontSize'), '64px' if width == 1280 else '41.6px')
+                        self.assertEqual(computed('h1', 'fontWeight'), '700')
                         self.assertEqual(computed('.planned', 'fontSize'), '13px')
                         self.assertEqual(computed('.planned', 'marginTop'), '20px')
                         gap = page.evaluate('document.querySelector(".planned").getBoundingClientRect().top - document.querySelector("#book-grid").getBoundingClientRect().bottom')
                         self.assertGreaterEqual(gap, 20)
-                        self.assertEqual(computed('.btn', 'fontSize'), '14px')
-                        self.assertEqual(computed('.btn', 'borderRadius'), '6px')
-                        self.assertEqual(computed('.btn', 'padding'), '10px 16px')
+                        # The hero's actions are the shared DesignForge buttons (DF-DEC-005).
+                        self.assertEqual(computed('.site-btn', 'fontSize'), '15.2px')
+                        self.assertEqual(computed('.site-btn', 'borderRadius'), '8px')
+                        self.assertEqual(computed('.site-btn', 'padding'), '11.2px 20px')
                         self.assertEqual(computed('.fmt', 'fontSize'), '12px')
                         self.assertEqual(computed('.book', 'borderRadius'), '8px')
-                        for selector in ('.btn', '.fmt', '[data-filter]', '#search', '#sort'):
+                        for selector in ('.site-btn', '.btn', '.fmt', '[data-filter]', '#search', '#sort'):
                             for target in page.locator(selector).all():
                                 self.assertGreaterEqual(target.bounding_box()['height'], 24)
                         page.goto((self.forge / 'index.html').as_uri())
-                        page.locator('.guide-card').first.focus()
-                        self.assertEqual(computed('.guide-card', 'outlineStyle'), 'solid')
-                        self.assertEqual(computed('.guide-card', 'outlineWidth'), '3px')
+                        page.locator('nav a.site-card').first.focus()
+                        self.assertEqual(computed('nav a.site-card', 'outlineStyle'), 'solid')
+                        self.assertEqual(computed('nav a.site-card', 'outlineWidth'), '3px')
                         self.assertEqual(page.locator('link[rel="expect"]').count(), 0)
                         page.goto((self.forge / 'design.html').as_uri())
-                        self.assertEqual(computed('h1', 'fontSize'), '48px' if width == 1280 else '32px')
+                        self.assertEqual(computed('h1', 'fontSize'), '56px' if width == 1280 else '35.2px')
                         cells = page.locator('main table').first.locator('tbody td').all()
                         colors = {cell.evaluate('e=>getComputedStyle(e).backgroundColor') for cell in cells}
                         expected = 'rgb(255, 253, 248)' if scheme == 'light' else 'rgb(28, 37, 38)'
@@ -1536,9 +1538,8 @@ class QuartoPortalTests(unittest.TestCase):
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest('Playwright is installed by the edition-preview job')
-        # Base f61c31d auto-fit at 10.5rem gave 3 + 1 at 768, leaving a painted empty track. The
-        # band now uses a 2 x 2 tablet layout and four tracks from 900 px (change 0111).
-        expected = {600: 1, 768: 2, 900: 4, 991: 4, 1280: 4}
+        # Four shared site-cards never leave an orphan: 1, 2 or 4 across (DF-DEC-005).
+        expected = {599: 1, 600: 2, 768: 2, 991: 2, 1280: 4}
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
@@ -1551,7 +1552,7 @@ class QuartoPortalTests(unittest.TestCase):
                         page.evaluate('document.fonts.ready')
                         with self.subTest(width=width):
                             first_row = page.evaluate(
-                                '() => { const items = [...document.querySelector(".feature-grid").children]'
+                                '() => { const items = [...document.querySelector(".home-features").children]'
                                 '.map(e => Math.round(e.getBoundingClientRect().top));'
                                 'const top = Math.min(...items);'
                                 'return items.filter(t => t === top).length }')
@@ -1659,8 +1660,8 @@ class QuartoPortalTests(unittest.TestCase):
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest('Playwright is installed by the edition-preview job')
-        gaps_script=("()=>{const r=[];document.querySelectorAll('#quarto-document-content p:has(> .btn), .actions')"
-                     ".forEach(g=>{const b=[...g.querySelectorAll(':scope > .btn')].map(e=>e.getBoundingClientRect());"
+        gaps_script=("()=>{const r=[];document.querySelectorAll('#quarto-document-content p:has(> .btn), .actions, .site-actions')"
+                     ".forEach(g=>{const b=[...g.querySelectorAll(':scope > .btn, :scope > .site-btn')].map(e=>e.getBoundingClientRect());"
                      "for(let i=1;i<b.length;i++){r.push(Math.max(b[i].left-b[i-1].right,b[i].top-b[i-1].bottom))}});return r}")
         reading=self.document['books'][0]['reading_url']
         with sync_playwright() as playwright:
@@ -1675,7 +1676,7 @@ class QuartoPortalTests(unittest.TestCase):
                             gaps=page.evaluate(gaps_script)
                             self.assertTrue(gaps)
                             self.assertGreaterEqual(min(gaps),8)
-                            for button in page.locator('#quarto-document-content .btn').all():
+                            for button in page.locator('#quarto-document-content .btn, #quarto-document-content .site-btn').all():
                                 self.assertGreaterEqual(button.bounding_box()['height'],44)
                             self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),width)
                     context.close()

@@ -6,6 +6,20 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- A book's web home page opens with the shared full-width hero of the product sites (owner
+  decision 2026-12-15; DesignForge `DF-DEC-005`): breadcrumbs back to the library, the title, the
+  subtitle, the author, date, edition, status and licence, and the Start reading and download
+  buttons that were in the cover block; below it, one card per part of the book (front matter,
+  chapters, appendices). Only the home page carries DesignForge's site components; chapters, the
+  PDF and the Word edition are unchanged (checked on the sample handbook: PDF and DOCX
+  byte-identical).
+- The HandbookForge site and the library portal use DesignForge's shared site components
+  (`DF-DEC-005`): a full-width hero on both homes (the library keeps its facts and cover shelf),
+  three door cards and feature cards on the HandbookForge home, link cards for the guides, and a
+  hero band with breadcrumbs on every guide page.
+
 ### Fixed
 
 - The `clean-clone` workflow installs Graphviz on Linux and macOS, so the DiagramForge figure test runs instead of being skipped, which that workflow forbids.
@@ -13,6 +27,7 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- Pins DesignForge `v0.9.1` (`fcd258c`, the shared site components).
 - Template `1.26.2` pins HandbookForge `v0.35.0` (`43e9173`, on CoreForge `0.19.0`). The temporary `template-install` step that installed this checkout's CoreForge over 0.34.0's is removed. The book upgrade guide covers 0.34.0 to 0.35.0.
 
 ## [0.35.0] - 2026-12-15

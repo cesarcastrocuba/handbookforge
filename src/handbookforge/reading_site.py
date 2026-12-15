@@ -477,3 +477,96 @@ def add_chapter_headers(directory: Path, groups: dict[str, list[str]]) -> int:
                 path.write_text(changed, encoding="utf-8")
                 updated += 1
     return updated
+
+
+# --- Web home page: the shared hero and the parts of the book (owner decision 2026-12-15) -------
+
+LIBRARY_URL = "https://cesarcastrocuba.github.io/handbooks-hub/"
+_COVER = re.compile(r'<div class="handbook-cover">')
+_COVER_LINK = re.compile(r'<a class="btn (btn-primary|btn-outline-primary)" href="([^"]+)"[^>]*>(.*?)</a>', re.S)
+_EDITION = re.compile(r"<strong>Edition (.*?)</strong>\s*·\s*(.*?)\s*·\s*(.*?)</p>", re.S)
+_PAGE_TITLE = re.compile(r'<h1 class="title">(.*?)</h1>', re.S)
+PART_LABELS = (("front", "Front matter"), ("chapters", "Chapters"), ("appendices", "Appendices"))
+
+
+def _div_end(html: str, start: int) -> int:
+    """The index just after the ``</div>`` that closes the ``<div`` at ``start``."""
+    depth, position = 0, start
+    for match in re.finditer(r"<div\b|</div>", html[start:]):
+        depth += 1 if match.group(0) != "</div>" else -1
+        position = start + match.end()
+        if depth == 0:
+            return position
+    raise BuildError("the book's cover block is not closed")
+
+
+def _page_title(output: Path, entry: str) -> tuple[str, str]:
+    href = entry.removesuffix(".qmd") + ".html"
+    path = output / href
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    match = _PAGE_TITLE.search(text)
+    title = " ".join(unescape(re.sub(r"<[^>]+>", " ", match.group(1))).split()) if match else ""
+    return href, re.sub(r"^\d+\s+", "", title)
+
+
+def parts_html(output: Path, groups: dict[str, list[str]]) -> str:
+    """One link card per part of the book (front matter, chapters, appendices) under the hero."""
+    cards = []
+    for key, label in PART_LABELS:
+        entries = [entry for entry in groups.get(key, []) if (output / (entry.removesuffix(".qmd") + ".html")).is_file()]
+        if not entries:
+            continue
+        first_href, first = _page_title(output, entries[0])
+        _last_href, last = _page_title(output, entries[-1])
+        noun = {"front": "page", "chapters": "chapter", "appendices": "appendix"}[key]
+        plural = {"page": "pages", "chapter": "chapters", "appendix": "appendices"}[noun]
+        count = f"{len(entries)} {noun if len(entries) == 1 else plural}"
+        span = f"{escape(first)} to {escape(last)}" if len(entries) > 1 and first and last else escape(first)
+        cards.append(
+            f'<a class="site-card" href="{escape(quote(first_href, safe="/"), quote=True)}">'
+            f'<span class="site-card-who">{escape(count)}</span><h3>{escape(label)}</h3><p>{span}</p>'
+            f'<span class="site-card-foot">Open {escape(label.lower())}<span aria-hidden="true">→</span></span></a>')
+    return f'<div class="site-cards handbook-parts">{"".join(cards)}</div>\n' if cards else ""
+
+
+def apply_book_home(output: Path, groups: dict[str, list[str]], *, library: str = LIBRARY_URL) -> bool:
+    """Give the book's web home page the shared full-width hero and its parts as cards.
+
+    The cover block's edition line, licence and buttons move into the hero (DesignForge
+    ``quarto_hero``); the page body gets one card per part; the page alone carries DesignForge's
+    shared components (``DF-DEC-005``). Chapters, the PDF and the Word edition are not touched.
+    Returns whether the home page changed.
+    """
+    from designforge.sitechrome import quarto_hero
+    from designforge.sitetheme import components_css
+
+    home = output / "index.html"
+    if not home.is_file():
+        return False
+    html = home.read_text(encoding="utf-8")
+    cover = _COVER.search(html)
+    if not cover or 'class="site-hero' in html:
+        return False
+    end = _div_end(html, cover.start())
+    block = html[cover.start():end]
+    facts: list[tuple[str, str]] = []
+    edition = _EDITION.search(block)
+    if edition:
+        facts += [("Edition", plain(edition.group(1))), ("Status", plain(edition.group(3)))]
+    paragraphs = [plain(p) for p in re.findall(r"<p>(.*?)</p>", block, re.S)]
+    licence = next((p for p in paragraphs if p.startswith(("CC ", "©", "Copyright", "MIT", "All rights"))), "")
+    if licence:
+        facts.append(("Licence", licence))
+    actions = [(plain(text), unescape(href), kind != "btn-primary") for kind, href, text in _COVER_LINK.findall(block)]
+    title = _PAGE_TITLE.search(html)
+    crumbs = [("Library", library), (plain(title.group(1)) if title else "Handbook", None)]
+    html = html[:cover.start()] + parts_html(output, groups) + html[end:]
+    changed = quarto_hero(html, crumbs=crumbs, meta=True, extra_meta=facts, actions=actions, home=True)
+    # Only the home page carries the shared components: chapters keep the book's own look.
+    changed = changed.replace("</head>", f'<style id="site-components">{components_css()}</style>\n</head>', 1)
+    home.write_text(changed, encoding="utf-8")
+    return changed != html
+
+
+def plain(markup: str) -> str:
+    return " ".join(unescape(re.sub(r"<[^>]+>", " ", markup)).split())

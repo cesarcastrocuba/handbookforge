@@ -149,7 +149,7 @@ def hero_facts(books: list[dict[str, Any]]) -> str:
     from .portal import FORMATS
     facts = [(str(len(books)), 'handbook' if len(books) == 1 else 'handbooks'),
              (str(len(FORMATS)), 'formats per edition'), ('SHA-256', 'for every file')]
-    return ''.join(f'<li><b>{text(value)}</b>{text(label)}</li>' for value, label in facts)
+    return ''.join(f'<div><dt>{text(label)}</dt><dd>{text(value)}</dd></div>' for value, label in facts)
 
 
 def shelf(books: list[dict[str, Any]]) -> str:
