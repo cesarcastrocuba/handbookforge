@@ -3,6 +3,14 @@
 Books pin exact toolkit and profile versions. Upgrades are deliberate changes reviewed like any
 other contribution; nothing upgrades automatically.
 
+## Example: HandbookForge 0.34.0 to 0.35.0 (CoreForge 0.19.0)
+
+Run `handbookforge upgrade --to v0.35.0` (template `1.26.2`). The manuscript and the editions do not
+change. 0.35.0 installs CoreForge `0.19.0`, whose package ships `coreforge.site.HeadTag` again: with
+0.34.0 a fresh install could get a CoreForge `0.16.0` package without it and fail at import. Move the
+CoreForge pins of the book's workflows to `v0.19.0` in the same change. A book coming from 0.33.0
+also applies the step below.
+
 ## Example: HandbookForge 0.33.0 to 0.34.0 (catalogs; currency, SEO and previews on CoreForge)
 
 Run `handbookforge upgrade --to v0.34.0` (template `1.26.0`). The manuscript does not change: the
