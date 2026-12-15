@@ -490,10 +490,18 @@ class NativeMotionBrowserTests(unittest.TestCase):
             for width in (1440,390):
                 for scheme in ('light','dark'):
                     images=[]
-                    for motion in ('',design.reading_css()):
+                    # The baseline is the same reading layer with the callout's animation switched
+                    # off: the content group's view-transition name isolates its painting, which can
+                    # move antialiased corner pixels by one step on some machines, and that is not
+                    # what this test is about. Any residue of the entry (position, offset, opacity,
+                    # lost outside markers) still differs from it.
+                    still=design.reading_css()+'main .callout{animation:none!important}'
+                    for motion in (still,design.reading_css()):
                         page=browser.new_page(viewport={'width':width,'height':600})
                         page.set_content('<style>:root{'+design.css_variables(scheme)+'}'+layout+motion+'</style>'+markup)
-                        page.evaluate('document.fonts.ready');page.wait_for_timeout(350)
+                        page.evaluate('document.fonts.ready')
+                        # Settled means every animation finished, however long the machine takes.
+                        page.evaluate('Promise.race([Promise.all(document.getAnimations().map(a=>a.finished)),new Promise(r=>setTimeout(r,3000))])')
                         images.append(base64.b64encode(page.screenshot()).decode());page.close()
                     changed=compositor.evaluate('''async ss=>{
                       const images=await Promise.all(ss.map(async s=>createImageBitmap(await(await fetch('data:image/png;base64,'+s)).blob())));

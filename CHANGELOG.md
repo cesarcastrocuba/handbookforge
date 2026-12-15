@@ -9,6 +9,7 @@ semantic versioning once the toolkit is published.
 ### Fixed
 
 - The `clean-clone` workflow installs Graphviz on Linux and macOS, so the DiagramForge figure test runs instead of being skipped, which that workflow forbids.
+- Two browser tests that failed on macOS and passed on Linux now test what they mean on every machine. The FAQ measure test loads the body font and expects 68 times its own `0` advance instead of a fixed 612 px, which was measured before the web font had loaded. The settled-callout test compares against the same reading layer with the callout's animation off, so the content group's view-transition isolation no longer counts as a difference, and it waits for the animations to finish instead of a fixed 350 ms.
 
 ### Changed
 
