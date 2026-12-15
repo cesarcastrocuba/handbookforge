@@ -1424,10 +1424,19 @@ class QuartoPortalTests(unittest.TestCase):
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest('Playwright is installed by the edition-preview job')
-        resolve=("()=>{const p=document.createElement('p');p.style.cssText='position:absolute;"
+        # The body font is a web font with font-display:swap; `document.fonts.ready` can settle
+        # before it is even requested, and `ch` then comes from a fallback. Load the body font
+        # explicitly and derive 68ch from its own '0' advance instead of a machine's fallback.
+        resolve=("async()=>{const p=document.createElement('p');p.style.cssText='position:absolute;"
                  "visibility:hidden;width:var(--measure);margin:0;padding:0;border:0';"
                  "document.querySelector('#quarto-document-content').append(p);"
-                 "const w=p.getBoundingClientRect().width;p.remove();return w}")
+                 "const cs=getComputedStyle(p),family=cs.fontFamily;"
+                 "const font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;"
+                 "await document.fonts.load(font,'0');await document.fonts.ready;"
+                 "const ctx=document.createElement('canvas').getContext('2d');ctx.font=font;"
+                 "const w=p.getBoundingClientRect().width;p.remove();"
+                 "return {width:w,zero:ctx.measureText('0').width,family,"
+                 "loaded:document.fonts.check(font,'0')}}")
         answers=("()=>{document.querySelectorAll('.faq-item').forEach(d=>d.open=true);"
                  "return [...document.querySelectorAll('.faq-grid .faq-item p')]"
                  ".map(p=>p.getBoundingClientRect().width)}")
@@ -1441,12 +1450,15 @@ class QuartoPortalTests(unittest.TestCase):
                         page=context.new_page()
                         page.goto((self.forge/'faq.html').as_uri())
                         page.evaluate('document.fonts.ready')
-                        measure=page.evaluate(resolve)
+                        body=page.evaluate(resolve)
+                        measure=body['width']
                         measured=page.evaluate(answers)
                         with self.subTest(width=width):
                             self.assertTrue(measured)
-                            # The body measure token is 68ch of the packaged font: 612 px.
-                            self.assertAlmostEqual(measure,612,delta=1)
+                            # The body measure token is 68ch of the packaged body font.
+                            self.assertTrue(body['family'].strip('"\'').startswith('Inter'),body['family'])
+                            self.assertTrue(body['loaded'])
+                            self.assertAlmostEqual(measure,68*body['zero'],delta=1)
                             self.assertGreater(measure,0)
                             self.assertLessEqual(max(measured),measure+0.5)
                     finally:
