@@ -6,6 +6,8 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-15
+
 ### Changed
 
 - Pins CoreForge v0.19.0 (`c4ab4f0`: security tests, blocking architecture and coverage checks, `PLAT-DEC-007`) where used; the generated blocks are refreshed. The code tier measures coverage of the package with Poppler and qpdf installed (floor 75 %); template 1.26.2 pins CoreForge v0.19.0. Temporarily, the `template-install` CI job installs this checkout's CoreForge over the one HandbookForge v0.34.0 brings (its 0.16.0 package lacks `coreforge.site.HeadTag`); it goes when the template pins HandbookForge 0.35.0.
