@@ -9,6 +9,7 @@ from __future__ import annotations
 from importlib.resources import files
 from pathlib import Path
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -62,7 +63,7 @@ REDIRECT = ('<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">'
 def stage_theme(workspace: Path) -> dict[str, Any]:
     """Consume WP3/WP4's shared generators verbatim; no private portal theme copy."""
     render = workspace/RENDER_DIRECTORY
-    styles = ('design-tokens.css', 'handbook.css', 'portal.css', 'reading.css')
+    styles = ('design-tokens.css', 'handbook.css', 'portal.css', 'reading.css', 'components.css')
     quarto.write_styles(render/'html', styles)
     (render/'html'/'favicon.svg').write_text(design.favicon_svg(), encoding='utf-8')
     quarto.write_fonts(render/'fonts')
@@ -126,6 +127,11 @@ def apply_site_chrome(site: Path, kind: str = 'library') -> None:
         html = path.read_text(encoding='utf-8')
         if 'http-equiv="refresh"' in html:
             continue
+        if name != 'index':
+            # Every page but the home opens with the shared hero (DesignForge DF-DEC-005).
+            trail = [('Home', 'index.html')] + ([('Guides', None)] if name in guides else [])
+            html = site_chrome.quarto_hero(html, crumbs=trail + [(_hero_title(html), None)])
+            path.write_text(html, encoding='utf-8')
         if name != 'index' and name not in guides:
             changed = site_chrome.navbar_icons(html)
             if changed != html:
@@ -138,6 +144,11 @@ def apply_site_chrome(site: Path, kind: str = 'library') -> None:
             order=GUIDE_ORDER, site=links, brand=brand, base=base)
         if changed != html:
             path.write_text(changed, encoding='utf-8')
+
+
+def _hero_title(html: str) -> str:
+    match = re.search(r'<h1 class="title"[^>]*>(.*?)</h1>', html, re.S)
+    return ' '.join(re.sub(r'<[^>]+>', ' ', match.group(1)).split()) if match else ''
 
 
 SAMPLE_URL = 'https://cesarcastrocuba.github.io/handbook-sample-01/'
