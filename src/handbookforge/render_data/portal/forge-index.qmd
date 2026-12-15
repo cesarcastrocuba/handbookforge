@@ -15,9 +15,9 @@ title-block-style: none
 <p class="site-actions"><a class="site-btn" href="create.html">Create your handbook</a><a class="site-btn site-btn-ghost" href="examples.html">See the examples</a></p>
 </div></section>
 <nav class="site-doors" aria-label="Choose a path">
-<a class="site-card site-door" href="create.html"><span class="site-icon">{{icon:pencil}}</span><span class="site-card-who">Authors</span><h3>Write one</h3><p>Start from the template, then write, review and release.</p><span class="site-card-foot">Create your handbook<span aria-hidden="true">→</span></span></a>
-<a class="site-card site-door site-card-dark" href="examples.html"><span class="site-icon">{{icon:chapter}}</span><span class="site-card-who">Readers</span><h3>See it work</h3><p>The sample handbook and the books built with it.</p><span class="site-card-foot">See the examples<span aria-hidden="true">→</span></span></a>
-<a class="site-card site-door" href="https://github.com/cesarcastrocuba/handbookforge"><span class="site-icon">{{icon:people}}</span><span class="site-card-who">Contributors</span><h3>Improve it</h3><p>The toolkit, profile and template on GitHub.</p><span class="site-card-foot">Open the repository<span aria-hidden="true">→</span></span></a>
+<a class="site-card site-door" href="create.html"><span class="site-icon">{{icon:pencil}}</span><span class="site-card-who">Authors</span><h2>Write one</h2><p>Start from the template, then write, review and release.</p><span class="site-card-foot">Create your handbook<span aria-hidden="true">→</span></span></a>
+<a class="site-card site-door site-card-dark" href="examples.html"><span class="site-icon">{{icon:chapter}}</span><span class="site-card-who">Readers</span><h2>See it work</h2><p>The sample handbook and the books built with it.</p><span class="site-card-foot">See the examples<span aria-hidden="true">→</span></span></a>
+<a class="site-card site-door" href="https://github.com/cesarcastrocuba/handbookforge"><span class="site-icon">{{icon:people}}</span><span class="site-card-who">Contributors</span><h2>Improve it</h2><p>The toolkit, profile and template on GitHub.</p><span class="site-card-foot">Open the repository<span aria-hidden="true">→</span></span></a>
 </nav>
 ```
 

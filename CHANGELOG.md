@@ -15,6 +15,10 @@ semantic versioning once the toolkit is published.
   chapters, appendices). Only the home page carries DesignForge's site components; chapters, the
   PDF and the Word edition are unchanged (checked on the sample handbook: PDF and DOCX
   byte-identical).
+- The HandbookForge site and the library portal use DesignForge's shared site components
+  (`DF-DEC-005`): a full-width hero on both homes (the library keeps its facts and cover shelf),
+  three door cards and feature cards on the HandbookForge home, link cards for the guides, and a
+  hero band with breadcrumbs on every guide page.
 
 ### Fixed
 
@@ -23,6 +27,7 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- Pins DesignForge `v0.9.0` (`d081ab9`, the shared site components).
 - Template `1.26.2` pins HandbookForge `v0.35.0` (`43e9173`, on CoreForge `0.19.0`). The temporary `template-install` step that installed this checkout's CoreForge over 0.34.0's is removed. The book upgrade guide covers 0.34.0 to 0.35.0.
 
 ## [0.35.0] - 2026-12-15
