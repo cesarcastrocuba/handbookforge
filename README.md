@@ -11,7 +11,8 @@ downloads. The published books are listed in the library,
 **Template:** [`handbooks-template`](https://github.com/cesarcastrocuba/handbooks-template) ·
 **Documentation:** [docs/](docs/codebase-guide.md)
 
-Current versions: toolkit `0.34.0` (tag `v0.34.0`: `handbookforge catalogs`, documentation
+Current versions: toolkit `0.35.0` (tag `v0.35.0`: CoreForge `0.19.0`, whose package ships
+`coreforge.site.HeadTag` again, and the blocking architecture and coverage checks), `0.34.0` (`handbookforge catalogs`, documentation
 currency, book SEO and preview evidence on CoreForge `0.16.0`), `0.33.0` (the Quarto theme staged by DesignForge
 `0.7.0`'s `designforge.quarto`), `0.32.0` (shared Word fonts, archives and generators
 from DesignForge and CoreForge, `site_check` forwarder removed), `0.31.0` (books link their worked
