@@ -3,6 +3,13 @@
 Books pin exact toolkit and profile versions. Upgrades are deliberate changes reviewed like any
 other contribution; nothing upgrades automatically.
 
+## Example: HandbookForge 0.35.0 to 0.36.0 (DesignForge 0.9.1, CoreForge 0.20.0)
+
+Run `handbookforge upgrade --to v0.36.0` (template `1.26.3`). The manuscript, the chapters and the
+PDF and Word editions do not change; the web edition's home page gains the shared full-width hero
+(title, subtitle, author, edition, licence, Start reading and downloads) with one card per part of
+the book below it. CoreForge stays `0.19.0`: the book's workflows keep their CoreForge pins.
+
 ## Example: HandbookForge 0.34.0 to 0.35.0 (CoreForge 0.19.0)
 
 Run `handbookforge upgrade --to v0.35.0` (template `1.26.2`). The manuscript and the editions do not
