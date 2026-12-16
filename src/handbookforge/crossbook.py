@@ -333,9 +333,9 @@ def write_lock(
     keys = sorted({reference.split(":", 1)[0] for reference in used})
     registry_document = yaml.safe_load(_fetch(registry).decode("utf-8"))
     books_by_key = _registry_books(registry_document, registry)
-    companion_sites = companions.load_companions(registry_document, registry)
-    needs_catalog = any("slug" in books_by_key.get(key, {}) for key in keys)
+    needs_catalog = any("slug" in books_by_key.get(key, {}) for key in keys) or "companions" not in registry_document
     catalog_document = json.loads(_fetch(catalog).decode("utf-8")) if needs_catalog else None
+    companion_sites = companions.load_companions(registry_document, registry, catalog_document)
     problems: list[str] = []
     lock: dict[str, Any] = {"schema_version": LOCK_SCHEMA, "books": {}, "targets": {}, "companions": []}
     book_document, _groups, _entries = _book_entries(root)
@@ -446,7 +446,9 @@ def check_drift(root: Path, *, registry: str = DEFAULT_REGISTRY, catalog: str = 
     notes: list[str] = []
     book_document, _groups, _entries = _book_entries(root)
     key_of_book = companions.own_key(books_by_key, book_document)
-    current_sites = companions.load_companions(registry_document, registry).get(key_of_book or "", [])
+    if catalog_document is None and "companions" not in registry_document:
+        catalog_document = json.loads(_fetch(catalog).decode("utf-8"))
+    current_sites = companions.load_companions(registry_document, registry, catalog_document).get(key_of_book or "", [])
     locked_sites = {site["site"]: site for site in lock.get("companions") or []}
     if current_sites or locked_sites:
         sections = section_index(root)["sections"]

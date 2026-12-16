@@ -2,10 +2,11 @@
 
 A case site built with DocForge publishes ``cases-index.json`` (schema ``docforge.cases-index/1``)
 with every case, its page and the sections of its source book that it develops. CoreForge's
-repository registry names each book's companion sites (``companion_of`` on a case site, read from
-the registry that ships with the pinned CoreForge), so the library's book registry
-(``catalog/xref-books.yaml`` in the hub) only maps its keys to catalog slugs. A book registry may
-still list them itself, which wins:
+library's catalog lists the published case sites (``case_sites``, catalog schema 1.4, each with
+the book it accompanies), so the library's book registry (``catalog/xref-books.yaml`` in the hub)
+only maps its keys to catalog slugs. A catalog written before 1.4 falls back to CoreForge's
+repository registry (``companion_of`` on a case site). A book registry may still list them itself,
+which wins:
 
 .. code-block:: yaml
 
@@ -74,10 +75,33 @@ def registry_companions(books: dict[str, Any]) -> dict[str, list[dict[str, str]]
     return result
 
 
-def load_companions(document: dict[str, Any], location: str = "registry") -> dict[str, list[dict[str, str]]]:
-    """Book key -> list of {title, site, repository[, index]}: the book registry's ``companions``
-    when it lists them, else CoreForge's registry (:func:`registry_companions`)."""
+def catalog_companions(books: dict[str, Any], catalog: dict[str, Any]) -> dict[str, list[dict[str, str]]]:
+    """Book key -> its published case sites, from the catalog's ``case_sites`` (schema 1.4).
+
+    The catalog is the library's single record of what is published, books and case sites alike.
+    """
+    keys = {entry.get("slug"): str(key) for key, entry in books.items() if isinstance(entry, dict)}
+    result: dict[str, list[dict[str, str]]] = {}
+    for site in catalog.get("case_sites") or []:
+        key = keys.get(site.get("companion_of"))
+        if key is None or site.get("status") != "published":
+            continue
+        result.setdefault(key, []).append(
+            {"title": site["title"], "site": site["site_url"], "repository": site["repository"]})
+    return result
+
+
+def load_companions(document: dict[str, Any], location: str = "registry",
+                    catalog: dict[str, Any] | None = None) -> dict[str, list[dict[str, str]]]:
+    """Book key -> list of {title, site, repository[, index]}.
+
+    In order: the book registry's own ``companions``; else the catalog's ``case_sites`` when the
+    catalog has them (schema 1.4); else CoreForge's registry (:func:`registry_companions`), for a
+    catalog written before 1.4.
+    """
     if "companions" not in document:
+        if catalog is not None and "case_sites" in catalog:
+            return catalog_companions(document.get("books") or {}, catalog)
         return registry_companions(document.get("books") or {})
     raw = document.get("companions") or {}
     if not isinstance(raw, dict):
@@ -338,11 +362,11 @@ def site_links(lock: dict[str, Any] | None) -> list[tuple[str, str]]:
     return [(site["title"], site["site"]) for site in sites]
 
 
-def attach_companions(books: list[dict[str, Any]], registry: Path) -> None:
-    """Give each catalog book the companion sites the registry names for it (portal cards)."""
+def attach_companions(books: list[dict[str, Any]], registry: Path, catalog: dict[str, Any] | None = None) -> None:
+    """Give each catalog book its companion case sites (portal cards): see :func:`load_companions`."""
     document = registry_document(registry.read_bytes(), str(registry))
     slugs = {key: entry.get("slug") for key, entry in (document.get("books") or {}).items()}
-    by_slug = {slugs.get(key): sites for key, sites in load_companions(document, str(registry)).items()}
+    by_slug = {slugs.get(key): sites for key, sites in load_companions(document, str(registry), catalog).items()}
     for book in books:
         sites = by_slug.get(book.get("slug"))
         if sites:
