@@ -177,8 +177,9 @@ class ReadingSiteTests(unittest.TestCase):
         self.assertNotIn('toc', front)
 
     def test_the_progress_bar_is_hidden_until_the_scroll_timeline_drives_it(self):
-        css = (support.ASSETS / 'html/reading.css').read_text()
-        declarations = rule_declarations(css, 'body::before')
+        from designforge import design
+        # The bar lives in DesignForge's shared motion.css (DF-DEC-006), included in reading.css.
+        declarations = rule_declarations(design.reading_css(), 'body::before')
         self.assertEqual(declarations['transform'], 'scaleX(0)')
         self.assertEqual(declarations['animation-timeline'], 'scroll(root block)')
 
