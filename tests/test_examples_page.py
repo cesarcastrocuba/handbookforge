@@ -1,4 +1,4 @@
-"""The HandbookForge Examples page lists every library book, grouped by series."""
+"""The HandbookForge Examples page shows one card per library series."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def _book(title: str, url: str, series: dict | None = None) -> dict:
 
 
 class ExamplesPageTests(unittest.TestCase):
-    def test_every_book_by_series_in_position_order(self) -> None:
+    def test_one_card_per_series_in_position_order(self) -> None:
         sec = {"id": "security", "title": "Security trilogy"}
         arch = {"id": "architecture", "title": "Architecture trilogy"}
         books = [_book("Delta", "https://o.github.io/delta/", {**sec, "position": 2}),
@@ -31,13 +31,16 @@ class ExamplesPageTests(unittest.TestCase):
                  _book("Alpha", "https://o.github.io/alpha/", {**arch, "position": 1}),
                  _book("Loose", "https://o.github.io/loose/"),
                  _book("Sample", portal_quarto.SAMPLE_URL)]
+        for book in books[:2]:
+            book["categories"] = ["security"]
         page = portal_quarto._examples_page(books)
-        for title in ("Alpha", "Beta", "Gamma", "Delta", "Loose"):
-            self.assertIn(f">{title}<", page)
-        self.assertNotIn(">Sample<", page)
-        order = [page.index(text) for text in
-                 ("Architecture trilogy", ">Alpha<", ">Beta<", "Security trilogy", ">Gamma<", ">Delta<",
-                  "Other handbooks", ">Loose<")]
+        self.assertEqual(page.count('class="example-book example-series"'), 3)
+        self.assertIn("2 handbooks: Alpha · Beta", page)
+        self.assertIn("2 handbooks: Gamma · Delta", page)
+        self.assertIn("1 handbook: Loose", page)
+        self.assertNotIn("Sample", page.split("The library")[-1].split("The template")[0])
+        self.assertIn(portal_quarto.SITE_URL + "?topic=security#library", page)
+        order = [page.index(text) for text in ("Architecture trilogy", "Security trilogy", "Other handbooks")]
         self.assertEqual(order, sorted(order))
 
     def test_empty_library(self) -> None:

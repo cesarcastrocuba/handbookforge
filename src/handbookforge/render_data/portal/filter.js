@@ -28,4 +28,8 @@ if(grid){
  if(sort)sort.addEventListener('change',update);
  if(author)author.addEventListener('change',()=>{authorName=author.value;update();});
  if(search)search.addEventListener('input',update);
+ // ?topic=<category> opens the library on that topic (the Examples page's series cards).
+ const wanted=new URLSearchParams(location.search).get('topic');
+ const preset=wanted&&Array.from(document.querySelectorAll('[data-filter]')).find(item=>item.dataset.filter===wanted);
+ if(preset)preset.click();
 }

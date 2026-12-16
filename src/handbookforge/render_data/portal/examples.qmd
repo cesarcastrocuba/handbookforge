@@ -1,6 +1,6 @@
 ---
 title: Examples
-description: "Handbooks built with HandbookForge: the sample handbook that documents the platform, and every book in the library by series."
+description: "Handbooks built with HandbookForge: the sample handbook that documents the platform, and each series in the library."
 page-layout: full
 body-classes: portal-guide
 subtitle: "The sample handbook · the library"
@@ -16,7 +16,7 @@ subtitle: "The sample handbook · the library"
 
 <p class="section-kicker">The library</p>
 <h2>Books built with HandbookForge.</h2>
-<p>Every book in the <a href="{{library}}">library</a>, by series. The library lists each approved release with its downloads.</p>
+<p>The series in the <a href="{{library}}">library</a>. Each card opens its series there, with every approved release and its downloads.</p>
 {{books}}
 
 <p class="section-kicker">The template</p>
