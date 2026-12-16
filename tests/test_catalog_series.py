@@ -53,7 +53,7 @@ class SeriesValidationTests(unittest.TestCase):
     def test_series_need_schema_1_3(self) -> None:
         document = trilogy()
         document["schema_version"] = "1.2"
-        self.assertIn("series require catalog schema_version 1.3", self.messages(document))
+        self.assertIn("series require catalog schema_version 1.3 or later", self.messages(document))
 
     def test_one_title_and_unique_positions(self) -> None:
         document = trilogy()

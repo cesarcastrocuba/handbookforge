@@ -6,6 +6,10 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- Catalog schema `1.4` (`HF-DEC-009`): optional `case_sites`, the published DocForge case sites with the book each accompanies and their latest release. `xref lock`, `xref check --online` and the portal's "Worked cases" links read companions from it; CoreForge's registry stays the fallback for an earlier catalog.
+
 ### Changed
 
 - The HandbookForge site's Examples page shows the sample handbook and one card per catalog series (books named in series order), instead of the two newest books; each card opens the library on the series' topic, since the library now reads `?topic=<category>` on load.

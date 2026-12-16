@@ -81,10 +81,13 @@ A worked example can be developed in full as a case on a companion site built wi
 brief and every architecture document it calls for. The book links each such example to its case
 without any change to the manuscript (`HF-DEC-007`).
 
-CoreForge's repository registry names each book's companion sites: a case site's
-`companion_of` names its book's repository, and the registry ships with the pinned CoreForge
-(`coreforge.repos.packaged_registry()`, since HandbookForge 0.33.0 with CoreForge 0.15.0). The
-book is found by the `slug` of its key, so the hub's `xref-books.yaml` needs no list of sites.
+The library's catalog lists the published case sites (`case_sites`, catalog schema `1.4`,
+`HF-DEC-009`): each with its slug, title, the catalog slug of the book it accompanies
+(`companion_of`), its site, its repository and its latest release. The catalog is the one record of
+what is published, books and case sites alike, and the hub's `catalog-update` lists a new case-site
+release the same way as a book's. The book is found by the `slug` of its key, so the hub's
+`xref-books.yaml` needs no list of sites. A catalog written before `1.4` falls back to CoreForge's
+repository registry (a case site's `companion_of`).
 A book registry may still list them itself; its `companions` then win:
 
 ```yaml
@@ -113,8 +116,8 @@ The source archive keeps the manuscript as written, and every edition (HTML, PDF
 and the GitHub edition) gets the same links. `xref check` fails when the manuscript drops or
 renumbers a section a locked case develops, and `xref check --online` lists cases added, removed or
 moved on the site since the lock. Refresh the lock in the book's next edition, as for references.
-The library's portal reads the same registry (`python -m handbookforge.portal ... --registry
-catalog/xref-books.yaml`) and gives each book's card a "Worked cases" link.
+The library's portal reads the same catalog and registry (`python -m handbookforge.portal ...
+--registry catalog/xref-books.yaml`) and gives each book's card a "Worked cases" link.
 
 ## Finding the target
 

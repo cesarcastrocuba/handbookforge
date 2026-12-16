@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from importlib.resources import files
 from pathlib import Path
+import json
 import os
 import re
 import shutil
@@ -272,7 +273,8 @@ def build_quarto_portal(catalog: Path | None, output: Path, *, design_only: bool
     books=[] if catalog is None else read_catalog(catalog)
     if registry is not None:
         from .companions import attach_companions
-        attach_companions(books, Path(registry))
+        document=json.loads(Path(catalog).read_text(encoding='utf-8')) if catalog is not None else None
+        attach_companions(books, Path(registry), document)
     output=Path(output).absolute()
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)

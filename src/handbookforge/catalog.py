@@ -41,8 +41,8 @@ def _series_issues(data: dict[str, Any], label: str) -> list[Issue]:
         if series is None:
             continue
         location = f"{label}:books[{index}].series"
-        if data["schema_version"] != "1.3":
-            issues.append(Issue(location, "series require catalog schema_version 1.3"))
+        if data["schema_version"] not in ("1.3", "1.4"):
+            issues.append(Issue(location, "series require catalog schema_version 1.3 or later"))
         title = titles.setdefault(series["id"], series["title"])
         if title != series["title"]:
             issues.append(Issue(location, f"series {series['id']!r} is titled {title!r} elsewhere"))
@@ -51,6 +51,39 @@ def _series_issues(data: dict[str, Any], label: str) -> list[Issue]:
             issues.append(Issue(location, f"position {series['position']} of {series['id']!r} is also "
                                           f"{positions[key]!r}"))
         positions.setdefault(key, book["slug"])
+    return issues
+
+
+def _case_site_issues(data: dict[str, Any], label: str) -> list[Issue]:
+    """Each case site (schema 1.4) accompanies a listed book and names its own release."""
+
+    issues: list[Issue] = []
+    sites = data.get("case_sites")
+    if sites is None:
+        return issues
+    if data["schema_version"] != "1.4":
+        issues.append(Issue(f"{label}:case_sites", "case sites require catalog schema_version 1.4"))
+    books = {book["slug"] for book in data["books"]}
+    seen: set[str] = set()
+    for index, site in enumerate(sites):
+        location = f"{label}:case_sites[{index}]"
+        if site["slug"] in seen:
+            issues.append(Issue(location, f"duplicate case site {site['slug']!r}"))
+        seen.add(site["slug"])
+        if site["companion_of"] not in books:
+            issues.append(Issue(f"{location}.companion_of", f"{site['companion_of']!r} is not a listed book"))
+        release = site["latest_release"]
+        if release["tag"] != f"v{release['version']}":
+            issues.append(Issue(f"{location}.latest_release", f"tag {release['tag']!r} must be 'v{release['version']}'"))
+        if release["url"] != f"{site['repository']}/releases/tag/{release['tag']}":
+            issues.append(Issue(f"{location}.latest_release.url", "must be the repository's release of that tag"))
+        try:
+            date.fromisoformat(release["published_at"])
+        except ValueError:
+            issues.append(Issue(f"{location}.latest_release.published_at", "published_at must be a real ISO date"))
+    slugs = [site["slug"] for site in sites]
+    if slugs != sorted(slugs):
+        issues.append(Issue(f"{label}:case_sites", "case sites must be sorted by slug for deterministic output"))
     return issues
 
 
@@ -173,6 +206,7 @@ def validate_catalog(path: Path, schema: dict[str, Any]) -> CheckResult:
             )
 
     issues.extend(_series_issues(data, label))
+    issues.extend(_case_site_issues(data, label))
 
     slugs = [book["slug"] for book in books]
     if slugs != sorted(slugs):
