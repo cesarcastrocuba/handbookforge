@@ -28,7 +28,7 @@ jobs:
   content:
     permissions:
       contents: read
-    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-content.yml@c4ab4f01ca9819c9e5212117caf9191abb1bcae2 # v0.19.0
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-content.yml@9f5438c021ff68610361f908de4e397bdb7a9c22 # v0.20.0
     with:
       enforce: true
       external-links: ${{ github.event_name == 'schedule' }}
