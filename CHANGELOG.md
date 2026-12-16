@@ -6,6 +6,8 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-15
+
 ### Added
 
 - A book's web home page opens with the shared full-width hero of the product sites (owner
