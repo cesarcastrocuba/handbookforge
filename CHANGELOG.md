@@ -8,6 +8,7 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- The HandbookForge site's Examples page shows the sample handbook and one card per catalog series (books named in series order), instead of the two newest books; each card opens the library on the series' topic, since the library now reads `?topic=<category>` on load.
 - DesignForge `v0.9.3` (`896a8ec`, `DF-DEC-006`): the site moves like the Quarto sites (theme change revealed in a circle from the toggle, page transition, scroll reveals, link underline, button lift, CSS reading progress) and a `site-diagram` figure turns to light lines in dark mode.
 - Template `1.26.3` pins HandbookForge `v0.36.0` (`bb6df58`: the shared hero on a book's web
   home, DesignForge `0.9.1`; CoreForge stays `0.19.0`); the book upgrade guide gains the 0.35.0 to

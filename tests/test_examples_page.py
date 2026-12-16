@@ -1,4 +1,4 @@
-"""The HandbookForge Examples page shows a few library books, not the whole library (0.26.0)."""
+"""The HandbookForge Examples page shows one card per library series."""
 
 from __future__ import annotations
 
@@ -12,31 +12,40 @@ import support  # noqa: E402,F401
 from handbookforge import portal_quarto  # noqa: E402
 
 
-def _book(title: str, published: str, url: str) -> dict:
-    return {"title": title, "summary": f"About {title}.", "reading_url": url,
-            "latest_release": {"published_at": published,
+def _book(title: str, url: str, series: dict | None = None) -> dict:
+    book = {"title": title, "summary": f"About {title}.", "reading_url": url,
+            "latest_release": {"published_at": "2026-12-01",
                                "url": f"https://github.com/o/{title.lower()}/releases/tag/v1.0.0"}}
+    if series:
+        book["series"] = series
+    return book
 
 
 class ExamplesPageTests(unittest.TestCase):
-    def test_newest_two_books_and_a_link_to_the_library(self) -> None:
-        books = [_book("Alpha", "2026-11-01", "https://o.github.io/alpha/"),
-                 _book("Beta", "2026-12-08", "https://o.github.io/beta/"),
-                 _book("Gamma", "2026-12-09", "https://o.github.io/gamma/"),
-                 _book("Sample", "2026-12-10", portal_quarto.SAMPLE_URL)]
+    def test_one_card_per_series_in_position_order(self) -> None:
+        sec = {"id": "security", "title": "Security trilogy"}
+        arch = {"id": "architecture", "title": "Architecture trilogy"}
+        books = [_book("Delta", "https://o.github.io/delta/", {**sec, "position": 2}),
+                 _book("Gamma", "https://o.github.io/gamma/", {**sec, "position": 1}),
+                 _book("Beta", "https://o.github.io/beta/", {**arch, "position": 2}),
+                 _book("Alpha", "https://o.github.io/alpha/", {**arch, "position": 1}),
+                 _book("Loose", "https://o.github.io/loose/"),
+                 _book("Sample", portal_quarto.SAMPLE_URL)]
+        for book in books[:2]:
+            book["categories"] = ["security"]
         page = portal_quarto._examples_page(books)
-        self.assertIn("Gamma", page)
-        self.assertIn("Beta", page)
-        self.assertNotIn(">Alpha<", page)
-        self.assertNotIn(">Sample<", page)
-        self.assertLess(page.index("Gamma"), page.index("Beta"))
-        self.assertIn("See all 3 handbooks in the library", page)
-        self.assertIn(portal_quarto.SITE_URL + "#library", page)
+        self.assertEqual(page.count('class="example-book example-series"'), 3)
+        self.assertIn("2 handbooks: Alpha · Beta", page)
+        self.assertIn("2 handbooks: Gamma · Delta", page)
+        self.assertIn("1 handbook: Loose", page)
+        self.assertNotIn("Sample", page.split("The library")[-1].split("The template")[0])
+        self.assertIn(portal_quarto.SITE_URL + "?topic=security#library", page)
+        order = [page.index(text) for text in ("Architecture trilogy", "Security trilogy", "Other handbooks")]
+        self.assertEqual(order, sorted(order))
 
     def test_empty_library(self) -> None:
         page = portal_quarto._examples_page([])
         self.assertIn("No handbook is listed in the library yet.", page)
-        self.assertNotIn("See all", page)
 
 
 if __name__ == "__main__":

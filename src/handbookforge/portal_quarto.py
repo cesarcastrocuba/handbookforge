@@ -15,6 +15,7 @@ import subprocess
 import tempfile
 from html import escape
 from typing import Any
+from urllib.parse import quote
 import yaml
 
 from designforge import quarto
@@ -154,30 +155,37 @@ def _hero_title(html: str) -> str:
 SAMPLE_URL = 'https://cesarcastrocuba.github.io/handbook-sample-01/'
 
 
-EXAMPLE_BOOKS = 2  # the Examples page shows a few library books; the library lists them all
-
-
 def _examples_page(books: list[dict[str, Any]]) -> str:
-    """The sample handbook plus the newest EXAMPLE_BOOKS library books, and a link to the rest."""
-    from .portal import _repository_url
+    """The sample handbook, then one card per catalog series that opens the series in the library.
+
+    A card names its books in series order and links the library filtered to the series' topic
+    (``?topic=<category>#library``); books outside any series get one card of their own.
+    """
+    from collections import Counter
     others = [book for book in books
               if book.get('reading_url', '').rstrip('/') != SAMPLE_URL.rstrip('/')]
-    newest = sorted(others, key=lambda book: (book['latest_release'].get('published_at', ''),
-                                              book['title']), reverse=True)
+    series: dict[str, tuple[str, list[dict[str, Any]]]] = {}
+    for book in others:
+        info = book.get('series') or {}
+        key = str(info.get('id') or '')
+        title = str(info.get('title') or 'Other handbooks')
+        series.setdefault(key, (title, []))[1].append(book)
+    order = sorted(series, key=lambda key: (key == '', series[key][0]))
     items = []
-    for book in newest[:EXAMPLE_BOOKS]:
-        repository = _repository_url(book['latest_release']['url']) or ''
+    for key in order:
+        title, members = series[key]
+        members.sort(key=lambda book: ((book.get('series') or {}).get('position', 99), book['title']))
+        topics = Counter(category for book in members for category in book.get('categories', []))
+        topic = topics.most_common(1)[0][0] if topics else ''
+        href = SITE_URL + (f'?topic={quote(topic)}' if topic else '') + '#library'
+        noun = 'handbook' if len(members) == 1 else 'handbooks'
+        names = ' · '.join(escape(book['title']) for book in members)
         items.append(
-            f'<li class="example-book"><a class="example-title" href="{escape(book["reading_url"])}">'
-            f'{escape(book["title"])}</a><span class="example-summary">{escape(book["summary"])}</span>'
-            + (f'<a class="example-source" href="{escape(repository)}">Source</a>' if repository else '')
-            + '</li>')
+            f'<li class="example-book example-series"><a class="example-title" href="{escape(href)}">'
+            f'{escape(title)}</a><span class="example-summary">{len(members)} {noun}: {names}</span>'
+            f'<a class="example-source" href="{escape(href)}">In the library</a></li>')
     listed = ('<ul class="example-books">' + ''.join(items) + '</ul>') if items else (
         '<p>No handbook is listed in the library yet.</p>')
-    if others:
-        noun = 'handbook' if len(others) == 1 else 'handbooks'
-        listed += (f'<p class="actions"><a class="btn btn-outline-primary" href="{escape(SITE_URL)}#library">'
-                   f'See all {len(others)} {noun} in the library</a></p>')
     return resource('examples.qmd').replace('{{books}}', listed).replace('{{library}}', SITE_URL)
 
 
