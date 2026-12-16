@@ -9,8 +9,8 @@ semantic versioning once the toolkit is published.
 ### Changed
 
 - Template `1.26.3` pins HandbookForge `v0.36.0` (`bb6df58`: the shared hero on a book's web
-  home) and CoreForge `v0.20.0` (`9f5438c`) in its hygiene and content workflows; the book upgrade
-  guide gains the 0.35.0 to 0.36.0 step.
+  home, DesignForge `0.9.1`; CoreForge stays `0.19.0`); the book upgrade guide gains the 0.35.0 to
+  0.36.0 step.
 
 ## [0.36.0] - 2026-12-15
 
