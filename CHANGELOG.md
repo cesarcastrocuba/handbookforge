@@ -6,6 +6,8 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-16
+
 ### Added
 
 - Catalog schema `1.4` (`HF-DEC-009`): optional `case_sites`, the published DocForge case sites with the book each accompanies and their latest release. `xref lock`, `xref check --online` and the portal's "Worked cases" links read companions from it; CoreForge's registry stays the fallback for an earlier catalog.
