@@ -95,3 +95,10 @@ products:
 no longer has, or (with `--edition`) one made from another edition, so a product is redone or
 relinked before it drifts from the book.
 
+"More to study", at the end of each study page, gathers everything around the chapter, read from
+the rendered chapter and the study data with no AI: the study material listed in `study.yaml`, the
+chapter's numbered sections, the other chapters it links to (with how many references), the
+sections of other handbooks it cites and the worked cases that develop it ("Developed as a case").
+The same groups go into both viewers' manifests (`related`), so the flashcards and the quiz show a
+References button (bookmarks icon, key `R`) that opens them in a panel.
+

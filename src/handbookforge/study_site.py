@@ -18,6 +18,8 @@ from __future__ import annotations
 import json
 import os
 from html import escape
+from html.parser import HTMLParser
+from urllib.parse import urlsplit
 from pathlib import Path
 from typing import Any
 
@@ -30,11 +32,15 @@ PRODUCT_KINDS = ("cards", "quiz", "deck", "mindmap", "report", "infographic")
 LABELS = {
     "en": {"cards": "Flashcards", "quiz": "Quiz", "deck": "Presentation", "mindmap": "Mind map",
            "report": "Report", "infographic": "Infographic", "study": "Study this chapter",
-           "back": "Back to the chapter", "more": "More to study", "kinds": {
+           "back": "Back to the chapter", "more": "More to study", "sections": "Sections of this chapter",
+           "chapters": "Related chapters", "books": "In other books", "cases": "Worked cases",
+           "products": "Study material", "refs": "references", "kinds": {
                "terms": "Term", "pitfalls": "Pitfall", "decisions": "Decision"}},
     "es": {"cards": "Tarjetas", "quiz": "Cuestionario", "deck": "Presentación", "mindmap": "Mapa mental",
            "report": "Informe", "infographic": "Infografía", "study": "Estudiar este capítulo",
-           "back": "Volver al capítulo", "more": "Más para estudiar", "kinds": {
+           "back": "Volver al capítulo", "more": "Más para estudiar", "sections": "Secciones del capítulo",
+           "chapters": "Capítulos relacionados", "books": "En otros libros", "cases": "Casos desarrollados",
+           "products": "Material de estudio", "refs": "referencias", "kinds": {
                "terms": "Término", "pitfalls": "Error común", "decisions": "Decisión"}},
 }
 
@@ -193,8 +199,148 @@ def study_index_problems(index: dict[str, Any], data: dict[str, Any]) -> list[st
     return problems
 
 
+class _Links(HTMLParser):
+    """The links of a rendered chapter's main content, with their text and whether they sit in a
+    "Developed as a case" line."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.depth = 0  # >0 inside #quarto-document-content
+        self.links: list[dict[str, Any]] = []
+        self._open: dict[str, Any] | None = None
+        self._para: list[str] = []
+        self._in_para = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = dict(attrs)
+        if self.depth:
+            self.depth += 1 if tag not in VOID else 0
+        elif values.get("id") == "quarto-document-content":
+            self.depth = 1
+            return
+        if not self.depth:
+            return
+        if tag == "p":
+            self._in_para, self._para = True, []
+        if tag == "a" and values.get("href"):
+            self._open = {"href": values["href"], "text": "", "para": list(self._para) if self._in_para else []}
+
+    def handle_endtag(self, tag: str) -> None:
+        if not self.depth:
+            return
+        if tag == "a" and self._open is not None:
+            self._open["text"] = " ".join(self._open["text"].split())
+            self._open["case"] = CASE_LINE in " ".join("".join(self._open["para"]).split())
+            self.links.append(self._open)
+            self._open = None
+        if tag == "p":
+            self._in_para = False
+        self.depth -= 1
+
+    def handle_data(self, data: str) -> None:
+        if self._open is not None:
+            self._open["text"] += data
+        if self._in_para:
+            self._para.append(data)
+
+
+VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+CASE_LINE = "Developed as a case"
+BOOK_SITES = ("github.io/handbook-",)
+
+
+def related(output: Path, data: dict[str, Any], chapter: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """What a chapter's study page cross-links, read from the rendered chapter and the study data.
+
+    ``sections``: the chapter's numbered sections; ``chapters``: other chapters of this book the
+    chapter links to, with how often and the first section cited; ``books``: sections of the other
+    handbooks it cites; ``cases``: the worked cases that develop its sections. All deterministic,
+    in the order of first appearance.
+    """
+
+    own = chapter_page(chapter)
+    sections = [{"title": f"{s.get('section')} {s.get('title', '')}".strip(),
+                 "href": _section_href(chapter, s)}
+                for s in chapter.get("sections", []) if s.get("level") == 2 and s.get("id")]
+    result: dict[str, list[dict[str, Any]]] = {"sections": sections, "chapters": [], "books": [], "cases": []}
+    path = output / own
+    if not path.is_file():
+        return result
+    parser = _Links()
+    parser.feed(path.read_text(encoding="utf-8"))
+    pages = {chapter_page(c): c for c in data.get("chapters", [])}
+    seen: dict[str, dict[str, Any]] = {}
+    external: set[str] = set()
+    for link in parser.links:
+        href = link["href"]
+        parts = urlsplit(href)
+        if parts.scheme in ("http", "https"):
+            if href in external or not link["text"]:
+                continue
+            if link["case"]:
+                external.add(href)
+                result["cases"].append({"title": link["text"], "href": href})
+            elif any(site in parts.netloc + parts.path for site in BOOK_SITES):
+                external.add(href)
+                result["books"].append({"title": link["text"], "href": href})
+            continue
+        if parts.scheme or not parts.path.endswith(".html"):
+            continue
+        target = os.path.normpath(os.path.join(os.path.dirname(own), parts.path)).replace(os.sep, "/")
+        other = pages.get(target)
+        if other is None or target == own:
+            continue
+        entry = seen.get(target)
+        if entry is None:
+            relative = os.path.relpath(target, STUDY_DIR).replace(os.sep, "/")
+            entry = seen[target] = {
+                "title": f"{other.get('number')}. {other.get('title', '')}",
+                "href": f"{relative}#{parts.fragment}" if parts.fragment else relative,
+                "count": 0,
+            }
+            result["chapters"].append(entry)
+        entry["count"] += 1
+    return result
+
+
+def related_groups(words: dict[str, Any], links: dict[str, list[dict[str, Any]]],
+                   products: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The related links as viewer groups (``designforge.viewer/1`` ``related``), in reading order."""
+
+    groups = []
+    if products:
+        groups.append({"title": words["products"], "links": [
+            {"title": p["title"], "href": p["url"], "meta": words[p["kind"]]} for p in products]})
+    if links["sections"]:
+        groups.append({"title": words["sections"], "links": [
+            {"title": s["title"], "href": s["href"]} for s in links["sections"]]})
+    if links["chapters"]:
+        groups.append({"title": words["chapters"], "links": [
+            {"title": c["title"], "href": c["href"], "meta": f"{c['count']} {words['refs']}"}
+            for c in links["chapters"]]})
+    for key in ("books", "cases"):
+        if links[key]:
+            groups.append({"title": words[key], "links": [
+                {"title": item["title"], "href": item["href"]} for item in links[key]]})
+    return groups
+
+
+def _related_html(words: dict[str, Any], groups: list[dict[str, Any]]) -> str:
+    if not groups:
+        return ""
+    out = [f'<h2 id="more">{escape(words["more"])}</h2><div class="handbook-study-related">']
+    for group in groups:
+        out.append(f'<section class="handbook-study-group"><h3>{escape(group["title"])}</h3><ul>')
+        for link in group["links"]:
+            meta = f'<span>{escape(link["meta"])}</span>' if link.get("meta") else ""
+            out.append(f'<li><a href="{escape(link["href"])}">{escape(link["title"])}</a>{meta}</li>')
+        out.append("</ul></section>")
+    out.append("</div>")
+    return "".join(out)
+
+
 def _page(data: dict[str, Any], chapter: dict[str, Any], manifests: dict[str, dict[str, Any]],
-          products: list[dict[str, Any]]) -> str:
+          products: list[dict[str, Any]], links: dict[str, list[dict[str, Any]]] | None = None) -> str:
     from designforge import viewer
 
     language = str(data.get("language", "en"))
@@ -210,20 +356,19 @@ def _page(data: dict[str, Any], chapter: dict[str, Any], manifests: dict[str, di
         '<link rel="stylesheet" href="assets/viewer.css"><script src="assets/viewer.js" defer></script>',
         "</head><body>",
         '<main class="site-viewer-page">',
-        f'<p><a href="{back}">&larr; {escape(words["back"])}</a></p>',
+        f'<p class="handbook-study-back"><a href="{back}">&larr; {escape(words["back"])}</a></p>',
         f"<h1>{escape(words['study'])}: {escape(title)}</h1>",
     ]
+    extra = [p for p in products if chapter.get("number") in p.get("chapters", []) or not p.get("chapters")]
+    empty: dict[str, list[dict[str, Any]]] = {"sections": [], "chapters": [], "books": [], "cases": []}
+    groups = related_groups(words, links or empty, extra)
     for mode, hash_name in (("cards", "card"), ("quiz", "question")):
+        if mode in manifests and groups:
+            manifests[mode] = {**manifests[mode], "related": groups}
         if mode in manifests:
             parts.append(f'<h2 id="{mode}">{escape(words[mode])}</h2>')
             parts.append(viewer.viewer_markup(manifests[mode], hash_name=hash_name))
-    extra = [p for p in products if chapter.get("number") in p.get("chapters", []) or not p.get("chapters")]
-    if extra:
-        parts.append(f'<h2 id="more">{escape(words["more"])}</h2><ul>')
-        for product in extra:
-            parts.append(f'<li><a href="{escape(product["url"])}">{escape(words[product["kind"]])}: '
-                         f"{escape(product['title'])}</a></li>")
-        parts.append("</ul>")
+    parts.append(_related_html(words, groups))
     parts.append("</main></body></html>\n")
     return "\n".join(parts)
 
@@ -240,9 +385,24 @@ def _write_assets(out: Path) -> None:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(blob)
         (assets / "viewer.css").write_text(
-            viewer.page_css() + "\n.site-viewer-page h2{margin:2.2rem 0 0.8rem}"
-            "\n.site-viewer-page a{color:var(--accent)}\n", encoding="utf-8")
+            viewer.page_css() + "\n" + STUDY_CSS, encoding="utf-8")
     (assets / "viewer.js").write_text(viewer.viewer_js(), encoding="utf-8")
+
+
+# Links as on the book's site: accent colour, underlined only on hover.
+STUDY_CSS = """\
+.site-viewer-page h2{margin:2.2rem 0 0.8rem}
+.site-viewer-page a{color:var(--accent);text-decoration:none}
+.site-viewer-page a:hover{text-decoration:underline;text-underline-offset:0.2em}
+.handbook-study-back{font-size:0.9rem;margin:0 0 0.6rem}
+.handbook-study-related{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.handbook-study-group{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px}
+.handbook-study-group h3{margin:0 0 0.5rem;font-size:0.8rem;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted)}
+.handbook-study-group ul{list-style:none;margin:0;padding:0}
+.handbook-study-group li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--border);font-size:0.92rem;line-height:1.35}
+.handbook-study-group li:first-child{border-top:0}
+.handbook-study-group li span{color:var(--muted);font-size:0.8rem;white-space:nowrap}
+"""
 
 
 def _study_link(html: str, href: str, label: str) -> str:
@@ -277,7 +437,8 @@ def write_study_site(output: Path, data: dict[str, Any], products: list[dict[str
             _write_assets(output)
             written = True
         page = output / study_page(chapter)
-        page.write_text(_page(data, chapter, manifests, products), encoding="utf-8")
+        links = related(output, data, chapter)
+        page.write_text(_page(data, chapter, manifests, products, links), encoding="utf-8")
         html_path = output / chapter_page(chapter)
         if html_path.is_file():
             href = os.path.relpath(study_page(chapter), Path(chapter_page(chapter)).parent).replace(os.sep, "/")

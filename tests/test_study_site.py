@@ -14,6 +14,7 @@ from handbookforge.study_site import (  # noqa: E402
     StudySiteError,
     chapter_manifests,
     read_products,
+    related,
     study_index,
     study_index_problems,
     write_study_site,
@@ -95,6 +96,36 @@ class StudySiteTest(unittest.TestCase):
             index = json.loads((out / "study-index.json").read_text(encoding="utf-8"))
             self.assertEqual(index["schema"], "handbookforge.study-index/1")
             self.assertEqual(index["edition"], "1.2.0")
+
+    def test_related_links_come_from_the_rendered_chapter(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / "chapters").mkdir()
+            (out / "chapters/ch01-basics.html").write_text(
+                '<nav><a href="ch02-empty.html">nav link</a></nav>'
+                '<main id="quarto-document-content"><p class="handbook-chapter-meta"></p>'
+                '<p>See <a href="ch02-empty.html#sec-empty">Chapter 2</a> and again '
+                '<a href="./ch02-empty.html">2</a>, and <a href="#sec-alpha">here</a>.</p>'
+                '<p>Compare <a href="https://example.github.io/handbook-other/chapters/ch03.html#sec-x">'
+                'Other Handbook, Section 3.1</a>.</p>'
+                '<p><em>Developed as a case:</em> <a href="https://example.github.io/cases/one/">Case one</a>.</p>'
+                '</main>', encoding="utf-8")
+            links = related(out, DATA, DATA["chapters"][0])
+            self.assertEqual(links["sections"], [{"title": "1.1 Alpha", "href": "../chapters/ch01-basics.html#sec-alpha"}])
+            self.assertEqual(links["chapters"], [{"title": "2. Empty", "href": "../chapters/ch02-empty.html#sec-empty",
+                                                  "count": 2}])
+            self.assertEqual(links["books"][0]["title"], "Other Handbook, Section 3.1")
+            self.assertEqual(links["cases"], [{"title": "Case one", "href": "https://example.github.io/cases/one/"}])
+            write_study_site(out, DATA, read_products_from(PRODUCTS, out))
+            page = (out / "study/ch01-basics.html").read_text(encoding="utf-8")
+            self.assertIn("Related chapters", page)
+            self.assertIn('"related"', page)  # the viewers' References panel
+            self.assertIn("Basics deck", page)
+
+
+def read_products_from(text: str, root: Path) -> list:
+    (root / "study.yaml").write_text(text, encoding="utf-8")
+    return read_products(root)
 
 
 if __name__ == "__main__":
