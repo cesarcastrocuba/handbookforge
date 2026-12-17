@@ -34,13 +34,17 @@ LABELS = {
            "report": "Report", "infographic": "Infographic", "study": "Study this chapter",
            "back": "Back to the chapter", "more": "More to study", "sections": "Sections of this chapter",
            "chapters": "Related chapters", "books": "In other books", "cases": "Worked cases",
-           "products": "Study material", "refs": "references", "kinds": {
+           "products": "Study material", "refs": "references", "map": "Mind map",
+           "mapHint": "Point at a node to read its summary; select it again to open the section.",
+           "readSection": "Read the section", "kinds": {
                "terms": "Term", "pitfalls": "Pitfall", "decisions": "Decision"}},
     "es": {"cards": "Tarjetas", "quiz": "Cuestionario", "deck": "Presentación", "mindmap": "Mapa mental",
            "report": "Informe", "infographic": "Infografía", "study": "Estudiar este capítulo",
            "back": "Volver al capítulo", "more": "Más para estudiar", "sections": "Secciones del capítulo",
            "chapters": "Capítulos relacionados", "books": "En otros libros", "cases": "Casos desarrollados",
-           "products": "Material de estudio", "refs": "referencias", "kinds": {
+           "products": "Material de estudio", "refs": "referencias", "map": "Mapa mental",
+           "mapHint": "Señala un nodo para leer su resumen; vuelve a pulsarlo para abrir la sección.",
+           "readSection": "Leer la sección", "kinds": {
                "terms": "Término", "pitfalls": "Error común", "decisions": "Decisión"}},
 }
 
@@ -303,6 +307,77 @@ def related(output: Path, data: dict[str, Any], chapter: dict[str, Any]) -> dict
     return result
 
 
+NOTE_LIMIT = 600
+
+
+def chapter_mindmap(source: str, chapter: dict[str, Any]) -> str | None:
+    """The chapter's mind map as SVG, drawn by DiagramForge from its headings (no AI).
+
+    Nodes link to their sections on the book site and carry the first sentence of each section
+    as a note; the chapter node carries the chapter's Key Takeaway.
+    """
+
+    from diagramforge.layout import build_scene
+    from diagramforge.mindmap import outline_to_mindmap
+    from diagramforge.model import DiagramError
+    from diagramforge.svg import scene_to_svg
+
+    link_base = os.path.relpath(chapter_page(chapter), STUDY_DIR).replace(os.sep, "/")
+    try:
+        diagram = outline_to_mindmap(source, depth=2, link_base=link_base,
+                                     alt=f"A mind map of chapter {chapter.get('number')}: {chapter.get('title', '')}.")
+    except DiagramError:
+        return None
+    takeaway = " ".join(str(chapter.get("key_takeaway") or "").split())
+    if takeaway:
+        if len(takeaway) > NOTE_LIMIT:
+            takeaway = takeaway[: NOTE_LIMIT - 1].rsplit(" ", 1)[0] + "…"
+        nodes = [node.model_copy(update={"note": takeaway}) if node.parent is None else node for node in diagram.nodes]
+        diagram = diagram.model_copy(update={"nodes": nodes})
+    return scene_to_svg(build_scene(diagram, caption=False))
+
+
+MAP_SCRIPT = """\
+(function () {
+  document.querySelectorAll(".handbook-study-map").forEach(function (map) {
+    var panel = map.querySelector(".handbook-study-note");
+    var title = panel.querySelector("strong"), text = panel.querySelector("p"), read = panel.querySelector("a");
+    var current = null;
+    function show(node) {
+      var label = Array.prototype.map.call(node.querySelectorAll("text"), function (t) { return t.textContent; }).join(" ");
+      title.textContent = label;
+      text.textContent = node.getAttribute("data-note") || "";
+      var href = node.getAttribute("href");
+      read.hidden = !href;
+      if (href) read.setAttribute("href", href);
+      map.querySelectorAll(".diagram-node.is-current").forEach(function (n) { n.classList.remove("is-current"); });
+      node.classList.add("is-current");
+      current = node;
+    }
+    map.querySelectorAll(".diagram-node").forEach(function (node) {
+      node.addEventListener("mouseenter", function () { show(node); });
+      node.addEventListener("focus", function () { show(node); });
+      node.addEventListener("click", function (event) {
+        if (current !== node) { event.preventDefault(); show(node); }
+      });
+    });
+    var first = map.querySelector(".diagram-node");
+    if (first) show(first);
+  });
+})();
+"""
+
+
+def _map_html(words: dict[str, Any], svg: str | None) -> str:
+    if not svg:
+        return ""
+    return (f'<h2 id="map">{escape(words["map"])}</h2><p class="handbook-study-hint">{escape(words["mapHint"])}</p>'
+            f'<div class="handbook-study-map"><figure>{svg}</figure>'
+            '<aside class="handbook-study-note" aria-live="polite"><strong></strong><p></p>'
+            f'<a href="#" hidden>{escape(words["readSection"])} &rarr;</a></aside></div>'
+            f"<script>{MAP_SCRIPT}</script>")
+
+
 def related_groups(words: dict[str, Any], links: dict[str, list[dict[str, Any]]],
                    products: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The related links as viewer groups (``designforge.viewer/1`` ``related``), in reading order."""
@@ -340,7 +415,8 @@ def _related_html(words: dict[str, Any], groups: list[dict[str, Any]]) -> str:
 
 
 def _page(data: dict[str, Any], chapter: dict[str, Any], manifests: dict[str, dict[str, Any]],
-          products: list[dict[str, Any]], links: dict[str, list[dict[str, Any]]] | None = None) -> str:
+          products: list[dict[str, Any]], links: dict[str, list[dict[str, Any]]] | None = None,
+          mindmap: str | None = None) -> str:
     from designforge import viewer
 
     language = str(data.get("language", "en"))
@@ -368,6 +444,7 @@ def _page(data: dict[str, Any], chapter: dict[str, Any], manifests: dict[str, di
         if mode in manifests:
             parts.append(f'<h2 id="{mode}">{escape(words[mode])}</h2>')
             parts.append(viewer.viewer_markup(manifests[mode], hash_name=hash_name))
+    parts.append(_map_html(words, mindmap))
     parts.append(_related_html(words, groups))
     parts.append("</main></body></html>\n")
     return "\n".join(parts)
@@ -402,6 +479,16 @@ STUDY_CSS = """\
 .handbook-study-group li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--border);font-size:0.92rem;line-height:1.35}
 .handbook-study-group li:first-child{border-top:0}
 .handbook-study-group li span{color:var(--muted);font-size:0.8rem;white-space:nowrap}
+.handbook-study-hint{color:var(--muted);font-size:0.9rem;margin:-0.4rem 0 0.8rem}
+.handbook-study-map{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.handbook-study-map figure{margin:0;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;overflow:auto}
+.handbook-study-map svg{display:block;width:100%;height:auto}
+.handbook-study-map .diagram-node{cursor:pointer}
+.handbook-study-map .diagram-node.is-current rect,.handbook-study-map .diagram-node:focus rect{stroke-width:3px}
+.handbook-study-note{position:sticky;top:16px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:12px;padding:14px 16px;font-size:0.92rem;line-height:1.45}
+.handbook-study-note strong{display:block;margin-bottom:0.4rem}
+.handbook-study-note p{margin:0 0 0.6rem}
+@media (max-width:860px){.handbook-study-map{grid-template-columns:1fr}.handbook-study-note{position:static}}
 """
 
 
@@ -420,7 +507,8 @@ def _study_link(html: str, href: str, label: str) -> str:
     return html[:end] + link + html[end:]
 
 
-def write_study_site(output: Path, data: dict[str, Any], products: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+def write_study_site(output: Path, data: dict[str, Any], products: list[dict[str, Any]] | None = None,
+                     sources: Path | None = None) -> dict[str, Any]:
     """Write the study pages and ``study-index.json`` into the rendered site at ``output``.
 
     Returns the index. Chapters without cards or questions get no page and no header link.
@@ -438,7 +526,10 @@ def write_study_site(output: Path, data: dict[str, Any], products: list[dict[str
             written = True
         page = output / study_page(chapter)
         links = related(output, data, chapter)
-        page.write_text(_page(data, chapter, manifests, products, links), encoding="utf-8")
+        source = sources / str(chapter.get("file", "")) if sources else None
+        mindmap = (chapter_mindmap(source.read_text(encoding="utf-8"), chapter)
+                   if source is not None and source.is_file() else None)
+        page.write_text(_page(data, chapter, manifests, products, links, mindmap), encoding="utf-8")
         html_path = output / chapter_page(chapter)
         if html_path.is_file():
             href = os.path.relpath(study_page(chapter), Path(chapter_page(chapter)).parent).replace(os.sep, "/")

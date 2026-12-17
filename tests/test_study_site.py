@@ -122,6 +122,23 @@ class StudySiteTest(unittest.TestCase):
             self.assertIn('"related"', page)  # the viewers' References panel
             self.assertIn("Basics deck", page)
 
+    def test_study_page_draws_the_chapter_mind_map(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out, src = Path(tmp) / "site", Path(tmp) / "src"
+            (out / "manuscript/chapters").mkdir(parents=True)
+            (src / "manuscript/chapters").mkdir(parents=True)
+            (src / "manuscript/chapters/ch01-basics.qmd").write_text(
+                "# Basics {#sec-basics}\n\n## 1.1 Alpha {#sec-alpha}\n\nAlpha comes first. More text.\n\n"
+                "## 1.2 Beta {#sec-beta}\n\nBeta follows.\n", encoding="utf-8")
+            data = json.loads(json.dumps(DATA))
+            data["chapters"][0]["key_takeaway"] = "Start small; then grow."
+            write_study_site(out, data, [], sources=src)
+            page = (out / "study/ch01-basics.html").read_text(encoding="utf-8")
+            self.assertIn('<h2 id="map">Mind map</h2>', page)
+            self.assertIn('href="../manuscript/chapters/ch01-basics.html#sec-alpha"', page)
+            self.assertIn('data-note="Alpha comes first."', page)
+            self.assertIn('data-note="Start small; then grow."', page)
+
 
 def read_products_from(text: str, root: Path) -> list:
     (root / "study.yaml").write_text(text, encoding="utf-8")

@@ -402,7 +402,7 @@ def build_book(
         if study is not None:
             from .study_site import read_products, write_study_site
             study["book"]["edition"] = book_version
-            write_study_site(workspace / "_output", study, read_products(workspace))
+            write_study_site(workspace / "_output", study, read_products(workspace), sources=workspace)
 
         compresslevel = 9 if optimize else None
         seo = collect_book_seo_context(

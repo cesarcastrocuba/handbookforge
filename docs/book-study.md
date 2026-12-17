@@ -99,6 +99,10 @@ relinked before it drifts from the book.
 the rendered chapter and the study data with no AI: the study material listed in `study.yaml`, the
 chapter's numbered sections, the other chapters it links to (with how many references), the
 sections of other handbooks it cites and the worked cases that develop it ("Developed as a case").
+Above it, the study page draws the chapter's mind map with DiagramForge (`diagramforge.mindmap`,
+from the chapter's headings, two levels deep): each node links to its section, and pointing at a
+node shows its summary (the first sentence of the section, word for word; the Key Takeaway for the
+chapter node) in a panel on the right; selecting it again opens the section.
 The same groups go into both viewers' manifests (`related`), so the flashcards and the quiz show a
 References button (bookmarks icon, key `R`) that opens them in a panel.
 
