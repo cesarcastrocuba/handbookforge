@@ -17,6 +17,10 @@ skelton = "skelton"
 weill = "weill"
 aks = "aks"
 packt = "packt"
+# Spanish labels of the study pages and infographics (Spanish editions).
+informe = "informe"
+decisiones = "decisiones"
+frase = "frase"
 
 [files]
 extend-exclude = ["*.lock", "*.svg", "*.json", "*.bundle"]

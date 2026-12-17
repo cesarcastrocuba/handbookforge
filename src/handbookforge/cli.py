@@ -317,6 +317,41 @@ def command_catalogs(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_study(args: argparse.Namespace) -> int:
+    """Write or check the book's study data, the source of its study products (``HF-DEC-010``)."""
+    from .study import StudyError, study_data, study_problems, write_study
+
+    root = Path(args.root).resolve()
+    try:
+        data = study_data(root, edition=args.edition, seed=args.seed)
+    except (StudyError, OSError, UnicodeDecodeError, ValueError) as exc:
+        print(f"handbookforge study: {exc}", file=sys.stderr)
+        return 2
+    from .study_site import StudySiteError, read_products, study_index, study_index_problems
+
+    try:
+        products = read_products(root)
+    except (StudySiteError, ValueError) as exc:
+        print(f"handbookforge study: {exc}", file=sys.stderr)
+        return 2
+    problems = study_problems(data)
+    if args.edition or not any(p.get("edition") for p in products):
+        problems += study_index_problems(study_index(data, products), data)
+    for problem in problems:
+        print(f"STUDY: {problem}")
+    if args.check:
+        return 1 if problems else 0
+    output = Path(args.output) if args.output else root / "build" / "study.json"
+    write_study(data, output)
+    chapters = data["chapters"]
+    print(
+        f"STUDY: {output} ({len(chapters)} chapters, {len(data['glossary'])} terms, "
+        f"{sum(len(c['pitfalls']) for c in chapters)} pitfalls, "
+        f"{sum(len(c['decisions']) for c in chapters)} decisions)"
+    )
+    return 0
+
+
 def command_diagrams(args: argparse.Namespace) -> int:
     """Render or check the book's Graphviz figures with DiagramForge (``DG-DEC-002``)."""
     from diagramforge.graphviz import main as diagrams_main
@@ -533,6 +568,16 @@ def build_parser() -> argparse.ArgumentParser:
     catalogs.add_argument("--check", action="store_true",
                           help="fail when a committed appendix is out of date (also run by check)")
     catalogs.set_defaults(func=command_catalogs)
+
+    study = subparsers.add_parser(
+        "study", help="write the study data (chapters' callouts, sections, glossary) as JSON")
+    study.add_argument("-o", "--output", help="JSON file to write (default: build/study.json)")
+    study.add_argument("--edition", help="edition the data comes from, such as 1.1.0")
+    study.add_argument("--seed", type=int, default=1,
+                       help="fixes the order of quiz options; change it for another version (default 1)")
+    study.add_argument("--check", action="store_true",
+                       help="report what the study products would miss and write nothing")
+    study.set_defaults(func=command_study)
 
     diagrams = subparsers.add_parser(
         "diagrams", help="render the book's Graphviz figures (assets/diagrams) or check their manifest")

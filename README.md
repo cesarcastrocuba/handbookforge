@@ -138,6 +138,7 @@ Guides: [setup](docs/setup.md) ·
 [book card and chapter summaries](docs/book-context.md) ·
 [book diagrams](docs/book-diagrams.md) ·
 [book catalogs](docs/book-catalogs.md) ·
+[book study data](docs/book-study.md) ·
 [forge commands](docs/forge-commands.md) ·
 [template distribution](docs/template-distribution.md) ·
 [profile distribution](docs/profile-distribution.md) ·

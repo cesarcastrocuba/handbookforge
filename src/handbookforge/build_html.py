@@ -48,6 +48,12 @@ def _payload_paths(
         target = site / RENDER_DIRECTORY / "fonts" / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
+    pdf = _one_file(output, ".pdf")
+    if seo is not None:
+        # The first pages of the PDF edition in the browser (HF-DEC-010): site/browse/.
+        from .browse import write_browse
+
+        write_browse(site, pdf, title=str(seo.book.get("title") or "Handbook"), language=seo.language)
     if seo is not None:
         apply_book_seo(site, seo)
     else:
@@ -57,7 +63,6 @@ def _payload_paths(
         except ValueError as exc:
             raise BuildError(str(exc)) from exc
     zip_tree(site, dist / PAYLOADS["html"], epoch, compresslevel=compresslevel)
-    pdf = _one_file(output, ".pdf")
     docx = _one_file(output, ".docx")
     shutil.copy2(_one_file(output, ".epub"), dist / PAYLOADS["epub"])
     shutil.copy2(pdf, dist / PAYLOADS["pdf"])

@@ -112,8 +112,8 @@ or this table drift.
 | Quarto | 1.11.9 |
 | Runner | ubuntu-24.04 |
 | CoreForge | v0.19.0 |
-| DesignForge | v0.9.3 |
-| DiagramForge | v0.3.0 |
+| DesignForge | v0.10.0 |
+| DiagramForge | v0.6.0 |
 <!-- coreforge:stack:end -->
 
 ## Versions, links and tests

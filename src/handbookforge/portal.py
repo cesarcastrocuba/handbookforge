@@ -189,6 +189,9 @@ def _card(book: dict) -> str:
         f'<a class="fmt" href="{escape(assets[role], quote=True)}" aria-label="Download {escape(book["title"], quote=True)} as {label}">{label}</a>'
         for role, label in FORMATS.items() if role in assets
     )
+    if release.get("browse_url"):
+        formats = (f'<a class="fmt fmt-browse" href="{escape(release["browse_url"], quote=True)}" '
+                   f'aria-label="Browse the first pages of {escape(book["title"], quote=True)}">Browse</a>') + formats
     extras = release.get("extras")
     extras_checksums = ""
     if extras:

@@ -132,6 +132,14 @@ class PortalTests(unittest.TestCase):
         assets = {n.text(): n.attrs.get('href') for n in page.find('div', **{'class': 'assets'})[0].find('a')}
         self.assertEqual(assets['Extras checksums'], extras['checksums_url'])
 
+    def test_browse_link_comes_first_when_the_release_has_one(self):
+        document = document_with_assets()
+        book = document['books'][0]
+        book['latest_release']['browse_url'] = book['reading_url'].rstrip('/') + '/browse/'
+        page = self.build(document)
+        browse = [n for n in page.find('a') if n.attrs.get('class') == 'fmt fmt-browse']
+        self.assertEqual([n.attrs['href'] for n in browse], [book['latest_release']['browse_url']])
+
     def test_only_declared_editions_have_buttons(self):
         document=document_with_assets();del document['books'][0]['latest_release']['assets']['markdown']
         page=self.build(document)
