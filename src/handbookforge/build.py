@@ -195,6 +195,10 @@ def build_book(
         groups = _reading_groups(book, workspace)
         entries = [entry for group in ("front", "chapters", "back", "appendices", "references") for entry in groups[group]]
         _validate_manuscripts(workspace, book, profile_document, mode)
+        # Study data (cards, questions) is read from the manuscript as written, before any build
+        # step adds links or marks; the web build turns it into study pages (HF-DEC-010).
+        from .study_site import read_study
+        study = read_study(workspace)
         # Keyed cross-book references ({SA:5.1}) become links from xrefs.lock.json, before any
         # edition reads the text; the source archive keeps them as written.
         from .crossbook import stage_book_references
@@ -395,6 +399,10 @@ def build_book(
         add_chapter_headers(workspace / "_output", groups)
         apply_book_site(workspace / "_output")
         apply_book_home(workspace / "_output", groups)
+        if study is not None:
+            from .study_site import read_products, write_study_site
+            study["book"]["edition"] = book_version
+            write_study_site(workspace / "_output", study, read_products(workspace))
 
         compresslevel = 9 if optimize else None
         seo = collect_book_seo_context(

@@ -327,7 +327,16 @@ def command_study(args: argparse.Namespace) -> int:
     except (StudyError, OSError, UnicodeDecodeError, ValueError) as exc:
         print(f"handbookforge study: {exc}", file=sys.stderr)
         return 2
+    from .study_site import StudySiteError, read_products, study_index, study_index_problems
+
+    try:
+        products = read_products(root)
+    except (StudySiteError, ValueError) as exc:
+        print(f"handbookforge study: {exc}", file=sys.stderr)
+        return 2
     problems = study_problems(data)
+    if args.edition or not any(p.get("edition") for p in products):
+        problems += study_index_problems(study_index(data, products), data)
     for problem in problems:
         print(f"STUDY: {problem}")
     if args.check:

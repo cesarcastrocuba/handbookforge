@@ -68,3 +68,30 @@ same edition and seed always give the same questions.
 On the seven books of 2026-12-17, the Security Architecture handbook gives 23 chapters, 119 glossary
 terms, 115 pitfalls and 115 decisions with no problem reported; the sample handbook has no glossary
 table, which `--check` reports.
+
+## Study pages and the study index
+
+Each web build reads the study data from the manuscript as written and adds, for every chapter
+with cards or questions, a page `study/<chapter>.html` with two DesignForge viewers (`DF-DEC-007`):
+the flashcards and the quiz. Every card and question links back to its section, and the chapter's
+header gets a "Study this chapter" link to the page. Nothing leaves the reader's browser.
+
+The site also gets `study-index.json` (`handbookforge.study-index/1`): every study product of the
+edition with the chapters and section anchors it uses. Products made elsewhere (a DocForge deck,
+report or infographic, a mind map) are listed in the book's optional `study.yaml`, appear in the
+index and on the study pages under "More to study":
+
+```yaml
+products:
+  - kind: deck            # cards, quiz, deck, mindmap, report or infographic
+    title: Identity architecture briefing deck
+    url: https://example.org/decks/identity/
+    chapters: [6]
+    anchors: [sec-identity-fabric]   # the sections it is built from
+    edition: "1.1.0"                 # the edition it was made from
+```
+
+`handbookforge study --check` reports a listed product that cites an anchor or a chapter the edition
+no longer has, or (with `--edition`) one made from another edition, so a product is redone or
+relinked before it drifts from the book.
+
