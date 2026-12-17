@@ -31,7 +31,7 @@ import subprocess
 import tempfile
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
-from html import unescape
+from html import escape, unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
@@ -821,7 +821,20 @@ def enrich_html_head(
     else:
         # Quarto's own image tags stay when the book stages no share card.
         pass
-    return set_head_tags(html_text, tags, remove=remove, json_ld=jsonld_blocks)
+    enriched = set_head_tags(html_text, tags, remove=remove, json_ld=jsonld_blocks)
+    return _ensure_canonical_link(enriched, canonical_url)
+
+
+def _ensure_canonical_link(html_text: str, canonical_url: str | None) -> str:
+    """Pages HandbookForge writes itself (browse, study) get the canonical link Quarto gives its own."""
+
+    if not canonical_url:
+        return html_text
+    close_match = re.search(r"</head\s*>", html_text, flags=re.IGNORECASE)
+    if close_match is None or re.search(r"<link[^>]*rel=[\"']canonical[\"']", html_text[: close_match.start()], re.IGNORECASE):
+        return html_text
+    link = f'  <link rel="canonical" href="{escape(canonical_url, quote=True)}">\n'
+    return html_text[: close_match.start()] + link + html_text[close_match.start():]
 
 
 def _share_image_url_for_page(
