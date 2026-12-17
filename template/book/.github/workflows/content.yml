@@ -42,6 +42,6 @@ jobs:
         version="$(python -c 'import yaml; print(yaml.safe_load(open("publishing/metadata.yaml"))["version"])')"
         mkdir -p "$PREVIEW_DIR"
         handbookforge build-book --repo "$GITHUB_WORKSPACE" --commit "$(git rev-parse HEAD)" \
-          --output "$PREVIEW_DIR/release" --version "$version-preview" --quarto "$(command -v quarto)" \
+          --output "$PREVIEW_DIR/release" --version "$version" --quarto "$(command -v quarto)" \
           --require-page-numbers --github-edition "$PREVIEW_DIR/github-edition"
         unzip -q "$PREVIEW_DIR/release/book-html.zip" -d "$PREVIEW_DIR/site"
