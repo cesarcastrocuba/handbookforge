@@ -12,6 +12,7 @@ ASSET_FILES = {
     "pdf": "book.pdf",
     "html": "book-html.zip",
     "docx": "book.docx",
+    "epub": "book.epub",
     "markdown": "book.md",
     "source": "book-source.zip",
 }

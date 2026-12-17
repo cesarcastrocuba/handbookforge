@@ -232,7 +232,7 @@ usefulness remain review responsibilities.
 ### Optional publication build
 
 The separate `handbookforge build-book` command renders HTML/Typst/DOCX, creates source and HTML
-ZIPs, inspects payloads, writes the manifest/checksums and atomically exposes a verified seven-file
+ZIPs, inspects payloads, writes the manifest/checksums and atomically exposes a verified eight-file
 directory. It requires Quarto `1.11.9`, Poppler `pdfinfo`, qpdf 11 or later and, for
 `--require-page-numbers` release builds, LibreOffice Writer; the profile resolves from the installed
 package by default, with `--profile` as an explicit override. None of that is installed by

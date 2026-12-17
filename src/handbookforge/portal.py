@@ -27,7 +27,7 @@ LISTING_URL = f"{HUB_URL}/issues/new?template=request-listing.yml"
 WITHDRAWAL_URL = f"{HUB_URL}/issues/new?template=request-withdrawal.yml"
 
 # Label of each downloadable edition, in the order the buttons are shown.
-FORMATS = {"pdf": "PDF", "html": "HTML", "docx": "DOCX", "markdown": "Markdown", "source": "Source"}
+FORMATS = {"pdf": "PDF", "html": "HTML", "docx": "DOCX", "epub": "EPUB", "markdown": "Markdown", "source": "Source"}
 
 
 def authors_text(authors: list[str]) -> str:

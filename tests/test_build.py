@@ -37,6 +37,7 @@ from handbookforge.build import (  # noqa: E402
     _render_config,
     build_book as _build_book,
 )
+from handbookforge.artifacts import inspect_payload  # noqa: E402
 from handbookforge.build_staging import _prepare_render, _rebase_images
 from handbookforge.docx_post import _reflow_license_paragraph
 from handbookforge.docx_xml import W, fields, text_of
@@ -501,7 +502,7 @@ class DocxHelperTests(unittest.TestCase):
 
 @unittest.skipUnless(BUILD_AVAILABLE, "Quarto and pdfinfo are required for the real build")
 class BuildTests(unittest.TestCase):
-    def test_builds_verified_seven_file_directory_and_source_comment(self) -> None:
+    def test_builds_verified_eight_file_directory_and_source_comment(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             repo, commit = make_book(root)
@@ -515,6 +516,7 @@ class BuildTests(unittest.TestCase):
                     "book-html.zip",
                     "book.pdf",
                     "book.docx",
+                    "book.epub",
                     "book.md",
                     "book-source.zip",
                     "publication-manifest.json",
@@ -523,7 +525,8 @@ class BuildTests(unittest.TestCase):
             )
             manifest = json.loads((output / "publication-manifest.json").read_text())
             self.assertEqual(manifest["book"]["commit"], commit)
-            self.assertEqual(manifest["schema_version"], "1.1")
+            self.assertEqual(manifest["schema_version"], "1.2")
+            self.assertEqual(inspect_payload(output / "book.epub", "epub"), [])
             self.assertIn("--mode section-pilot", manifest["build"]["command"])
             self.assertIn("zlib", manifest["build"]["tool_versions"])
             self.assertIn("typst", manifest["build"]["tool_versions"])

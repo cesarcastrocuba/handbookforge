@@ -99,12 +99,13 @@ make full
 
 `make build` requires a clean git commit, Quarto `1.11.9`, Poppler `pdfinfo` and qpdf 11 or later. It validates every
 chapter against the profile, renders a single-file Markdown edition and renders HTML, Typst/PDF and
-DOCX once with `--no-execute`, inspects the payloads and atomically creates a seven-file directory in
+DOCX and EPUB once with `--no-execute`, inspects the payloads and atomically creates an eight-file directory in
 `../dist`:
 
 - `book-html.zip`
 - `book.pdf`
 - `book.docx`
+- `book.epub`
 - `book.md`
 - `book-source.zip`
 - `publication-manifest.json`

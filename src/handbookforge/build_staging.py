@@ -516,6 +516,7 @@ def _render_config(
     *,
     toc_depth: int | None = None,
     edition_date: str | None = None,
+    epub_cover: Path | None = None,
 ) -> dict[str, Any]:
     project = config.setdefault("project", {})
     if not isinstance(project, dict) or project.get("type", "book") != "book":
@@ -559,7 +560,7 @@ def _render_config(
     formats = config.get("format", {})
     if not isinstance(formats, dict):
         raise BuildError("publishing/_quarto.yml format section must be a mapping")
-    config["format"] = {name: formats.get(name, {}) for name in ("html", "typst", "docx")}
+    config["format"] = {name: formats.get(name, {}) for name in ("html", "typst", "docx", "epub")}
     config["filters"] = [
         {"at": "pre-ast", "path": (resources["filters/table-layout.lua"]).relative_to(workspace).as_posix()},
         {"at": "pre-ast", "path": (resources["filters/task-checkbox.lua"]).relative_to(workspace).as_posix()},
@@ -627,6 +628,13 @@ def _render_config(
     for name in ("typst", "docx"):
         config["format"][name].setdefault("lot", True)
         config["format"][name].setdefault("lof", True)
+
+    from .epub import FONTS, configure_epub, epub_css
+    epub_style = resources["html/handbook.css"].parent / "handbook-epub.css"
+    epub_style.write_text(epub_css(), encoding="utf-8")
+    configure_epub(config["format"]["epub"], epub_style.relative_to(workspace).as_posix(),
+                   [staged(name) for name in FONTS if name in resources], toc_depth,
+                   cover=epub_cover.relative_to(workspace).as_posix() if epub_cover else None)
 
     html_format = config["format"]["html"]
     html_format.setdefault("toc-title", "Contents")

@@ -39,7 +39,7 @@ def _payload_paths(
     shutil.copytree(
         output,
         site,
-        ignore=shutil.ignore_patterns("*.pdf", "*.docx", "*.typst"),
+        ignore=shutil.ignore_patterns("*.pdf", "*.docx", "*.epub", "*.typst"),
     )
     # Quarto copies only the font files referenced by the stylesheet. The OFL
     # notices must travel with them, so they are added explicitly before the
@@ -59,6 +59,7 @@ def _payload_paths(
     zip_tree(site, dist / PAYLOADS["html"], epoch, compresslevel=compresslevel)
     pdf = _one_file(output, ".pdf")
     docx = _one_file(output, ".docx")
+    shutil.copy2(_one_file(output, ".epub"), dist / PAYLOADS["epub"])
     shutil.copy2(pdf, dist / PAYLOADS["pdf"])
     shutil.copy2(docx, dist / PAYLOADS["docx"])
     prepare_docx(dist / PAYLOADS["docx"], compresslevel=compresslevel)
@@ -66,5 +67,6 @@ def _payload_paths(
         "html": dist / PAYLOADS["html"],
         "pdf": dist / PAYLOADS["pdf"],
         "docx": dist / PAYLOADS["docx"],
+        "epub": dist / PAYLOADS["epub"],
         "source": dist / PAYLOADS["source"],
     }

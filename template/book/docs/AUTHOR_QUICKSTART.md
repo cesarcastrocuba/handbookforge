@@ -88,8 +88,9 @@ not open a pull request.
    `https://<owner>.github.io/<repository>/` and the release page is
    `https://github.com/<owner>/<repository>/releases/tag/vX.Y.Z`.
 
-   A release carries seven files: `book-html.zip`, `book.pdf`, `book.docx`, `book.md`,
-   `book-source.zip`, `publication-manifest.json` and `SHA256SUMS.txt`. `book.md` is the
+   A release carries eight files: `book-html.zip`, `book.pdf`, `book.docx`, `book.epub`,
+   `book.md`, `book-source.zip`, `publication-manifest.json` and `SHA256SUMS.txt`. `book.epub` is
+   the e-book for e-readers and phones. `book.md` is the
    single-file Markdown edition for AI tools and plain-text readers; the HTML ZIP is the edition
    Pages serves.
 
