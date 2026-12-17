@@ -51,6 +51,28 @@ def series_order(books: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return ordered
 
 
+def library_cards(books: list[dict[str, Any]], sizes: dict[str, int] | None = None) -> str:
+    """The library's cards in series order; the books of a series of two or more sit in one
+    ``series-row`` so a trilogy is one row on a desktop (DesignForge DF-DEC-009)."""
+    sizes = series_sizes_of(books) if sizes is None else sizes
+    parts: list[str] = []
+    ordered = series_order(books)
+    index = 0
+    while index < len(ordered):
+        book = ordered[index]
+        series = book.get('series')
+        if not series or sizes.get(series['id'], 0) < 2:
+            parts.append(card(book, sizes))
+            index += 1
+            continue
+        members = [item for item in ordered[index:] if (item.get('series') or {}).get('id') == series['id']]
+        parts.append(f'<section class="series-row" data-series="{text(series["id"])}" '
+                     f'aria-label="{text(series["title"])}"><div class="series-grid">'
+                     + ''.join(card(item, sizes) for item in members) + '</div></section>')
+        index += len(members)
+    return ''.join(parts)
+
+
 def series_sizes_of(books: list[dict[str, Any]]) -> dict[str, int]:
     sizes: dict[str, int] = {}
     for book in books:
@@ -133,7 +155,7 @@ def library_page(books: list[dict[str, Any]]) -> str:
                  if len(books) >= TOOLS_MIN_BOOKS else '')
         content = '```{=html}\n' + template('library.html', categories=controls, tools=tools,
                        count=str(len(books)), noun='handbook' if len(books)==1 else 'handbooks',
-                       cards=''.join(card(book, sizes) for book in series_order(books))) + '\n```'
+                       cards=library_cards(books, sizes)) + '\n```'
     else:
         content = resource('empty.qmd')
     planned = sorted(CATEGORIES-set(categories))
@@ -163,5 +185,5 @@ def shelf(books: list[dict[str, Any]]) -> str:
             f'<div class="shelf-book shelf-{index}"><div class="cover" data-tone="{text(book["categories"][0])}">'
             f'<span class="cover-kicker">{text(book["categories"][0])}</span>'
             f'<span class="cover-title">{text(book["title"])}</span>{byline}'
-            f'<span class="cover-foot">Handbooks Hub · v{text(book["latest_release"]["version"])}</span></div></div>')
+            f'<span class="cover-foot">Handbook Hub · v{text(book["latest_release"]["version"])}</span></div></div>')
     return ''.join(covers)

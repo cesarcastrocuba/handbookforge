@@ -1,0 +1,13 @@
+---
+title: "Page not found"
+description: "This page is not here."
+search: false
+sitemap: false
+---
+
+The address may be old or mistyped. Search the site, or go back to the home page.
+
+::: {.site-actions}
+<button class="site-btn" type="button" data-handbook-search>Search the site</button>
+[Home](index.qmd){.site-btn .site-btn-ghost}
+:::

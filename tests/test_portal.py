@@ -172,10 +172,10 @@ class PortalTests(unittest.TestCase):
         self.assertEqual(cover.find('span', **{'class': 'cover-author'})[0].text(),
                          'Franz César Castro Cuba and Second <Author>')
         self.assertEqual(cover.find('span', **{'class': 'cover-foot'})[0].text(),
-                         'Handbooks Hub · v1.0.0')
+                         'Handbook Hub · v1.0.0')
         self.assertEqual(article.attrs['data-authors'], 'Franz César Castro Cuba | Second <Author>')
         self.assertFalse(article.find('script'))
-        self.assertIn('Handbooks Hub — an independent publisher of open handbooks', page.text())
+        self.assertIn('Handbook Hub — an independent publisher of open handbooks', page.text())
 
     def test_library_tools_appear_from_six_books(self):
         """Author, search and sort are noise with a short list; the topic buttons stay (change 0136)."""
@@ -333,7 +333,7 @@ class QuartoPortalTests(unittest.TestCase):
         self.assertEqual(len(page.find('input',id='search')),0)
         self.assertTrue(page.find('a',id='quarto-skip-link'))
         self.assertTrue(page.find('link',rel='canonical'))
-        self.assertIn('Handbooks Hub — an independent publisher of open handbooks',page.text())
+        self.assertIn('Handbook Hub — an independent publisher of open handbooks',page.text())
         self.assertEqual((self.site/'llms.txt').read_bytes(),self._legacy_llms())
 
     def test_every_local_asset_of_every_page_is_publishable(self):
@@ -350,7 +350,10 @@ class QuartoPortalTests(unittest.TestCase):
             self.assertIn('noindex',markup)
             self.assertTrue((self.forge/f'{name}.html').is_file())
         self.assertFalse((self.site/'examples.html').exists())
-        self.assertFalse((self.forge/'llms.txt').exists())
+        # HandbookForge has its own llms.txt (its guides), not the library's list of handbooks.
+        forge_llms=(self.forge/'llms.txt').read_text(encoding='utf-8')
+        self.assertTrue(forge_llms.startswith('# HandbookForge'))
+        self.assertIn(f'{FORGE_SITE_URL}create.html', forge_llms)
 
     def _assert_local_assets_publishable(self, site):
         files={path.relative_to(site).as_posix() for path in site.rglob('*') if path.is_file()}
@@ -376,6 +379,12 @@ class QuartoPortalTests(unittest.TestCase):
                 self.assertEqual(node.attrs.get('media'), '(prefers-reduced-motion: no-preference)')
             targets=[node.attrs.get('href') for node in page.find('link')]
             targets+=[node.attrs.get('src') for tag in ('script','img') for node in page.find(tag)]
+            if name == '404.html':
+                # Quarto writes the not-found page's links from the site root, so they work at any
+                # missing address; read them back as files of the site.
+                roots=('/handbooks-hub/', '/handbookforge/')
+                targets=[next((target[len(root):] for root in roots if target.startswith(root)), target)
+                         if target else target for target in targets]
             local=[posixpath.normpath(posixpath.join(posixpath.dirname(name),target.split('#')[0].split('?')[0]))
                    for target in targets
                    if target and '://' not in target and not target.startswith(('data:','#','mailto:'))]
@@ -2014,9 +2023,28 @@ class PortalSearchMetadataTests(unittest.TestCase):
             r'<script type="application/ld\+json">(.*?)</script>', markup, re.S)]
 
     def served(self, site):
-        """The pages a site serves; the library's old guide URLs are redirects."""
-        return sorted(page for page in site.glob('*.html')
-                      if 'http-equiv="refresh"' not in page.read_text(encoding='utf-8'))
+        """The pages a site serves; the library's old guide URLs are redirects and 404.html is
+        the not-found page, both left out of the index."""
+        return sorted(page for page in site.glob('*.html') if page.name != '404.html'
+                      and 'http-equiv="refresh"' not in page.read_text(encoding='utf-8'))
+
+    def test_each_site_has_a_not_found_page_outside_the_sitemap(self):
+        for site in (self.site, self.forge):
+            with self.subTest(site=site.name):
+                markup = (site / '404.html').read_text(encoding='utf-8')
+                self.assertIn('Page not found', markup)
+                self.assertIn('data-handbook-search', markup)
+                self.assertNotIn('404.html', (site / 'sitemap.xml').read_text(encoding='utf-8'))
+
+    def test_the_top_bar_has_get_started_project_and_forges(self):
+        for site, source in ((self.site, HUB_URL), (self.forge, 'https://github.com/cesarcastrocuba/handbookforge')):
+            with self.subTest(site=site.name):
+                markup = (site / 'index.html').read_text(encoding='utf-8')
+                bar = markup[markup.index('<nav class="navbar'):markup.index('</nav>')]
+                for label in ('Get started', 'Project', 'Forges', 'Forge Platform', 'MediaForge', 'Handbook Hub'):
+                    self.assertIn(label, bar)
+                self.assertIn(f'{source}/blob/main/docs/decisions.md', bar)
+                self.assertIn('site-footer-family', markup)
 
     def test_every_page_has_a_unique_description_and_social_card(self):
         self.assertEqual([page.name for page in self.served(self.site)], ['index.html'])

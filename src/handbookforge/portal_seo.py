@@ -138,8 +138,8 @@ def add_sitemap_lastmod(
     site_url: str,
     repo: Path | None,
 ) -> None:
-    """Ensure every built page is listed and give each URL its source's commit date."""
+    """Ensure every built page but ``404.html`` is listed and give each URL its source's commit date."""
     if not (site / "sitemap.xml").exists():
         return
     lastmod = None if repo is None else (lambda page: _git_date(repo, _sources(page)))
-    web.stamp_sitemap(site, site_url=site_url, lastmod=lastmod)
+    web.stamp_sitemap(site, site_url=site_url, lastmod=lastmod, exclude=["404.html"])
