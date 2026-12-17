@@ -39,9 +39,9 @@ class CatalogVerificationTests(unittest.TestCase):
         with ZipFile(assets / "html.zip", "w") as archive:
             archive.writestr("index.html", '<link href="style.css"><h1 id="hello">Hello</h1>')
             archive.writestr("style.css", "body{color:black}")
-        for name in ("book.pdf", "book.docx", "book.md", "source.zip"):
+        for name in ("book.pdf", "book.docx", "book.epub", "book.md", "source.zip"):
             (assets / name).write_bytes(b"transport fixture")
-        roles = {"html": "html.zip", "pdf": "book.pdf", "docx": "book.docx",
+        roles = {"html": "html.zip", "pdf": "book.pdf", "docx": "book.docx", "epub": "book.epub",
                  "markdown": "book.md", "source": "source.zip"}
         write_manifest(assets, {
             "book": {"id": book["id"], "version": "1.0.0", "commit": "a" * 40},

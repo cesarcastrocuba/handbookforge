@@ -60,7 +60,7 @@ directory override, default the packaged schemas).
 | `validate-book` (`--full`) | `books.py` | Book descriptor and reading order |
 | `validate-manuscript` | `manuscript.py` | Structural rules of a section pilot, chapter or appendix against a profile |
 | `validate-references` | `references.py` | Explicit labels, cross-references and local image paths across the reading order |
-| `build-book` | `build.py` and the `build_*` modules | Builds the seven-file publication of one commit, without publishing it |
+| `build-book` | `build.py` and the `build_*` modules | Builds the eight-file publication of one commit, without publishing it |
 | `build-portal` | `portal.py`, `portal_quarto.py` | Builds the offline library portal from the catalog (`--engine legacy` or `quarto`) |
 | `design-preview` | `design.py`, `portal_design.py` | Renders the living design contract |
 | `version` | `__init__.py` | Prints the toolkit version |
@@ -101,9 +101,9 @@ output directory is new and outside the repository. Then, in a private staging d
 With `--github-edition DIR`, the same staged sources are rendered once more with an entry marker
 and heading anchors, and `github_edition.py` writes the GitHub edition to `DIR`: one Markdown file
 per manuscript file, its figures, and links rewritten to files, anchors and other books' GitHub
-editions. It is not one of the seven files.
+editions. It is not one of the eight files.
 
-The seven files are `book-html.zip`, `book.pdf`, `book.docx`, `book.md`, `book-source.zip`,
+The eight files are `book-html.zip`, `book.pdf`, `book.docx`, `book.epub`, `book.md`, `book-source.zip`,
 `publication-manifest.json` and `SHA256SUMS.txt` (`build_types.PAYLOADS`).
 
 ## Configuration model

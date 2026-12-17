@@ -13,6 +13,7 @@ Each approved book release produces exactly these assets:
 | HTML site bundle (`.zip`) | Offline reading and archival copy of the Pages site | Yes |
 | PDF | Print and review | Yes |
 | DOCX | Editable derivative for accessibility and review | Yes |
+| EPUB (`book.epub`) | Reflowable e-book for e-readers and phones, with the handbook look, a generated cover and the Inter fonts embedded (`HF-DEC-011`) | Yes from toolkit `0.38.0` |
 | Markdown edition (`book.md`) | One file in reading order for search, diffing and AI tools; figures appear as captions | Yes from toolkit `0.6.0` |
 | Source bundle (`.zip`) | Canonical sources and build inputs at the release commit | Yes |
 | `publication-manifest.json` | Identity, provenance, artifact hashes and tool versions | Yes |
@@ -55,7 +56,7 @@ does not produce a partial catalog entry.
 
 ```json
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "book": { "id": "example-book", "version": "1.0.0", "commit": "<40-hex>" },
   "toolkit": "0.6.0",
   "profile": { "id": "standard", "version": "0.2.0" },
@@ -88,8 +89,9 @@ does not produce a partial catalog entry.
 
 The manifest schema and verifier are bundled with the toolkit. The local build writes this identity
 only in a private staging directory and exposes the final directory after verification. The example
-is illustrative, not a released format. Schema `1.1` requires the five payloads; schema `1.0`
-(four payloads, without `markdown`) remains valid for releases published before toolkit `0.6.0`.
+is illustrative, not a released format. Schema `1.2` requires the six payloads; schema `1.1`
+(five payloads, without `epub`) remains valid for releases published before toolkit `0.38.0`, and
+schema `1.0` (four payloads, without `markdown`) for releases published before toolkit `0.6.0`.
 
 ## Quality gates
 

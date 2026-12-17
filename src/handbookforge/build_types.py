@@ -13,12 +13,13 @@ COMMIT = re.compile(r"[0-9a-f]{40}\Z")
 
 VERSION = re.compile(r"\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?\Z")
 
-ROLES = ("html", "pdf", "docx", "markdown", "source")
+ROLES = ("html", "pdf", "docx", "epub", "markdown", "source")
 
 PAYLOADS = {
     "html": "book-html.zip",
     "pdf": "book.pdf",
     "docx": "book.docx",
+    "epub": "book.epub",
     "markdown": "book.md",
     "source": "book-source.zip",
 }

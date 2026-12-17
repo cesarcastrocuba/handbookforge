@@ -17,6 +17,7 @@ from coreforge.site import hidden_site_paths
 
 from .books import READING_KEYS
 from .docx_validation import validate_docx
+from .epub import validate_epub
 from .validation import Issue, load_packaged_schema, schema_issues
 
 MAX_MEMBERS = 20000
@@ -228,7 +229,7 @@ def inspect_payload(
     version: str | None = None,
     build_invariants: bool = True,
 ) -> list[Issue]:
-    """Open PDF, DOCX, HTML/site ZIP, Markdown or source ZIP and report format failures.
+    """Open PDF, DOCX, EPUB, HTML/site ZIP, Markdown or source ZIP and report format failures.
 
     ``build_invariants`` selects the gate. A build (the default) also enforces what this toolkit
     version guarantees about its own output: the Word structure rules and a site without hidden
@@ -257,6 +258,8 @@ def inspect_payload(
                 raise ValueError("pdfinfo could not open a PDF with at least one page")
         elif role == "markdown":
             _markdown(path, source_commit, version)
+        elif role == "epub":
+            validate_epub(path)
         elif role in {"html", "docx", "source"}:
             with ZipFile(path) as archive:
                 names = _zip_members(archive)

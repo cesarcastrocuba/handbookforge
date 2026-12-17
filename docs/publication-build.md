@@ -1,6 +1,6 @@
 # Local publication build
 
-`handbookforge build-book` builds a verified seven-file release directory from an exact clean
+`handbookforge build-book` builds a verified eight-file release directory from an exact clean
 book commit. It does **not** publish, upload, deploy, tag or release anything.
 
 ## Requirements
@@ -48,7 +48,7 @@ Optional arguments:
   non-release preview, and also requires a prerelease version. The manifest command records
   `--mode` and `--preview`.
 - `--github-edition DIR` also writes the [GitHub edition](#github-edition) to `DIR`, a new
-  directory outside the source repository. It is not one of the seven assets.
+  directory outside the source repository. It is not one of the eight assets.
 
 The output directory must not exist and must be outside the source repository.
 
@@ -91,11 +91,12 @@ output and removes its private staging directory.
 
 ## Output
 
-Exactly seven assets:
+Exactly eight assets:
 
 - `book-html.zip`
 - `book.pdf`
 - `book.docx`
+- `book.epub` (the e-book, `HF-DEC-011`)
 - `book.md`
 - `book-source.zip`
 - `publication-manifest.json`

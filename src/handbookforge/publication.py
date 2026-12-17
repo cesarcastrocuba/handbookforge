@@ -20,16 +20,19 @@ MANIFEST = "publication-manifest.json"
 CHECKSUMS = "SHA256SUMS.txt"
 MEDIA = {"html": "application/zip", "pdf": "application/pdf",
          "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+         "epub": "application/epub+zip",
          "markdown": "text/markdown; charset=utf-8",
          "source": "application/zip"}
 SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\Z")
 SUM_LINE = re.compile(r"([0-9a-f]{64})  ([A-Za-z0-9][A-Za-z0-9._-]*)\Z")
-SUFFIX = {"html": ".zip", "source": ".zip", "pdf": ".pdf", "docx": ".docx", "markdown": ".md"}
-LATEST_SCHEMA = "1.1"
-# Manifest schema 1.0 stays verifiable because published releases carry it. New builds write 1.1.
+SUFFIX = {"html": ".zip", "source": ".zip", "pdf": ".pdf", "docx": ".docx", "epub": ".epub", "markdown": ".md"}
+LATEST_SCHEMA = "1.2"
+# Manifest schemas 1.0 and 1.1 stay verifiable because published releases carry them. New builds
+# write 1.2, which adds the EPUB edition (HF-DEC-011).
 MANIFEST_ROLES = {
     "1.0": ("docx", "html", "pdf", "source"),
     "1.1": ("docx", "html", "markdown", "pdf", "source"),
+    "1.2": ("docx", "epub", "html", "markdown", "pdf", "source"),
 }
 
 
@@ -48,10 +51,10 @@ def _digest(path: Path) -> str:
 
 
 def write_manifest(directory: Path, metadata: dict, artifacts: dict[str, str]) -> Path:
-    """Write a new manifest and checksums for five already-built payloads.
+    """Write a new manifest and checksums for six already-built payloads.
 
-    Metadata follows publication-manifest.schema.json. The written schema version is 1.1,
-    which lists the ``markdown`` payload. Refuse replacement of an existing manifest or
+    Metadata follows publication-manifest.schema.json. The written schema version is 1.2,
+    which lists the ``markdown`` and ``epub`` payloads. Refuse replacement of an existing manifest or
     checksum file; callers must use a fresh build directory.
     """
     directory = directory.resolve()
@@ -59,11 +62,11 @@ def write_manifest(directory: Path, metadata: dict, artifacts: dict[str, str]) -
         raise ValueError("publication identity already exists; use a fresh output directory")
     roles = MANIFEST_ROLES[LATEST_SCHEMA]
     if set(artifacts) != set(roles):
-        raise ValueError("exactly html, pdf, docx, markdown and source payloads are required")
+        raise ValueError("exactly html, pdf, docx, epub, markdown and source payloads are required")
     if len(set(artifacts.values())) != len(roles) or {MANIFEST, CHECKSUMS} & set(artifacts.values()):
         raise ValueError("payload filenames must be distinct and cannot be identity files")
     if {path.name for path in directory.iterdir()} != set(artifacts.values()):
-        raise ValueError("fresh output directory must contain exactly the five payloads")
+        raise ValueError("fresh output directory must contain exactly the six payloads")
     document = deepcopy(metadata)
     document["schema_version"] = LATEST_SCHEMA
     document["artifacts"] = []

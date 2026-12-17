@@ -25,7 +25,7 @@ from .render_resources import RENDER_DIRECTORY
 
 PARTS = (("front", "Front matter"), ("chapters", "Chapters"),
          ("back", "Back matter"), ("appendices", "Appendices"), ("references", "References"))
-EDITION_LABELS = {"pdf": "PDF", "html": "HTML", "docx": "Word", "markdown": "Markdown", "source": "Source"}
+EDITION_LABELS = {"pdf": "PDF", "html": "HTML", "docx": "Word", "epub": "EPUB", "markdown": "Markdown", "source": "Source"}
 
 
 def _https(value: Any, field: str) -> str | None:

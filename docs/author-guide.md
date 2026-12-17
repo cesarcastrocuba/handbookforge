@@ -91,13 +91,14 @@ manual catalog pull request. After the merge, the portal rebuilds automatically 
 ## What a release contains
 
 A release is built once, from the exact commit, by `handbookforge build-book`. The toolkit
-currently produces seven files:
+currently produces eight files:
 
 | File | Content |
 | --- | --- |
 | `book-html.zip` | The HTML edition; the same bytes are deployed to GitHub Pages |
 | `book.pdf` | The PDF edition |
 | `book.docx` | The DOCX edition |
+| `book.epub` | The EPUB edition for e-readers and phones, with a generated cover |
 | `book.md` | The single-file Markdown edition for AI tools and plain-text readers |
 | `book-source.zip` | The tracked source at the released commit |
 | `publication-manifest.json` | Identity, toolkit and profile versions and per-file SHA-256 |

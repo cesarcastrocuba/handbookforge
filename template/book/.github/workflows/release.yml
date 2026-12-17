@@ -222,6 +222,7 @@ jobs:
               "book-html.zip",
               "book-source.zip",
               "book.docx",
+              "book.epub",
               "book.md",
               "book.pdf",
               "book-extras.zip",
