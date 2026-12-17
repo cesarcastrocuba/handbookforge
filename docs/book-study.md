@@ -7,7 +7,7 @@ standard chapter already has and writes them into one JSON file per edition:
 
 | From | Into `study.json` |
 | --- | --- |
-| The chapter heading (`# 6. Title {#sec-...}`) and its numbered sections (`## 6.1`, `### 6.1.1`) | `chapters[].number`, `title`, `id`, `sections[]` (`section`, `title`, `id` when the heading has an anchor, `level`) |
+| The chapter heading (`# 6. Title {#sec-...}`) and its numbered sections (`## 6.1`, `### 6.1.1`) | `chapters[].number`, `title`, `id`, `sections[]` (`section`, `title`, `id` when the heading has an anchor, `level`, `summary`: the first sentence of the section's first paragraph, word for word) |
 | "When to Use This Chapter" | `when_to_use[]`, one string per list item |
 | "Key Takeaway" | `key_takeaway` |
 | "Common Pitfall" | `pitfalls[]`: `name` (the first sentence), `fix` (the rest), `text`, `where` (the section) |
@@ -69,6 +69,22 @@ On the seven books of 2026-12-17, the Security Architecture handbook gives 23 ch
 terms, 115 pitfalls and 115 decisions with no problem reported; the sample handbook has no glossary
 table, which `--check` reports.
 
+## Infographic figures
+
+Each chapter also carries `infographic`: the figures of DiagramForge's `infographic` pack
+(`DG-DEC-006`) that show it at a glance, made in one place (`handbookforge.infographic`) so the
+book site and DocForge's `infographic` type draw the same ones:
+
+- `steps`: the numbered sections in reading order (up to eight); each step's note is the section's
+  `summary`.
+- `cycle`: the Key Takeaway split at its semicolons, when it has three to eight clauses.
+- `compare`: one per Decision & Trade-off callout with two to four options: "Choose when" and,
+  as the note, the consequences.
+
+Items carry `where` instead of a link; each product links them to its own copy of the book
+(`with_links`). Pyramids, timelines and key figures need facts the study data does not hold as
+structure, so an author adds those by hand.
+
 ## Study pages and the study index
 
 Each web build reads the study data from the manuscript as written and adds, for every chapter
@@ -102,7 +118,11 @@ sections of other handbooks it cites and the worked cases that develop it ("Deve
 Above it, the study page draws the chapter's mind map with DiagramForge (`diagramforge.mindmap`,
 from the chapter's headings, two levels deep): each node links to its section, and pointing at a
 node shows its summary (the first sentence of the section, word for word; the Key Takeaway for the
-chapter node) in a panel on the right; selecting it again opens the section.
+chapter node) in a panel on the right; selecting it again opens the section. Under the summary, a
+References block lists the node's anchored subsections and what the book cites inside that section
+(other chapters, other handbooks, worked cases), each tagged; the chapter node lists the chapter's
+sections. Below the mind map, the chapter's infographic figures are drawn the same way, with the
+same panel: each step or option shows its note and references and links to its section.
 The same groups go into both viewers' manifests (`related`), so the flashcards and the quiz show a
 References button (bookmarks icon, key `R`) that opens them in a panel.
 

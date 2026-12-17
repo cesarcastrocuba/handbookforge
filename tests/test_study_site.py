@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from handbookforge.study_site import (  # noqa: E402
     StudySiteError,
     chapter_manifests,
+    node_references,
     read_products,
     related,
     study_index,
@@ -116,6 +117,8 @@ class StudySiteTest(unittest.TestCase):
                                                   "count": 2}])
             self.assertEqual(links["books"][0]["title"], "Other Handbook, Section 3.1")
             self.assertEqual(links["cases"], [{"title": "Case one", "href": "https://example.github.io/cases/one/"}])
+            # A node's References block: what is cited inside its section.
+            self.assertEqual(links["by_section"], {})  # the fixture's links sit outside any <section>
             write_study_site(out, DATA, read_products_from(PRODUCTS, out))
             page = (out / "study/ch01-basics.html").read_text(encoding="utf-8")
             self.assertIn("Related chapters", page)
@@ -138,6 +141,53 @@ class StudySiteTest(unittest.TestCase):
             self.assertIn('href="../manuscript/chapters/ch01-basics.html#sec-alpha"', page)
             self.assertIn('data-note="Alpha comes first."', page)
             self.assertIn('data-note="Start small; then grow."', page)
+
+
+class NodeReferenceTest(unittest.TestCase):
+    def test_links_are_grouped_by_the_section_they_sit_in(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / "manuscript/chapters").mkdir(parents=True)
+            (out / "manuscript/chapters/ch01-basics.html").write_text(
+                '<main id="quarto-document-content">'
+                '<section id="sec-alpha" class="level2"><p>See <a href="ch02-empty.html#sec-empty">Chapter 2</a>.</p>'
+                '<section id="sec-alpha-one" class="level3"><p><em>Developed as a case:</em> '
+                '<a href="https://example.github.io/cases/one/">Case one</a>.</p></section></section>'
+                '<section id="sec-beta" class="level2"><p>Nothing cited.</p></section></main>', encoding="utf-8")
+            chapter = json.loads(json.dumps(DATA["chapters"][0]))
+            chapter["sections"] += [{"section": "1.1.1", "title": "One", "id": "sec-alpha-one", "level": 3}]
+            links = related(out, DATA, chapter)
+            refs = node_references(chapter, links)
+            self.assertEqual([r["title"] for r in refs["sec-alpha"]], ["1.1.1 One", "2. Empty", "Case one"])
+            self.assertEqual([r["kind"] for r in refs["sec-alpha"]], ["subsections", "chapters", "cases"])
+            self.assertEqual([r["title"] for r in refs["sec-alpha-one"]], ["Case one"])
+            self.assertNotIn("sec-beta", refs)
+            # The chapter node lists the chapter's sections.
+            self.assertEqual(refs[""], refs["sec-basics"])
+            self.assertEqual(refs[""][0]["title"], "1.1 Alpha")
+
+
+class InfographicPageTest(unittest.TestCase):
+    def test_study_page_draws_the_infographic_with_links_and_notes(self) -> None:
+        from handbookforge.infographic import add_infographics
+
+        data = json.loads(json.dumps(DATA))
+        chapter = data["chapters"][0]
+        chapter["sections"] = [
+            {"section": "1.1", "title": "Alpha", "id": "sec-alpha", "level": 2, "summary": "Alpha comes first."},
+            {"section": "1.2", "title": "Beta", "id": "sec-beta", "level": 2},
+        ]
+        chapter["key_takeaway"] = "Start small; test often; then grow."
+        add_infographics(data)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            write_study_site(out, data, [])
+            page = (out / "study/ch01-basics.html").read_text(encoding="utf-8")
+        self.assertIn('<h2 id="infographic">Infographic</h2>', page)
+        self.assertIn('href="../manuscript/chapters/ch01-basics.html#sec-alpha"', page)
+        self.assertIn('data-note="Alpha comes first."', page)
+        self.assertIn("handbook-study-refs-data", page)
+        self.assertIn("<figcaption>Key takeaway</figcaption>", page)
 
 
 def read_products_from(text: str, root: Path) -> list:

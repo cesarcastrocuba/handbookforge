@@ -129,6 +129,37 @@ def _sections(lines: Sequence[str], fences: frozenset[int], callout_lines: set[i
     return found
 
 
+SUMMARY_LIMIT = 400
+_NOT_PROSE = re.compile(r"^\s*(?:#|\||!\[|:::|<|>|[-*+]\s|\d+[.)]\s|\{|\$\$)")
+
+
+def _summary(lines: Sequence[str], start: int, fences: frozenset[int], callout_lines: set[int]) -> str:
+    """The first sentence of the first prose paragraph under the heading on line ``start``."""
+
+    paragraph: list[str] = []
+    for number in range(start + 1, len(lines) + 1):
+        line = lines[number - 1]
+        if number in fences or number in callout_lines:
+            if paragraph:
+                break
+            continue
+        if not line.strip():
+            if paragraph:
+                break
+            continue
+        if line.lstrip().startswith("#") and not paragraph:
+            return ""  # a subsection starts before any prose
+        if _NOT_PROSE.match(line):
+            if paragraph:
+                break
+            continue
+        paragraph.append(line)
+    sentence = first_sentence(_paragraph(paragraph))[0] if paragraph else ""
+    if len(sentence) > SUMMARY_LIMIT:
+        sentence = sentence[: SUMMARY_LIMIT - 1].rsplit(" ", 1)[0] + "…"
+    return sentence
+
+
 def _where(line: int, sections: Sequence[_Section]) -> dict[str, str] | None:
     """The section a line belongs to: the closest numbered heading above it."""
 
@@ -169,7 +200,13 @@ def read_chapter(path: Path, relative: str) -> dict[str, Any] | None:
         "title": _inline(ATTRS.sub("", match.group("title"))),
         "file": relative,
         "sections": [
-            {"section": s.number, "title": s.title, **({"id": s.anchor} if s.anchor else {}), "level": len(s.number.split("."))}
+            {
+                "section": s.number,
+                "title": s.title,
+                **({"id": s.anchor} if s.anchor else {}),
+                "level": len(s.number.split(".")),
+                **({"summary": summary} if (summary := _summary(lines, s.line, manuscript.fence_lines, callout_lines)) else {}),
+            }
             for s in sections
         ],
         "when_to_use": [],
@@ -239,7 +276,8 @@ def _reading_order(root: Path) -> tuple[Path, dict[str, Any]]:
 
 
 def study_data(root: Path, *, edition: str | None = None, seed: int = 1) -> dict[str, Any]:
-    """The study data of the book at ``root``, with each chapter's cards and questions."""
+    """The study data of the book at ``root``, with each chapter's cards, questions and infographic."""
+    from .infographic import add_infographics
     from .practice import add_practice
 
     manuscript_root, read = _reading_order(root)
@@ -276,7 +314,7 @@ def study_data(root: Path, *, edition: str | None = None, seed: int = 1) -> dict
         "chapters": chapters,
         "glossary": [{key: term[key] for key in ("term", "meaning", "sections")} for term in terms],
     }
-    return add_practice(data, seed=seed)
+    return add_infographics(add_practice(data, seed=seed))
 
 
 def study_problems(data: dict[str, Any]) -> list[str]:

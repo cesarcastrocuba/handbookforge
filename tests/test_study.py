@@ -181,6 +181,16 @@ class StudyTests(unittest.TestCase):
         self.assertEqual(first, out.read_bytes())
         self.assertEqual(json.loads(first)["schema"], SCHEMA)
 
+    def test_sections_carry_their_first_sentence_and_chapters_their_infographic(self) -> None:
+        chapter = CHAPTER.replace("## 1.1 The Fabric {#sec-fabric}\n", "## 1.1 The Fabric {#sec-fabric}\n\n"
+                                  "A **fabric** joins the directories. It has owners.\n")
+        root = Path(self.tmp.name) / "other"
+        make_book(root, chapter)
+        [data] = study_data(root)["chapters"]
+        self.assertEqual(data["sections"][0]["summary"], "A fabric joins the directories.")
+        self.assertNotIn("summary", data["sections"][1])
+        self.assertIn("infographic", data)
+
     def test_first_sentence(self) -> None:
         self.assertEqual(first_sentence("One. Two three."), ("One.", "Two three."))
         self.assertEqual(first_sentence("Only one"), ("Only one", ""))

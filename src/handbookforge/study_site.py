@@ -36,7 +36,10 @@ LABELS = {
            "chapters": "Related chapters", "books": "In other books", "cases": "Worked cases",
            "products": "Study material", "refs": "references", "map": "Mind map",
            "mapHint": "Point at a node to read its summary; select it again to open the section.",
-           "readSection": "Read the section", "kinds": {
+           "readSection": "Read the section", "noteRefs": "References", "tags": {"sections": "Section", "subsections": "Subsection",
+                                                 "chapters": "Chapter", "books": "Other book", "cases": "Case"},
+           "infographicHint": "Point at a box to read its note; select it again to open the section.",
+           "kinds": {
                "terms": "Term", "pitfalls": "Pitfall", "decisions": "Decision"}},
     "es": {"cards": "Tarjetas", "quiz": "Cuestionario", "deck": "Presentación", "mindmap": "Mapa mental",
            "report": "Informe", "infographic": "Infografía", "study": "Estudiar este capítulo",
@@ -44,7 +47,10 @@ LABELS = {
            "chapters": "Capítulos relacionados", "books": "En otros libros", "cases": "Casos desarrollados",
            "products": "Material de estudio", "refs": "referencias", "map": "Mapa mental",
            "mapHint": "Señala un nodo para leer su resumen; vuelve a pulsarlo para abrir la sección.",
-           "readSection": "Leer la sección", "kinds": {
+           "readSection": "Leer la sección", "noteRefs": "Referencias", "tags": {"sections": "Sección", "subsections": "Subsección",
+                                                  "chapters": "Capítulo", "books": "Otro libro", "cases": "Caso"},
+           "infographicHint": "Señala una caja para leer su nota; vuelve a pulsarla para abrir la sección.",
+           "kinds": {
                "terms": "Término", "pitfalls": "Error común", "decisions": "Decisión"}},
 }
 
@@ -214,6 +220,7 @@ class _Links(HTMLParser):
         self._open: dict[str, Any] | None = None
         self._para: list[str] = []
         self._in_para = False
+        self._sections: list[str | None] = []  # ids of the <section> elements around the cursor
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
@@ -224,10 +231,13 @@ class _Links(HTMLParser):
             return
         if not self.depth:
             return
+        if tag == "section":
+            self._sections.append(values.get("id"))
         if tag == "p":
             self._in_para, self._para = True, []
         if tag == "a" and values.get("href"):
-            self._open = {"href": values["href"], "text": "", "para": list(self._para) if self._in_para else []}
+            self._open = {"href": values["href"], "text": "", "para": list(self._para) if self._in_para else [],
+                          "sections": [sid for sid in self._sections if sid]}
 
     def handle_endtag(self, tag: str) -> None:
         if not self.depth:
@@ -239,6 +249,8 @@ class _Links(HTMLParser):
             self._open = None
         if tag == "p":
             self._in_para = False
+        if tag == "section" and self._sections:
+            self._sections.pop()
         self.depth -= 1
 
     def handle_data(self, data: str) -> None:
@@ -258,15 +270,24 @@ def related(output: Path, data: dict[str, Any], chapter: dict[str, Any]) -> dict
 
     ``sections``: the chapter's numbered sections; ``chapters``: other chapters of this book the
     chapter links to, with how often and the first section cited; ``books``: sections of the other
-    handbooks it cites; ``cases``: the worked cases that develop its sections. All deterministic,
-    in the order of first appearance.
+    handbooks it cites; ``cases``: the worked cases that develop its sections. ``by_section``: for
+    each section anchor, the links cited inside that section (and its subsections), for the
+    References block of a mind map or infographic node. All deterministic, in the order of first
+    appearance.
     """
 
     own = chapter_page(chapter)
     sections = [{"title": f"{s.get('section')} {s.get('title', '')}".strip(),
                  "href": _section_href(chapter, s)}
                 for s in chapter.get("sections", []) if s.get("level") == 2 and s.get("id")]
-    result: dict[str, list[dict[str, Any]]] = {"sections": sections, "chapters": [], "books": [], "cases": []}
+    result: dict[str, Any] = {"sections": sections, "chapters": [], "books": [], "cases": [], "by_section": {}}
+    by_section: dict[str, list[dict[str, Any]]] = result["by_section"]
+
+    def cite(link: dict[str, Any], entry: dict[str, Any]) -> None:
+        for anchor in link.get("sections", []):
+            listed = by_section.setdefault(anchor, [])
+            if all(item["href"] != entry["href"] for item in listed):
+                listed.append(entry)
     path = output / own
     if not path.is_file():
         return result
@@ -279,7 +300,13 @@ def related(output: Path, data: dict[str, Any], chapter: dict[str, Any]) -> dict
         href = link["href"]
         parts = urlsplit(href)
         if parts.scheme in ("http", "https"):
-            if href in external or not link["text"]:
+            if not link["text"]:
+                continue
+            kind = "cases" if link["case"] else (
+                "books" if any(site in parts.netloc + parts.path for site in BOOK_SITES) else "")
+            if kind:
+                cite(link, {"title": link["text"], "href": href, "kind": kind})
+            if href in external:
                 continue
             if link["case"]:
                 external.add(href)
@@ -304,7 +331,39 @@ def related(output: Path, data: dict[str, Any], chapter: dict[str, Any]) -> dict
             }
             result["chapters"].append(entry)
         entry["count"] += 1
+        cite(link, {"title": entry["title"], "href": f"{os.path.relpath(target, STUDY_DIR).replace(os.sep, '/')}"
+                    + (f"#{parts.fragment}" if parts.fragment else ""), "kind": "chapters"})
     return result
+
+
+def node_references(chapter: dict[str, Any], links: dict[str, Any]) -> dict[str, list[dict[str, str]]]:
+    """For each section anchor of the chapter, what a node's References block lists: its
+    subsections, then the chapters, books and cases cited inside it. Key ``""`` is the chapter
+    node: its numbered sections."""
+
+    refs: dict[str, list[dict[str, str]]] = {"": [{"title": s["title"], "href": s["href"], "kind": "sections"}
+                                                   for s in links.get("sections", [])]}
+    if chapter.get("id"):
+        refs[str(chapter["id"])] = refs[""]
+    numbered = chapter.get("sections", [])
+    for section in numbered:
+        anchor = section.get("id")
+        if not anchor:
+            continue
+        prefix = f"{section.get('section')}."
+        children = [{"title": f"{s.get('section')} {s.get('title', '')}".strip(), "href": _section_href(chapter, s),
+                     "kind": "subsections"}
+                    for s in numbered
+                    if str(s.get("section", "")).startswith(prefix) and s.get("id") and s.get("id") != anchor
+                    and s.get("level") == section.get("level", 0) + 1]
+        items = children + [{key: value for key, value in item.items()}
+                            for item in links.get("by_section", {}).get(anchor, [])]
+        if items:
+            refs[anchor] = items[:REFS_LIMIT]
+    return refs
+
+
+REFS_LIMIT = 10
 
 
 NOTE_LIMIT = 600
@@ -341,15 +400,38 @@ MAP_SCRIPT = """\
 (function () {
   document.querySelectorAll(".handbook-study-map").forEach(function (map) {
     var panel = map.querySelector(".handbook-study-note");
-    var title = panel.querySelector("strong"), text = panel.querySelector("p"), read = panel.querySelector("a");
+    var title = panel.querySelector("strong"), text = panel.querySelector("p"), read = panel.querySelector("a.handbook-study-read");
+    var box = panel.querySelector(".handbook-study-refs"), list = box ? box.querySelector("ul") : null;
+    var data = map.querySelector("script.handbook-study-refs-data");
+    var refs = data ? JSON.parse(data.textContent) : {};
+    var kinds = data ? JSON.parse(data.getAttribute("data-kinds") || "{}") : {};
     var current = null;
+    function anchorOf(href) {
+      if (!href) return null;
+      var at = href.indexOf("#");
+      return at < 0 ? "" : href.slice(at + 1);
+    }
+    function fill(key) {
+      if (!list) return;
+      list.textContent = "";
+      var items = key === null ? [] : (refs[key] || []);
+      items.forEach(function (item) {
+        var li = document.createElement("li"), a = document.createElement("a");
+        a.href = item.href; a.textContent = item.title; li.appendChild(a);
+        if (kinds[item.kind]) { var tag = document.createElement("span"); tag.textContent = kinds[item.kind]; li.appendChild(tag); }
+        list.appendChild(li);
+      });
+      box.hidden = !items.length;
+    }
     function show(node) {
       var label = Array.prototype.map.call(node.querySelectorAll("text"), function (t) { return t.textContent; }).join(" ");
       title.textContent = label;
       text.textContent = node.getAttribute("data-note") || "";
+      text.hidden = !text.textContent;
       var href = node.getAttribute("href");
       read.hidden = !href;
       if (href) read.setAttribute("href", href);
+      fill(anchorOf(href));
       map.querySelectorAll(".diagram-node.is-current").forEach(function (n) { n.classList.remove("is-current"); });
       node.classList.add("is-current");
       current = node;
@@ -368,14 +450,60 @@ MAP_SCRIPT = """\
 """
 
 
-def _map_html(words: dict[str, Any], svg: str | None) -> str:
+def _panel(words: dict[str, Any], refs: dict[str, list[dict[str, str]]]) -> str:
+    kinds = words["tags"]
+    data = json.dumps(refs, ensure_ascii=False).replace("</", "<\\/")
+    return ('<aside class="handbook-study-note" aria-live="polite"><strong></strong><p></p>'
+            f'<a class="handbook-study-read" href="#" hidden>{escape(words["readSection"])} &rarr;</a>'
+            f'<div class="handbook-study-refs" hidden><h3>{escape(words["noteRefs"])}</h3><ul></ul></div></aside>'
+            f'<script type="application/json" class="handbook-study-refs-data" '
+            f'data-kinds="{escape(json.dumps(kinds, ensure_ascii=False))}">{data}</script>')
+
+
+def _map_html(words: dict[str, Any], svg: str | None, refs: dict[str, list[dict[str, str]]] | None = None) -> str:
     if not svg:
         return ""
     return (f'<h2 id="map">{escape(words["map"])}</h2><p class="handbook-study-hint">{escape(words["mapHint"])}</p>'
-            f'<div class="handbook-study-map"><figure>{svg}</figure>'
-            '<aside class="handbook-study-note" aria-live="polite"><strong></strong><p></p>'
-            f'<a href="#" hidden>{escape(words["readSection"])} &rarr;</a></aside></div>'
-            f"<script>{MAP_SCRIPT}</script>")
+            f'<div class="handbook-study-map"><figure>{svg}</figure>{_panel(words, refs or {})}</div>')
+
+
+def chapter_infographic(chapter: dict[str, Any]) -> list[str]:
+    """The chapter's infographic figures from the study data, as SVG drawn by DiagramForge.
+
+    Each item links to its section on this site (the chapter for an item without a section)."""
+
+    from diagramforge.layout import build_scene
+    from diagramforge.model import DiagramError, parse_diagram
+    from diagramforge.svg import scene_to_svg
+
+    from .infographic import with_links
+
+    def link(where: dict[str, Any] | None) -> str:
+        return _section_href(chapter, where)
+
+    out = []
+    for figure in chapter.get("infographic") or []:
+        payload = with_links(figure, link)
+        try:
+            diagram = parse_diagram(yaml.safe_dump(payload, sort_keys=False, allow_unicode=True))
+        except DiagramError:
+            continue
+        out.append(scene_to_svg(build_scene(diagram, caption=False)))
+    return out
+
+
+def _infographic_html(words: dict[str, Any], chapter: dict[str, Any], svgs: list[str],
+                      refs: dict[str, list[dict[str, str]]]) -> str:
+    if not svgs:
+        return ""
+    titles = [str(f.get("title", "")) for f in chapter.get("infographic") or []]
+    figures = "".join(
+        f'<figure>{svg}' + (f"<figcaption>{escape(caption)}</figcaption>" if caption else "") + "</figure>"
+        for svg, caption in zip(svgs, titles + [""] * (len(svgs) - len(titles)), strict=False))
+    return (f'<h2 id="infographic">{escape(words["infographic"])}</h2>'
+            f'<p class="handbook-study-hint">{escape(words["infographicHint"])}</p>'
+            f'<div class="handbook-study-map handbook-study-infographic"><div class="handbook-study-figures">{figures}</div>'
+            f"{_panel(words, refs)}</div>")
 
 
 def related_groups(words: dict[str, Any], links: dict[str, list[dict[str, Any]]],
@@ -415,7 +543,7 @@ def _related_html(words: dict[str, Any], groups: list[dict[str, Any]]) -> str:
 
 
 def _page(data: dict[str, Any], chapter: dict[str, Any], manifests: dict[str, dict[str, Any]],
-          products: list[dict[str, Any]], links: dict[str, list[dict[str, Any]]] | None = None,
+          products: list[dict[str, Any]], links: dict[str, Any] | None = None,
           mindmap: str | None = None) -> str:
     from designforge import viewer
 
@@ -436,7 +564,7 @@ def _page(data: dict[str, Any], chapter: dict[str, Any], manifests: dict[str, di
         f"<h1>{escape(words['study'])}: {escape(title)}</h1>",
     ]
     extra = [p for p in products if chapter.get("number") in p.get("chapters", []) or not p.get("chapters")]
-    empty: dict[str, list[dict[str, Any]]] = {"sections": [], "chapters": [], "books": [], "cases": []}
+    empty: dict[str, Any] = {"sections": [], "chapters": [], "books": [], "cases": [], "by_section": {}}
     groups = related_groups(words, links or empty, extra)
     for mode, hash_name in (("cards", "card"), ("quiz", "question")):
         if mode in manifests and groups:
@@ -444,7 +572,12 @@ def _page(data: dict[str, Any], chapter: dict[str, Any], manifests: dict[str, di
         if mode in manifests:
             parts.append(f'<h2 id="{mode}">{escape(words[mode])}</h2>')
             parts.append(viewer.viewer_markup(manifests[mode], hash_name=hash_name))
-    parts.append(_map_html(words, mindmap))
+    refs = node_references(chapter, links or empty)
+    infographic = _infographic_html(words, chapter, chapter_infographic(chapter), refs)
+    parts.append(_map_html(words, mindmap, refs))
+    parts.append(infographic)
+    if mindmap or infographic:
+        parts.append(f"<script>{MAP_SCRIPT}</script>")
     parts.append(_related_html(words, groups))
     parts.append("</main></body></html>\n")
     return "\n".join(parts)
@@ -488,6 +621,14 @@ STUDY_CSS = """\
 .handbook-study-note{position:sticky;top:16px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:12px;padding:14px 16px;font-size:0.92rem;line-height:1.45}
 .handbook-study-note strong{display:block;margin-bottom:0.4rem}
 .handbook-study-note p{margin:0 0 0.6rem}
+.handbook-study-note p[hidden]{display:none}
+.handbook-study-refs{margin-top:0.8rem;padding-top:0.7rem;border-top:1px solid var(--border)}
+.handbook-study-refs h3{margin:0 0 0.4rem;font-size:0.72rem;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted)}
+.handbook-study-refs ul{list-style:none;margin:0;padding:0}
+.handbook-study-refs li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:0.86rem;line-height:1.35}
+.handbook-study-refs li span{color:var(--muted);font-size:0.72rem;white-space:nowrap}
+.handbook-study-figures{display:grid;gap:16px}
+.handbook-study-figures figure figcaption{margin-top:0.5rem;color:var(--muted);font-size:0.85rem}
 @media (max-width:860px){.handbook-study-map{grid-template-columns:1fr}.handbook-study-note{position:static}}
 """
 
