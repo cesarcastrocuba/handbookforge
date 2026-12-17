@@ -40,10 +40,30 @@ The schema is `handbookforge.study/1`:
   "chapters": [{"number": 6, "title": "Identity Architecture", "id": "sec-identity-architecture",
                 "file": "manuscript/chapters/ch06-identity-architecture.qmd",
                 "sections": [], "when_to_use": [], "key_takeaway": "", "pitfalls": [],
-                "decisions": [], "review_checklist": [], "terms": []}],
-  "glossary": [{"term": "AAL", "meaning": "Authenticator assurance level: ...", "sections": ["6.2.2"]}]
+                "decisions": [], "review_checklist": [], "terms": [], "cards": [], "questions": []}],
+  "glossary": [{"term": "AAL", "meaning": "Authenticator assurance level: ...", "sections": ["6.2.2"]}],
+  "seed": 1
 }
 ```
+
+## Cards and questions
+
+Each chapter also carries the flashcards and quiz questions every study product shows, made in one
+place (`handbookforge.practice`) so the book site and DocForge's `flashcards` and `quiz` types
+agree. Nothing is written by hand or by a model:
+
+- `cards`: `{kind, front, back, where}`. Kinds `terms` (term, meaning), `pitfalls` (name, remedy:
+  the callout's last sentence) and `decisions` (question, options and when to choose each).
+- `questions`: `{kind, context, question, options, answer, explanation, where}`, kinds taken in
+  turn. `context` is the section the question comes from (shown before answering);
+  `explanation` is the book's own text shown after (the full meaning, the whole pitfall, or each
+  option's consequences, one per line). Wrong options are other terms or remedies of the chapter
+  (a term borrows glossary neighbours when the chapter has too few); a decision offers its own
+  options.
+
+`where` is `{section, title, id}`: the number and title a reader sees and the anchor that links to
+the section. Options are shuffled by a generator fixed by `--seed` (default 1) and the item, so the
+same edition and seed always give the same questions.
 
 On the seven books of 2026-12-17, the Security Architecture handbook gives 23 chapters, 119 glossary
 terms, 115 pitfalls and 115 decisions with no problem reported; the sample handbook has no glossary

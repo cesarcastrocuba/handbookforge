@@ -238,8 +238,9 @@ def _reading_order(root: Path) -> tuple[Path, dict[str, Any]]:
     return root / str(manuscript.get("root", "manuscript")), {"descriptor": descriptor, "order": order}
 
 
-def study_data(root: Path, *, edition: str | None = None) -> dict[str, Any]:
-    """The study data of the book at ``root``."""
+def study_data(root: Path, *, edition: str | None = None, seed: int = 1) -> dict[str, Any]:
+    """The study data of the book at ``root``, with each chapter's cards and questions."""
+    from .practice import add_practice
 
     manuscript_root, read = _reading_order(root)
     descriptor, order = read["descriptor"], read["order"]
@@ -268,13 +269,14 @@ def study_data(root: Path, *, edition: str | None = None) -> dict[str, Any]:
     repository = (descriptor.get("repository") or {}).get("url")
     if repository:
         book["repository"] = repository
-    return {
+    data = {
         "schema": SCHEMA,
         "book": book,
         "language": descriptor.get("language", "en"),
         "chapters": chapters,
         "glossary": [{key: term[key] for key in ("term", "meaning", "sections")} for term in terms],
     }
+    return add_practice(data, seed=seed)
 
 
 def study_problems(data: dict[str, Any]) -> list[str]:

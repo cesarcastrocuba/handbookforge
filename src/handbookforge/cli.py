@@ -323,7 +323,7 @@ def command_study(args: argparse.Namespace) -> int:
 
     root = Path(args.root).resolve()
     try:
-        data = study_data(root, edition=args.edition)
+        data = study_data(root, edition=args.edition, seed=args.seed)
     except (StudyError, OSError, UnicodeDecodeError, ValueError) as exc:
         print(f"handbookforge study: {exc}", file=sys.stderr)
         return 2
@@ -564,6 +564,8 @@ def build_parser() -> argparse.ArgumentParser:
         "study", help="write the study data (chapters' callouts, sections, glossary) as JSON")
     study.add_argument("-o", "--output", help="JSON file to write (default: build/study.json)")
     study.add_argument("--edition", help="edition the data comes from, such as 1.1.0")
+    study.add_argument("--seed", type=int, default=1,
+                       help="fixes the order of quiz options; change it for another version (default 1)")
     study.add_argument("--check", action="store_true",
                        help="report what the study products would miss and write nothing")
     study.set_defaults(func=command_study)
