@@ -826,7 +826,7 @@ def enrich_html_head(
 
 
 def _ensure_canonical_link(html_text: str, canonical_url: str | None) -> str:
-    """Pages HandbookForge writes itself (browse, study) get the canonical link Quarto gives its own."""
+    """Pages HandbookForge writes itself (study) get the canonical link Quarto gives its own."""
 
     if not canonical_url:
         return html_text

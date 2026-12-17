@@ -193,7 +193,7 @@ status: draft
 profile:
   id: standard
   version: "1.1.0"
-toolkit: "0.38.0"
+toolkit: "0.39.0"
 license:
   content: CC-BY-SA-4.0
   code: MIT
@@ -540,12 +540,11 @@ class BuildTests(unittest.TestCase):
                 self.assertEqual(css, design.reading_css())
                 self.assertIn("@view-transition", css)
                 self.assertIn("::view-transition-new(root)", css)
-                # The first pages of the PDF edition, to browse in DesignForge's viewer.
-                self.assertIn("browse/viewer.json", archive.namelist())
-                self.assertIn("browse/pages/page-01.jpg", archive.namelist())
+                # No pictures of the PDF: the site is the book's web page (DesignForge DF-DEC-008).
+                self.assertFalse([name for name in archive.namelist() if name.startswith("browse/")])
                 for name in archive.namelist():
-                    # browse/ and study/ are DesignForge viewer pages, not Quarto pages.
-                    if not name.endswith(".html") or name.startswith(("browse/", "study/")):
+                    # study/ pages are DesignForge viewer pages, not Quarto pages.
+                    if not name.endswith(".html") or name.startswith("study/"):
                         continue
                     markup = archive.read(name).decode()
 
@@ -874,7 +873,7 @@ class BuildTests(unittest.TestCase):
             repo, commit = make_book(root)
             book = repo / "book.yaml"
             book.write_text(
-                book.read_text(encoding="utf-8").replace('toolkit: "0.38.0"', 'toolkit: "0.1.0"'),
+                book.read_text(encoding="utf-8").replace('toolkit: "0.39.0"', 'toolkit: "0.1.0"'),
                 encoding="utf-8",
             )
             commit = commit_all(repo, "mismatched toolkit pin")
@@ -936,7 +935,7 @@ class BuildTests(unittest.TestCase):
             repo, commit = make_book(root)
             book = repo / "book.yaml"
             book.write_text(
-                book.read_text(encoding="utf-8").replace('toolkit: "0.38.0"', 'toolkit: "0.1.0"'),
+                book.read_text(encoding="utf-8").replace('toolkit: "0.39.0"', 'toolkit: "0.1.0"'),
                 encoding="utf-8",
             )
             commit = commit_all(repo, "preview toolkit pin")
@@ -1055,7 +1054,7 @@ class BuildTests(unittest.TestCase):
             repo, commit = make_book(root)
             book = repo / "book.yaml"
             book.write_text(
-                book.read_text(encoding="utf-8").replace('toolkit: "0.38.0"', 'toolkit: "0.1.0"'),
+                book.read_text(encoding="utf-8").replace('toolkit: "0.39.0"', 'toolkit: "0.1.0"'),
                 encoding="utf-8",
             )
             _git(repo, "update-index", "--assume-unchanged", "book.yaml")

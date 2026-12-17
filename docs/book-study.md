@@ -127,11 +127,3 @@ The same groups go into both viewers' manifests (`related`), so the flashcards a
 References button (bookmarks icon, key `R`) that opens them in a panel.
 
 
-## Browse the first pages
-
-Each web build also writes `browse/` into the book site: DesignForge's viewer (mode `pages`) with
-the first 30 pages of the PDF edition (cover, contents and the start of the book), drawn with
-Poppler as JPEG pictures 900 px wide (about 4 MB per edition), with each page's words for search and
-screen readers (`handbookforge.browse`; owner decision 2026-12-17: thirty pages keep each edition
-light). The catalog may name it in `latest_release.browse_url`, which must be the book site's own
-`browse/` page, and the library shows a **Browse** button before the downloads.

@@ -181,14 +181,6 @@ def validate_catalog(path: Path, schema: dict[str, Any]) -> CheckResult:
                         )
                     )
 
-        browse = release.get("browse_url")
-        if browse is not None and browse != book["reading_url"].rstrip("/") + "/browse/":
-            issues.append(
-                Issue(
-                    f"{location}.latest_release.browse_url",
-                    "browse URL must be the book site's own browse/ page",
-                )
-            )
 
         extras = release.get("extras")
         if extras is not None:
