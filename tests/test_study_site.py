@@ -178,6 +178,8 @@ class InfographicPageTest(unittest.TestCase):
             {"section": "1.2", "title": "Beta", "id": "sec-beta", "level": 2},
         ]
         chapter["key_takeaway"] = "Start small; test often; then grow."
+        chapter["decisions"] = [{"question": "Choose a store.", "where": {"section": "1.2", "title": "Beta", "id": "sec-beta"},
+                                 "options": [{"option": "Files", "choose_when": "Few"}, {"option": "DB", "choose_when": "Many"}]}]
         add_infographics(data)
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
@@ -188,6 +190,10 @@ class InfographicPageTest(unittest.TestCase):
         self.assertIn('data-note="Alpha comes first."', page)
         self.assertIn("handbook-study-refs-data", page)
         self.assertIn("<figcaption>Key takeaway</figcaption>", page)
+        # The decisions are a list of linked questions, not comparison tables.
+        self.assertIn('<a href="../manuscript/chapters/ch01-basics.html#sec-beta">Choose a store.</a>', page)
+        self.assertNotIn('data-diagram-type="compare"', page)
+        self.assertNotIn("Choose when", page)
 
 
 def read_products_from(text: str, root: Path) -> list:

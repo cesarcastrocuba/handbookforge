@@ -39,6 +39,7 @@ LABELS = {
            "readSection": "Read the section", "noteRefs": "References", "tags": {"sections": "Section", "subsections": "Subsection",
                                                  "chapters": "Chapter", "books": "Other book", "cases": "Case"},
            "infographicHint": "Point at a box to read its note; select it again to open the section.",
+           "decisions": "Decisions this chapter frames",
            "kinds": {
                "terms": "Term", "pitfalls": "Pitfall", "decisions": "Decision"}},
     "es": {"cards": "Tarjetas", "quiz": "Cuestionario", "deck": "Presentación", "mindmap": "Mapa mental",
@@ -50,6 +51,7 @@ LABELS = {
            "readSection": "Leer la sección", "noteRefs": "Referencias", "tags": {"sections": "Sección", "subsections": "Subsección",
                                                   "chapters": "Capítulo", "books": "Otro libro", "cases": "Caso"},
            "infographicHint": "Señala una caja para leer su nota; vuelve a pulsarla para abrir la sección.",
+           "decisions": "Decisiones que plantea el capítulo",
            "kinds": {
                "terms": "Término", "pitfalls": "Error común", "decisions": "Decisión"}},
 }
@@ -482,7 +484,9 @@ def chapter_infographic(chapter: dict[str, Any]) -> list[str]:
         return _section_href(chapter, where)
 
     out = []
-    for figure in chapter.get("infographic") or []:
+    # The page shows the chapter as a one-screen poster: steps and takeaway as figures, the
+    # decisions as a list of questions (owner review 2026-12-17: clear before complete).
+    for figure in [f for f in chapter.get("infographic") or [] if f.get("type") != "compare"]:
         payload = with_links(figure, link)
         try:
             diagram = parse_diagram(yaml.safe_dump(payload, sort_keys=False, allow_unicode=True))
@@ -496,10 +500,18 @@ def _infographic_html(words: dict[str, Any], chapter: dict[str, Any], svgs: list
                       refs: dict[str, list[dict[str, str]]]) -> str:
     if not svgs:
         return ""
-    titles = [str(f.get("title", "")) for f in chapter.get("infographic") or []]
+    titles = [str(f.get("title", "")) for f in chapter.get("infographic") or [] if f.get("type") != "compare"]
     figures = "".join(
         f'<figure>{svg}' + (f"<figcaption>{escape(caption)}</figcaption>" if caption else "") + "</figure>"
         for svg, caption in zip(svgs, titles + [""] * (len(svgs) - len(titles)), strict=False))
+    decisions = [d for d in chapter.get("decisions", []) if d.get("question")]
+    if decisions:
+        rows = "".join(
+            f'<li><a href="{escape(_section_href(chapter, d.get("where")))}">{escape(d["question"])}</a>'
+            + (f'<span>{escape(str((d.get("where") or {}).get("section", "")))}</span>' if d.get("where") else "")
+            + "</li>" for d in decisions)
+        figures += (f'<section class="handbook-study-group handbook-study-decisions"><h3>{escape(words["decisions"])}</h3>'
+                    f"<ul>{rows}</ul></section>")
     return (f'<h2 id="infographic">{escape(words["infographic"])}</h2>'
             f'<p class="handbook-study-hint">{escape(words["infographicHint"])}</p>'
             f'<div class="handbook-study-map handbook-study-infographic"><div class="handbook-study-figures">{figures}</div>'
@@ -627,7 +639,9 @@ STUDY_CSS = """\
 .handbook-study-refs ul{list-style:none;margin:0;padding:0}
 .handbook-study-refs li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:0.86rem;line-height:1.35}
 .handbook-study-refs li span{color:var(--muted);font-size:0.72rem;white-space:nowrap}
-.handbook-study-figures{display:grid;gap:16px}
+.handbook-study-figures{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.handbook-study-figures figure:first-child{grid-column:1/-1}
+@media (max-width:860px){.handbook-study-figures{grid-template-columns:1fr}}
 .handbook-study-figures figure figcaption{margin-top:0.5rem;color:var(--muted);font-size:0.85rem}
 @media (max-width:860px){.handbook-study-map{grid-template-columns:1fr}.handbook-study-note{position:static}}
 """
@@ -658,9 +672,14 @@ def write_study_site(output: Path, data: dict[str, Any], products: list[dict[str
     products = products or []
     words = _labels(str(data.get("language", "en")))
     written = False
+    rendered = (output / "index.html").is_file()
     for chapter in data.get("chapters", []):
         manifests = chapter_manifests(data, chapter)
         if not manifests:
+            continue
+        # A chapter the site does not publish under its own path (the root source shown as the
+        # home page) has no page to link back to, so it gets no study page.
+        if rendered and not (output / chapter_page(chapter)).is_file():
             continue
         if not written:
             _write_assets(output)

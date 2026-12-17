@@ -537,8 +537,12 @@ class BuildTests(unittest.TestCase):
                 self.assertEqual(css, design.reading_css())
                 self.assertIn("@view-transition", css)
                 self.assertIn("::view-transition-new(root)", css)
+                # The first pages of the PDF edition, to browse in DesignForge's viewer.
+                self.assertIn("browse/viewer.json", archive.namelist())
+                self.assertIn("browse/pages/page-01.jpg", archive.namelist())
                 for name in archive.namelist():
-                    if not name.endswith(".html"):
+                    # browse/ and study/ are DesignForge viewer pages, not Quarto pages.
+                    if not name.endswith(".html") or name.startswith(("browse/", "study/")):
                         continue
                     markup = archive.read(name).decode()
 

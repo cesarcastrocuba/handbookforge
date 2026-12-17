@@ -6,8 +6,8 @@ Each figure is a DiagramForge ``infographic`` diagram (``DG-DEC-006``) without l
 keeps ``where`` (the section it comes from, or none for the chapter), and the product turns it
 into a link to its own copy of the book. Nothing is written by hand or by a model.
 
-- ``steps``: the chapter's numbered sections in reading order (up to eight); each step's note is
-  the first sentence of its section.
+- ``steps``: the chapter's numbered sections in reading order (up to eight), on one row; each
+  step's note is the first sentence of its section.
 - ``cycle``: the Key Takeaway split at its semicolons, when it has three to eight clauses.
 - ``compare``: one per Decision & Trade-off callout with two to four options: when to choose each
   option, and its consequences as the note.
@@ -91,6 +91,7 @@ def steps(chapter: dict[str, Any], language: str) -> dict[str, Any] | None:
     return {
         "id": f"fig-steps-{number}",
         "type": "steps",
+        "orientation": "landscape",  # one row: the band across the top of a poster
         "title": words["steps"].format(number=number, count=len(items)),
         "alt": words["steps_alt"].format(number=number),
         "items": items,

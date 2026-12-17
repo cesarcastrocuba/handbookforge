@@ -14,10 +14,10 @@ dependencies = [
   "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@c4ab4f01ca9819c9e5212117caf9191abb1bcae2", # v0.19.0
   # The Handbook look: tokens, stylesheets, scripts, fonts, DOCX and Typst references
   # (CoreForge CF-DEC-005), pinned to a DesignForge release commit.
-  "designforge @ git+https://github.com/cesarcastrocuba/designforge@bb9fb0da5e0ba18e4514f24cae0d7f0e751850a3", # PR 40 head (viewer); repin to the release before merge
+  "designforge @ git+https://github.com/cesarcastrocuba/designforge@48a3bf6054d1aec7751519fec0246f44b9704ddc", # PR 40 head (viewer, pages mode); repin to the release before merge
   # The books' Graphviz renderer (`handbookforge diagrams`, DiagramForge DG-DEC-002), pinned to a
   # DiagramForge release commit.
-  "diagramforge @ git+https://github.com/cesarcastrocuba/diagramforge@00e4bf0059d9de23ac77f6e8b3c832abbfa7a27e", # PR 24 head (mind map, infographic); repin to the 0.6.0 release before merge
+  "diagramforge @ git+https://github.com/cesarcastrocuba/diagramforge@b25710c499548e8a7f1c559264ea886ee3f73630", # PR 24 head (mind map, infographic); repin to the 0.6.0 release before merge
   "jsonschema>=4.10,<5",
   "PyYAML>=6.0,<7",
 ]
