@@ -6,6 +6,8 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-17
+
 ### Added
 
 - `browse/` on every book site: the first 30 pages of the PDF edition in DesignForge's viewer (`handbookforge.browse`). Catalog `latest_release.browse_url` (optional, the site's own `browse/`) and a **Browse** button on the library cards. See [book study data](docs/book-study.md#browse-the-first-pages).
