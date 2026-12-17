@@ -8,6 +8,7 @@ package before it becomes a payload.
 
 from __future__ import annotations
 
+import uuid
 from pathlib import Path
 from typing import Any
 from zipfile import ZIP_STORED, BadZipFile, ZipFile
@@ -103,9 +104,19 @@ def write_cover(quarto: str, directory: Path, font_dir: Path, **fields: str) -> 
     return target
 
 
+def epub_identifier(book_id: str, version: str) -> str:
+    """A stable package identifier: the same book and version give the same EPUB bytes.
+
+    Pandoc otherwise writes a random UUID into every package, so two builds of one commit differ.
+    """
+    return "urn:uuid:" + str(uuid.uuid5(uuid.NAMESPACE_URL, f"handbookforge:{book_id}:{version}"))
+
+
 def configure_epub(epub_format: dict[str, Any], css: str, fonts: list[str], toc_depth: int | None,
-                   cover: str | None = None) -> None:
+                   cover: str | None = None, identifier: str | None = None) -> None:
     """Fill the Quarto ``epub`` format without overriding what the book sets itself."""
+    if identifier:
+        epub_format.setdefault("identifier", identifier)
     epub_format.setdefault("toc", True)
     if toc_depth is not None:
         epub_format.setdefault("toc-depth", toc_depth)

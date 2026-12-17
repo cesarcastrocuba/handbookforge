@@ -10,7 +10,7 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 import support  # noqa: F401
 
 from handbookforge.artifacts import inspect_payload
-from handbookforge.epub import MIMETYPE, configure_epub, epub_css, validate_epub
+from handbookforge.epub import MIMETYPE, configure_epub, epub_css, epub_identifier, validate_epub
 
 
 def _epub(path: Path, *, mimetype: bytes = MIMETYPE, stored: bool = True, container: bool = True,
@@ -25,6 +25,15 @@ def _epub(path: Path, *, mimetype: bytes = MIMETYPE, stored: bool = True, contai
 
 
 class EpubTests(unittest.TestCase):
+    def test_identifier_is_stable_per_book_and_version(self) -> None:
+        first = epub_identifier("sample", "1.0.0")
+        self.assertEqual(first, epub_identifier("sample", "1.0.0"))
+        self.assertTrue(first.startswith("urn:uuid:"))
+        self.assertNotEqual(first, epub_identifier("sample", "1.0.1"))
+        epub = {}
+        configure_epub(epub, "a.css", [], None, identifier=first)
+        self.assertEqual(epub["identifier"], first)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

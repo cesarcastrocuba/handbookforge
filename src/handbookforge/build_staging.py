@@ -629,12 +629,13 @@ def _render_config(
         config["format"][name].setdefault("lot", True)
         config["format"][name].setdefault("lof", True)
 
-    from .epub import FONTS, configure_epub, epub_css
+    from .epub import FONTS, configure_epub, epub_css, epub_identifier
     epub_style = resources["html/handbook.css"].parent / "handbook-epub.css"
     epub_style.write_text(epub_css(), encoding="utf-8")
     configure_epub(config["format"]["epub"], epub_style.relative_to(workspace).as_posix(),
                    [staged(name) for name in FONTS if name in resources], toc_depth,
-                   cover=epub_cover.relative_to(workspace).as_posix() if epub_cover else None)
+                   cover=epub_cover.relative_to(workspace).as_posix() if epub_cover else None,
+                   identifier=epub_identifier(str(book.get("id") or "book"), str(book.get("version") or "")))
 
     html_format = config["format"]["html"]
     html_format.setdefault("toc-title", "Contents")
