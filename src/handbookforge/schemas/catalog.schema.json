@@ -123,11 +123,6 @@
                 "type": "string",
                 "pattern": "^https://[^\\s]+$"
               },
-              "browse_url": {
-                "description": "Optional: the edition's first pages in the browser (the book site's browse/ viewer, HF-DEC-010).",
-                "type": "string",
-                "pattern": "^https://[^\\s]+/browse/$"
-              },
               "extras": {
                 "description": "Optional verified book-owned extra assets: the archive and its checksums, as published on the same release.",
                 "type": "object",

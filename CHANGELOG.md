@@ -6,6 +6,18 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-17
+
+### Changed
+
+- DesignForge `0.11.0` (the viewer keeps slides, cards and quiz; `DF-DEC-008`).
+
+### Removed
+
+- `browse/` (`handbookforge.browse`), catalog `latest_release.browse_url` and the library's **Browse**
+  button (`HF-DEC-012`, DesignForge `DF-DEC-008`): "Read handbook" opens the book's own web pages and
+  the PDF stays a download. No published edition had `browse/`.
+
 ## [0.38.0] - 2026-12-17
 
 ### Added

@@ -50,11 +50,6 @@ def _payload_paths(
         target.write_bytes(data)
     pdf = _one_file(output, ".pdf")
     if seo is not None:
-        # The first pages of the PDF edition in the browser (HF-DEC-010): site/browse/.
-        from .browse import write_browse
-
-        write_browse(site, pdf, title=str(seo.book.get("title") or "Handbook"), language=seo.language)
-    if seo is not None:
         apply_book_seo(site, seo)
     else:
         # Quarto stamps the sitemap with render times; without this the archive differs per build.

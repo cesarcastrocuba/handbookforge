@@ -103,10 +103,6 @@ def card(book: dict[str, Any], series_sizes: dict[str, int] | None = None) -> st
     assets = release.get('assets', {})
     editions = ' '.join(link(assets[role], label, css='fmt', accessible=f'Download {book["title"]} as {label}')
                        for role, label in FORMATS.items() if role in assets)
-    # The edition's first pages in DesignForge's viewer, on the book site (HF-DEC-010).
-    if release.get('browse_url'):
-        editions = link(release['browse_url'], 'Browse', css='fmt fmt-browse',
-                        accessible=f'Browse the first pages of {book["title"]}') + ' ' + editions
     extras = release.get('extras')
     if extras:
         editions += link(extras['archive'], 'Extras', css='fmt',

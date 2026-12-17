@@ -101,14 +101,11 @@ class CatalogTests(unittest.TestCase):
                         any("release's own" in issue.message for issue in result.issues)
                     )
 
-    def test_browse_url_is_the_book_site_own_page(self) -> None:
+    def test_browse_url_is_not_a_catalog_field(self) -> None:
         document = self.with_assets()
         book = document["books"][0]
         book["latest_release"]["browse_url"] = book["reading_url"].rstrip("/") + "/browse/"
-        self.assertTrue(self.check(document).ok)
-        book["latest_release"]["browse_url"] = "https://example.org/other/browse/"
-        result = self.check(document)
-        self.assertTrue(any("browse/ page" in issue.message for issue in result.issues))
+        self.assertFalse(self.check(document).ok)
 
     def test_extras_require_both_urls(self) -> None:
         document = self.with_extras()
