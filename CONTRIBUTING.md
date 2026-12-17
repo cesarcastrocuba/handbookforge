@@ -114,7 +114,6 @@ or this table drift.
 | CoreForge | v0.19.0 |
 | DesignForge | cde5438c0da3 |
 | DiagramForge | b25710c49954 |
-| HandbookForge | v0.36.0 |
 <!-- coreforge:stack:end -->
 
 ## Versions, links and tests
