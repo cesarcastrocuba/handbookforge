@@ -50,7 +50,7 @@ class StudySiteTest(unittest.TestCase):
     def test_manifests_link_back_to_the_section(self) -> None:
         manifests = chapter_manifests(DATA, DATA["chapters"][0])
         card = manifests["cards"]["items"][0]
-        self.assertEqual(card["link"], "../chapters/ch01-basics.html#sec-alpha")
+        self.assertEqual(card["link"], "../manuscript/chapters/ch01-basics.html#sec-alpha")
         self.assertEqual(card["cite"], "1.1")
         question = manifests["quiz"]["items"][0]
         self.assertEqual((question["context"], question["explanation"]), ("1.1 Alpha", "Run them."))
@@ -82,8 +82,8 @@ class StudySiteTest(unittest.TestCase):
     def test_write_study_site_adds_pages_header_link_and_index(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
-            (out / "chapters").mkdir()
-            (out / "chapters/ch01-basics.html").write_text(
+            (out / "manuscript/chapters").mkdir(parents=True)
+            (out / "manuscript/chapters/ch01-basics.html").write_text(
                 '<p class="handbook-chapter-meta"><span>1 min read</span></p>', encoding="utf-8")
             write_study_site(out, DATA, [])
             page = (out / "study/ch01-basics.html").read_text(encoding="utf-8")
@@ -91,8 +91,8 @@ class StudySiteTest(unittest.TestCase):
             self.assertIn('<h2 id="quiz">Quiz</h2>', page)
             self.assertTrue((out / "study/assets/viewer.js").is_file())
             self.assertFalse((out / "study/ch02-empty.html").exists())
-            chapter = (out / "chapters/ch01-basics.html").read_text(encoding="utf-8")
-            self.assertIn('href="../study/ch01-basics.html"', chapter)
+            chapter = (out / "manuscript/chapters/ch01-basics.html").read_text(encoding="utf-8")
+            self.assertIn('href="../../study/ch01-basics.html"', chapter)
             index = json.loads((out / "study-index.json").read_text(encoding="utf-8"))
             self.assertEqual(index["schema"], "handbookforge.study-index/1")
             self.assertEqual(index["edition"], "1.2.0")
@@ -100,8 +100,8 @@ class StudySiteTest(unittest.TestCase):
     def test_related_links_come_from_the_rendered_chapter(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
-            (out / "chapters").mkdir()
-            (out / "chapters/ch01-basics.html").write_text(
+            (out / "manuscript/chapters").mkdir(parents=True)
+            (out / "manuscript/chapters/ch01-basics.html").write_text(
                 '<nav><a href="ch02-empty.html">nav link</a></nav>'
                 '<main id="quarto-document-content"><p class="handbook-chapter-meta"></p>'
                 '<p>See <a href="ch02-empty.html#sec-empty">Chapter 2</a> and again '
@@ -111,8 +111,8 @@ class StudySiteTest(unittest.TestCase):
                 '<p><em>Developed as a case:</em> <a href="https://example.github.io/cases/one/">Case one</a>.</p>'
                 '</main>', encoding="utf-8")
             links = related(out, DATA, DATA["chapters"][0])
-            self.assertEqual(links["sections"], [{"title": "1.1 Alpha", "href": "../chapters/ch01-basics.html#sec-alpha"}])
-            self.assertEqual(links["chapters"], [{"title": "2. Empty", "href": "../chapters/ch02-empty.html#sec-empty",
+            self.assertEqual(links["sections"], [{"title": "1.1 Alpha", "href": "../manuscript/chapters/ch01-basics.html#sec-alpha"}])
+            self.assertEqual(links["chapters"], [{"title": "2. Empty", "href": "../manuscript/chapters/ch02-empty.html#sec-empty",
                                                   "count": 2}])
             self.assertEqual(links["books"][0]["title"], "Other Handbook, Section 3.1")
             self.assertEqual(links["cases"], [{"title": "Case one", "href": "https://example.github.io/cases/one/"}])

@@ -54,10 +54,10 @@ def _labels(language: str) -> dict[str, Any]:
 
 
 def chapter_page(chapter: dict[str, Any]) -> str:
-    """The site path of a chapter: ``manuscript/chapters/ch06-x.qmd`` -> ``chapters/ch06-x.html``."""
+    """The site path of a chapter: Quarto keeps the source path, so ``manuscript/chapters/ch06-x.qmd``
+    is published as ``manuscript/chapters/ch06-x.html``."""
 
     page = str(chapter.get("file", ""))
-    page = page.split("/", 1)[1] if page.startswith("manuscript/") else page
     return page[:-4] + ".html" if page.endswith(".qmd") else page
 
 
