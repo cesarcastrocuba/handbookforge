@@ -1,0 +1,50 @@
+# Book study data
+
+A book's study products are its flashcards, its quiz, its learning reports (briefing, study guide,
+executive summary), its infographics and the interactive pages on its site. All of them are built
+from the edition's own words, with no AI (`HF-DEC-010`). `handbookforge study` reads the parts every
+standard chapter already has and writes them into one JSON file per edition:
+
+| From | Into `study.json` |
+| --- | --- |
+| The chapter heading (`# 6. Title {#sec-...}`) and its numbered sections (`## 6.1`, `### 6.1.1`) | `chapters[].number`, `title`, `id`, `sections[]` (`section`, `title`, `id` when the heading has an anchor, `level`) |
+| "When to Use This Chapter" | `when_to_use[]`, one string per list item |
+| "Key Takeaway" | `key_takeaway` |
+| "Common Pitfall" | `pitfalls[]`: `name` (the first sentence), `fix` (the rest), `text`, `where` (the section) |
+| "Decision & Trade-off" | `decisions[]`: `question` and `options[]` (`option`, `choose_when`, `consequences`) from its table, `where` |
+| A title containing "Review Checklist" (also "Architecture Review Checklist — …") | `review_checklist[]`, from `- [ ]` or `☐` items |
+| The glossary table (`\| Term \| Meaning \| Defined in \|`) in the appendices or back matter | `glossary[]` and, per chapter, `terms[]`: the terms defined in that chapter's sections |
+
+Text is kept word for word; only Markdown marks are removed (emphasis, code marks, links keep their
+text, citations and footnote marks go). `where.id` is the section's anchor, or the anchor of the
+closest anchored section above it, so every entry can link to the book.
+
+```bash
+handbookforge study --edition 1.1.0                  # writes build/study.json
+handbookforge study --edition 1.1.0 -o study.json    # another path
+handbookforge study --check                          # reports what a product would miss, writes nothing
+```
+
+`--check` reports a chapter without a "When to Use This Chapter" list, a "Key Takeaway" or a review
+checklist, a book without a glossary table, and a glossary row that points to a section that does
+not exist. The file is a build output: it is made from an approved commit and is not committed.
+
+The schema is `handbookforge.study/1`:
+
+```json
+{
+  "schema": "handbookforge.study/1",
+  "book": {"id": "security-architecture-handbook", "title": "Security Architecture Handbook",
+           "slug": "security-architecture-handbook", "edition": "1.1.0", "repository": "https://github.com/..."},
+  "language": "en",
+  "chapters": [{"number": 6, "title": "Identity Architecture", "id": "sec-identity-architecture",
+                "file": "manuscript/chapters/ch06-identity-architecture.qmd",
+                "sections": [], "when_to_use": [], "key_takeaway": "", "pitfalls": [],
+                "decisions": [], "review_checklist": [], "terms": []}],
+  "glossary": [{"term": "AAL", "meaning": "Authenticator assurance level: ...", "sections": ["6.2.2"]}]
+}
+```
+
+On the seven books of 2026-12-17, the Security Architecture handbook gives 23 chapters, 119 glossary
+terms, 115 pitfalls and 115 decisions with no problem reported; the sample handbook has no glossary
+table, which `--check` reports.

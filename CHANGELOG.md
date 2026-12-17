@@ -6,6 +6,10 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- `handbookforge study [--edition V] [-o FILE] [--check]` (`HF-DEC-010`): the study data of an edition (`handbookforge.study/1`): each chapter's numbered sections and its standard callouts (When to Use This Chapter, Key Takeaway, Common Pitfall, Decision & Trade-off, Review Checklist) word for word, and the glossary table with each term assigned to its chapters. Flashcards, quizzes, learning reports and infographics are built from it with no AI. See [book study data](docs/book-study.md).
+
 ## [0.37.0] - 2026-12-16
 
 ### Added
