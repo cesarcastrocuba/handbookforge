@@ -6,6 +6,10 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- EPUB edition (`HF-DEC-011`): `build-book` also writes `book.epub` (Quarto's `epub` format from the same sources, a stylesheet generated from DesignForge's tokens, Inter embedded, a portrait cover compiled with Typst from the title, author and edition). Manifest schema `1.2` requires six payloads (`epub` added); schemas `1.1` and `1.0` stay verifiable. `inspect_payload` checks the EPUB package (stored `mimetype` first, `META-INF/container.xml`, content documents). The catalog schema accepts an optional `epub` asset; the portal and the reading site label it "EPUB". Books get it on their next edition after they pin this release; their release workflows already publish every file in the release directory.
+
 ## [0.37.0] - 2026-12-16
 
 ### Added

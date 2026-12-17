@@ -39,7 +39,7 @@ flowchart LR
   MIR -->|Use this template| Books
   TK -->|pinned VCS install| Books
   SCH -->|validated by| TK
-  Books -->|seven verified files| REL
+  Books -->|eight verified files| REL
   Books -->|HTML edition| PAGES
   CAT --> PORTAL
   TK -->|pinned VCS install| Hub
@@ -121,7 +121,7 @@ flowchart TD
   E --> F[build-book: one HTML, PDF, DOCX, Markdown and source build, plus manifest and checksums]
   F --> G[Inspect formats, links, checksums, Word fields and page numbers]
   G -->|any failure| X
-  G --> H[gh release create: seven files, immutable tag]
+  G --> H[gh release create: eight files, immutable tag]
   G --> I[Deploy the same HTML to GitHub Pages]
   I --> J[coreforge site-check the deployed reading site]
   H --> K[Owner or implementer runs catalog-update]
@@ -144,7 +144,7 @@ The workflow `.github/workflows/ci.yml` runs on every pull request and on `main`
 | `checks` | `make check` and `make full` on Ubuntu 24.04 with Python 3.14, Poppler and qpdf |
 | `quickstart` | The documented in-repo `.venv` path and the no-`make` commands work from a clean checkout |
 | `template-install` | The pinned toolkit installs into an independent copy of `template/book/` and validates it with decoy schemas |
-| `publication-build` | A real seven-file build, render resources, table/raster layout, numbering, appendices, glossary, portal/SEO and phone-table browser tests |
+| `publication-build` | A real eight-file build, render resources, table/raster layout, numbering, appendices, glossary, portal/SEO and phone-table browser tests |
 | `wheel-install` | The built wheel contains the schemas, loads packaged profiles and portal resources, and validates a book outside the checkout |
 | `edition-preview` | Non-required matrix that builds the template, sample and Solutions Architecture editions with the PR toolkit and uploads previews (`HUB-DEC-036`) |
 
@@ -173,7 +173,7 @@ A book repository carries its own `ci.yml` (`Fast checks`), a manual `release.ym
 2. installs the pinned toolkit from `requirements.txt` and Quarto 1.11.9;
 3. refuses an uninitialized template book, runs `make check`, and reads its own star count with
    `gh api` before the build (the build step holds no token);
-4. calls `handbookforge build-book` once with `--require-page-numbers`, producing exactly seven
+4. calls `handbookforge build-book` once with `--require-page-numbers`, producing exactly eight
    files plus the optional book-owned extras pair;
 5. verifies `SHA256SUMS.txt`, the manifest commit/version, qpdf compaction and the HTML ZIP;
 6. publishes every verified file with `gh release create`, deploys the same HTML bytes to Pages, and

@@ -3,6 +3,15 @@
 Books pin exact toolkit and profile versions. Upgrades are deliberate changes reviewed like any
 other contribution; nothing upgrades automatically.
 
+## Example: HandbookForge 0.37.0 to 0.38.0 (EPUB edition, study pages)
+
+1. Pin the release in `requirements.txt` and run `make check`.
+2. The next edition carries `book.epub` (`HF-DEC-011`): nothing to configure; a book may set its own
+   options under `format: epub:` in `publishing/_quarto.yml`. If the release workflow lists the
+   publication file names (the extras guard's `FORBIDDEN_NAMES`), add `book.epub`, as the
+   template's release workflow now does.
+3. Inspect `book.epub` in the build output with an e-reader before the first release.
+
 ## Example: HandbookForge 0.35.0 to 0.36.0 (DesignForge 0.9.1, CoreForge 0.19.0)
 
 Run `handbookforge upgrade --to v0.36.0` (template `1.26.3`). The manuscript, the chapters and the
@@ -264,7 +273,7 @@ that it has not applied yet.
 4. Update the book's release workflow from template 1.8.0. A book may add a `release-assets`
    Makefile target that writes its own deliverables to `$(RELEASE_ASSETS_DIR)`; the release then
    adds `book-extras.zip` and `EXTRAS-SHA256SUMS.txt`. Books without the target are unchanged.
-   Catalog verification accepts that optional pair alongside the seven files and checks its checksum
+   Catalog verification accepts that optional pair alongside the eight files (seven before toolkit `0.38.0`) and checks its checksum
    and ZIP contents.
 5. Rebuild once and open the DOCX in desktop Word before the next tag.
 
@@ -289,8 +298,8 @@ that it has not applied yet.
    deliverables (e.g. checklist exports, spreadsheets, data templates), define a `release-assets`
    target in `Makefile`. The release workflow validates deliverables, requires a clean working tree,
    packages them deterministically into `book-extras.zip`, and writes `EXTRAS-SHA256SUMS.txt`. Books
-   without this target publish only the standard seven files. Catalog verification accepts the pair
-   alongside the seven files and checks the extras checksum and ZIP.
+   without this target publish only the standard eight files. Catalog verification accepts the pair
+   alongside the eight files and checks the extras checksum and ZIP.
 
 ## Example: toolkit 0.10.3 to 0.11.0
 

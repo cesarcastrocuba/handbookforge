@@ -27,7 +27,7 @@ Terms as HandbookForge's code, contracts and records use them.
 | **Pre-release** | A tag `vX.Y.Z-rc.N`, built and published like an edition but not listed in the catalog. |
 | **Seven-file publication** | The output of `build-book`: HTML archive, PDF, DOCX, Markdown edition, source archive, publication manifest and SHA-256 checksums. |
 | **Publication manifest** | `publication-manifest.json`: the source commit, tool versions and the hash of every payload. |
-| **Extras** | Optional book-owned release assets, such as `book-extras.zip`, beside the seven files. |
+| **Extras** | Optional book-owned release assets, such as `book-extras.zip`, beside the eight files. |
 | **Edition preview** | A CI build of a book with the toolkit or template under review, attached to the pull request. |
 | **Document Control** | The book-owned version-history table that the build validates and places in every edition. |
 | **Cross-reference links** | Opt-in prose links that the build adds to section, figure and table references. |

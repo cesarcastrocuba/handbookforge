@@ -160,6 +160,10 @@
                     "type": "string",
                     "pattern": "^https://[^\\s]+$"
                   },
+                  "epub": {
+                    "type": "string",
+                    "pattern": "^https://[^\\s]+$"
+                  },
                   "markdown": {
                     "type": "string",
                     "pattern": "^https://[^\\s]+$"

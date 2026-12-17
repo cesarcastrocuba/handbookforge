@@ -47,6 +47,7 @@ PAYLOADS = {
     "book-html.zip",
     "book.pdf",
     "book.docx",
+    "book.epub",
     "book.md",
     "book-source.zip",
     "publication-manifest.json",
@@ -268,10 +269,10 @@ class TemplateTests(unittest.TestCase):
             manifest = json.loads((output / "publication-manifest.json").read_text())
             self.assertEqual(manifest["book"]["commit"], _git(book, "rev-parse", "HEAD"))
             self.assertEqual(manifest["book"]["version"], "0.1.0-preview")
-            self.assertEqual(manifest["schema_version"], "1.1")
+            self.assertEqual(manifest["schema_version"], "1.2")
             self.assertEqual(
                 {entry["role"] for entry in manifest["artifacts"]},
-                {"html", "pdf", "docx", "markdown", "source"},
+                {"html", "pdf", "docx", "epub", "markdown", "source"},
             )
             markdown = (output / "book.md").read_text(encoding="utf-8")
             self.assertIn("| Version | 0.1.0-preview |", markdown)

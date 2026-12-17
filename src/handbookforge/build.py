@@ -336,6 +336,17 @@ def build_book(
         )
         resources["typst/front.typ"] = front_file
 
+        from .epub import write_cover
+        try:
+            epub_cover = write_cover(
+                quarto, resources["html/handbook.css"].parent.parent / "epub",
+                resources["fonts/inter/Inter-Regular.ttf"].parent,
+                title=title, author=author, edition=version_line,
+                kicker=series_label or DEFAULT_RUNNING_HEADER,
+            )
+        except ValueError as exc:
+            raise BuildError(str(exc)) from exc
+
         (workspace / "_quarto.yml").write_text(
             yaml.safe_dump(
                 _render_config(
@@ -346,6 +357,7 @@ def build_book(
                     workspace,
                     toc_depth=depth,
                     edition_date=date_str,
+                    epub_cover=epub_cover,
                 ),
                 sort_keys=True,
                 allow_unicode=True,
@@ -354,7 +366,7 @@ def build_book(
         )
         environment = os.environ.copy()
         environment["SOURCE_DATE_EPOCH"] = str(source_epoch)
-        for print_format in ("typst", "docx"):
+        for print_format in ("typst", "docx", "epub"):
             originals = {}
             if glossary_enabled and print_format == "docx":
                 from .glossary_index import word_glossary_sources

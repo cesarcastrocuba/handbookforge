@@ -25,7 +25,7 @@ class PublicationTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.artifacts = {"html": "site.zip", "pdf": "book.pdf", "docx": "book.docx",
+        self.artifacts = {"html": "site.zip", "pdf": "book.pdf", "docx": "book.docx", "epub": "book.epub",
                           "markdown": "book.md", "source": "source.zip"}
         for role, name in self.artifacts.items():
             (self.root / name).write_bytes((role + " fixture").encode())
@@ -42,11 +42,11 @@ class PublicationTests(unittest.TestCase):
     def test_manifest_identity_and_exact_checksum_membership(self):
         manifest = json.loads(self.publish().read_text())
         self.assertEqual(manifest["book"]["commit"], "a" * 40)
-        self.assertEqual(manifest["schema_version"], "1.1")
-        self.assertEqual(len(manifest["artifacts"]), 5)
+        self.assertEqual(manifest["schema_version"], "1.2")
+        self.assertEqual(len(manifest["artifacts"]), 6)
         self.assertNotIn("artifacts", self.metadata)
         lines = (self.root / CHECKSUMS).read_text().splitlines()
-        self.assertEqual(len(lines), 6)
+        self.assertEqual(len(lines), 7)
         self.assertTrue(verify_publication(self.root).ok)
 
     def test_same_length_corruption_is_rejected(self):

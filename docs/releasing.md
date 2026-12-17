@@ -19,7 +19,7 @@ one artifact per book, `edition-preview-template`, `edition-preview-sample` and
 | Path in the artifact | What it is |
 | --- | --- |
 | `PREVIEW.md` | Source commit, preview version, file list and any step that was not run |
-| `edition/` | The seven files `build-book` produces, including `book.pdf`, `book.docx` and `book-html.zip` |
+| `edition/` | The eight files `build-book` produces, including `book.pdf`, `book.docx` and `book-html.zip` |
 | `libreoffice/book-docx-as-libreoffice.pdf` | The DOCX as LibreOffice renders it: what a viewer other than Word shows |
 | `screenshots/` | The reading site's top-level pages and its largest page, at 1440 px and 390 px, light and dark |
 | `visual-audit/` | Sample artifact only: the design-contract capture of change `0127`, described below |
