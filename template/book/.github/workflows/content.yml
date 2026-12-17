@@ -4,8 +4,10 @@ name: content
 # Source: https://github.com/cesarcastrocuba/coreforge/blob/main/sdlc/README.md
 # Dependabot keeps the pinned commit current. Findings fail the job (`enforce: true`).
 #
-# This book also builds the edition preview on every pull request; its HTML is link-checked offline
-# and uploaded as the `content-preview` artifact.
+# This book also builds the edition preview on every pull request, exactly as release.yml builds
+# the release (release mode, page numbers required, GitHub edition), so a change that would break
+# the release or its reading site fails before the merge (CoreForge CF-DEC-015). Its HTML is
+# link-checked offline and uploaded as the `content-preview` artifact.
 #
 # Pull requests and pushes check links offline. The weekly scheduled run (Monday 06:17 UTC) also
 # checks external URLs; list URLs that must be skipped in `.lycheeignore` (one regex per line).
@@ -40,5 +42,6 @@ jobs:
         version="$(python -c 'import yaml; print(yaml.safe_load(open("publishing/metadata.yaml"))["version"])')"
         mkdir -p "$PREVIEW_DIR"
         handbookforge build-book --repo "$GITHUB_WORKSPACE" --commit "$(git rev-parse HEAD)" \
-          --output "$PREVIEW_DIR/release" --version "$version-preview" --preview
+          --output "$PREVIEW_DIR/release" --version "$version-preview" --quarto "$(command -v quarto)" \
+          --require-page-numbers --github-edition "$PREVIEW_DIR/github-edition"
         unzip -q "$PREVIEW_DIR/release/book-html.zip" -d "$PREVIEW_DIR/site"
