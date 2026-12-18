@@ -6,8 +6,19 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-18
+
+### Added
+
+- The common top bar (`HF-DEC-013`, DesignForge `DF-DEC-009`) on the library and the HandbookForge site: Get started, Project (releases, decisions, status, changelog, contributing and security on GitHub), Forges (every site of the family) and Source; the navbar stays pinned instead of hiding on scroll, and the footer ends with the family line.
+- `404.html` on both sites (search and home buttons), left out of the sitemap.
+- HandbookForge's own `llms.txt` (its guides, the library and the source) instead of a link to the library's.
+- The library shows each series of two or more books in one row (`series-row`); Sort by has "Series" first, and a title or date sort lays the cards out in one grid.
+
 ### Changed
 
+- The portal names the publisher "Handbook Hub" (footer lead and cover line; it said "Handbooks Hub").
+- DesignForge `0.12.1`.
 - CoreForge `v0.21.0` (`58a448f`) in the package, the workflows and the template's workflows: the `pages` workflow now checks the built site, served under `/handbookforge/`, with `coreforge site-check --dir` before the upload (`CF-DEC-015`). The template keeps HandbookForge `v0.39.0` until the next release.
 - Template `1.27.0` pins HandbookForge `v0.39.0` (`a1177a5`; `book.yaml` toolkit `0.39.0`), so a book created from it gets the EPUB edition and study pages its `release.yml` already expects; its workflows stay on CoreForge `v0.19.0`, the CoreForge that 0.39.0 installs. Its `content` workflow's edition preview, run on every pull request ("content / Preview build", already required), builds in release mode exactly as `release.yml` does: no `--preview` (the toolkit pin must match and qpdf compaction is required), `--require-page-numbers`, `--quarto` and `--github-edition`. A change that would fail the release build fails before the merge (CoreForge `CF-DEC-015`, forge-platform `PLAT-DEC-010`).
 - The `pages` workflow also runs on pull requests, without deploying and without a `paths` filter, so "pages / Build the site" proves the site build before the merge (`CF-DEC-015`).

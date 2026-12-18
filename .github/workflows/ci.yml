@@ -232,13 +232,13 @@ jobs:
               config = yaml.safe_load((site / "_quarto.yml").read_text())
               assert config["project"]["type"] == "website"
               # The library stages its home only; the guides are on the HandbookForge site.
-              assert [path.name for path in site.glob("*.qmd")] == ["index.qmd"]
+              assert sorted(path.name for path in site.glob("*.qmd")) == ["404.qmd", "index.qmd"]
               assert len(list((site / "handbook-render/fonts").rglob("*.woff2"))) == 8
               forge = pathlib.Path(directory) / "forge"
               stage_site(forge, [], site="forge")
               assert (forge / "design.qmd").is_file()
               assert (forge / "examples.qmd").is_file()
-              assert len(list(forge.glob("*.qmd"))) == 10
+              assert len(list(forge.glob("*.qmd"))) == 11  # ten pages and 404.qmd
           from handbookforge.render_resources import RESOURCE_NAMES, stage_render_resources
           with tempfile.TemporaryDirectory() as directory:
               staged = stage_render_resources(pathlib.Path(directory) / "render")

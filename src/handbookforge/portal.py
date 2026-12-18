@@ -213,7 +213,7 @@ def _card(book: dict) -> str:
     star = (stars.star_link(repository, owner_name, stars.star_count(owner_name))
             if repository and owner_name else '')
     return f'''<article class="book" data-title="{escape(book['title'], quote=True)}" data-date="{release['published_at']}" data-categories="{' '.join(book['categories'])}" data-authors="{authors_data}">
-<a class="cover-link" href="{escape(book['reading_url'], quote=True)}" tabindex="-1" aria-hidden="true"><div class="cover" data-tone="{book['categories'][0]}"><span class="cover-kicker">{escape(book['categories'][0])}</span><span class="cover-title">{title}</span>{cover_author}<span class="cover-foot">Handbooks Hub · v{release['version']}</span></div></a>
+<a class="cover-link" href="{escape(book['reading_url'], quote=True)}" tabindex="-1" aria-hidden="true"><div class="cover" data-tone="{book['categories'][0]}"><span class="cover-kicker">{escape(book['categories'][0])}</span><span class="cover-title">{title}</span>{cover_author}<span class="cover-foot">Handbook Hub · v{release['version']}</span></div></a>
 <div class="details"><div class="tags">{tags}</div>{archived}<h3>{title}</h3>{authors_line}<p class="summary">{escape(book['summary'])}</p>
 <div class="version">v{release['version']} · <time datetime="{release['published_at']}">{release['published_at']}</time></div>
 <div class="links"><a class="read" href="{escape(book['reading_url'], quote=True)}">Read handbook →</a>{source}<a href="{escape(release['url'], quote=True)}">Release downloads</a>{star}</div>{formats}
@@ -312,7 +312,7 @@ def build_portal(catalog: Path, output: Path, *, engine: str = "legacy", site: s
 <header><div class="wrap"><p class="eyebrow">Independent books · Shared standards</p><h1>Knowledge worth keeping.<br>Handbooks worth sharing.</h1><p class="intro">An open library of practical technical handbooks. Read online, download an edition, or write the next one.</p>
 <p class="cta"><a class="btn primary" href="#library">Browse the library</a><a class="btn" href="#create">Create your handbook</a></p><p class="statusline">{published} published · {archived} archived · Verified release downloads</p></div></header>
 <main class="wrap"><section id="library" aria-labelledby="library-title"><h2 id="library-title">Explore the library</h2>{content}</section>{GUIDE}</main>
-<footer><div class="wrap">Handbooks Hub — an independent publisher of open handbooks.<br>Each handbook owns its source, review process and releases. This catalog links to approved editions; it does not mirror manuscript content.<br>Content: CC BY-SA 4.0 · Platform code: MIT · Fonts: <a href="fonts/inter/OFL.txt">Inter OFL</a>, <a href="fonts/jetbrains-mono/OFL.txt">JetBrains Mono OFL</a> · <a href="{HUB_URL}">Source and contribution guide</a> · <a href="llms.txt">llms.txt</a></div></footer><script>{SCRIPT}</script></body></html>'''
+<footer><div class="wrap">Handbook Hub — an independent publisher of open handbooks.<br>Each handbook owns its source, review process and releases. This catalog links to approved editions; it does not mirror manuscript content.<br>Content: CC BY-SA 4.0 · Platform code: MIT · Fonts: <a href="fonts/inter/OFL.txt">Inter OFL</a>, <a href="fonts/jetbrains-mono/OFL.txt">JetBrains Mono OFL</a> · <a href="{HUB_URL}">Source and contribution guide</a> · <a href="llms.txt">llms.txt</a></div></footer><script>{SCRIPT}</script></body></html>'''
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     output.parent.mkdir(parents=True, exist_ok=True)

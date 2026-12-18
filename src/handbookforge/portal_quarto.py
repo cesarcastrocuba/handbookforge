@@ -21,6 +21,7 @@ import yaml
 
 from designforge import quarto
 from designforge import sitechrome as site_chrome
+from coreforge.site import Link, llms_txt
 
 
 from . import design, portal_seo, stars
@@ -89,6 +90,24 @@ def hub_source_item(url: str | None = None) -> dict[str, str]:
     url = url or HUB_URL
     repository = stars.github_repository(url)
     return stars.source_item(url, repository, stars.star_count(repository))
+
+
+def project_menu(repository: str) -> dict[str, Any]:
+    """The Project menu of the common top bar (DesignForge DF-DEC-009): the repository's
+    releases, decisions, status, changelog, contribution guide and security policy."""
+    base = repository.rstrip('/')
+    blob = base + '/blob/main/'
+    return {'text': 'Project', 'icon': 'journal-text',
+            'menu': [{'text': 'Releases', 'href': base + '/releases'},
+                     {'text': 'Decisions', 'href': blob + 'docs/decisions.md'},
+                     {'text': 'Status', 'href': blob + 'STATUS.md'},
+                     {'text': 'Changelog', 'href': blob + 'CHANGELOG.md'},
+                     {'text': 'Contributing', 'href': blob + 'CONTRIBUTING.md'},
+                     {'text': 'Security', 'href': blob + 'SECURITY.md'}]}
+
+
+GET_STARTED = 'create'
+"""The guide the top bar's Get started opens: create your handbook."""
 
 
 def platform_item() -> dict[str, str]:
@@ -214,8 +233,10 @@ def stage_site(workspace: Path, books: list[dict[str, Any]], *, design_only: boo
     elif site == 'library':
         (workspace/'index.qmd').write_text(
             library_page(books).replace('{{forge}}', FORGE_SITE_URL),encoding='utf-8')
-        navigation=[{'text':'Library','href':'index.qmd'},
-                    {'text':'HandbookForge','href':FORGE_SITE_URL}, platform_item(),
+        # The common top bar (DF-DEC-009): the brand opens the library, the family is in Forges.
+        navigation=[{'text':'Get started','icon':'rocket-takeoff',
+                     'href':f'{FORGE_SITE_URL}{GET_STARTED}.html'},
+                    project_menu(HUB_URL), site_chrome.family_menu(),
                     hub_source_item()]
     else:
         (workspace/'index.qmd').write_text(
@@ -225,20 +246,28 @@ def stage_site(workspace: Path, books: list[dict[str, Any]], *, design_only: boo
                 resource(name+'.qmd').replace('{{library}}', SITE_URL),encoding='utf-8')
         (workspace/'design.qmd').write_text(design_page(),encoding='utf-8')
         (workspace/'examples.qmd').write_text(_examples_page(books),encoding='utf-8')
-        navigation=[{'text':'Guides','menu':[{'href':name+'.qmd'} for name in PAGES]},
+        navigation=[{'text':'Get started','icon':'rocket-takeoff','href':GET_STARTED+'.qmd'},
+                    {'text':'Guides','icon':'book',
+                     'menu':[{'href':name+'.qmd'} for name in PAGES if name != GET_STARTED]},
                     {'text':'Design','href':'design.qmd'},
                     {'text':'Examples','href':'examples.qmd'},
-                    {'text':'Library','href':SITE_URL}, platform_item(),
-                    hub_source_item(FORGE_URL)]
+                    {'text':'Library','href':SITE_URL}, project_menu(FORGE_URL),
+                    site_chrome.family_menu(), hub_source_item(FORGE_URL)]
         footer=(footer.replace('{{source}}', FORGE_URL)
                 .replace('{{source-label}}', 'Source and contribution guide')
                 .replace('{{lead}}', 'HandbookForge — the open toolkit behind the Handbook Hub library.')
-                .replace('{{llms}}', SITE_URL + 'llms.txt'))
+                .replace('{{llms}}', 'llms.txt'))
     footer=(footer.replace('{{source}}', HUB_URL).replace('{{source-label}}', 'Source and listing requests')
-            .replace('{{lead}}', 'Handbooks Hub — an independent publisher of open handbooks.')
+            .replace('{{lead}}', 'Handbook Hub — an independent publisher of open handbooks.')
             .replace('{{llms}}', 'llms.txt'))
+    forge_site = site == 'forge' and not design_only
+    footer = footer.replace('{{family}}', site_chrome.family_footer(FORGE_SITE_URL if forge_site else SITE_URL))
+    if not design_only:
+        (workspace/'404.qmd').write_text(resource('404.qmd'), encoding='utf-8')
     if site == 'library' or design_only:
         (workspace/'llms.txt').write_text(llms_text(books),encoding='utf-8')
+    else:
+        (workspace/'llms.txt').write_text(forge_llms_text(),encoding='utf-8')
     (workspace/'og-image.png').write_bytes(
         files('handbookforge').joinpath('render_data/portal/og-image.png').read_bytes())
     forge = site == 'forge' and not design_only
@@ -247,15 +276,26 @@ def stage_site(workspace: Path, books: list[dict[str, Any]], *, design_only: boo
              'site-url':FORGE_SITE_URL if forge else SITE_URL,
              'favicon':f'{RENDER_DIRECTORY}/html/favicon.svg','open-graph':True,
              'image':'og-image.png','image-alt':FORGE_IMAGE_ALT if forge else IMAGE_ALT,
-             'twitter-card':{'card-style':'summary_large_image'},'navbar':{'right':navigation},
+             'twitter-card':{'card-style':'summary_large_image'},
+             'navbar':{'right':navigation,'pinned':True,'toggle-position':'right'},
              'search':{'type':'overlay','limit':50,'collapse-after':0,'show-item-context':'parent','keyboard-shortcut':[]},
              'page-footer':{'center':footer}}
-    resources=['fonts/**',f'{RENDER_DIRECTORY}/fonts/**']
-    if not forge:
-        resources.insert(0,'llms.txt')
+    resources=['llms.txt','fonts/**',f'{RENDER_DIRECTORY}/fonts/**']
     config={'project':{'type':'website','output-dir':'_site','resources':resources},
             'website':website,'format':{'html':html},'execute':{'enabled':False}}
     (workspace/'_quarto.yml').write_text(yaml.safe_dump(config,sort_keys=True,allow_unicode=True),encoding='utf-8')
+
+
+def forge_llms_text() -> str:
+    """HandbookForge's own ``llms.txt``: its guides, then the library and the source."""
+    from .portal import FORGE_URL
+    titles = dict(GUIDE_ORDER)
+    guides = [Link(titles.get(name, name), f'{FORGE_SITE_URL}{name}.html') for name in PAGES]
+    guides.append(Link('Design contract', f'{FORGE_SITE_URL}design.html'))
+    guides.append(Link('Examples', f'{FORGE_SITE_URL}examples.html'))
+    return llms_txt('HandbookForge', FORGE_DESCRIPTION,
+                    [('Guides', guides),
+                     ('Optional', [Link('Handbook Hub library', SITE_URL), Link('Source', FORGE_URL)])])
 
 
 def _run(command: list[str], workspace: Path, environment: dict[str,str]) -> str:
