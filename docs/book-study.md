@@ -87,7 +87,7 @@ Items carry `where` instead of a link; each product links them to its own copy o
 ## Posters
 
 Each chapter also carries `posters` (`HF-DEC-014`): the chapter on one page, in up to five models
-drawn by DesignForge's poster component (`designforge.poster/1`, `DF-DEC-010`), and the model a
+drawn by DesignForge's poster component (`designforge.poster/1`, `DF-DEC-012`), and the model a
 product shows by default (`default`, `road` unless the book says otherwise). The book site's study
 page and DocForge's `infographic` type read the same posters (`handbookforge.poster`):
 

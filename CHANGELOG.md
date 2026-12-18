@@ -8,7 +8,7 @@ semantic versioning once the toolkit is published.
 
 ### Added
 
-- Posters (`HF-DEC-014`, DesignForge `DF-DEC-010`): the study data gives each chapter `posters` in up to five models, `road` (default), `cycle` and `compare` from the callouts, `timeline` and `levels` from facts the book writes in `study.yaml` under `posters`, checked word for word against the cited section. `handbookforge.poster.poster_manifest` turns one into a `designforge.poster/1` manifest linked to the product's copy of the book.
+- Posters (`HF-DEC-014`, DesignForge `DF-DEC-012`): the study data gives each chapter `posters` in up to five models, `road` (default), `cycle` and `compare` from the callouts, `timeline` and `levels` from facts the book writes in `study.yaml` under `posters`, checked word for word against the cited section. `handbookforge.poster.poster_manifest` turns one into a `designforge.poster/1` manifest linked to the product's copy of the book.
 - Each section of the study data carries `text`, its opening paragraphs as written; `handbookforge.study.section_previews` gives the viewer's section previews (`DF-DEC-011`).
 
 ### Changed

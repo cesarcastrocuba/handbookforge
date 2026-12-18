@@ -2,7 +2,7 @@
 
 Every product that shows a chapter as a poster (the book site's study page, DocForge's
 ``infographic`` type) reads the same data from ``study.json`` and draws it with DesignForge's
-poster component (``designforge.poster/1``, ``DF-DEC-010``). Five models:
+poster component (``designforge.poster/1``, ``DF-DEC-012``). Five models:
 
 - ``road`` (the default): the chapter's numbered sections in reading order (up to eight), each
   with the first sentence of its section and the question of its Decision & Trade-off callout.
