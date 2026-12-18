@@ -3,6 +3,15 @@
 Books pin exact toolkit and profile versions. Upgrades are deliberate changes reviewed like any
 other contribution; nothing upgrades automatically.
 
+## Example: HandbookForge 0.36.0 to 0.39.0 (template 1.27.0)
+
+Run `handbookforge upgrade --to v0.39.0` (template `1.27.0`), then apply the 0.38.0 step below (EPUB
+edition, study pages). 0.39.0 removes `browse/`, which no published edition had. Template `1.27.0`
+also builds the pull-request edition preview in release mode: in `.github/workflows/content.yml`,
+call `build-book` with `--version "$version" --quarto "$(command -v quarto)"
+--require-page-numbers --github-edition "$PREVIEW_DIR/github-edition"` and without `--preview`, as
+`release.yml` does. CoreForge stays `0.19.0`.
+
 ## Example: HandbookForge 0.37.0 to 0.38.0 (EPUB edition, study pages)
 
 1. Pin the release in `requirements.txt` and run `make check`.
