@@ -6,9 +6,15 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- Posters (`HF-DEC-014`, DesignForge `DF-DEC-012`): the study data gives each chapter `posters` in up to five models, `road` (default), `cycle` and `compare` from the callouts, `timeline` and `levels` from facts the book writes in `study.yaml` under `posters`, checked word for word against the cited section. `handbookforge.poster.poster_manifest` turns one into a `designforge.poster/1` manifest linked to the product's copy of the book.
+- Each section of the study data carries `text`, its opening paragraphs as written; `handbookforge.study.section_previews` gives the viewer's section previews (`DF-DEC-011`).
+
 ### Changed
 
 - Template `1.28.0` pins HandbookForge `v0.41.0` (`1dbde8b`; `book.yaml` toolkit `0.41.0`) with CoreForge `v0.23.0` workflows, so a book created from it matches the CoreForge registry (`coreforge stack-audit`) and opens its phone menu on the right.
+- The study page shows the chapter's default poster, with the other models a tab away, instead of the DiagramForge infographic figures; its flashcards and quiz open the cited sections in a preview, and the References links to the chapter's sections do too.
 
 ## [0.41.0] - 2026-12-18
 

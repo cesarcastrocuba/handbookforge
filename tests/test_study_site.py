@@ -112,7 +112,8 @@ class StudySiteTest(unittest.TestCase):
                 '<p><em>Developed as a case:</em> <a href="https://example.github.io/cases/one/">Case one</a>.</p>'
                 '</main>', encoding="utf-8")
             links = related(out, DATA, DATA["chapters"][0])
-            self.assertEqual(links["sections"], [{"title": "1.1 Alpha", "href": "../manuscript/chapters/ch01-basics.html#sec-alpha"}])
+            self.assertEqual(links["sections"], [{"title": "1.1 Alpha", "href": "../manuscript/chapters/ch01-basics.html#sec-alpha",
+                                              "section": "1.1"}])
             self.assertEqual(links["chapters"], [{"title": "2. Empty", "href": "../manuscript/chapters/ch02-empty.html#sec-empty",
                                                   "count": 2}])
             self.assertEqual(links["books"][0]["title"], "Other Handbook, Section 3.1")
@@ -167,33 +168,54 @@ class NodeReferenceTest(unittest.TestCase):
             self.assertEqual(refs[""][0]["title"], "1.1 Alpha")
 
 
-class InfographicPageTest(unittest.TestCase):
-    def test_study_page_draws_the_infographic_with_links_and_notes(self) -> None:
-        from handbookforge.infographic import add_infographics
+class PosterPageTest(unittest.TestCase):
+    def _data(self) -> dict:
+        from handbookforge.poster import add_posters
 
         data = json.loads(json.dumps(DATA))
         chapter = data["chapters"][0]
         chapter["sections"] = [
-            {"section": "1.1", "title": "Alpha", "id": "sec-alpha", "level": 2, "summary": "Alpha comes first."},
+            {"section": "1.1", "title": "Alpha", "id": "sec-alpha", "level": 2, "summary": "Alpha comes first.",
+             "text": ["**Lead.** Alpha comes first. Then more."]},
+            {"section": "1.1.1", "title": "Alpha one", "level": 3, "text": ["The *first* part."]},
             {"section": "1.2", "title": "Beta", "id": "sec-beta", "level": 2},
         ]
         chapter["key_takeaway"] = "Start small; test often; then grow."
         chapter["decisions"] = [{"question": "Choose a store.", "where": {"section": "1.2", "title": "Beta", "id": "sec-beta"},
                                  "options": [{"option": "Files", "choose_when": "Few"}, {"option": "DB", "choose_when": "Many"}]}]
-        add_infographics(data)
+        return add_posters(data)
+
+    def test_study_page_shows_the_default_poster_and_the_others_a_tab_away(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
-            write_study_site(out, data, [])
+            write_study_site(out, self._data(), [])
             page = (out / "study/ch01-basics.html").read_text(encoding="utf-8")
+            css = (out / "study/assets/viewer.css").read_text(encoding="utf-8")
         self.assertIn('<h2 id="infographic">Infographic</h2>', page)
+        self.assertIn('<div role="tabpanel" id="poster-road" aria-labelledby="poster-tab-road"><section class="site-poster site-poster-model-road"', page)
+        self.assertIn('<div role="tabpanel" id="poster-cycle" aria-labelledby="poster-tab-cycle" hidden>', page)
+        self.assertIn('aria-controls="poster-compare" aria-selected="false" tabindex="-1">The choice</button>', page)
         self.assertIn('href="../manuscript/chapters/ch01-basics.html#sec-alpha"', page)
-        self.assertIn('data-note="Alpha comes first."', page)
-        self.assertIn("handbook-study-refs-data", page)
-        self.assertIn("<figcaption>Key takeaway</figcaption>", page)
-        # The decisions are a list of linked questions, not comparison tables.
-        self.assertIn('<a href="../manuscript/chapters/ch01-basics.html#sec-beta">Choose a store.</a>', page)
-        self.assertNotIn('data-diagram-type="compare"', page)
-        self.assertNotIn("Choose when", page)
+        # The road's stop quotes its section, without the bold lead.
+        self.assertIn("Alpha comes first.", page)
+        self.assertIn(".site-poster-road", css)
+
+    def test_viewers_carry_the_cited_sections_for_the_preview(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            write_study_site(out, self._data(), [])
+            page = (out / "study/ch01-basics.html").read_text(encoding="utf-8")
+        start = page.index('<script type="application/json">') + len('<script type="application/json">')
+        manifest = json.loads(page[start:page.index("</script>", start)])
+        self.assertEqual(manifest["book"], {"title": "Sample Handbook", "edition": "1.2.0"})
+        alpha = manifest["sections"]["1.1"]
+        self.assertEqual(alpha["trail"], "Chapter 1: Basics")
+        self.assertEqual(alpha["subsections"], ["1.1.1 Alpha one"])
+        self.assertEqual(alpha["href"], "../manuscript/chapters/ch01-basics.html#sec-alpha")
+        self.assertNotIn("1.2", manifest["sections"])  # no text, no preview
+        links = manifest["related"][0]["links"]
+        self.assertEqual(links[0]["section"], "1.1")
+        self.assertNotIn("section", links[1])
 
 
 def read_products_from(text: str, root: Path) -> list:
