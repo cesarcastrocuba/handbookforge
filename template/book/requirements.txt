@@ -1,4 +1,4 @@
 # Pinned shared toolkit. Direct VCS install from the public HandbookForge repository.
 # No parent checkout, no editable install, no copied toolkit code or schemas.
-# HandbookForge v0.39.0 (a1177a5). Replace the full SHA with the reviewed HandbookForge commit when this template is copied.
-handbookforge @ git+https://github.com/cesarcastrocuba/handbookforge.git@a1177a5bbdf93b020596a73df005917c7c2abf6f
+# HandbookForge v0.42.0 (0281219). Replace the full SHA with the reviewed HandbookForge commit when this template is copied.
+handbookforge @ git+https://github.com/cesarcastrocuba/handbookforge.git@0281219bf0e56a69596f2586af5b14b78f479ff4

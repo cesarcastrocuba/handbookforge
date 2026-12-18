@@ -15,6 +15,7 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- Template `1.28.0` pins HandbookForge `v0.42.0` (`0281219`; `book.yaml` toolkit `0.42.0`) with CoreForge `v0.23.0` workflows, so a book created from it matches the CoreForge registry (`coreforge stack-audit`) and opens its phone menu on the right.
 - The study page shows the chapter's default poster, with the other models a tab away, instead of the DiagramForge infographic figures; its flashcards and quiz open the cited sections in a preview, and the References links to the chapter's sections do too.
 - DesignForge `0.14.0` (`84a4e68`): posters and viewer section previews.
 
