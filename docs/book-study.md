@@ -82,8 +82,57 @@ book site and DocForge's `infographic` type draw the same ones:
   as the note, the consequences.
 
 Items carry `where` instead of a link; each product links them to its own copy of the book
-(`with_links`). Pyramids, timelines and key figures need facts the study data does not hold as
-structure, so an author adds those by hand.
+(`with_links`).
+
+## Posters
+
+Each chapter also carries `posters` (`HF-DEC-014`): the chapter on one page, in up to five models
+drawn by DesignForge's poster component (`designforge.poster/1`, `DF-DEC-010`), and the model a
+product shows by default (`default`, `road` unless the book says otherwise). The book site's study
+page and DocForge's `infographic` type read the same posters (`handbookforge.poster`):
+
+- `road` (the default): the numbered sections in reading order (up to eight), each with the first
+  sentence of its opening paragraph (a bold lead such as **Context and constraints.** is skipped)
+  and the question of the Decision & Trade-off callout inside it.
+- `cycle`: the Key Takeaway split at its semicolons (three to eight clauses); when the chapter has
+  as many decisions as clauses, each clause carries its section and decision.
+- `compare`: the first Decision & Trade-off table with two to four options, each column labelled
+  with the table's own headings (Choose when, Consequences, Main drawback...), and the chapter's
+  other decisions below with their options.
+- `timeline` and `levels`: facts the callouts do not hold as structure (moments, levels). The book
+  writes them once in `study.yaml`:
+
+```yaml
+posters:
+  6:                       # chapter number
+    default: road          # the model products show first (optional)
+    compare: {decision: "6.2.5"}   # which decision the compare poster shows (optional)
+    timeline:
+      section: "6.6"       # every fact below is checked against this section and its subsections
+      title: Consolidating Three Workforce Directories
+      axis: {start: 0, end: 24, step: 3, prefix: M, limit: {at: 24, label: 24-month integration programme}}
+      items:
+        - {at: 9, tag: By month 9, label: Two-way trusts removed, text: "Both two-way trusts were removed by month 9"}
+      figures:
+        - {value: "16,500 → 13,900", label: Workforce identities}
+      callout: {label: Failure scenario, text: "a leaver test found that ..."}
+    levels:
+      section: "6.2.2"
+      items:               # top level first
+        - {short: AAL3, label: Phishing-resistant and hardware-bound, text: "multi-factor authentication with ..."}
+```
+
+Every `text` (of an item, a figure or the callout) must appear word for word in the cited section,
+and every number in a heading, a tag, a figure or the limit label must appear in it too. Reading
+the study data (`handbookforge study`, every web build) refuses a poster that breaks either rule or
+DesignForge's poster schema, naming each problem, so a poster quotes the book and invents nothing.
+Headings (`label`, `tag`, `short`) may be the author's own short words.
+
+Each section of the study data also carries `text`: its opening paragraphs as the book writes them
+(bold and italics kept, links reduced to their text), whole paragraphs up to about 220 words. The
+study page's viewers use it for the section preview (`DF-DEC-011`): *Read 6.2.2* and the References
+links to the chapter's sections open the section's text beside the cards or the quiz, with the
+book's name and edition and an *Open in the book* button.
 
 ## Study pages and the study index
 
@@ -121,8 +170,9 @@ node shows its summary (the first sentence of the section, word for word; the Ke
 chapter node) in a panel on the right; selecting it again opens the section. Under the summary, a
 References block lists the node's anchored subsections and what the book cites inside that section
 (other chapters, other handbooks, worked cases), each tagged; the chapter node lists the chapter's
-sections. Below the mind map, the chapter's infographic figures are drawn the same way, with the
-same panel: each step or option shows its note and references and links to its section.
+sections. Below the mind map, the chapter's default poster is drawn on the page, and the other
+models of the chapter are a tab away (The road, The cycle, The choice, The timeline, The levels);
+every stop, option and moment links to its section.
 The same groups go into both viewers' manifests (`related`), so the flashcards and the quiz show a
 References button (bookmarks icon, key `R`) that opens them in a panel.
 

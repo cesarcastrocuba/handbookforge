@@ -1,4 +1,4 @@
-"""Study data of a book: what flashcards, quizzes, reports and infographics are made from (``HF-DEC-010``).
+"""Study data of a book: what flashcards, quizzes, reports, infographics and posters are made from (``HF-DEC-010``).
 
 Every standard chapter carries the same callouts: "When to Use This Chapter", "Key Takeaway",
 "Common Pitfall", "Decision & Trade-off" and a "Review Checklist", and every book has a glossary
@@ -160,6 +160,56 @@ def _summary(lines: Sequence[str], start: int, fences: frozenset[int], callout_l
     return sentence
 
 
+TEXT_WORDS = 220
+
+
+def _marked(text: str) -> str:
+    """Inline Markdown reduced to the marks a preview keeps: **bold** and *italic*; links keep their text."""
+
+    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"\[\^[^\]]+\]", "", text)
+    text = re.sub(r"\s?\[-?@[^\]]+\]", "", text)
+    text = re.sub(r"\{[^}]*\}", "", text)
+    text = re.sub(r"`([^`]+)`", r"\1", text)
+    text = re.sub(r"__(?=\S)(.+?)(?<=\S)__", r"**\1**", text)
+    text = re.sub(r"(?<![\w*])_(?=\S)(.+?)(?<=\S)_(?!\w)", r"*\1*", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _section_text(lines: Sequence[str], start: int, fences: frozenset[int], callout_lines: set[int]) -> list[str]:
+    """The opening prose paragraphs under the heading on line ``start``, as the book writes them.
+
+    Paragraphs stop at the next heading; lists, tables, figures and callouts are skipped. Whole
+    paragraphs are kept until about ``TEXT_WORDS`` words, so a preview quotes and never cuts.
+    """
+
+    paragraphs: list[str] = []
+    current: list[str] = []
+    words = 0
+
+    def close() -> bool:
+        nonlocal current, words
+        if current:
+            text = _marked(" ".join(line.strip() for line in current))
+            current = []
+            if text:
+                paragraphs.append(text)
+                words += len(text.split())
+        return words >= TEXT_WORDS
+
+    for number in range(start + 1, len(lines) + 1):
+        line = lines[number - 1]
+        if number in fences or number in callout_lines or not line.strip() or _NOT_PROSE.match(line):
+            if line.lstrip().startswith("#") and number not in fences and number not in callout_lines:
+                break
+            if close():
+                return paragraphs
+            continue
+        current.append(line)
+    close()
+    return paragraphs
+
+
 def _where(line: int, sections: Sequence[_Section]) -> dict[str, str] | None:
     """The section a line belongs to: the closest numbered heading above it."""
 
@@ -206,6 +256,7 @@ def read_chapter(path: Path, relative: str) -> dict[str, Any] | None:
                 **({"id": s.anchor} if s.anchor else {}),
                 "level": len(s.number.split(".")),
                 **({"summary": summary} if (summary := _summary(lines, s.line, manuscript.fence_lines, callout_lines)) else {}),
+                **({"text": text} if (text := _section_text(lines, s.line, manuscript.fence_lines, callout_lines)) else {}),
             }
             for s in sections
         ],
@@ -278,11 +329,13 @@ def _reading_order(root: Path) -> tuple[Path, dict[str, Any]]:
 def study_data(root: Path, *, edition: str | None = None, seed: int = 1) -> dict[str, Any]:
     """The study data of the book at ``root``, with each chapter's cards, questions and infographic."""
     from .infographic import add_infographics
+    from .poster import PosterError, add_posters, read_authored
     from .practice import add_practice
 
     manuscript_root, read = _reading_order(root)
     descriptor, order = read["descriptor"], read["order"]
     chapters = []
+    sources: dict[int, Path] = {}
     for relative in order.get("chapters") or []:
         path = manuscript_root / str(relative)
         if not path.is_file():
@@ -290,6 +343,7 @@ def study_data(root: Path, *, edition: str | None = None, seed: int = 1) -> dict
         chapter = read_chapter(path, f"{manuscript_root.name}/{relative}")
         if chapter is not None:
             chapters.append(chapter)
+            sources[chapter["number"]] = path
     glossary_files = [manuscript_root / str(r) for r in (order.get("appendices") or []) + (order.get("back") or [])]
     terms = read_glossary([path for path in glossary_files if path.is_file()])
     for chapter in chapters:
@@ -314,7 +368,12 @@ def study_data(root: Path, *, edition: str | None = None, seed: int = 1) -> dict
         "chapters": chapters,
         "glossary": [{key: term[key] for key in ("term", "meaning", "sections")} for term in terms],
     }
-    return add_infographics(add_practice(data, seed=seed))
+    data = add_infographics(add_practice(data, seed=seed))
+    try:
+        authored = read_authored(root, data, sources)
+    except PosterError as error:
+        raise StudyError(str(error)) from error
+    return add_posters(data, authored)
 
 
 def study_problems(data: dict[str, Any]) -> list[str]:
@@ -346,3 +405,38 @@ def write_study(data: dict[str, Any], output: Path) -> Path:
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return output
+
+
+_CHAPTER_WORD = {"en": "Chapter", "es": "Capítulo"}
+
+
+def section_previews(data: dict[str, Any], chapter: dict[str, Any], keys: Sequence[str],
+                     link: Any) -> dict[str, dict[str, Any]]:
+    """The viewer's section previews (``designforge.viewer/1`` ``sections``) for the section numbers
+    ``keys``: each section's title, where it sits, its opening paragraphs and subsections, and its
+    address from ``link(where)``. Sections without text are left out."""
+
+    language = str(data.get("language", "en"))
+    word = _CHAPTER_WORD["es"] if language.lower().startswith("es") else _CHAPTER_WORD["en"]
+    sections = {str(s.get("section")): s for s in chapter.get("sections", [])}
+    head = f"{word} {chapter.get('number')}: {chapter.get('title', '')}"
+    out: dict[str, dict[str, Any]] = {}
+    for key in dict.fromkeys(str(k) for k in keys):
+        section = sections.get(key)
+        if not section or not section.get("text"):
+            continue
+        parent = sections.get(key.rsplit(".", 1)[0]) if key.count(".") > 1 else None
+        trail = f"{head} › {parent['section']} {parent.get('title', '')}" if parent else head
+        children = [f"{s['section']} {s.get('title', '')}" for number, s in sections.items()
+                    if number.rsplit(".", 1)[0] == key and number != key]
+        where = {"section": key, "title": section.get("title", "")}
+        if section.get("id"):
+            where["id"] = section["id"]
+        entry: dict[str, Any] = {"title": section.get("title", ""), "trail": trail,
+                                 "text": list(section["text"]), "subsections": children}
+        href = link(where)
+        if href:
+            entry["href"] = href
+        out[key] = entry
+    return out
+
