@@ -1838,8 +1838,11 @@ class QuartoPortalTests(unittest.TestCase):
                             page.wait_for_timeout(400)
                             box = drawer.bounding_box()
                             self.assertIsNotNone(box)
-                            self.assertEqual(box['x'], 0)
+                            # The drawer opens on the right, under the menu (DesignForge DF-DEC-010).
+                            right = page.evaluate('document.documentElement.clientWidth')
                             self.assertGreater(box['width'], 0)
+                            self.assertGreater(box['x'], 0)
+                            self.assertAlmostEqual(box['x'] + box['width'], right, delta=1)
                             drawer.locator('a').first.focus()
                             self.assertTrue(page.evaluate(inside))
                             page.keyboard.press('Escape')
