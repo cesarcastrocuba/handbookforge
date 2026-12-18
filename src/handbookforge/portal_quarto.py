@@ -133,15 +133,17 @@ def apply_site_chrome(site: Path, kind: str = 'library') -> None:
     design-only preview is left as Quarto renders it.
     """
     from .portal import FORGE_URL, HUB_URL
+    # The drawer repeats the desktop bar (HF-DEC-013, DesignForge DF-DEC-010): its own links, then
+    # the Forges menu; Project's pages live on GitHub, so the drawer links the releases.
     if kind == 'forge':
-        links = [('HandbookForge', 'index.html'), ('Library', SITE_URL),
-                 ('Design contract', 'design.html'), site_chrome.PLATFORM_LINK,
-                 ('HandbookForge on GitHub', FORGE_URL)]
-        brand, base = 'HandbookForge', ''
+        links = [('Get started', GET_STARTED + '.html'), ('Design contract', 'design.html'),
+                 ('Examples', 'examples.html'), ('Library', SITE_URL),
+                 ('Releases', FORGE_URL.rstrip('/') + '/releases'), ('Source', FORGE_URL)]
+        brand, base, family = 'HandbookForge', '', FORGE_SITE_URL
     else:
-        links = [('Library', 'index.html'), ('HandbookForge', FORGE_SITE_URL),
-                 site_chrome.PLATFORM_LINK, ('Handbook Hub on GitHub', HUB_URL)]
-        brand, base = 'Handbook Hub', FORGE_SITE_URL
+        links = [('Get started', FORGE_SITE_URL + GET_STARTED + '.html'), ('Library', 'index.html#library'),
+                 ('Releases', HUB_URL.rstrip('/') + '/releases'), ('Source', HUB_URL)]
+        brand, base, family = 'Handbook Hub', FORGE_SITE_URL, SITE_URL
     guides = {slug for slug, _title in GUIDE_ORDER} if kind == 'forge' else set()
     for path in sorted(site.glob('*.html')):
         name = path.stem
@@ -162,7 +164,7 @@ def apply_site_chrome(site: Path, kind: str = 'library') -> None:
             continue
         changed = site_chrome.apply_portal_chrome(
             html, current=None if name == 'index' else name, groups=GUIDE_GROUPS,
-            order=GUIDE_ORDER, site=links, brand=brand, base=base)
+            order=GUIDE_ORDER, site=links, brand=brand, base=base, family=family)
         if changed != html:
             path.write_text(changed, encoding='utf-8')
 
