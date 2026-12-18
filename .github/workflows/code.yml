@@ -19,7 +19,7 @@ jobs:
   code:
     permissions:
       contents: read
-    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-code.yml@58a448fc82b20e1655efd808a16e057274126368 # v0.21.0
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-code.yml@9d8ca7679ff2edf2a5784c87643c46ed81dece78 # v0.23.0
     with:
       enforce: true
       install: python -m pip install -r requirements-dev.txt
