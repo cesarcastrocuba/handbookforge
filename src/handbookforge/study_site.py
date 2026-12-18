@@ -38,8 +38,9 @@ LABELS = {
            "mapHint": "Point at a node to read its summary; select it again to open the section.",
            "readSection": "Read the section", "noteRefs": "References", "tags": {"sections": "Section", "subsections": "Subsection",
                                                  "chapters": "Chapter", "books": "Other book", "cases": "Case"},
-           "infographicHint": "Point at a box to read its note; select it again to open the section.",
            "decisions": "Decisions this chapter frames",
+           "models": {"road": "The road", "cycle": "The cycle", "compare": "The choice",
+                      "timeline": "The timeline", "levels": "The levels"},
            "kinds": {
                "terms": "Term", "pitfalls": "Pitfall", "decisions": "Decision"}},
     "es": {"cards": "Tarjetas", "quiz": "Cuestionario", "deck": "Presentación", "mindmap": "Mapa mental",
@@ -50,8 +51,9 @@ LABELS = {
            "mapHint": "Señala un nodo para leer su resumen; vuelve a pulsarlo para abrir la sección.",
            "readSection": "Leer la sección", "noteRefs": "Referencias", "tags": {"sections": "Sección", "subsections": "Subsección",
                                                   "chapters": "Capítulo", "books": "Otro libro", "cases": "Caso"},
-           "infographicHint": "Señala una caja para leer su nota; vuelve a pulsarla para abrir la sección.",
            "decisions": "Decisiones que plantea el capítulo",
+           "models": {"road": "El camino", "cycle": "El ciclo", "compare": "La elección",
+                      "timeline": "La línea de tiempo", "levels": "Los niveles"},
            "kinds": {
                "terms": "Término", "pitfalls": "Error común", "decisions": "Decisión"}},
 }
@@ -280,7 +282,7 @@ def related(output: Path, data: dict[str, Any], chapter: dict[str, Any]) -> dict
 
     own = chapter_page(chapter)
     sections = [{"title": f"{s.get('section')} {s.get('title', '')}".strip(),
-                 "href": _section_href(chapter, s)}
+                 "href": _section_href(chapter, s), "section": str(s.get("section"))}
                 for s in chapter.get("sections", []) if s.get("level") == 2 and s.get("id")]
     result: dict[str, Any] = {"sections": sections, "chapters": [], "books": [], "cases": [], "by_section": {}}
     by_section: dict[str, list[dict[str, Any]]] = result["by_section"]
@@ -469,53 +471,61 @@ def _map_html(words: dict[str, Any], svg: str | None, refs: dict[str, list[dict[
             f'<div class="handbook-study-map"><figure>{svg}</figure>{_panel(words, refs or {})}</div>')
 
 
-def chapter_infographic(chapter: dict[str, Any]) -> list[str]:
-    """The chapter's infographic figures from the study data, as SVG drawn by DiagramForge.
-
-    Each item links to its section on this site (the chapter for an item without a section)."""
-
-    from diagramforge.layout import build_scene
-    from diagramforge.model import DiagramError, parse_diagram
-    from diagramforge.svg import scene_to_svg
-
-    from .infographic import with_links
-
-    def link(where: dict[str, Any] | None) -> str:
-        return _section_href(chapter, where)
-
-    out = []
-    # The page shows the chapter as a one-screen poster: steps and takeaway as figures, the
-    # decisions as a list of questions (owner review 2026-12-17: clear before complete).
-    for figure in [f for f in chapter.get("infographic") or [] if f.get("type") != "compare"]:
-        payload = with_links(figure, link)
-        try:
-            diagram = parse_diagram(yaml.safe_dump(payload, sort_keys=False, allow_unicode=True))
-        except DiagramError:
-            continue
-        out.append(scene_to_svg(build_scene(diagram, caption=False)))
-    return out
+POSTER_SCRIPT = """\
+(function () {
+  document.querySelectorAll(".handbook-study-posters").forEach(function (box) {
+    var tabs = box.querySelectorAll("[role=tab]");
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        tabs.forEach(function (t) {
+          var on = t === tab;
+          t.setAttribute("aria-selected", on ? "true" : "false");
+          t.tabIndex = on ? 0 : -1;
+          document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+        });
+      });
+      tab.addEventListener("keydown", function (event) {
+        var list = Array.prototype.slice.call(tabs), i = list.indexOf(tab);
+        var next = event.key === "ArrowRight" ? list[(i + 1) % list.length] : event.key === "ArrowLeft" ? list[(i - 1 + list.length) % list.length] : null;
+        if (next) { next.click(); next.focus(); event.preventDefault(); }
+      });
+    });
+  });
+})();
+"""
 
 
-def _infographic_html(words: dict[str, Any], chapter: dict[str, Any], svgs: list[str],
-                      refs: dict[str, list[dict[str, str]]]) -> str:
-    if not svgs:
+def _poster_html(words: dict[str, Any], data: dict[str, Any], chapter: dict[str, Any]) -> str:
+    """The chapter's posters (``designforge.poster/1``), the default one shown, the others a tab away."""
+
+    from designforge import poster
+
+    from .poster import MODELS, poster_manifest
+
+    posters = chapter.get("posters") or {}
+    models = [m for m in MODELS if m in (posters.get("models") or {})]
+    if not models:
         return ""
-    titles = [str(f.get("title", "")) for f in chapter.get("infographic") or [] if f.get("type") != "compare"]
-    figures = "".join(
-        f'<figure>{svg}' + (f"<figcaption>{escape(caption)}</figcaption>" if caption else "") + "</figure>"
-        for svg, caption in zip(svgs, titles + [""] * (len(svgs) - len(titles)), strict=False))
-    decisions = [d for d in chapter.get("decisions", []) if d.get("question")]
-    if decisions:
-        rows = "".join(
-            f'<li><a href="{escape(_section_href(chapter, d.get("where")))}">{escape(d["question"])}</a>'
-            + (f'<span>{escape(str((d.get("where") or {}).get("section", "")))}</span>' if d.get("where") else "")
-            + "</li>" for d in decisions)
-        figures += (f'<section class="handbook-study-group handbook-study-decisions"><h3>{escape(words["decisions"])}</h3>'
-                    f"<ul>{rows}</ul></section>")
+    default = posters.get("default") if posters.get("default") in models else models[0]
+    ordered = [default] + [m for m in models if m != default]
+    tabs, panels = [], []
+    for model in ordered:
+        manifest = poster_manifest(data, chapter, model, lambda where: _section_href(chapter, where))
+        if manifest is None or poster.manifest_problems(manifest):
+            continue
+        on = model == default
+        tabs.append(f'<button type="button" role="tab" id="poster-tab-{model}" aria-controls="poster-{model}" '
+                    f'aria-selected="{"true" if on else "false"}" tabindex="{0 if on else -1}">'
+                    f'{escape(words["models"][model])}</button>')
+        panels.append(f'<div role="tabpanel" id="poster-{model}" aria-labelledby="poster-tab-{model}"'
+                      f'{"" if on else " hidden"}>{poster.poster_markup(manifest)}</div>')
+    if not panels:
+        return ""
+    tablist = (f'<div class="handbook-study-poster-tabs" role="tablist" aria-label="{escape(words["infographic"])}">'
+               f'{"".join(tabs)}</div>') if len(tabs) > 1 else ""
     return (f'<h2 id="infographic">{escape(words["infographic"])}</h2>'
-            f'<p class="handbook-study-hint">{escape(words["infographicHint"])}</p>'
-            f'<div class="handbook-study-map handbook-study-infographic"><div class="handbook-study-figures">{figures}</div>'
-            f"{_panel(words, refs)}</div>")
+            f'<div class="handbook-study-posters">{tablist}{"".join(panels)}</div>'
+            f"<script>{POSTER_SCRIPT}</script>")
 
 
 def related_groups(words: dict[str, Any], links: dict[str, list[dict[str, Any]]],
@@ -528,7 +538,8 @@ def related_groups(words: dict[str, Any], links: dict[str, list[dict[str, Any]]]
             {"title": p["title"], "href": p["url"], "meta": words[p["kind"]]} for p in products]})
     if links["sections"]:
         groups.append({"title": words["sections"], "links": [
-            {"title": s["title"], "href": s["href"]} for s in links["sections"]]})
+            {"title": s["title"], "href": s["href"], **({"section": s["section"]} if s.get("section") else {})}
+            for s in links["sections"]]})
     if links["chapters"]:
         groups.append({"title": words["chapters"], "links": [
             {"title": c["title"], "href": c["href"], "meta": f"{c['count']} {words['refs']}"}
@@ -578,25 +589,52 @@ def _page(data: dict[str, Any], chapter: dict[str, Any], manifests: dict[str, di
     extra = [p for p in products if chapter.get("number") in p.get("chapters", []) or not p.get("chapters")]
     empty: dict[str, Any] = {"sections": [], "chapters": [], "books": [], "cases": [], "by_section": {}}
     groups = related_groups(words, links or empty, extra)
+    previews = _previews(data, chapter, manifests, groups)
+    for group in groups:
+        for link in group["links"]:
+            if link.get("section") not in previews:
+                link.pop("section", None)
     for mode, hash_name in (("cards", "card"), ("quiz", "question")):
         if mode in manifests and groups:
             manifests[mode] = {**manifests[mode], "related": groups}
+        if mode in manifests and previews:
+            manifests[mode] = {**manifests[mode], "book": _book(data), "sections": previews}
         if mode in manifests:
             parts.append(f'<h2 id="{mode}">{escape(words[mode])}</h2>')
             parts.append(viewer.viewer_markup(manifests[mode], hash_name=hash_name))
     refs = node_references(chapter, links or empty)
-    infographic = _infographic_html(words, chapter, chapter_infographic(chapter), refs)
     parts.append(_map_html(words, mindmap, refs))
-    parts.append(infographic)
-    if mindmap or infographic:
+    if mindmap:
         parts.append(f"<script>{MAP_SCRIPT}</script>")
+    parts.append(_poster_html(words, data, chapter))
     parts.append(_related_html(words, groups))
     parts.append("</main></body></html>\n")
     return "\n".join(parts)
 
 
+def _book(data: dict[str, Any]) -> dict[str, str]:
+    book = data.get("book") or {}
+    out = {"title": str(book.get("title") or "")}
+    if book.get("edition"):
+        out["edition"] = str(book["edition"])
+    return out
+
+
+def _previews(data: dict[str, Any], chapter: dict[str, Any], manifests: dict[str, dict[str, Any]],
+              groups: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """The section previews the page's viewers open: every section an item cites or a link names."""
+
+    from .study import section_previews
+
+    if not (data.get("book") or {}).get("title"):
+        return {}
+    keys = [str(item["cite"]) for m in manifests.values() for item in m.get("items", []) if item.get("cite")]
+    keys += [str(link["section"]) for g in groups for link in g["links"] if link.get("section")]
+    return section_previews(data, chapter, keys, lambda where: _section_href(chapter, where))
+
+
 def _write_assets(out: Path) -> None:
-    from designforge import design, viewer
+    from designforge import design, poster, viewer
     from designforge.themes import load_theme, use_theme
 
     assets = out / STUDY_DIR / "assets"
@@ -607,7 +645,7 @@ def _write_assets(out: Path) -> None:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(blob)
         (assets / "viewer.css").write_text(
-            viewer.page_css() + "\n" + STUDY_CSS, encoding="utf-8")
+            viewer.page_css() + "\n" + poster.poster_css() + "\n" + STUDY_CSS, encoding="utf-8")
     (assets / "viewer.js").write_text(viewer.viewer_js(), encoding="utf-8")
 
 
@@ -639,10 +677,12 @@ STUDY_CSS = """\
 .handbook-study-refs ul{list-style:none;margin:0;padding:0}
 .handbook-study-refs li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:0.86rem;line-height:1.35}
 .handbook-study-refs li span{color:var(--muted);font-size:0.72rem;white-space:nowrap}
-.handbook-study-figures{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
-.handbook-study-figures figure:first-child{grid-column:1/-1}
-@media (max-width:860px){.handbook-study-figures{grid-template-columns:1fr}}
-.handbook-study-figures figure figcaption{margin-top:0.5rem;color:var(--muted);font-size:0.85rem}
+.handbook-study-poster-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.handbook-study-poster-tabs button{min-height:2.25rem;padding:0.3rem 0.9rem;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);font:600 0.85rem var(--font-sans);cursor:pointer}
+.handbook-study-poster-tabs button[aria-selected=true]{background:var(--accent-solid);border-color:var(--accent-solid);color:var(--on-solid)}
+.handbook-study-poster-tabs button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.handbook-study-posters .site-poster{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:clamp(14px,2.5vw,28px)}
+.handbook-study-posters .site-poster a{color:inherit}
 @media (max-width:860px){.handbook-study-map{grid-template-columns:1fr}.handbook-study-note{position:static}}
 """
 
