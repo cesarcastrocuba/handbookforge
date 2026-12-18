@@ -3,6 +3,14 @@
 Books pin exact toolkit and profile versions. Upgrades are deliberate changes reviewed like any
 other contribution; nothing upgrades automatically.
 
+## Example: HandbookForge 0.39.0 to 0.41.0 (template 1.28.0)
+
+Run `coreforge repin --registry <CoreForge sdlc/repos.json> --repo <book>` (CoreForge `0.23.0`,
+`CF-DEC-016`): it moves `requirements.txt`, `book.yaml` `toolkit` and the CoreForge workflow pins to
+the registry's versions (template `1.28.0`). The manuscript does not change; the web edition opens its
+phone table of contents on the right (DesignForge `0.13.2`, `DF-DEC-010`). A book coming from 0.37.0
+also applies the 0.38.0 step below (`book.epub` in `FORBIDDEN_NAMES`).
+
 ## Example: HandbookForge 0.36.0 to 0.39.0 (template 1.27.0)
 
 Run `handbookforge upgrade --to v0.39.0` (template `1.27.0`), then apply the 0.38.0 step below (EPUB

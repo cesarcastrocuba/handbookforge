@@ -6,6 +6,10 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- Template `1.28.0` pins HandbookForge `v0.41.0` (`1dbde8b`; `book.yaml` toolkit `0.41.0`) with CoreForge `v0.23.0` workflows, so a book created from it matches the CoreForge registry (`coreforge stack-audit`) and opens its phone menu on the right.
+
 ## [0.41.0] - 2026-12-18
 
 ### Changed
