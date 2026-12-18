@@ -6,6 +6,14 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-18
+
+### Changed
+
+- On a phone, the library's and the HandbookForge site's menu sits at the right edge of the phone bar and its drawer slides in from the right, as on the docs sites (DesignForge `0.13.1`, `DF-DEC-010`). Books keep their table of contents on the left.
+- The phone drawer repeats the desktop bar: Get started, the site's own links, Releases and Source, then the Forges menu (every other site of the family); it listed the old header links (Forge Platform, GitHub).
+- CoreForge `v0.23.0` (`9d8ca76`) in the package, the workflows and the template's workflows, and DiagramForge `0.7.0`, so every pin matches the CoreForge registry (`coreforge stack-audit`). The template keeps HandbookForge `v0.39.0` until its next release.
+
 ## [0.40.0] - 2026-12-18
 
 ### Added
