@@ -1,13 +1,14 @@
-# Standard handbook profile, version 1.1.0.
-# Approved by the owner on 2026-11-16 (HUB-DEC-044); 1.1.0 preserves the approved 1.0.0 rules
-# and introduces qualified callout titles, dedicated appendix validation, and unit relaxations
-# for reference handbooks. The profile is the default for new books; alternative
-# profiles and explicit, owner-approved exceptions remain allowed.
+# Standard handbook profile, version 1.2.0.
+# Owner request of 2026-12-21 (HF-DEC-015): 1.2.0 keeps every rule of 1.1.0 (HUB-DEC-044) and
+# adds the chapter review, a numbered section between the worked example and Further Reading with
+# the chapter's key takeaways and its review questions, as traditional handbooks close a chapter.
+# The profile is the default for new books; books on 1.1.0 stay valid until they move.
+# Alternative profiles and explicit, owner-approved exceptions remain allowed.
 # The machine-readable schema ships with the toolkit at
 # tools/src/handbook_toolkit/schemas/profile.schema.json.
 schema_version: "1.0"
 id: standard
-version: "1.1.0"
+version: "1.2.0"
 status: approved
 title: Standard handbook profile
 description: >-
@@ -18,7 +19,8 @@ description: >-
   validation ensures appendices are checked by an appendix rule rather than textbook chapter anatomy.
   Unit relaxations permit block label bodies, multiple closing elements of the same kind, and ignore
   table cells. Figures and tables are expected only when they improve understanding; they are not
-  mandatory. Profiles and exceptions are explicit and versioned.
+  mandatory. Every chapter closes with a chapter review (key takeaways and review questions)
+  before Further Reading. Profiles and exceptions are explicit and versioned.
 
 provenance:
   derived_from: "solutions-architecture-handbook@6a15cc211f65e148afdaa75c71a063a8084d1910 (read-only inspection)"
@@ -51,11 +53,27 @@ chapter:
       kind: checklist-callout
       placement: end-of-worked-example
       required: true
+    - id: chapter-review
+      title: Chapter Review
+      kind: numbered-section
+      placement: before-further-reading
+      required: true
     - id: further-reading
       title: Further Reading
       kind: numbered-section
       placement: last-numbered-section
       required: true
+  # The chapter review holds two subsections (H3), in this order: a bullet list of key takeaways
+  # and a numbered list of review questions that send the reader back to the chapter's sections.
+  review:
+    takeaways:
+      title: Key Takeaways
+      min_items: 3
+      max_items: 8
+    questions:
+      title: Review Questions
+      min_items: 3
+      max_items: 5
 
 section:
   # Diagrams and tables are optional: use them only when they improve the explanation.
@@ -132,6 +150,9 @@ validation:
   rules:
     - id: chapter-skeleton
       description: Required chapter callouts, worked example, review checklist and Further Reading placement.
+      classification: automated
+    - id: chapter-review
+      description: Chapter Review sits between the worked example and Further Reading, with Key Takeaways (bullets) then Review Questions (numbered), each within its item range.
       classification: automated
     - id: section-closing
       description: Example, Common Pitfall and Decision & Trade-off presence, order and actual forms.

@@ -120,7 +120,29 @@ def validate_profile(path: Path, schema: dict[str, Any]) -> CheckResult:
         )
 
     validation = data.get("validation")
-    if data["version"] in ("1.0.0", "1.1.0") and validation is None:
+    review = data["chapter"].get("review")
+    has_review_element = any(element["id"] == "chapter-review" for element in chapter_elements)
+    if review is not None:
+        for name in ("takeaways", "questions"):
+            if review[name]["min_items"] > review[name]["max_items"]:
+                issues.append(
+                    Issue(
+                        f"{label}:chapter.review.{name}",
+                        f"min_items {review[name]['min_items']} exceeds max_items {review[name]['max_items']}",
+                    )
+                )
+        if review["takeaways"]["title"].casefold() == review["questions"]["title"].casefold():
+            issues.append(Issue(f"{label}:chapter.review", "takeaways and questions need different titles"))
+    if has_review_element and review is None:
+        issues.append(
+            Issue(f"{label}:chapter.review", "the chapter-review element needs chapter.review (takeaways and questions)")
+        )
+    if review is not None and not has_review_element:
+        issues.append(
+            Issue(f"{label}:chapter.review", "chapter.review is set but no chapter-review element is declared")
+        )
+
+    if data["version"] in ("1.0.0", "1.1.0", "1.2.0") and validation is None:
         issues.append(
             Issue(f"{label}:validation", f"profile {data['version']} requires rule classifications")
         )

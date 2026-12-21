@@ -15,19 +15,19 @@ from handbookforge.validation import DocumentError
 
 class ProfileResourceTests(unittest.TestCase):
     def test_exact_profile_is_approved_and_freshly_loaded(self):
-        profile = load_profile("standard", "1.1.0")
+        profile = load_profile("standard", "1.2.0")
         self.assertEqual(profile["status"], "approved")
         profile["title"] = "local mutation"
-        self.assertNotEqual(load_profile("standard", "1.1.0")["title"], "local mutation")
+        self.assertNotEqual(load_profile("standard", "1.2.0")["title"], "local mutation")
 
     def test_packaged_snapshot_matches_canonical_approved_profile(self):
         source = support.REPO_ROOT / "profiles/standard/profile.yaml"
-        packaged = support.SRC / "handbookforge/profile_data/standard-1.1.0.yaml"
+        packaged = support.SRC / "handbookforge/profile_data/standard-1.2.0.yaml"
         self.assertEqual(source.read_bytes(), packaged.read_bytes())
-        self.assertEqual(load_profile("standard", "1.1.0"), support.profile_document())
+        self.assertEqual(load_profile("standard", "1.2.0"), support.profile_document())
 
     def test_previous_snapshots_remain_resolvable(self):
-        for version in ("1.0.0", "0.2.0"):
+        for version in ("1.1.0", "1.0.0", "0.2.0"):
             with self.subTest(version=version):
                 profile = load_profile("standard", version)
                 self.assertEqual((profile["version"], profile["status"]), (version, "approved"))

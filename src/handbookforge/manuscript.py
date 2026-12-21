@@ -668,6 +668,108 @@ def _check_section(
     _check_closing(path, manuscript, profile, issues)
 
 
+BULLET_ITEM = re.compile(r"^[-*+]\s+\S")
+NUMBERED_ITEM = re.compile(r"^\d+[.)]\s+\S")
+
+
+def _check_chapter_review(
+    path: str,
+    manuscript: Manuscript,
+    profile: dict[str, Any],
+    elements: dict[str, dict[str, Any]],
+    h2: list[Heading],
+    worked_heading: Heading | None,
+    is_v11: bool,
+    issues: list[Issue],
+) -> None:
+    """The chapter review: an H2 between the worked example and Further Reading (profile 1.2.0).
+
+    It holds two H3 subsections in order, a bullet list of key takeaways and a numbered list of
+    review questions, each with a number of items within the profile's range.
+    """
+
+    title = elements["chapter-review"]["title"]
+    correct = [heading for heading in h2 if _matches_title(heading.title, title)]
+    wrong = _wrong_forms(
+        title,
+        manuscript,
+        "heading",
+        allow_qualified=is_v11,
+        allow_heading_body_label=is_v11,
+        ignore_table_cells=is_v11,
+    )
+    _occurrence_issue(
+        path,
+        issues,
+        f'chapter element "{title}"',
+        f'an H2 section titled "{title}"',
+        [heading.line for heading in correct],
+        wrong,
+    )
+    if len(correct) != 1:
+        return
+    review = correct[0]
+    index = h2.index(review)
+    further_title = elements.get("further-reading", {}).get("title", "")
+    following = h2[index + 1] if index + 1 < len(h2) else None
+    if further_title and (following is None or not _matches_title(following.title, further_title)):
+        issues.append(
+            Issue(f"{path}:{review.line}", f'"{title}" must come directly before {further_title}')
+        )
+    if worked_heading is not None and review.line < worked_heading.line:
+        issues.append(
+            Issue(f"{path}:{review.line}", f'"{title}" must come after the worked-example section')
+        )
+
+    end = following.line if following is not None else manuscript.line_count + 1
+    inside = _slice(manuscript, review.line + 1, end)
+    subsections = [heading for heading in inside.headings if heading.level == 3]
+    rules = profile["chapter"].get("review") or {}
+    found: list[tuple[str, Heading]] = []
+    for name, pattern, form in (
+        ("takeaways", BULLET_ITEM, "bullet"),
+        ("questions", NUMBERED_ITEM, "numbered"),
+    ):
+        rule = rules.get(name)
+        if not rule:
+            continue
+        matches = [heading for heading in subsections if _matches_title(heading.title, rule["title"])]
+        if len(matches) != 1:
+            issues.append(
+                Issue(
+                    f"{path}:{review.line}",
+                    f'"{title}" needs one subsection (H3) titled "{rule["title"]}", found {len(matches)}',
+                )
+            )
+            continue
+        heading = matches[0]
+        found.append((name, heading))
+        stop = min(
+            (other.line for other in inside.headings if other.line > heading.line and other.level <= 3),
+            default=end,
+        )
+        items = [
+            text
+            for line, text in inside.plain_lines
+            if heading.line < line < stop and line not in inside.fence_lines and pattern.match(text)
+        ]
+        count = len(items)
+        if not rule["min_items"] <= count <= rule["max_items"]:
+            issues.append(
+                Issue(
+                    f"{path}:{heading.line}",
+                    f'"{rule["title"]}" needs {rule["min_items"]}–{rule["max_items"]} {form} items, found {count}',
+                )
+            )
+    if len(found) == 2 and found[0][1].line > found[1][1].line:
+        issues.append(
+            Issue(
+                f"{path}:{review.line}",
+                f'"{rules["takeaways"]["title"]}" must come before "{rules["questions"]["title"]}"',
+            )
+        )
+
+
 def _check_chapter(
     path: str,
     manuscript: Manuscript,
@@ -747,14 +849,24 @@ def _check_chapter(
         )
         if len(correct) == 1:
             worked_heading = correct[0]
+            closing_titles = ["Further Reading"]
+            if "chapter-review" in elements:
+                closing_titles.append(elements["chapter-review"]["title"])
             content_sections = [
-                heading for heading in h2 if not _matches_title(heading.title, "Further Reading")
+                heading
+                for heading in h2
+                if not any(_matches_title(heading.title, closing) for closing in closing_titles)
             ]
             if content_sections and content_sections[-1].line != worked_heading.line:
+                before = (
+                    f'{elements["chapter-review"]["title"]} and Further Reading'
+                    if "chapter-review" in elements
+                    else "Further Reading"
+                )
                 issues.append(
                     Issue(
                         f"{path}:{worked_heading.line}",
-                        "worked-example section must be the last section before Further Reading",
+                        f"worked-example section must be the last section before {before}",
                     )
                 )
 
@@ -840,15 +952,22 @@ def _check_chapter(
                 )
             )
 
-    # Apply the section/unit rules to every ordinary content section. Worked Example and
-    # Further Reading are special sections with their own chapter-level rules above.
+    if "chapter-review" in elements:
+        _check_chapter_review(
+            path, manuscript, profile, elements, h2, worked_heading, is_v11, issues
+        )
+
+    # Apply the section/unit rules to every ordinary content section. Worked Example, Chapter
+    # Review and Further Reading are special sections with their own chapter-level rules above.
     worked_title = elements.get("worked-example", {}).get("title", "")
     further_title = elements.get("further-reading", {}).get("title", "")
+    review_title = elements.get("chapter-review", {}).get("title", "")
     content_sections = [
         heading
         for heading in h2
         if not (worked_title and _matches_title(heading.title, worked_title))
         and not (further_title and _matches_title(heading.title, further_title))
+        and not (review_title and _matches_title(heading.title, review_title))
     ]
     for index, section in enumerate(content_sections):
         next_h2 = next(

@@ -81,7 +81,21 @@ The illustrative failure and its correction.
 - Name the excluded scope.
 :::
 
-## 1.3 Further Reading
+## 1.3 Chapter Review
+
+### 1.3.1 Key Takeaways
+
+- A handbook needs an owner.
+- A handbook names what it excludes.
+- Boundaries matter more than tooling.
+
+### 1.3.2 Review Questions
+
+1. Who owns the handbook in Section 1.1?
+2. What does the brief exclude?
+3. How did the failure in Section 1.2 get corrected?
+
+## 1.4 Further Reading
 
 - A checkable source.
 """
@@ -393,12 +407,12 @@ class ChapterTests(unittest.TestCase):
 
     def test_rejects_worked_example_that_is_not_last_content_section(self) -> None:
         text = CHAPTER.replace(
-            "## 1.3 Further Reading",
-            "## 1.3 Another Section\n\nMore prose.\n\n## 1.4 Further Reading",
+            "## 1.3 Chapter Review",
+            "## 1.3 Another Section\n\nMore prose.\n\n## 1.4 Chapter Review",
         )
         result = self.check(text)
         self.assertFalse(result.ok)
-        self.assertTrue(any("last section before Further Reading" in issue.message for issue in result.issues))
+        self.assertTrue(any("last section before Chapter Review" in issue.message for issue in result.issues))
 
     def test_rejects_further_reading_that_is_not_last(self) -> None:
         text = CHAPTER + "\n## 1.4 Appendix\n\nExtra prose.\n"
@@ -496,7 +510,21 @@ Keep appendix numbering consistent with chapters.
 - Appendix checklist.
 :::
 
-## A.3 Further Reading
+## A.3 Chapter Review
+
+### A.3.1 Key Takeaways
+
+- Appendices can be numbered with letters.
+- They keep the standard elements.
+- Their checks pass like a chapter's.
+
+### A.3.2 Review Questions
+
+1. How is Section A.1 numbered?
+2. Which elements close Section A.1?
+3. What does Section A.2 show?
+
+## A.4 Further Reading
 
 - Appendix references.
 """
