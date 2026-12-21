@@ -153,7 +153,21 @@ An illustrative worked example.
 - Check every payload.
 :::
 
-## 1.3 Further Reading
+## 1.3 Chapter Review
+
+### 1.3.1 Key Takeaways
+
+- Structure and identity are separate gates.
+- The source commit names the build.
+- Every payload is checked.
+
+### 1.3.2 Review Questions
+
+1. Why are structure and identity separate gates? (Section 1.1)
+2. What names the build? (Section 1.2)
+3. What does the review checklist check? (Section 1.2)
+
+## 1.4 Further Reading
 
 - A checkable source.
 """
@@ -192,7 +206,7 @@ title: Build Fixture
 status: draft
 profile:
   id: standard
-  version: "1.1.0"
+  version: "1.2.0"
 toolkit: "0.42.0"
 license:
   content: CC-BY-SA-4.0
@@ -1135,7 +1149,8 @@ class CrossReferenceBuildTests(unittest.TestCase):
                     self.assertIn(path, documents)
                     self.assertTrue(any(node.attrs.get("id") == unquote(target.fragment)
                                         for node in documents[path].walk()), (page, link.attrs))
-            self.assertEqual(len(generated), 6)
+            # Six cues in the bodies plus three review-question cues in each chapter.
+            self.assertEqual(len(generated), 12)
             self.assertTrue(any("two.html#custom_destination" in link.attrs["href"] for _, link in generated))
             self.assertFalse(any(link.text() == "1.2" for _, link in generated))
             with zipfile.ZipFile(output / "book.docx") as archive:
@@ -1185,7 +1200,8 @@ class CrossReferenceBuildTests(unittest.TestCase):
             with zipfile.ZipFile(output / "book-html.zip") as archive:
                 second = Document(archive.read("two.html").decode()).root
                 generated = [link for link in second.find("a") if "handbook-xref" in (link.attrs.get("class") or "").split()]
-                self.assertEqual(len(generated), 1)
+                # "Return to Chapter 1" plus the three review-question cues of chapter 2.
+                self.assertEqual(len(generated), 4)
                 self.assertEqual(posixpath.normpath(generated[0].attrs["href"].split("#")[0]), "handbook-source-index.html")
                 self.assertTrue(generated[0].attrs["href"].endswith("#sec_ch_1"))
                 restored = Document(archive.read("handbook-source-index.html").decode()).root

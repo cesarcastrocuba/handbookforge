@@ -92,8 +92,11 @@ jobs:
           tool="$(command -v handbookforge || command -v handbook-toolkit)"
           "$tool" --root . validate-book --full
           "$tool" --root . validate-references book.yaml
+          # Validate with the profile snapshot the template pins: its released toolkit may
+          # predate the canonical profile under review in this change.
+          pin=$(python3 -c 'import yaml; print(yaml.safe_load(open("book.yaml"))["profile"]["version"])')
           "$tool" --root . validate-manuscript manuscript/chapters/01-example.qmd \
-            --mode chapter --profile "$GITHUB_WORKSPACE/profiles/standard/profile.yaml"
+            --mode chapter --profile "$GITHUB_WORKSPACE/src/handbookforge/profile_data/standard-$pin.yaml"
           expected=$(python3 -c 'import yaml; print(yaml.safe_load(open("book.yaml"))["toolkit"])')
           test "$("$tool" version)" = "$(basename "$tool") $expected"
 
