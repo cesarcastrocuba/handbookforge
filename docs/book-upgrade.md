@@ -3,6 +3,21 @@
 Books pin exact toolkit and profile versions. Upgrades are deliberate changes reviewed like any
 other contribution; nothing upgrades automatically.
 
+## Moving a book to standard profile 1.2.0 (chapter review)
+
+Profile `1.2.0` (`HF-DEC-015`) needs a toolkit that carries it. A book moves on its own schedule:
+
+1. Pin that toolkit, set `profile.version: "1.2.0"` in `book.yaml` and run `make check`: every
+   chapter reports `missing chapter element "Chapter Review"`.
+2. In each chapter, insert `## N.k Chapter Review` after the worked example and renumber Further
+   Reading to `N.k+1`. Write `### N.k.1 Key Takeaways` (3–8 bullets) and `### N.k.2 Review
+   Questions` (3–5 numbered questions, each citing the section that answers it), as the
+   [editorial contract](editorial-contract.md#standard-chapter-skeleton) describes.
+3. Search the manuscript, the other books and the case sites for links to the old Further Reading
+   number (`sec_N_k`, `Section N.k`) and update them; Further Reading has no explicit anchor in the
+   standard books, so such links are rare.
+4. Record the change in Document Control and release a minor edition.
+
 ## Example: HandbookForge 0.39.0 to 0.42.0 (template 1.28.0)
 
 Run `coreforge repin --registry <CoreForge sdlc/repos.json> --repo <book>` (CoreForge `0.23.0`,

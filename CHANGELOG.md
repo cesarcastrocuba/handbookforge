@@ -6,6 +6,10 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- Standard profile `1.2.0` (`HF-DEC-015`): every chapter closes with a `Chapter Review` section between the worked example and Further Reading, with `Key Takeaways` (3–8 bullets) and then `Review Questions` (3–5 numbered questions). `validate-manuscript --mode chapter` checks its place, its two subsections, their order and their item counts, and leaves it out of the section and unit rules. Profile `1.1.0` is unchanged and stays resolvable; a book moves by pinning `1.2.0` in `book.yaml`.
+
 ## [0.42.0] - 2026-12-18
 
 ### Added

@@ -9,8 +9,11 @@ The profile is **Approved** (owner decision, 2026-11-06; updated to 1.1.0 under 
 and adds qualified callout titles (`Architecture Review Checklist — Requirements`), dedicated appendix
 validation (single H1, non-empty body, no textbook chapter anatomy required), and unit relaxations
 (block list bodies after labels, multiple closing elements of the same kind, and ignoring table cells
-in the unit scanner). `1.0.0` and `0.2.0` remain resolvable for books that pin them. Alternative
-profiles and explicit, owner-approved exceptions remain allowed.
+in the unit scanner). `1.2.0` (`HF-DEC-015`, 2026-12-21) keeps every `1.1.0` rule and adds the
+chapter review: a numbered section between the worked example and Further Reading with the chapter's
+key takeaways and three to five review questions, as traditional handbooks close a chapter. `1.2.0`
+is the default for new books; `1.1.0`, `1.0.0` and `0.2.0` remain resolvable for books that pin
+them. Alternative profiles and explicit, owner-approved exceptions remain allowed.
 
 ## Why a profile exists
 
@@ -34,7 +37,18 @@ In order:
 4. Numbered sections `N.1 … N.k`.
 5. One worked-example section (the in-practice element).
 6. The `Review Checklist — <topic>` callout, as the last element of the worked example.
-7. `## N.k Further Reading` as the last numbered section.
+7. `## N.k Chapter Review` (profile `1.2.0`), directly before Further Reading, with two
+   subsections in this order:
+   - `### N.k.1 Key Takeaways`: a bullet list of 3–8 points the reader should keep, usually one per
+     numbered section, each a claim the chapter supports rather than a list of its topics.
+   - `### N.k.2 Review Questions`: a numbered list of 3–5 open questions. Each sends the reader back
+     to the section that answers it (`(Section N.M)`), asks for a reason or a choice rather than a
+     definition to recite, and at least one applies the chapter to the worked example.
+8. `## N.k Further Reading` as the last numbered section.
+
+The chapter review restates the chapter; it adds no new material, citation or figure. The opening
+`Key Takeaway` callout gives the chapter's one idea before reading; the closing `Key Takeaways` give
+the points to keep after it.
 
 Callouts use this shape:
 
