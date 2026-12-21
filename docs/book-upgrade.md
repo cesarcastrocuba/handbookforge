@@ -18,6 +18,12 @@ Profile `1.2.0` (`HF-DEC-015`) needs a toolkit that carries it. A book moves on 
    standard books, so such links are rare.
 4. Record the change in Document Control and release a minor edition.
 
+## Example: HandbookForge 0.42.0 to 0.43.0 (template 1.29.0)
+
+Move `requirements.txt` and `book.yaml` `toolkit` to `0.43.0`. Nothing else changes while the book stays
+on standard profile `1.1.0`. To adopt the chapter review, pin profile `1.2.0` and follow
+[Moving a book to standard profile 1.2.0](#moving-a-book-to-standard-profile-120-chapter-review).
+
 ## Example: HandbookForge 0.39.0 to 0.42.0 (template 1.28.0)
 
 Run `coreforge repin --registry <CoreForge sdlc/repos.json> --repo <book>` (CoreForge `0.23.0`,

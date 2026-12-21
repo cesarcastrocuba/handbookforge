@@ -6,6 +6,10 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- Template `1.29.0` pins HandbookForge `v0.43.0` (`7c4510f`; `book.yaml` toolkit `0.43.0`) and standard profile `1.2.0`: its example chapter closes with `1.3 Chapter Review` (Key Takeaways, Review Questions) before `1.4 Further Reading` (`HF-DEC-015`).
+
 ## [0.43.0] - 2026-12-21
 
 ### Added
