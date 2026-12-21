@@ -44,7 +44,7 @@ subtitle: "The stack · the journey · the trust boundaries"
 <li class="stack-tool"><b>handbookforge</b><span class="stack-version">0.43.0</span><span class="stack-what">Validators and release verification.</span></li>
 <li class="stack-tool"><b>jsonschema</b><span class="stack-tag">resolved</span><span class="stack-what">CI resolves 4.26.0 from <code>&gt;=4.10,&lt;5</code>; book, profile and catalog schemas.</span></li>
 <li class="stack-tool"><b>PyYAML</b><span class="stack-tag">resolved</span><span class="stack-what">CI resolves 6.0.4 from <code>&gt;=6.0,&lt;7</code>; descriptor and configuration parsing.</span></li>
-<li class="stack-tool"><b>Standard profile</b><span class="stack-version">1.1.0</span><span class="stack-what">Required editorial elements, labels and placements.</span></li>
+<li class="stack-tool"><b>Standard profile</b><span class="stack-version">1.2.0</span><span class="stack-what">Required editorial elements, labels and placements.</span></li>
 <li class="stack-tool"><b>Playwright</b><span class="stack-version">1.60.0</span><span class="stack-what">Chromium, Firefox and WebKit browser tests.</span></li>
 </ul></article>
 <article class="stack-group"><h3>Publishing</h3>
@@ -57,7 +57,7 @@ subtitle: "The stack · the journey · the trust boundaries"
 </ul></article>
 <article class="stack-group"><h3>Design</h3>
 <ul class="stack-tools">
-<li class="stack-tool"><b>Template</b><span class="stack-version">1.28.0</span><span class="stack-what">The starter repository, workflows and initialize action.</span></li>
+<li class="stack-tool"><b>Template</b><span class="stack-version">1.29.0</span><span class="stack-what">The starter repository, workflows and initialize action.</span></li>
 <li class="stack-tool"><b>Inter</b><span class="stack-version">4.1</span><span class="stack-what">Self-hosted WOFF2 subsets and embedded TTF subsets; SIL OFL 1.1.</span></li>
 <li class="stack-tool"><b>JetBrains Mono</b><span class="stack-tag">OFL</span><span class="stack-what">Monospace text in both themes; SIL OFL 1.1.</span></li>
 <li class="stack-tool"><b>Design tokens</b><span class="stack-tag">shared</span><span class="stack-what">Colour, type and spacing shared by every edition and the portal.</span></li>
