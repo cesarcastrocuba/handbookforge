@@ -156,6 +156,10 @@ def logical_pages(physical: dict[str, int], sections: list[Section], targets: se
     return result
 
 
+# Sized probes allowed while placeholder widths settle (each one is a LibreOffice export).
+WIDTH_PASSES = 3
+
+
 def cache_page_numbers(path: Path, fonts: Path, *, required: bool = False, compresslevel: int | None = 9) -> dict[str, str]:
     """Probe/cache/verify; missing or failed optional tools leave honest title-only caches."""
     with ZipFile(path) as archive:
@@ -189,14 +193,20 @@ def cache_page_numbers(path: Path, fonts: Path, *, required: bool = False, compr
             set_cached_pages(root, placeholders)
             save()
             pages = probe('width-probe')
-            # Width cannot be known before pagination. Stabilize it before the final two passes.
-            if any(len(pages[key]) != len(placeholders[key]) for key in targets):
-                set_cached_pages(root, {key: '8' * len(value) for key, value in pages.items()})
-                save()
-                measured = probe('sized-probe')
-                if any(len(measured[key]) != len(pages[key]) for key in targets):
+            # Width cannot be known before pagination. Stabilize it before the final two passes:
+            # wider placeholders can push an entry across a digit boundary (page 99 to 100), so
+            # widths only grow, and a few sized probes settle them.
+            widths = {key: len(value) for key, value in placeholders.items()}
+            for attempt in range(1, WIDTH_PASSES + 2):
+                grown = {key: max(widths[key], len(pages[key])) for key in targets}
+                if grown == widths:
+                    break
+                if attempt > WIDTH_PASSES:
                     raise ConvergenceError('DOCX page-number placeholder widths did not converge')
-                pages = measured
+                widths = grown
+                set_cached_pages(root, {key: '8' * width for key, width in widths.items()})
+                save()
+                pages = probe(f'sized-probe-{attempt}')
             set_cached_pages(root, pages)
             save()
             if probe('verification') != pages:
