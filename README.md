@@ -159,8 +159,8 @@ Governance: [decisions](docs/decisions.md) ·
 - Native Windows is not tested; Linux and macOS are (`clean-clone`).
 - The Markdown edition (`book.md`) is one file and shows figures as their captions only; the GitHub
   edition on a book's `read` branch carries the figures.
-- The portal guide pages still ship inside the library portal; they move to this repository's own
-  site in the next release (`HF-DEC-001`).
+- The portal guides still ship in `render_data/portal/`; the site reads them as pages
+  (`HF-DEC-016`) until the hub's portal moves to the common template.
 
 ## Licensing
 

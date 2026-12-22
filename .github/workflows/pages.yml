@@ -1,34 +1,20 @@
 name: pages
 
-# Builds and deploys the HandbookForge site (guides, design contract, examples) to
-# https://cesarcastrocuba.github.io/handbookforge/ through CoreForge's reusable-pages.yml, which
-# also checks the deployed pages. The library itself is deployed by the hub's portal-pages
-# workflow from a pinned HandbookForge release. Pull requests run the same build without deploying
-# ("pages / Build the site", a required check; CoreForge CF-DEC-015), so a change that would break
-# the deployment fails before the merge.
-
+# Builds the HandbookForge documentation site on the common template of the forge sites (HF-DEC-016:
+# Quarto, CoreForge's coreforge.quartosite, coreforge.projectsite and coreforge.sitebuild, and
+# DesignForge's designforge.quartosite, pinned in pyproject.toml) through CoreForge's reusable Pages
+# workflow: build, deploy to https://cesarcastrocuba.github.io/handbookforge/ from main, then
+# site-check. Pull requests run the same build without deploying ("pages / Build the site", a
+# required check; CoreForge CF-DEC-015). Every six hours the Project pages (releases, status,
+# roadmap, decisions, dependencies) and the Examples page (the library's catalog) follow their
+# sources. The library itself is deployed by the hub's portal-pages workflow.
 on:
-  # No paths filter: a required check must run on every pull request.
   pull_request:
-  workflow_dispatch:
-    inputs:
-      deploy:
-        description: Deploy the generated site to Pages (main only)
-        type: boolean
-        default: false
   push:
-    branches:
-      - main
-    paths:
-      - "src/handbookforge/render_data/portal/**"
-      - "src/handbookforge/design.py"
-      - "pyproject.toml"
-      - "src/handbookforge/portal*.py"
-      - "src/handbookforge/site_chrome.py"
-      - ".github/workflows/pages.yml"
-  # Daily rebuild so the Examples list follows the library catalog and star counts stay current.
+    branches: [main]
   schedule:
-    - cron: "41 4 * * *"
+    - cron: "20 */6 * * *"
+  workflow_dispatch:
 
 permissions: {}
 
@@ -42,17 +28,24 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-pages.yml@9d8ca7679ff2edf2a5784c87643c46ed81dece78 # v0.23.0
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-pages.yml@fada6cd1b808cfe817b47dd1435ab69821d89518 # v0.25.1
     with:
       quarto-version: "1.11.9"
-      pip-requirements: requirements-dev.txt
-      # Star counts are read once at build time with the run's read-only token (stars.py).
-      expose-token: true
+      # Commands, the standard profile and the Python API are read from this checkout.
+      # `fetch-project` gathers the Project pages' facts and the library's catalog; a source that
+      # fails is named on its page. chrome.py is Quarto's post-render step.
       build-command: |
-        catalog="$RUNNER_TEMP/catalog.json"
-        curl --fail --silent --show-error --location \
-          https://raw.githubusercontent.com/cesarcastrocuba/handbooks-hub/main/catalog/catalog.json --output "$catalog"
-        HANDBOOK_STARS=fetch python -m handbookforge.portal "$catalog" --output _site --engine quarto --site forge
-      deploy: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.deploy) }}
-      check-pages: design.html create.html examples.html
+        python -m pip install --upgrade pip
+        python -m pip install -r requirements-dev.txt
+        python -m docsite fetch-project
+        python -m docsite build
+        python -m docsite check
+        quarto render _docsite
+      # The run's read-only token, so the GitHub API reads of fetch-project are not rate-limited.
+      expose-token: true
+      site-dir: _docsite/_site
+      deploy: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+      check-pages: >-
+        get-started/quickstart.html get-started/install.html contracts/editorial-contract.html
+        examples/index.html reference/profile.html project/status.html create.html design.html
       product: handbookforge

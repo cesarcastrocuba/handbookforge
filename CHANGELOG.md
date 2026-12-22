@@ -8,6 +8,19 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- Site: the common template of the forge sites (`HF-DEC-016`): Quarto in three columns, built by
+  `docsite/` (`python -m docsite fetch-project|build|check`, then `quarto render _docsite`) on
+  CoreForge `v0.25.1` (`coreforge.sitebuild`) and DesignForge `v0.16.2`, instead of
+  `handbookforge.portal --site forge`. Six sections: Get started (what HandbookForge is, install,
+  create your handbook, how the platform works, under the hood, questions and answers,
+  troubleshooting), Guides (writing, building and publishing, contributing), Contracts, Examples
+  (the sample handbook and every series of the library, as Library cards), Reference (commands,
+  forge commands, the toolkit, the standard profile, Python API, dependencies, glossary) and
+  Project. The guides and contracts of `docs/` are pages; `docs/setup.md` is cut by its headings;
+  the site rebuilds every six hours. The Design page moves to DesignForge; the old addresses
+  redirect.
+- CoreForge `v0.25.1` and DesignForge `v0.16.2` (the package, this repository's workflows and the
+  template's workflows, which a template release ships).
 - Template `1.29.0` pins HandbookForge `v0.43.0` (`7c4510f`; `book.yaml` toolkit `0.43.0`) and standard profile `1.2.0`: its example chapter closes with `1.3 Chapter Review` (Key Takeaways, Review Questions) before `1.4 Further Reading` (`HF-DEC-015`).
 
 ## [0.43.0] - 2026-12-21
