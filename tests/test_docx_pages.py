@@ -109,6 +109,17 @@ class CacheTests(unittest.TestCase):
         self.assertEqual(count, 3)
         self.assertEqual([n.text for f in fields(cached_links(self.read())[0]) for n in f.result], ['12'])
 
+    def test_width_that_crosses_a_digit_boundary_settles_with_another_sized_probe(self):
+        # Placeholders '88' move the entry from page 99 to 100; '888' keeps it there.
+        _result, count = self.simulate([99, 100, 100, 100])
+        self.assertEqual(count, 4)
+        self.assertEqual([n.text for f in fields(cached_links(self.read())[0]) for n in f.result], ['100'])
+
+    def test_widths_that_keep_growing_fail(self):
+        with patch('handbookforge.docx_pages.WIDTH_PASSES', 2):
+            with self.assertRaisesRegex(ConvergenceError, 'widths did not converge'):
+                self.simulate([10, 100, 1000, 10000])
+
     def test_nonconvergence_is_never_a_silent_optional_fallback(self):
         for required in (True, False):
             package(self.docx)

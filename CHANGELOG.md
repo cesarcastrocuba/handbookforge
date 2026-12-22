@@ -6,6 +6,12 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Fixed
+
+- Word edition: cached page numbers settle when wider placeholders push a table-of-contents or index
+  entry across a digit boundary (page 99 to 100). Placeholder widths only grow and get up to three sized
+  probes instead of one; the build still fails if they keep growing (`docx_pages.WIDTH_PASSES`).
+
 ## [0.44.0] - 2026-12-22
 
 ### Changed
