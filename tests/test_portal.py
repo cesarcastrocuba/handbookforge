@@ -1800,10 +1800,17 @@ class QuartoPortalTests(unittest.TestCase):
                 # The home keeps its own layout: its guide list is only the phone drawer.
                 self.assertEqual(page.locator('#handbook-guide-sidebar.handbook-guide-drawer-only').count(), 1)
                 self.assertFalse(page.locator('#handbook-guide-sidebar').is_visible())
+                # Up to 991.98 px a page has the phone bar and a closed drawer; from 992 px the
+                # guide column (DesignForge v0.16.1).
                 page.set_viewport_size({'width': 800, 'height': 900})
                 page.goto(f'{base}/agents.html')
                 page.evaluate('document.fonts.ready')
                 self.assertFalse(page.locator('#handbook-guide-sidebar').is_visible())
+                self.assertTrue(page.locator('#handbook-phone-bar').is_visible())
+                page.set_viewport_size({'width': 1000, 'height': 900})
+                page.goto(f'{base}/agents.html')
+                page.evaluate('document.fonts.ready')
+                self.assertTrue(page.locator('#handbook-guide-sidebar').is_visible())
                 self.assertFalse(page.locator('#handbook-phone-bar').is_visible())
                 context.close()
             finally:
@@ -1838,11 +1845,9 @@ class QuartoPortalTests(unittest.TestCase):
                             page.wait_for_timeout(400)
                             box = drawer.bounding_box()
                             self.assertIsNotNone(box)
-                            # The drawer opens on the right, under the menu (DesignForge DF-DEC-010).
-                            right = page.evaluate('document.documentElement.clientWidth')
+                            # The drawer opens on the left, like its button (DesignForge DF-DEC-013).
                             self.assertGreater(box['width'], 0)
-                            self.assertGreater(box['x'], 0)
-                            self.assertAlmostEqual(box['x'] + box['width'], right, delta=1)
+                            self.assertAlmostEqual(box['x'], 0, delta=1)
                             drawer.locator('a').first.focus()
                             self.assertTrue(page.evaluate(inside))
                             page.keyboard.press('Escape')

@@ -35,3 +35,6 @@ Thumbs.db
 .idea/
 .vscode/
 *.log
+
+# The documentation site, built by docsite/ (python -m docsite build)
+_docsite/
