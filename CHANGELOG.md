@@ -6,6 +6,8 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-22
+
 ### Changed
 
 - Site: the common template of the forge sites (`HF-DEC-016`): Quarto in three columns, built by
