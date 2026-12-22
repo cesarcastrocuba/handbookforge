@@ -6,6 +6,8 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.44.1] - 2026-12-22
+
 ### Fixed
 
 - Word edition: cached page numbers settle when wider placeholders push a table-of-contents or index
