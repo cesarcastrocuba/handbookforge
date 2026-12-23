@@ -16,6 +16,8 @@ semantic versioning once the toolkit is published.
   per reader of the Introduction's "Profile ... Start with" table, with a quiz of twenty questions
   drawn at random; and a checked answers appendix (one answer per review question). A book without
   a `learning` block builds as before.
+- In such a book the chapter's study page shows a guided tour of the chapter (DesignForge viewer
+  mode `tour`) instead of the posters, so it no longer repeats the reference card.
 - In such a book the flashcards and quiz keep the reader's progress in the browser (DesignForge
   `DF-DEC-015`, viewer `store`), and the study page's chapter table shows it. Preview pin of
   DesignForge until its release.

@@ -611,7 +611,17 @@ def _page(data: dict[str, Any], chapter: dict[str, Any], manifests: dict[str, di
     parts.append(_map_html(words, mindmap, refs))
     if mindmap:
         parts.append(f"<script>{MAP_SCRIPT}</script>")
-    parts.append(_poster_html(words, data, chapter))
+    tour = None
+    if data.get("learning"):
+        # Learning inside the book (HF-DEC-018): a guided tour replaces the posters, which repeat
+        # what the chapter's reference card already condenses on one page.
+        from .learning import chapter_tour, words as learning_words
+        tour = chapter_tour(data, chapter, lambda where: _section_href(chapter, where))
+    if tour:
+        parts.append(f'<h2 id="tour">{escape(learning_words(language)["tour"])}</h2>')
+        parts.append(viewer.viewer_markup(tour, hash_name="step"))
+    else:
+        parts.append(_poster_html(words, data, chapter))
     parts.append(_related_html(words, groups))
     parts.append("</main></body></html>\n")
     return "\n".join(parts)

@@ -214,8 +214,8 @@ class PageTest(unittest.TestCase):
         self.assertIn('href="study/flashcards-anki.txt"', source)
         self.assertIn("3 cards, one deck per chapter", source)
         self.assertIn('href="study/path-developer.html"', source)
-        self.assertIn('href="study/ch01-basics.html#infographic"', source)
-        self.assertNotIn('ch02-more.html#infographic', source)
+        self.assertIn('href="study/ch01-basics.html#tour"', source)
+        self.assertNotIn("#infographic", source)
         self.assertIn("2 answers", source)
         # Progress per chapter, read from the browser where the viewers keep it (DF-DEC-015).
         self.assertIn('data-progress="sample/ch01"', source)
@@ -242,7 +242,8 @@ class PageTest(unittest.TestCase):
         self.assertLess(out.index("<ol><li>Q</li></ol>"), box)
         self.assertLess(box, out.index("</section></section>"))
         self.assertIn('href="../../study/ch01-basics.html#quiz"><b>2</b>', out)
-        self.assertIn("#infographic", out)
+        self.assertIn('#tour"><b>Guided tour</b>', out)
+        self.assertNotIn("#infographic", out)
         self.assertIn('href="../appendices/a.html#sec_l_1"', out)
         self.assertEqual(web_practice_box(out, STUDY["chapters"][0], STUDY, study_href="x", answers_href=None,
                                           book_href=None), out)
@@ -307,7 +308,7 @@ class BuildStepTest(unittest.TestCase):
             self.assertLess(staged.index('title="Practice this chapter"'), staged.index("## 1.5 Further Reading"))
             self.assertIn("<https://example.org/book/study/ch01-basics.html>", staged)
             self.assertIn("Short answers to the review questions are in Appendix L.", staged)
-            self.assertIn("2 flashcards, 2 quiz questions, a mind map and an infographic", staged.replace("\n", " "))
+            self.assertIn("2 flashcards, 2 quiz questions, a mind map and a guided tour", staged.replace("\n", " "))
             self.assertIn('when-format="typst"', staged)
             self.assertNotIn('when-format="html', staged)
             self.assertTrue((root / "handbook-render/learning/qr-ch01.png").read_bytes().startswith(b"\x89PNG"))
@@ -337,6 +338,7 @@ class BuildStepTest(unittest.TestCase):
             root = Path(tmp)
             _workspace(root)
             study = copy.deepcopy(STUDY)
+            study["chapters"][0]["sections"][0]["text"] = ["Alpha opens the chapter."]
             stage_learning(root, ENTRIES, study, sources=dict(TEXTS), site=None)
             out = root / "_output"
             review = ('<section id="sec_{n}_4_2" class="level3"><h3>{n}.4.2 Review Questions</h3><ol><li>Q</li></ol>'
@@ -363,6 +365,38 @@ class BuildStepTest(unittest.TestCase):
             architect = (out / "study/path-architect.html").read_text()
             self.assertIn("about 0.4 h of reading", architect)
             self.assertIn("Then: the relevant domain chapter", architect)
+            page = (out / "study/ch01-basics.html").read_text()
+            self.assertIn('<h2 id="tour">Guided tour</h2>', page)
+            self.assertIn('"mode": "tour"', page)
+            self.assertNotIn('id="infographic"', page)
+
+
+
+class TourTest(unittest.TestCase):
+    def test_tour_walks_the_main_sections_then_the_takeaway(self) -> None:
+        from handbookforge.learning import chapter_tour
+        study = copy.deepcopy(STUDY)
+        chapter = study["chapters"][0]
+        chapter["sections"] = [
+            {"section": "1.1", "title": "Alpha", "level": 2, "text": ["Alpha opens the chapter."]},
+            {"section": "1.1.1", "title": "Beta", "level": 3, "text": ["**Definition.** Beta is the second thing."]},
+            {"section": "1.2", "title": "Gamma", "level": 2, "text": []},
+            {"section": "1.2.1", "title": "Delta", "level": 3, "text": ["**Definition.** Delta is the fourth thing."]},
+            {"section": "1.3", "title": "Chapter Review", "level": 2, "text": []},
+        ]
+        chapter["decisions"] = [{"question": "Which one?", "options": [{"option": "Beta"}, {"option": "Delta"}],
+                                 "where": {"section": "1.1.1"}}]
+        chapter["key_takeaway"] = "Alpha before Gamma."
+        tour = chapter_tour(study, chapter, lambda where: f"ch01.html#{where['section']}")
+        from designforge import viewer
+        self.assertEqual(viewer.manifest_problems(tour), [])
+        self.assertEqual([i["title"] for i in tour["items"]],
+                         ["1.1 Alpha", "1.2 Gamma", "What to keep from this chapter"])
+        first = tour["items"][0]
+        self.assertEqual(first["points"], ["**1.1.1 Beta.** Beta is the second thing.",
+                                           "**Decision: Which one.** Options: Beta; Delta."])
+        self.assertEqual(tour["items"][1]["paragraphs"], ["**Definition.** Delta is the fourth thing."])
+        self.assertEqual(tour["store"], "sample/ch01/tour")
 
 
 if __name__ == "__main__":

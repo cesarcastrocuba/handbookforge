@@ -57,14 +57,16 @@ WORDS = {
     "en": {"practice": "Practice this chapter",
            "practiceLead": "Check what you remember before you move on. Every card and question links back to its section.",
            "cards": "Flashcards", "quiz": "Quiz questions", "map": "Mind map", "mapText": "The chapter as a map",
-           "poster": "Infographic", "posterText": "The chapter on one page",
+           "tour": "Guided tour", "tourText": "The chapter step by step",
+           "tourStep": "Section {n}", "tourDecision": "Decision", "tourOptions": "Options", "tourEnd": "Key takeaway",
+           "tourEndTitle": "What to keep from this chapter",
            "answers": "Answers to these review questions", "book": "Study this book",
            "printText": "{material} of this chapter, each linked to its section, are on its study page:",
            "printAnswers": "Short answers to the review questions are in Appendix {letter}.",
            "flashcards": "{n} flashcards", "questions": "{n} quiz questions", "aMap": "a mind map",
-           "anInfographic": "an infographic", "and": "and",
+           "aTour": "a guided tour", "and": "and",
            "pageTitle": "Study this book", "nav": "Study",
-           "pageLead": "Flashcards, a quiz, a mind map and an infographic for every chapter, all made from the book's own words. Pick a chapter, follow the path for your role, or take the flashcards with you.",
+           "pageLead": "Flashcards, a quiz, a mind map and a guided tour for every chapter, all made from the book's own words. Pick a chapter, follow the path for your role, or take the flashcards with you.",
            "anki": "All flashcards for Anki", "ankiMeta": "{n} cards, one deck per chapter",
            "csv": "Flashcards as CSV", "answersAll": "Answers to the review questions",
            "paths": "Paths by role",
@@ -82,14 +84,16 @@ WORDS = {
     "es": {"practice": "Practica este capítulo",
            "practiceLead": "Comprueba lo que recuerdas antes de seguir. Cada tarjeta y cada pregunta enlaza con su sección.",
            "cards": "Tarjetas", "quiz": "Preguntas", "map": "Mapa mental", "mapText": "El capítulo como mapa",
-           "poster": "Infografía", "posterText": "El capítulo en una página",
+           "tour": "Recorrido guiado", "tourText": "El capítulo paso a paso",
+           "tourStep": "Sección {n}", "tourDecision": "Decisión", "tourOptions": "Opciones", "tourEnd": "Idea clave",
+           "tourEndTitle": "Lo que conviene retener del capítulo",
            "answers": "Respuestas a estas preguntas de repaso", "book": "Estudiar este libro",
            "printText": "{material} de este capítulo, cada uno enlazado con su sección, están en su página de estudio:",
            "printAnswers": "Las respuestas breves a las preguntas de repaso están en el Apéndice {letter}.",
            "flashcards": "{n} tarjetas", "questions": "{n} preguntas", "aMap": "un mapa mental",
-           "anInfographic": "una infografía", "and": "y",
+           "aTour": "un recorrido guiado", "and": "y",
            "pageTitle": "Estudiar este libro", "nav": "Estudiar",
-           "pageLead": "Tarjetas, cuestionario, mapa mental e infografía de cada capítulo, hechos con las propias palabras del libro.",
+           "pageLead": "Tarjetas, cuestionario, mapa mental y recorrido guiado de cada capítulo, hechos con las propias palabras del libro.",
            "anki": "Todas las tarjetas para Anki", "ankiMeta": "{n} tarjetas, un mazo por capítulo",
            "csv": "Tarjetas en CSV", "answersAll": "Respuestas a las preguntas de repaso",
            "paths": "Rutas por perfil",
@@ -405,8 +409,7 @@ def _material(chapter: dict[str, Any], w: dict[str, str]) -> list[str]:
     if chapter.get("questions"):
         parts.append(w["questions"].format(n=len(chapter["questions"])))
     parts.append(w["aMap"])
-    if chapter.get("posters"):
-        parts.append(w["anInfographic"])
+    parts.append(w["aTour"])
     return parts
 
 
@@ -486,6 +489,71 @@ def study_counts(study: dict[str, Any]) -> list[dict[str, Any]]:
     return rows
 
 
+SKIP_TOUR = re.compile(r"^(Chapter Review|Further Reading|Repaso del capítulo|Lecturas recomendadas)$", re.IGNORECASE)
+
+
+def _definition(section: dict[str, Any]) -> str:
+    """A subsection's definition sentence, without its "Definition." label."""
+
+    text = (section.get("text") or [""])[0]
+    return re.sub(r"^\*\*[^*]+\.\*\*\s*", "", text).strip()
+
+
+def chapter_tour(study: dict[str, Any], chapter: dict[str, Any], href: Any) -> dict[str, Any] | None:
+    """The chapter's guided tour (DesignForge viewer mode ``tour``): one step per main section.
+
+    A step holds the section's opening paragraphs (or, when it opens straight into subsections, the
+    first subsection's definition), each subsection with its definition and the section's decision
+    with its options, all in the book's words; the last step is the chapter's key takeaway. It
+    walks the chapter in order, where the reference card condenses it on one page.
+    """
+
+    w = words(str(study.get("language", "en")))
+    sections = chapter.get("sections") or []
+    mains = [s for s in sections if s.get("level") == 2 and not SKIP_TOUR.match(str(s.get("title", "")))]
+    if not mains:
+        return None
+
+    def parent(number: str) -> str:
+        return ".".join(number.split(".")[:2])
+
+    decisions: dict[str, list[dict[str, Any]]] = {}
+    for decision in chapter.get("decisions") or []:
+        where = (decision.get("where") or {}).get("section")
+        if where:
+            decisions.setdefault(parent(str(where)), []).append(decision)
+    items = []
+    for main in mains:
+        number = str(main["section"])
+        subs = [s for s in sections if s.get("level") == 3 and parent(str(s["section"])) == number]
+        paragraphs = [p for p in (main.get("text") or []) if p.strip()]
+        if not paragraphs and subs and subs[0].get("text"):
+            paragraphs = [subs[0]["text"][0]]
+        if not paragraphs:
+            continue
+        points = []
+        for sub in subs:
+            definition = _definition(sub)
+            points.append(f"**{sub['section']} {sub['title']}.** {definition}" if definition else f"**{sub['section']} {sub['title']}**")
+        for decision in decisions.get(number, []):
+            options = [str(o.get("option", "")) for o in decision.get("options") or [] if o.get("option")]
+            question = str(decision.get("question", "")).rstrip(".?")
+            points.append(f"**{w['tourDecision']}: {question}.** {w['tourOptions']}: " + "; ".join(options) + "."
+                          if options else f"**{w['tourDecision']}: {question}.**")
+        item = {"kind": w["tourStep"].format(n=number), "title": f"{number} {main['title']}",
+                "paragraphs": paragraphs, "cite": number, "link": href({"section": number, "id": main.get("id")})}
+        if points:
+            item["points"] = points
+        items.append(item)
+    if chapter.get("key_takeaway"):
+        items.append({"kind": w["tourEnd"], "title": w["tourEndTitle"], "paragraphs": [str(chapter["key_takeaway"])]})
+    if not items:
+        return None
+    title = f"{chapter.get('number')}. {chapter.get('title', '')}"
+    return {"schema": "designforge.viewer/1", "mode": "tour", "language": str(study.get("language", "en")).split("_")[0],
+            "title": f"{w['tour']}: {title}", "store": store_name(study, chapter_key(chapter), "tour"), "items": items}
+
+
 def store_name(study: dict[str, Any], key: str, mode: str) -> str:
     """Where the viewer keeps a reader's progress in the browser (DesignForge DF-DEC-015)."""
 
@@ -548,9 +616,8 @@ def book_page(study: dict[str, Any], learning: dict[str, Any], *, answers_page: 
                 + f'<th>{escape(w["progress"])}</th></tr></thead><tbody>')
     for row in rows:
         study_href = escape(row["study"])
-        visual = f'<a href="{study_href}#map">{escape(w["map"])}</a>'
-        if row["poster"]:
-            visual += f' · <a href="{study_href}#infographic">{escape(w["poster"])}</a>'
+        visual = (f'<a href="{study_href}#map">{escape(w["map"])}</a>'
+                  f' · <a href="{study_href}#tour">{escape(w["tour"])}</a>')
         cells = [str(row["number"]), f'<a href="{escape(row["page"])}">{escape(row["title"])}</a>',
                  f'<a href="{study_href}#cards">{escape(w["nCards"].format(n=row["cards"]))}</a>' if row["cards"] else "",
                  f'<a href="{study_href}#quiz">{escape(w["nQuestions"].format(n=row["questions"]))}</a>' if row["questions"] else "",
@@ -639,8 +706,7 @@ def web_practice_box(html: str, chapter: dict[str, Any], study: dict[str, Any], 
     if chapter.get("questions"):
         tiles.append(("quiz", str(len(chapter["questions"])), w["quiz"]))
     tiles.append(("map", w["map"], w["mapText"]))
-    if chapter.get("posters"):
-        tiles.append(("infographic", w["poster"], w["posterText"]))
+    tiles.append(("tour", w["tour"], w["tourText"]))
     href = escape(study_href)
     box = [f'<aside class="handbook-practice" aria-label="{escape(w["practice"])}">',
            f'<p class="handbook-practice-title">{escape(w["practice"])}</p>',

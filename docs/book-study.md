@@ -277,6 +277,12 @@ learning:
   as a note, and a row with no chapter or section gets no path. Each path has a page
   `study/path-<profile>.html` with its steps (and each chapter's reading time), its flashcards and
   a quiz that draws twenty of its questions at random each time the page opens.
+- **Guided tour.** On each chapter's study page the posters give way to a guided tour (a
+  DesignForge viewer in mode `tour`): one step per main section, in order, with the section's
+  opening paragraphs (or, when it opens straight into subsections, the first one's definition),
+  each subsection with its definition and the section's decision with its options, then the
+  chapter's key takeaway. Every word comes from the book. The reference card condenses the chapter
+  on one page; the tour walks it.
 - **Progress.** In a book with a `learning` block, the flashcards and quiz of each chapter and
   path keep the reader's progress in the browser (DesignForge `DF-DEC-015`): the cards marked
   learned and each answer, under `<book id>/ch<NN>/cards|quiz` and `<book id>/path-<slug>/...`.
