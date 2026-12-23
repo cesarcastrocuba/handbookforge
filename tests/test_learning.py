@@ -23,7 +23,8 @@ from handbookforge.learning import (
     add_study_nav,
     anki_text,
     answer_problems,
-    book_page,
+    book_pages,
+    frame_study_page,
     cards_csv,
     parse_start,
     path_page,
@@ -206,26 +207,48 @@ class PathsTest(unittest.TestCase):
 
 
 class PageTest(unittest.TestCase):
-    def test_book_page_lists_downloads_paths_and_chapters(self) -> None:
+    def test_book_pages_split_overview_paths_practice_exam_and_downloads(self) -> None:
         study = copy.deepcopy(STUDY)
         learning = {"paths": role_paths(INTRO, study, pages={}, appendices={})}
-        source = book_page(study, learning, answers_page="manuscript/appendices/appendix-l-answers.html",
+        pages = book_pages(study, learning, answers_page="manuscript/appendices/appendix-l-answers.html",
                            review={1: 2, 2: 2})
-        self.assertTrue(source.startswith("# Study this book {.unnumbered}"))
-        self.assertIn('href="study/flashcards-anki.txt"', source)
-        self.assertIn("3 cards, one deck per chapter", source)
-        self.assertIn('href="study/path-developer.html"', source)
-        self.assertIn('href="study/ch01-basics.html#tour"', source)
-        self.assertNotIn("#infographic", source)
-        self.assertIn("2 answers", source)
-        self.assertIn('href="study/exam.html"', source)
+        self.assertEqual(list(pages), ["study.qmd", "study-paths.qmd", "study-practice.qmd", "study-exam.qmd",
+                                       "study-downloads.qmd"])
+        overview = pages["study.qmd"]
+        self.assertTrue(overview.startswith("# Study this book {.unnumbered}"))
+        for href in ("study-practice.html", "study-paths.html", "study-exam.html", "study-downloads.html"):
+            self.assertIn(f'href="{href}"', overview)
+        # The overview's progress and "continue" come from the browser: reading marks and due cards.
+        self.assertIn("handbook-read:", overview)
+        self.assertIn("boxes", overview)
+        self.assertIn('data-exam="sample/exam/result"', overview)
+        downloads = pages["study-downloads.qmd"]
+        self.assertIn('href="study/flashcards-anki.txt"', downloads)
+        self.assertIn("3 cards, one deck per chapter", downloads)
+        self.assertIn('href="study/path-developer.html"', pages["study-paths.qmd"])
+        practice = pages["study-practice.qmd"]
+        self.assertTrue(practice.startswith("# Practice by chapter {.unnumbered}"))
+        self.assertIn('href="study/ch01-basics.html#tour"', practice)
+        self.assertNotIn("#infographic", practice)
+        self.assertIn("2 answers", practice)
         # Progress per chapter, read from the browser where the viewers keep it (DF-DEC-015).
-        self.assertIn('data-progress="sample/ch01"', source)
-        self.assertIn("Your progress is kept in this browser only.", source)
-        self.assertIn("designforge.viewer:", source)
+        self.assertIn('data-progress="sample/ch01"', practice)
+        self.assertIn("Your progress is kept in this browser only.", practice)
+        self.assertIn("designforge.viewer:", practice)
         # Chapters read in the book (reading-nav marks) show as Read; the marks are only read.
-        self.assertIn("handbook-read:", source)
-        self.assertNotIn("removeItem", source)
+        self.assertIn("handbook-read:", practice)
+        for source in pages.values():
+            self.assertNotIn("removeItem", source)
+
+    def test_exam_draws_from_every_chapter(self) -> None:
+        exam = book_pages(STUDY, {}, answers_page=None, review={})["study-exam.qmd"]
+        manifests = [json.loads(m) for m in re.findall(r'<script type="application/json">(.*?)</script>', exam, re.DOTALL)]
+        total = sum(len(c.get("questions", [])) for c in STUDY["chapters"])
+        self.assertEqual(len(manifests[0]["items"]), total)
+        self.assertIn(f"m.items=a.slice(0,{min(40, total)})", exam)
+        self.assertTrue(exam.startswith("# Final exam {.unnumbered}"))
+        self.assertIn('data-key="sample/exam/result"', exam)
+        self.assertIn('href="study/assets/viewer.css"', exam)
 
     def test_nav_item_goes_after_downloads(self) -> None:
         config = {"book": {"chapters": ["index.qmd"], "navbar": {"right": [
@@ -236,6 +259,12 @@ class PageTest(unittest.TestCase):
         self.assertEqual([i["text"] for i in config["book"]["navbar"]["right"]],
                          ["Source", "Downloads", "Study", "Worked cases"])
         self.assertEqual(config["book"]["chapters"], ["index.qmd", BOOK_PAGE])
+        # Several study pages become one sidebar part.
+        parted = {"book": {"chapters": ["index.qmd"]}}
+        add_study_nav(parted, "Study", part="Study this book", pages=[BOOK_PAGE, "study-exam.qmd"])
+        add_study_nav(parted, "Study", part="Study this book", pages=[BOOK_PAGE, "study-exam.qmd"])
+        self.assertEqual(parted["book"]["chapters"],
+                         ["index.qmd", {"part": "Study this book", "chapters": [BOOK_PAGE, "study-exam.qmd"]}])
 
     def test_web_box_closes_the_review_questions(self) -> None:
         html = ('<section id="sec_1_4_2" class="level3"><h3 class="anchored">'
@@ -295,18 +324,6 @@ class PathPageTest(unittest.TestCase):
         self.assertIn("Every step of the path read", html)
         self.assertIn('class="handbook-cert-form" hidden', html)
         self.assertIn('.handbook-cert-form[hidden]{display:none}', PATH_CSS)
-
-    def test_exam_draws_from_every_chapter(self) -> None:
-        from handbookforge.learning import exam_page
-        html = exam_page(STUDY)
-        manifests = [json.loads(m) for m in re.findall(r'<script type="application/json">(.*?)</script>', html, re.DOTALL)]
-        quiz = manifests[0]
-        total = sum(len(c.get("questions", [])) for c in STUDY["chapters"])
-        self.assertEqual(len(quiz["items"]), total)
-        self.assertIn(f"m.items=a.slice(0,{min(40, total)})", html)
-        self.assertIn("<h1>Final exam</h1>", html)
-        self.assertIn('data-key="sample/exam/result"', html)
-        self.assertIn('href="../study.html"', html)
 
     def test_chapter_viewers_keep_progress_only_in_learning_books(self) -> None:
         from handbookforge.study_site import chapter_manifests
@@ -387,7 +404,6 @@ class BuildStepTest(unittest.TestCase):
             self.assertIn('href="../../study.html"', chapter)
             self.assertTrue((out / "study/flashcards-anki.txt").is_file())
             self.assertTrue((out / "study/flashcards.csv").is_file())
-            self.assertIn("Final exam", (out / "study/exam.html").read_text())
             developer = (out / "study/path-developer.html").read_text()
             self.assertIn('href="../manuscript/chapters/ch01-basics.html#sec_1_3"', developer)
             architect = (out / "study/path-architect.html").read_text()
@@ -398,6 +414,35 @@ class BuildStepTest(unittest.TestCase):
             self.assertIn('"mode": "tour"', page)
             self.assertNotIn('id="infographic"', page)
 
+
+
+class FrameTest(unittest.TestCase):
+    def test_study_page_goes_inside_the_book_frame_with_tabs(self) -> None:
+        template = ('<html><head><title>Practice by chapter</title><link href="site_libs/q.css" rel="stylesheet"></head>'
+                    '<body><nav id="quarto-sidebar"><a href="./study.html" class="sidebar-link">Overview</a>'
+                    '<a href="./study-practice.html" class="sidebar-link active">Practice by chapter</a></nav>'
+                    '<main class="content" id="quarto-document-content"><header id="title-block-header">'
+                    '<h1 class="title">Practice by chapter</h1></header><p>table</p>'
+                    '<nav class="page-navigation"><a href="./study-exam.html">Next</a></nav></main>'
+                    '<a href="https://example.org/x">x</a></body></html>')
+        page = ('<!doctype html><html><head><title>Study: 1 Basics</title><link rel="stylesheet" href="assets/viewer.css">'
+                '<script src="assets/viewer.js" defer></script></head><body><main class="site-viewer-page">'
+                '<p class="handbook-study-back"><a href="../manuscript/chapters/ch01.html">&larr; Back to the chapter</a></p>'
+                '<h1>Study this chapter: 1. Basics</h1><h2 id="cards">Flashcards</h2><div>c</div>'
+                '<h2 id="quiz">Quiz</h2><div>q</div></main></body></html>')
+        html = frame_study_page(template, page)
+        self.assertIn("<title>Study: 1 Basics</title>", html)
+        self.assertIn('href="../site_libs/q.css"', html)
+        self.assertIn('href="../study.html"', html)
+        self.assertIn('class="sidebar-link active">Practice by chapter', html)
+        self.assertIn('href="https://example.org/x"', html)
+        self.assertIn('<h1 class="title">Study this chapter: 1. Basics</h1>', html)
+        self.assertIn('<link rel="stylesheet" href="assets/viewer.css">', html)
+        self.assertIn('href="../manuscript/chapters/ch01.html"', html)
+        self.assertNotIn("page-navigation", html)
+        self.assertNotIn("<p>table</p>", html)
+        self.assertIn("handbook-tabs", html)
+        self.assertEqual(frame_study_page(template, "<p>no main</p>"), "<p>no main</p>")
 
 
 class TourTest(unittest.TestCase):

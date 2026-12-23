@@ -48,7 +48,6 @@ CSV_FILE = "flashcards.csv"
 PATH_QUESTIONS = 20  # questions a path quiz draws each time
 EXAM_QUESTIONS = 40  # questions the final exam draws each time
 PASS_MARK = 70  # per cent of right answers that passes the exam, a path quiz or a certificate
-EXAM_FILE = "exam.html"
 
 REVIEW_HEADING = re.compile(r"^###\s+(?P<number>\d+\.\d+\.\d+)\s+Review Questions\b")
 NUMBERED = re.compile(r"^(?P<indent>\s*)\d+\.\s+(?P<text>.*)$")
@@ -91,6 +90,14 @@ WORDS = {
            "certPrint": "Print certificate", "certTitle": "Certificate of completion",
            "certBody": "has completed the study path", "certOf": "of the", "certScore": "Path quiz: {pct} %",
            "certEdition": "edition {edition}", "certNote": "A record of self-study kept in this browser; it is not an accreditation.",
+           "overview": "Overview", "practiceByChapter": "Practice by chapter", "downloads": "Downloads",
+           "downloadsLead": "Take the flashcards with you, or check your answers to the review questions at the end of each chapter.",
+           "ovChapters": "{n} chapters", "ovChaptersText": "{cards} cards and {questions} questions, chapter by chapter",
+           "ovChaptersRead": "{n} of {total} read", "ovPaths": "{n} paths", "ovPathsText": "Where to start for your role, with a certificate at the end",
+           "ovExamText": "{n} questions from the whole book, pass mark {pass} %", "ovExamBest": "Best: {best} %", "ovExamNone": "Not taken yet",
+           "ovDownloads": "{n} files", "ovDownloadsText": "Flashcards for Anki and as CSV, and the answers to the review questions",
+           "continueDue": "Continue: Chapter {n}, {title} · {due} cards due today", "continueNext": "Continue: Chapter {n}, {title}",
+           "fullScreen": "Full screen", "exitFullScreen": "Exit full screen",
            "pathTitle": "Path: {name}", "backBook": "Study this book", "steps": "Steps",
            "pathQuiz": "Path quiz", "pathQuizLead": "{n} questions drawn at random from the {total} questions of this path, new ones each time you open the page.",
            "pathCards": "Flashcards of the path", "minRead": "{n} min read", "front": "Front matter",
@@ -130,6 +137,14 @@ WORDS = {
            "certPrint": "Imprimir certificado", "certTitle": "Certificado de finalización",
            "certBody": "ha completado la ruta de estudio", "certOf": "del", "certScore": "Cuestionario de la ruta: {pct} %",
            "certEdition": "edición {edition}", "certNote": "Un registro de estudio personal guardado en este navegador; no es una acreditación.",
+           "overview": "Resumen", "practiceByChapter": "Práctica por capítulo", "downloads": "Descargas",
+           "downloadsLead": "Llévate las tarjetas o revisa tus respuestas a las preguntas de repaso del final de cada capítulo.",
+           "ovChapters": "{n} capítulos", "ovChaptersText": "{cards} tarjetas y {questions} preguntas, capítulo a capítulo",
+           "ovChaptersRead": "{n} de {total} leídos", "ovPaths": "{n} rutas", "ovPathsText": "Por dónde empezar según tu rol, con un certificado al final",
+           "ovExamText": "{n} preguntas de todo el libro, aprobado con {pass} %", "ovExamBest": "Mejor: {best} %", "ovExamNone": "Aún sin hacer",
+           "ovDownloads": "{n} archivos", "ovDownloadsText": "Tarjetas para Anki y en CSV, y las respuestas a las preguntas de repaso",
+           "continueDue": "Sigue: capítulo {n}, {title} · {due} tarjetas para hoy", "continueNext": "Sigue: capítulo {n}, {title}",
+           "fullScreen": "Pantalla completa", "exitFullScreen": "Salir de pantalla completa",
            "pathTitle": "Ruta: {name}", "backBook": "Estudiar este libro", "steps": "Pasos",
            "pathQuiz": "Cuestionario de la ruta", "pathQuizLead": "{n} preguntas al azar de las {total} de esta ruta, distintas cada vez.",
            "pathCards": "Tarjetas de la ruta", "minRead": "{n} min de lectura", "front": "Preliminares",
@@ -619,49 +634,92 @@ def _learn_button(href: str, icon: str, label: str, title: str, *, download: boo
             f'<i class="bi {icon}" aria-hidden="true"></i>{escape(label)}</a>')
 
 
-def book_page(study: dict[str, Any], learning: dict[str, Any], *, answers_page: str | None,
-              review: dict[int, int]) -> str:
-    """The Quarto source of ``study.qmd``: downloads, paths by role and the chapters' material."""
+STUDY_PAGES = {"overview": BOOK_PAGE, "paths": "study-paths.qmd", "practice": "study-practice.qmd",
+               "exam": "study-exam.qmd", "downloads": "study-downloads.qmd"}
+
+OVERVIEW_SCRIPT = """\
+(function(){var box=document.currentScript&&document.currentScript.previousElementSibling;if(!box)return;
+var data=JSON.parse(box.dataset.chapters||'[]'),w=box.dataset;
+""" + READ_MARKS + """
+function get(k){try{var v=JSON.parse(localStorage.getItem(k)||'null');return v&&typeof v==='object'?v:null;}catch(e){return null;}}
+var done=new Set(read(path('./').replace(/index\\.html$/,''))),n=0,today=Math.floor(Date.now()/86400000),due=null,next=null;
+data.forEach(function(c){var isRead=done.has(path(c.page));if(isRead)n++;
+var st=get('designforge.viewer:'+c.store),k=0;if(st&&st.boxes)for(var key in st.boxes){if(st.boxes[key]&&st.boxes[key].due<=today)k++;}
+if(k&&!due)due={c:c,k:k};if(!isRead&&!next)next=c;});
+var read_=box.querySelector('[data-ov="read"]');if(read_)read_.textContent=w.readText.replace('{n}',n).replace('{total}',data.length);
+var exam=box.querySelector('[data-ov="exam"]'),r=get('handbook-learn:'+w.exam);if(exam&&r)exam.textContent=w.examBest.replace('{best}',r.best);
+var go=box.querySelector('.handbook-learn-continue'),t=due||(next?{c:next}:null);
+if(go&&t){go.href=t.c.study+(due?'#cards':'');go.textContent=(due?w.due:w.next).replace('{n}',t.c.n).replace('{title}',t.c.title).replace('{due}',t.k||0);go.hidden=false;}})();"""
+
+
+def _qmd(title: str, html: list[str]) -> str:
+    return f"# {title} {{.unnumbered}}\n\n```{{=html}}\n" + "\n".join(html) + "\n```\n"
+
+
+def book_pages(study: dict[str, Any], learning: dict[str, Any], *, answers_page: str | None,
+               review: dict[int, int]) -> dict[str, str]:
+    """The Quarto sources of the "Study this book" pages, by file: overview, paths, practice by
+    chapter, final exam and downloads (a page without material is left out)."""
 
     from .study_site import STUDY_DIR
 
     w = words(str(study.get("language", "en")))
     rows = study_counts(study)
     total = sum(r["cards"] for r in rows)
-    html = ['<div class="handbook-learn">', f'<p class="handbook-learn-lead">{escape(w["pageLead"])}</p>',
-            '<div class="handbook-learn-actions">']
+    questions = sum(r["questions"] for r in rows)
+    paths = learning.get("paths") or []
+    pages: dict[str, str] = {}
+    names = {key: file[:-4] + ".html" for key, file in STUDY_PAGES.items()}
+    # Downloads.
+    buttons = []
     if total:
         anki = f'{w["anki"]} ({w["ankiMeta"].format(n=total)})'
-        html.append(_learn_button(f"{STUDY_DIR}/{ANKI_FILE}", "bi-download", w["ankiShort"], anki, download=True))
-        html.append(_learn_button(f"{STUDY_DIR}/{CSV_FILE}", "bi-filetype-csv", w["csvShort"], w["csv"], download=True))
+        buttons.append(_learn_button(f"{STUDY_DIR}/{ANKI_FILE}", "bi-download", w["ankiShort"], anki, download=True))
+        buttons.append(_learn_button(f"{STUDY_DIR}/{CSV_FILE}", "bi-filetype-csv", w["csvShort"], w["csv"], download=True))
     if answers_page:
-        html.append(_learn_button(answers_page, "bi-check2-square", w["answersShort"], w["answersAll"]))
-    exam_total = sum(r["questions"] for r in rows)
-    if exam_total:
-        exam_title = w["examAll"].format(n=min(EXAM_QUESTIONS, exam_total), **{"pass": PASS_MARK})
-        html.append(_learn_button(f"{STUDY_DIR}/{EXAM_FILE}", "bi-mortarboard", w["examShort"], exam_title))
-    html.append("</div>")
-    paths = learning.get("paths") or []
+        buttons.append(_learn_button(answers_page, "bi-check2-square", w["answersShort"], w["answersAll"]))
+    # Overview: one card per page, filled in the browser with the reader's own progress.
+    cards = [(names["practice"], w["practiceByChapter"], w["ovChapters"].format(n=len(rows)),
+              w["ovChaptersText"].format(cards=total, questions=questions), "read")]
     if paths:
-        html.append(f'<h2 id="paths">{escape(w["paths"])}</h2>')
-        html.append(f'<p>{escape(w["pathsLead"].format(n=PATH_QUESTIONS))}</p>')
-        html.append('<div class="handbook-learn-paths">')
+        cards.append((names["paths"], w["paths"], w["ovPaths"].format(n=len(paths)), w["ovPathsText"], ""))
+    if questions:
+        cards.append((names["exam"], w["exam"], w["ovExamNone"],
+                      w["ovExamText"].format(n=min(EXAM_QUESTIONS, questions), **{"pass": PASS_MARK}), "exam"))
+    if buttons:
+        cards.append((names["downloads"], w["downloads"], w["ovDownloads"].format(n=len(buttons)), w["ovDownloadsText"], ""))
+    chapters = [{"n": r["number"], "title": r["title"], "page": r["page"], "study": r["study"],
+                 "store": store_name(study, chapter_key(r), "cards")} for r in rows]
+    data = (f'data-chapters="{escape(json.dumps(chapters, ensure_ascii=False))}" '
+            f'data-read-text="{escape(w["ovChaptersRead"])}" data-exam="{escape(store_name(study, "exam", "result"))}" '
+            f'data-exam-best="{escape(w["ovExamBest"])}" data-due="{escape(w["continueDue"])}" data-next="{escape(w["continueNext"])}"')
+    overview = [f'<div class="handbook-learn handbook-learn-overview" {data}>',
+                f'<p class="handbook-learn-lead">{escape(w["pageLead"])}</p>',
+                '<a class="handbook-learn-continue" hidden></a>', '<div class="handbook-learn-cards">']
+    for href, title, big, text, live in cards:
+        overview.append(f'<a href="{href}"><b>{escape(title)}</b><span class="handbook-learn-big"'
+                        + (f' data-ov="{live}"' if live else "") + f'>{escape(big)}</span><span>{escape(text)}</span></a>')
+    overview.append(f"</div></div><script>{OVERVIEW_SCRIPT}</script>")
+    pages[STUDY_PAGES["overview"]] = _qmd(w["pageTitle"], overview)
+    if paths:
+        html = [f'<div class="handbook-learn"><p>{escape(w["pathsLead"].format(n=PATH_QUESTIONS))}</p>',
+                '<div class="handbook-learn-paths">']
         for path in paths:
             chips = "".join(f'<span class="handbook-learn-chip">{escape(_chip(step, w))}</span>' for step in path["steps"])
-            questions = _path_items(study, path)[1]
+            items = _path_items(study, path)[1]
             html.append(f'<a class="handbook-learn-path" href="{STUDY_DIR}/path-{path["slug"]}.html">'
                         f'<strong>{escape(path["profile"])}</strong><span>{escape(path["purpose"])}</span>'
                         f'<span class="handbook-learn-chips">{chips}</span>'
-                        f'<small>{escape(w["questionsTotal"].format(n=len(questions)))}</small></a>')
-        html.append("</div>")
-    html.append(f'<h2 id="chapters">{escape(w["byChapter"])}</h2>')
-    html.append(f'<p class="handbook-learn-note">{escape(w["progressNote"])}</p>')
-    html.append('<div class="handbook-learn-table"><table class="handbook-learn-chapters" '
-                f'data-cards="{escape(w["progressCards"])}" data-quiz="{escape(w["progressQuiz"])}" '
-                f'data-none="{escape(w["progressNone"])}" data-read="{escape(w["progressRead"])}"><thead><tr>'
-                f'<th>#</th><th>{escape(w["chapter"])}</th><th>{escape(w["material"])}</th>'
-                + (f'<th>{escape(w["review"])}</th>' if answers_page else "")
-                + f'<th>{escape(w["progress"])}</th></tr></thead><tbody>')
+                        f'<small>{escape(w["questionsTotal"].format(n=len(items)))}</small></a>')
+        html.append("</div></div>")
+        pages[STUDY_PAGES["paths"]] = _qmd(w["paths"], html)
+    html = [f'<div class="handbook-learn"><p class="handbook-learn-note">{escape(w["progressNote"])}</p>',
+            '<div class="handbook-learn-table"><table class="handbook-learn-chapters" '
+            f'data-cards="{escape(w["progressCards"])}" data-quiz="{escape(w["progressQuiz"])}" '
+            f'data-none="{escape(w["progressNone"])}" data-read="{escape(w["progressRead"])}"><thead><tr>'
+            f'<th>#</th><th>{escape(w["chapter"])}</th><th>{escape(w["material"])}</th>'
+            + (f'<th>{escape(w["review"])}</th>' if answers_page else "")
+            + f'<th>{escape(w["progress"])}</th></tr></thead><tbody>']
     for row in rows:
         study_href = escape(row["study"])
         links = []
@@ -680,7 +738,14 @@ def book_page(study: dict[str, Any], learning: dict[str, Any], *, answers_page: 
         html.append("<tr>" + "".join(f"<td>{c}</td>" for c in cells)
                     + f'<td class="handbook-learn-progress" data-progress="{progress}">&#8212;</td></tr>')
     html.append(f"</tbody></table><script>{PROGRESS_SCRIPT}</script></div></div>")
-    return (f"# {w['pageTitle']} {{.unnumbered}}\n\n```{{=html}}\n" + "\n".join(html) + "\n```\n")
+    pages[STUDY_PAGES["practice"]] = _qmd(w["practiceByChapter"], html)
+    if questions:
+        pages[STUDY_PAGES["exam"]] = _qmd(w["examTitle"], exam_markup(study))
+    if buttons:
+        pages[STUDY_PAGES["downloads"]] = _qmd(w["downloads"], [
+            f'<div class="handbook-learn"><p>{escape(w["downloadsLead"])}</p>',
+            '<div class="handbook-learn-actions">', *buttons, "</div></div>"])
+    return pages
 
 
 def _chip(step: dict[str, Any], w: dict[str, str]) -> str:
@@ -693,13 +758,17 @@ def _chip(step: dict[str, Any], w: dict[str, str]) -> str:
     return str(step["title"])
 
 
-def add_study_nav(config: dict[str, Any], label: str) -> None:
-    """The top bar gets "Study" (after "Downloads" when there is one) and the page joins the book."""
+def add_study_nav(config: dict[str, Any], label: str, *, part: str | None = None,
+                  pages: list[str] | None = None) -> None:
+    """The top bar gets "Study" (after "Downloads" when there is one) and the pages join the book:
+    one page on its own, or several as a part titled ``part`` in the sidebar."""
 
     book = config.setdefault("book", {})
     chapters = book.setdefault("chapters", [])
-    if BOOK_PAGE not in chapters:
-        chapters.append(BOOK_PAGE)
+    pages = pages or [BOOK_PAGE]
+    listed = any(c == BOOK_PAGE or (isinstance(c, dict) and BOOK_PAGE in (c.get("chapters") or [])) for c in chapters)
+    if not listed:
+        chapters.append({"part": part, "chapters": list(pages)} if part and len(pages) > 1 else pages[0])
     navbar = book.setdefault("navbar", {})
     right = navbar.setdefault("right", [])
     if not isinstance(right, list) or any(isinstance(i, dict) and i.get("href") == BOOK_PAGE for i in right):
@@ -880,12 +949,12 @@ def _certificate(study: dict[str, Any], path: dict[str, Any], key: str, w: dict[
             f"<script>{CERT_SCRIPT}</script>")
 
 
-def exam_page(study: dict[str, Any]) -> str:
-    """``study/exam.html``: the book's final exam, a quiz drawn at random from every chapter."""
+def exam_markup(study: dict[str, Any]) -> list[str]:
+    """The final exam, for the "Final exam" page: a quiz drawn at random from every chapter."""
 
     from designforge import viewer
 
-    from .study_site import chapter_manifests
+    from .study_site import STUDY_DIR, chapter_manifests
 
     language = str(study.get("language", "en"))
     w = words(language)
@@ -897,17 +966,9 @@ def exam_page(study: dict[str, Any]) -> str:
     base = {"schema": "designforge.viewer/1", "language": language.split("_")[0]}
     markup = viewer.viewer_markup({**base, "mode": "quiz", "title": f"{w['examTitle']}: {book}", "items": questions},
                                   hash_name="question")
-    parts = ["<!doctype html>", f'<html lang="{escape(language.split("_")[0])}">',
-             '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
-             f"<title>{escape(w['examTitle'])} | {escape(book)}</title>",
-             '<link rel="stylesheet" href="assets/viewer.css"><script src="assets/viewer.js" defer></script>',
-             "</head><body>", '<main class="site-viewer-page">',
-             f'<p class="handbook-study-back"><a href="../{BOOK_PAGE[:-4]}.html">&larr; {escape(w["backBook"])}</a></p>',
-             f"<h1>{escape(w['examTitle'])}</h1>",
-             f'<p class="handbook-path-lead">{escape(w["examLead"].format(n=draw, total=len(questions), **{"pass": PASS_MARK}))}</p>',
-             _scored_quiz(markup, draw, store_name(study, "exam", "result"), w),
-             "</main></body></html>\n"]
-    return "\n".join(parts)
+    return [f'<link rel="stylesheet" href="{STUDY_DIR}/assets/viewer.css"><script src="{STUDY_DIR}/assets/viewer.js" defer></script>',
+            f'<p class="handbook-learn-lead">{escape(w["examLead"].format(n=draw, total=len(questions), **{"pass": PASS_MARK}))}</p>',
+            _scored_quiz(markup, draw, store_name(study, "exam", "result"), w)]
 
 
 PATH_READ_SCRIPT = """\
@@ -1056,8 +1117,6 @@ def write_learning_site(output: Path, study: dict[str, Any]) -> None:
         (output / STUDY_DIR).mkdir(parents=True, exist_ok=True)
         (output / STUDY_DIR / ANKI_FILE).write_text(anki_text(study), encoding="utf-8")
         (output / STUDY_DIR / CSV_FILE).write_text(cards_csv(study), encoding="utf-8")
-        if any(c.get("questions") for c in study.get("chapters", [])):
-            (output / STUDY_DIR / EXAM_FILE).write_text(exam_page(study), encoding="utf-8")
     by_number = {c["number"]: c for c in study.get("chapters", [])}
     for path in learning.get("paths") or []:
         hrefs: dict[str, str] = {}
@@ -1076,6 +1135,8 @@ def write_learning_site(output: Path, study: dict[str, Any]) -> None:
                 hrefs[key] = os.path.relpath(_html_page(step["entry"]), STUDY_DIR).replace(os.sep, "/")
         (output / STUDY_DIR / f"path-{path['slug']}.html").write_text(
             path_page(study, path, hrefs=hrefs, minutes=minutes), encoding="utf-8")
+    if has_page:
+        frame_study_pages(output, study)
 
 
 def _heading_id(html: str, heading: str) -> str | None:
@@ -1141,22 +1202,26 @@ def stage_learning(workspace: Path, entries: list[str], study: dict[str, Any] | 
     return learning
 
 
-def write_book_page(workspace: Path, study: dict[str, Any]) -> bool:
-    """Before the web render: write ``study.qmd`` when the book asks for its study page."""
+def write_book_page(workspace: Path, study: dict[str, Any]) -> list[str]:
+    """Before the web render: write the "Study this book" pages when the book asks for them.
+
+    Returns the files written, in sidebar order (none when the book has no study page).
+    """
 
     from .build_types import BuildError
 
     learning = study.get("learning") or {}
     if not learning.get("page"):
-        return False
-    page = workspace / BOOK_PAGE
-    if page.exists():
-        raise BuildError(f"generated study page would replace source file: {BOOK_PAGE}")
+        return []
     answers = learning.get("answers_entry")
     review = {int(n): c for n, c in (learning.get("review") or {}).items()}
-    page.write_text(book_page(study, learning, answers_page=_html_page(answers) if answers else None,
-                              review=review), encoding="utf-8")
-    return True
+    pages = book_pages(study, learning, answers_page=_html_page(answers) if answers else None, review=review)
+    for name, source in pages.items():
+        page = workspace / name
+        if page.exists():
+            raise BuildError(f"generated study page would replace source file: {name}")
+        page.write_text(source, encoding="utf-8")
+    return list(pages)
 
 
 LEARNING_CSS = """\
@@ -1170,6 +1235,29 @@ LEARNING_CSS = """\
 .handbook-practice-tile span{font-size:0.85rem;color:var(--muted)}
 .handbook-practice-links{margin:0.8rem 0 0;display:flex;flex-wrap:wrap;gap:0.4rem 1.4rem;font-size:0.92rem}
 .handbook-learn-lead{font-size:1.08rem;color:var(--muted);max-width:60rem}
+.handbook-learn-continue{display:flex;align-items:center;gap:10px;margin:1rem 0;padding:0.85rem 1.1rem;border-radius:12px;background:var(--accent-solid);color:var(--on-solid)!important;font-weight:600;text-decoration:none!important}
+.handbook-learn-continue::before{content:"\\25B6";font-size:0.8em}
+.handbook-learn-continue[hidden]{display:none}
+.handbook-learn-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:1rem 0}
+.handbook-learn-cards a{display:flex;flex-direction:column;gap:4px;padding:1rem 1.1rem;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text)!important;text-decoration:none!important}
+.handbook-learn-cards a:hover{border-color:var(--accent)}
+.handbook-learn-cards b{color:var(--accent);font-size:1.02rem}
+.handbook-learn-cards .handbook-learn-big{font-size:1.5rem;font-weight:700;color:var(--heading)}
+.handbook-learn-cards span:last-child{font-size:0.9rem;color:var(--muted)}
+.handbook-tabs{position:sticky;top:0.5rem;z-index:5;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0.5rem 0 1.5rem;padding:5px;border:1px solid var(--border);border-radius:999px;background:var(--surface)}
+.handbook-tabs::-webkit-scrollbar{display:none}
+.handbook-tabs a{flex:none;display:inline-flex;align-items:center;gap:6px;padding:0.42rem 0.95rem;border-radius:999px;color:var(--text)!important;text-decoration:none!important;font-weight:600;font-size:0.95rem;white-space:nowrap}
+.handbook-tabs a[aria-selected="true"]{background:var(--accent-solid);color:var(--on-solid)!important}
+.handbook-tab-count{font-weight:500;font-size:0.8rem;padding:0 7px;border-radius:999px;background:var(--canvas);color:var(--accent)}
+.handbook-tabs a[aria-selected="true"] .handbook-tab-count{background:transparent;color:inherit;opacity:0.85}
+.handbook-tab-panel[hidden]{display:none!important}
+.handbook-tab-panel>h2:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.handbook-study-framed{padding:0;max-width:none}
+.handbook-map-full{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;min-height:2.4rem;padding:0.3rem 0.9rem;border:1px solid var(--accent-solid);border-radius:999px;background:var(--surface);color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
+.handbook-study-map:fullscreen{background:var(--canvas);padding:1.5rem;overflow:auto;align-content:start}
+.handbook-study-map:fullscreen figure{max-height:calc(100vh - 6rem)}
+.handbook-study-map:fullscreen svg{height:calc(100vh - 8rem);width:100%}
+@media (max-width:700px){.handbook-tabs{border-radius:14px}.handbook-tabs a{padding:0.42rem 0.75rem;font-size:0.9rem}}
 .handbook-learn-actions{display:flex;flex-wrap:wrap;gap:8px;margin:1rem 0 0.5rem}
 .handbook-learn-button{display:inline-flex;align-items:center;gap:6px;min-height:2.5rem;padding:0.3rem 0.9rem;font-size:0.95rem;border:1px solid var(--accent-solid);border-radius:999px;color:var(--accent)!important;font-weight:600;text-decoration:none!important;background:var(--surface)}
 .handbook-learn-button.is-primary{background:var(--accent-solid);color:var(--on-solid)!important}
@@ -1217,9 +1305,108 @@ PATH_CSS = """\
 .handbook-cert-form input{min-height:2.5rem;padding:0.3rem 0.7rem;border:1px solid var(--border);border-radius:8px;font:inherit;margin-left:6px}
 .handbook-cert-form button{min-height:2.5rem;padding:0.3rem 1rem;border:0;border-radius:999px;background:var(--accent-solid);color:var(--on-solid);font:inherit;font-weight:600;cursor:pointer}
 .handbook-cert-sheet{display:none}
-@media print{body.is-printing-cert,body.is-printing-cert main{background:white!important}
-body.is-printing-cert main>*:not(.handbook-cert),body.is-printing-cert .handbook-cert>*:not(.handbook-cert-sheet){display:none!important}
-body.is-printing-cert .handbook-cert-sheet{display:block;text-align:center;padding:3cm 2cm;border:3px double black;margin:1cm;color:black;background:white}
+@media print{body.is-printing-cert{background:white!important}
+body.is-printing-cert *{visibility:hidden}
+body.is-printing-cert .handbook-cert-sheet,body.is-printing-cert .handbook-cert-sheet *{visibility:visible}
+body.is-printing-cert .handbook-cert-sheet{display:block;position:absolute;left:0;top:0;right:0;text-align:center;padding:3cm 2cm;border:3px double black;margin:1cm;color:black;background:white}
 .handbook-cert-sheet h2{font-size:28pt;margin:0.5cm 0}.handbook-cert-name{font-size:24pt;font-weight:700;margin:0.8cm 0 0.3cm}
 .handbook-cert-kicker{text-transform:uppercase;letter-spacing:0.1em;font-size:10pt}.handbook-cert-note{margin-top:1.5cm;font-size:9pt;opacity:0.7}}
 """
+
+
+# -- the chapter and path study pages inside the book's frame ---------------------------------------
+
+STUDY_TABS_SCRIPT = """\
+(function(){var main=document.currentScript&&document.currentScript.previousElementSibling;if(!main)return;
+var heads=[].slice.call(main.querySelectorAll('h2[id]')).filter(function(h){return !h.closest('.handbook-cert-sheet');});if(heads.length<2)return;
+var panels=heads.map(function(h){var p=document.createElement('section');p.className='handbook-tab-panel';p.id='tab-'+h.id;p.setAttribute('role','tabpanel');
+h.parentNode.insertBefore(p,h);var n=h;while(n){var next=n.nextSibling;if(n!==h&&n.nodeType===1&&((n.tagName==='H2'&&n.id)||(n.querySelector&&n.querySelector('h2[id]'))))break;p.appendChild(n);n=next;}
+var j=p.querySelector('.site-viewer script[type="application/json"]'),count='';if(j){try{count=String((JSON.parse(j.textContent).items||[]).length);}catch(e){}}
+var v=p.querySelector('[data-viewer-hash]');return {id:h.id,label:h.textContent,count:h.dataset.count||count,el:p,hash:v&&v.dataset.viewerHash};});
+var bar=document.createElement('nav');bar.className='handbook-tabs';bar.setAttribute('role','tablist');bar.setAttribute('aria-label',main.dataset.tabs||'');
+panels.forEach(function(p){var a=document.createElement('a');a.href='#'+p.id;a.setAttribute('role','tab');a.textContent=p.label;
+if(p.count){var c=document.createElement('span');c.className='handbook-tab-count';c.textContent=p.count;a.appendChild(c);}p.tab=a;bar.appendChild(a);});
+panels[0].el.parentNode.insertBefore(bar,panels[0].el);
+function show(){var id=(location.hash||'').slice(1),m=/^([a-z]+)-\\d+$/.exec(id),cur=null;
+panels.forEach(function(p){if(!cur&&(p.id===id||(m&&p.hash===m[1])||(id&&p.el.querySelector('[id="'+id+'"]'))))cur=p;});cur=cur||panels[0];
+panels.forEach(function(p){p.el.hidden=p!==cur;p.tab.setAttribute('aria-selected',p===cur?'true':'false');});window.dispatchEvent(new Event('resize'));}
+window.addEventListener('hashchange',show);show();})();"""
+
+MAP_FULL_SCRIPT = """\
+(function(){document.querySelectorAll('.handbook-study-map').forEach(function(m){if(!m.requestFullscreen)return;
+var b=document.createElement('button');b.type='button';b.className='handbook-map-full';var w=m.closest('[data-full]')||document.body;
+function label(){b.textContent=document.fullscreenElement===m?(w.dataset.exit||'Exit full screen'):(w.dataset.full||'Full screen');}
+b.addEventListener('click',function(){if(document.fullscreenElement===m)document.exitFullscreen();else m.requestFullscreen();});
+document.addEventListener('fullscreenchange',label);label();m.insertBefore(b,m.firstChild);});})();"""
+
+
+def _relative(html: str, prefix: str) -> str:
+    """Every relative address of a rendered root page, seen from a page one folder down."""
+
+    def fix(match: re.Match[str]) -> str:
+        attr, value = match.group(1), match.group(2)
+        if re.match(r"^(?:[a-z][a-z0-9+.-]*:|//|#|/)", value, re.I):
+            return match.group(0)
+        return f'{attr}="{prefix}{value[2:] if value.startswith("./") else value}"'
+
+    return re.sub(r'\b(href|src)="([^"]*)"', fix, html)
+
+
+def frame_study_page(template: str, page: str, *, prefix: str = "../", full: str = "Full screen",
+                     exit_full: str = "Exit full screen") -> str:
+    """A study page written after the render (``study/chNN.html``, ``study/path-*.html``) put inside
+    the book's frame: the rendered ``template`` page's header, sidebar and footer around its content,
+    with the page's sections as tabs."""
+
+    main = re.search(r'<main class="site-viewer-page"[^>]*>(.*?)</main>', page, re.S)
+    head = re.search(r"<head>(.*?)</head>", page, re.S)
+    if main is None or head is None:
+        return page
+    body = main.group(1)
+    title = re.search(r"<h1>(.*?)</h1>", body, re.S)
+    heading = title.group(1) if title else ""
+    body = re.sub(r"<h1>.*?</h1>", "", body, count=1, flags=re.S)
+    # The way back to the study pages is the sidebar; a link back to the chapter stays.
+    body = re.sub(r'<p class="handbook-study-back"><a href="[^"]*study\.html">.*?</p>', "", body, count=1, flags=re.S)
+    frame = _relative(template, prefix)
+    frame = re.sub(r"<title>.*?</title>", re.search(r"<title>.*?</title>", head.group(1), re.S).group(0)
+                   if re.search(r"<title>.*?</title>", head.group(1), re.S) else "<title></title>", frame, count=1, flags=re.S)
+    assets = "".join(re.findall(r'<link rel="stylesheet" href="assets/[^"]+">|<script src="assets/[^"]+" defer></script>', head.group(1)))
+    frame = frame.replace("</head>", assets + "</head>", 1)
+    content = re.search(r'(<main class="content"[^>]*>)(.*?)(</main>)', frame, re.S)
+    if content is None:
+        return page
+    header = re.search(r'<header id="title-block-header".*?</header>', content.group(2), re.S)
+    header_html = re.sub(r'(<h1 class="title">).*?(</h1>)', lambda m: m.group(1) + heading + m.group(2),
+                         header.group(0), count=1, flags=re.S) if header else f'<h1 class="title">{heading}</h1>'
+    inner = (header_html + f'<div class="site-viewer-page handbook-study-framed" data-full="{escape(full)}" data-exit="{escape(exit_full)}">{body}</div>'
+             f"<script>{STUDY_TABS_SCRIPT}</script><script>{MAP_FULL_SCRIPT}</script>")
+    frame = frame[:content.start()] + content.group(1) + inner + content.group(3) + frame[content.end():]
+    return re.sub(r'<nav class="page-navigation".*?</nav>', "", frame, count=1, flags=re.S)
+
+
+def frame_study_pages(output: Path, study: dict[str, Any]) -> int:
+    """Put every chapter and path study page inside the book's frame, under "Practice by chapter"
+    and "Paths by role" in the sidebar. Returns the number of pages framed."""
+
+    from .study_site import STUDY_DIR, study_page
+
+    w = words(str(study.get("language", "en")))
+    framed = 0
+    templates = {"practice": output / (STUDY_PAGES["practice"][:-4] + ".html"),
+                 "paths": output / (STUDY_PAGES["paths"][:-4] + ".html")}
+    targets = [("practice", output / study_page(c)) for c in study.get("chapters", [])]
+    targets += [("paths", page) for page in sorted((output / STUDY_DIR).glob("path-*.html"))]
+    for kind, page in targets:
+        template = templates[kind]
+        if not template.is_file() or not page.is_file():
+            continue
+        html = page.read_text(encoding="utf-8")
+        if 'class="handbook-study-framed"' in html:
+            continue
+        changed = frame_study_page(template.read_text(encoding="utf-8"), html, full=w["fullScreen"],
+                                   exit_full=w["exitFullScreen"])
+        if changed != html:
+            page.write_text(changed, encoding="utf-8")
+            framed += 1
+    return framed

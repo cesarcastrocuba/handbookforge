@@ -266,10 +266,20 @@ learning:
   words, the study page's address and a QR code of it, in the note colour of the book's callouts
   and never split across pages. The Markdown editions keep the text as
   written.
-- **Study this book.** `study.html`, listed last in the book's contents and as "Study" in the top
-  bar (after "Downloads"), holds two downloads of all the flashcards (`study/flashcards-anki.txt`,
-  which Anki imports as one deck per chapter, and `study/flashcards.csv`), the paths by role and a
-  table of every chapter's material.
+- **Study this book.** A section of the book's sidebar, listed last and opened by "Study" in the
+  top bar (after "Downloads"), with up to five pages: *Overview* (`study.html`: where to continue,
+  first a chapter with flashcards due today, then the first chapter not yet read, and one card per
+  page with the reader's own progress), *Paths by role* (`study-paths.html`), *Practice by chapter*
+  (`study-practice.html`: a table of every chapter's material and progress), *Final exam*
+  (`study-exam.html`) and *Downloads* (`study-downloads.html`: all the flashcards as
+  `study/flashcards-anki.txt`, which Anki imports as one deck per chapter, and
+  `study/flashcards.csv`, and the answers). A page without material is left out. These pages are
+  study, not reading: the sidebar counts them but keeps them out of the reading progress
+  (DesignForge `apply_book_site(..., practice=...)`). Each chapter's and each path's study page is
+  put inside the same frame after the render, under *Practice by chapter* or *Paths by role*, and
+  shows its parts (flashcards, quiz, mind map, guided tour, more) as tabs; each tab has its own
+  address (`#quiz`), so a link opens it and the back button returns to it. The mind map has a
+  *Full screen* button.
 - **Paths by role.** Each row of the Introduction's table `| Profile | What they use the handbook
   for | Start with |` becomes a path, read from the "Start with" cell as written: chapters
   (`2, 4, 8`, `Chapters 1–6, then 16`), sections (`1.3`), appendices (`Appendix D`,
@@ -292,7 +302,7 @@ learning:
   pages have recorded as read (the reading marks of DesignForge `reading-nav.js`, key
   `handbook-read:` and the site's root), and each path page ticks the steps already read. Those
   marks are only read here; resetting study progress leaves them alone. Nothing leaves the browser.
-- **Final exam.** The study page has an *Exam* button to `study/exam.html`: a quiz drawing forty
+- **Final exam.** The *Final exam* page (`study-exam.html`) holds a quiz drawing forty
   of the book's questions (every chapter's) at random each time the page opens. When every
   question is answered, the page keeps the last and the best score in the browser (key
   `handbook-learn:<book id>/exam/result`) and shows *Passed* from 70 % (`PASS_MARK`). The path

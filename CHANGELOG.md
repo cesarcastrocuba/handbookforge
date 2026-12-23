@@ -13,6 +13,10 @@ semantic versioning once the toolkit is published.
   the exam and each path quiz keep their last and best result in the browser, with a 70 % pass
   mark; each path page ends with a certificate the reader prints or saves as a PDF once every step
   is read and the path quiz is passed.
+- "Study this book" as a sidebar section (`HF-DEC-019`): Overview (where to continue and the
+  reader's progress), Paths by role, Practice by chapter, Final exam and Downloads, outside the
+  reading progress; the chapter and path study pages are put inside the book's frame with their
+  parts as tabs, each with its own address; the mind map gets a full-screen button.
 
 ### Changed
 
