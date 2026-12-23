@@ -6,6 +6,8 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-23
+
 ### Added
 
 - Reference cards (`HF-DEC-017`, `handbookforge.cards`): a book that asks for them in `study.yaml`
@@ -17,6 +19,11 @@ semantic versioning once the toolkit is published.
   and the least used so far. Web: two linked SVG files, light and dark; PDF and Word: a
   page of its own for each card, sized to fit it (portrait SVG and PNG); EPUB: the PNG, drawn by
   Quarto's Typst.
+
+### Changed
+
+- DiagramForge `0.8.0` (`v0.8.0`, the cards); Quarto's HTML pass gets a 13 GB heap by default
+  (`QUARTO_DENO_V8_OPTIONS`, `QUARTO_HEAP_MB`), since a long book with cards outgrew 11 GB.
 
 ## [0.44.1] - 2026-12-22
 
