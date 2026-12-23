@@ -151,7 +151,7 @@ cards:
 
 A chapter card has a header (the chapter title and the first sentence of its Key Takeaway), one
 main block, three panels (the opening paragraph, the Chapter Review's Key Takeaways and the "When
-to Use This Chapter" items) and the sections as chips. The main block takes one of eight shapes,
+to Use This Chapter" items) and the sections as chips. The main block takes one of nine shapes,
 chosen by fixed rules from what the chapter holds, in this order of preference (the rarer first):
 
 - `levels`: a captioned table whose first column names numbered levels (`Level 1`, `Tier 2`,
@@ -172,10 +172,19 @@ chosen by fixed rules from what the chapter holds, in this order of preference (
   (without the unit's **Definition.** label); the chips are left out, since the path shows them;
 - `checklist`: the "Review Checklist" callout's three to twelve items (`☐ ...`, `- [ ] ...` or
   `- ...`), each with a box to tick.
+- `case`: the worked example's labelled parts (`**Context and constraints.**`,
+  `**Alternatives considered.**`, `**Outcome.**`...; numbered steps left out), three to six of
+  them, each with its first sentence (and the next one when the first is under 80 characters).
 
-A chapter takes the first shape it can that none of the three chapters before it used (then two,
-then one), so a book's cards do not all look alike; the same manuscript always gives the same
-shapes. A shape fixed in
+A table takes its `: caption` line as its title, or else the sentence that introduces it ("..., as
+the table shows."). A timeline also comes from a list of three to twelve items that each start with
+a moment (`- Hour 1: ...`). A Key Takeaway or a Purpose sentence longer than 300 characters gives the
+header its first clause; the "What it is" panel carries the opening paragraph's first sentences, up
+to 700 characters.
+
+A chapter leaves out the shapes of the three chapters before it (then two, then one) and takes, of
+the rest, the one the book has used least so far, the rarer shape first on a tie; so every shape a
+book can take turns up, spread out, and the same manuscript always gives the same shapes. A shape fixed in
 `study.yaml` wins.
 
 The book card reads the Introduction: the chapter groups of its structure list

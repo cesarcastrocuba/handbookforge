@@ -12,8 +12,9 @@ semantic versioning once the toolkit is published.
   (`cards: {book, chapters, shapes}`) gets a card per chapter after its "When to Use This Chapter"
   box and a book card in the Introduction after the Objectives, drawn by DiagramForge
   (`DG-DEC-009`). Every text is quoted from the manuscript and checked; each chapter's main block
-  (`levels`, `timeline`, `stats`, `cycle`, `compare`, `table`, `steps` or `checklist`) is chosen by
-  fixed rules from what the chapter holds, never the shape of the three chapters before. Web: two linked SVG files, light and dark; PDF and Word: a
+  (`levels`, `timeline`, `stats`, `cycle`, `compare`, `table`, `steps`, `checklist` or `case`) is
+  chosen by fixed rules from what the chapter holds, never the shape of the three chapters before
+  and the least used so far. Web: two linked SVG files, light and dark; PDF and Word: a
   page of its own for each card, sized to fit it (portrait SVG and PNG); EPUB: the PNG, drawn by
   Quarto's Typst.
 

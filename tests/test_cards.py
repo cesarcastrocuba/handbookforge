@@ -13,6 +13,7 @@ from handbookforge.cards import (
     CardError,
     _insert_after,
     _insert_objectives,
+    _tables,
     book_card,
     candidates,
     chapter_card,
@@ -113,6 +114,34 @@ MORE = """
 - [ ] Old versions have an end\\_of\\_life date.
 :::
 """
+CASE = """
+Each consumer reads a different part, as the table shows.
+
+| Consumer | Reads | Owner |
+| :--- | :--- | :--- |
+| Billing | Totals | Finance |
+| Shipping | Lines | Logistics |
+| Search | Titles | Catalogue |
+
+## 2.6 Worked Example — Splitting the Order Event {#sec-order-worked-example}
+
+**Context and constraints.** The order event carried every field the shop had ever needed, and
+twelve teams consumed it.
+
+**Alternatives considered.** Two options were compared. One event per change was the other.
+
+**Step 1 — Inventory.** The team listed every consumer.
+
+The rollout went as follows.
+
+- Hour 1: the new events were published beside the old one.
+- Hour 4: the first consumer switched.
+- Hour 9: the old event stopped.
+
+**Outcome.** The order event was split into three smaller events with one owner each.
+
+**Failure scenario.** A consumer that nobody had listed kept reading the old event until it stopped.
+"""
 
 
 INTRO = """# Introduction {.unnumbered}
@@ -203,6 +232,31 @@ class CardTests(unittest.TestCase):
         checklist = card("checklist")["checklist"]
         assert checklist["caption"] == "Review Checklist — Event Design" and len(checklist["items"]) == 3
         assert checklist["items"][2] == "Old versions have an end_of_life date."
+
+    def test_case_introduced_tables_and_listed_moments(self):
+        takeaway = "Design events as promises: " + "keep each one small and owned by one team, " * 8 + "and retire it."
+        chapter = CHAPTER.replace("An event is a promise to every consumer. Keep it small.", takeaway) + CASE
+        lines = chapter.splitlines()
+        study = {**STUDY_CHAPTER, "key_takeaway": takeaway}
+        assert "case" in candidates(study, lines) and "timeline" in candidates(study, lines)
+
+        def card(shape):
+            return chapter_card(study, chapter, shape, book="B", edition="1", orientation="landscape")
+
+        case = card("case")["case"]
+        assert case["caption"] == "Splitting the Order Event"
+        # The numbered step is left out; a part that opens briefly takes its next sentence too.
+        assert [p["label"] for p in case["items"]] == ["Context and constraints", "Alternatives considered",
+                                                       "Outcome", "Failure scenario"]
+        assert case["items"][1]["text"] == "Two options were compared. One event per change was the other."
+        timeline = card("timeline")["timeline"]
+        assert timeline["caption"] == "The rollout went as follows."
+        assert [m["when"] for m in timeline["items"]] == ["Hour 1", "Hour 4", "Hour 9"]
+        # A table without a caption line takes the sentence that introduces it.
+        assert any(t["caption"] == "Each consumer reads a different part, as the table shows."
+                   for t in _tables(lines))
+        # A long Key Takeaway gives the header its first clause.
+        assert card("case")["subtitle"] == "Design events as promises"
 
     def test_a_card_never_carries_words_the_chapter_does_not_have(self):
         changed = {**STUDY_CHAPTER, "key_takeaway": "Events are always cheap."}

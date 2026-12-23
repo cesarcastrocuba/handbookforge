@@ -50,7 +50,10 @@ from .study import WHEN, _cells, _inline, _items, first_sentence
 
 CARDS_DIRECTORY = f"{RENDER_DIRECTORY}/cards"
 # In the order of preference: the rarer shapes first, so a chapter that can take one shows it.
-SHAPES = ("levels", "timeline", "stats", "cycle", "compare", "table", "steps", "checklist")
+SHAPES = ("levels", "timeline", "stats", "cycle", "compare", "table", "steps", "checklist", "case")
+CASE_SENTENCE = 80  # a worked example's part shorter than this takes its next sentence too
+OPENING = 700  # characters of the opening paragraph the "What it is" panel carries
+SUBTITLE = 300  # characters a card header carries
 RECENT = 3  # a chapter does not repeat the shape of any of the chapters just before it
 SKIP_SECTIONS = ("Chapter Review", "Further Reading")
 LEVEL = re.compile(r"^(?:Level|Tier|Stage|Maturity level|AAL|L)\s*\d+\b", re.IGNORECASE)
@@ -63,8 +66,10 @@ REFERENCE = re.compile(r"Chapter|Section|\d+\.\d+\.\d+|^\d+\.\d+(?:[;,]|$)", re.
 CHECKLIST = re.compile(r'title="(?P<title>[^"]*Review Checklist[^"]*)"')
 # A checklist item: "☐ ...", "- [ ] ..." or a plain "- ..." bullet, as the books write them.
 BOX = re.compile(r"^\s*(?:[☐□]|[-*]\s+\[ \]|[-*])\s+(?P<text>\S.*)$")
+SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z“\"])")
 CAPTION = re.compile(r"^:\s+(?P<caption>\S.*?)\s*(?:\{[^}]*\})?\s*$")
-GROUP = re.compile(r"^- \*\*(?P<label>.+?) \(Chapters (?P<first>\d+)[–-](?P<last>\d+)\):\*\* (?P<text>.+)$")
+# "- **Foundations (Chapters 1–8):** text" or "- **Part I (Chapters 1–5)** covers ..."
+GROUP = re.compile(r"^- \*\*(?P<label>.+?) \(Chapters (?P<first>\d+)[–-](?P<last>\d+)\)(?::\*\*|\*\*:?) (?P<text>.+)$")
 PNG_DPI = 200
 
 
@@ -93,29 +98,63 @@ def _clean(text: str) -> str:
 
 
 def _flat(text: str) -> str:
-    return _clean(text).replace("’", "'")
+    """The text with its paragraphs' line breaks joined, so a mark across two lines is removed."""
+
+    return _clean(re.sub(r"(?<!\n)\n(?!\n)", " ", text)).replace("’", "'")
+
+
+def _introduction(lines: list[str], index: int) -> str:
+    """The last sentence of the paragraph just before line ``index``, when it introduces a table."""
+
+    end = index - 1
+    while end >= 0 and not lines[end].strip():
+        end -= 1
+    start = end
+    while start > 0 and lines[start - 1].strip() and not lines[start - 1].startswith(("|", "#", ":::", "- ", "* ")):
+        start -= 1
+    if end < 0 or lines[end].startswith(("|", "#", ":::", "- ", "* ", "**")) or re.match(r"^\d+\.\s", lines[end]):
+        return ""
+    sentences = SENTENCE.split(_clean(" ".join(lines[start:end + 1])).strip())
+    last = sentences[-1].strip() if sentences else ""
+    return last if 12 <= len(last) <= 300 and last.endswith((".", ":")) else ""
+
+
+def _headline(sentence: str) -> str:
+    """A sentence short enough for a card header: a long one gives its first clause."""
+
+    for mark in ("; ", ": "):
+        if len(sentence) > SUBTITLE:
+            sentence = sentence.split(mark)[0]
+    return sentence
 
 
 def _tables(lines: list[str]) -> list[dict[str, Any]]:
-    """The captioned pipe tables of a page: caption, columns and rows (inline marks removed)."""
+    """The pipe tables of a page: caption, columns and rows (inline marks removed).
+
+    A table's caption is its ``: caption`` line; a table without one takes the sentence that
+    introduces it ("Each source category shows ..., as the table summarizes."). An option table
+    (a Decision & Trade-off) is not one of them: the compare shape draws it.
+    """
 
     found = []
-    for index, line in enumerate(lines):
-        match = CAPTION.match(line)
-        if not match:
+    index = 0
+    while index < len(lines):
+        if not (lines[index].lstrip().startswith("|") and index + 1 < len(lines)
+                and re.match(r"^\s*\|\s*:?-{3}", lines[index + 1])):
+            index += 1
             continue
-        end = index - 1
-        while end >= 0 and not lines[end].strip():
-            end -= 1
-        if end < 0 or not lines[end].lstrip().startswith("|"):
-            continue
-        start = end
-        while start > 0 and lines[start - 1].lstrip().startswith("|"):
-            start -= 1
-        rows = [[_plain(c) for c in _cells(row)] for row in lines[start:end + 1]]
-        if len(rows) < 3:
-            continue
-        found.append({"caption": _inline(match.group("caption")), "columns": rows[0], "rows": rows[2:]})
+        end = index
+        while end < len(lines) and lines[end].lstrip().startswith("|"):
+            end += 1
+        rows = [[_plain(c) for c in _cells(row)] for row in lines[index:end]]
+        after = end
+        while after < len(lines) and not lines[after].strip():
+            after += 1
+        match = CAPTION.match(lines[after]) if after < len(lines) else None
+        caption = _inline(match.group("caption")) if match else _introduction(lines, index)
+        if len(rows) >= 3 and caption and rows[0][0].strip().lower() != "option":
+            found.append({"caption": caption, "columns": rows[0], "rows": rows[2:]})
+        index = end
     return found
 
 
@@ -128,17 +167,25 @@ def _callout(lines: list[str], title: str) -> list[str]:
 
 
 def _opening(lines: list[str]) -> str:
-    """The chapter's first paragraph, under its title."""
+    """The chapter's first paragraph, under its title (after any YAML front matter)."""
 
+    title = next((k for k, line in enumerate(lines) if line.startswith("# ")), 0)
     paragraph: list[str] = []
-    for line in lines[1:]:
+    for line in lines[title + 1:]:
         if line.strip():
             if line.startswith((":::", "#", "|", "!")):
                 break
             paragraph.append(line.strip())
         elif paragraph:
             break
-    return _inline(" ".join(paragraph))
+    text, rest = first_sentence(_inline(" ".join(paragraph)))
+    while rest:
+        # A long opening is cut after a whole sentence, so the panel stays a short definition.
+        following, more = first_sentence(rest)
+        if len(text) + len(following) + 1 > OPENING:
+            break
+        text, rest = f"{text} {following}", more
+    return text
 
 
 def _review_takeaways(lines: list[str], number: int) -> list[str]:
@@ -200,6 +247,25 @@ def _sections(chapter: dict[str, Any]) -> list[dict[str, Any]]:
     return [s for s in chapter.get("sections", []) if s.get("level") == 2 and s.get("title") not in SKIP_SECTIONS]
 
 
+MOMENT_ITEM = re.compile(r"^[-*]\s+(?:\*\*)?(?P<when>[^:*]{1,40}?)(?:\*\*)?:\s+(?P<text>\S.*)$")
+
+
+def _timeline_list(lines: list[str]) -> dict[str, Any] | None:
+    """A list of three to twelve items that each start with a moment ("- Hour 1: ...")."""
+
+    index = 0
+    while index < len(lines):
+        items = []
+        start = index
+        while index < len(lines) and (m := MOMENT_ITEM.match(lines[index])) and MOMENT.match(m.group("when")):
+            items.append({"when": m.group("when").strip(), "text": _clean(m.group("text"))})
+            index += 1
+        if 3 <= len(items) <= 12:
+            return {"caption": _introduction(lines, start) or None, "items": items}
+        index += 1 if index == start else 0
+    return None
+
+
 def _timeline_table(tables: list[dict[str, Any]]) -> dict[str, Any] | None:
     for table in tables:
         cells = [row[0] for row in table["rows"]]
@@ -250,37 +316,86 @@ def _checklist(lines: list[str]) -> tuple[str, list[str]] | None:
     return None
 
 
+WORKED = re.compile(r"^##\s+[\d.]+\s+Worked Example\s*(?:[—:–-]\s*(?P<title>[^{]+?))?\s*(?:\{[^}]*\})?\s*$")
+PART = re.compile(r"^\*\*(?P<label>[A-Z][^*]{2,48}?)\.\*\*\s+(?P<text>\S.*)$")
+
+
+def _case(lines: list[str]) -> dict[str, Any] | None:
+    """The worked example's labelled parts (context, alternatives, outcome...), three to six of them.
+
+    Numbered steps ("Step 2 — ...") are left out: the case tells the story, not the procedure.
+    """
+
+    for index, line in enumerate(lines):
+        match = WORKED.match(line)
+        if not match:
+            continue
+        end = next((k for k in range(index + 1, len(lines)) if lines[k].startswith("## ")), len(lines))
+        parts = []
+        for k in range(index + 1, end):
+            part = PART.match(lines[k])
+            if part and not part.group("label").startswith("Step"):
+                paragraph = [lines[k]]
+                for nxt in lines[k + 1:end]:
+                    if not nxt.strip():
+                        break
+                    paragraph.append(nxt)
+                text = _clean(PART.match(" ".join(paragraph)).group("text"))  # type: ignore[union-attr]
+                sentence, rest = first_sentence(text)
+                while len(sentence) < CASE_SENTENCE and rest:
+                    # A part that opens briefly ("Three approaches were compared.") says what comes next.
+                    following, rest = first_sentence(rest)
+                    sentence = f"{sentence} {following}"
+                parts.append({"label": part.group("label"), "text": sentence})
+        if 3 <= len(parts) <= 6:
+            return {"caption": _clean(match.group("title") or "") or None, "items": parts}
+        return None
+    return None
+
+
 def candidates(chapter: dict[str, Any], lines: list[str]) -> list[str]:
     """The shapes the chapter can take, in the order of preference (``SHAPES``)."""
 
     tables = _tables(lines)
     found = {
         "levels": _levels_table(tables) is not None,
-        "timeline": _timeline_table(tables) is not None,
+        "timeline": _timeline_table(tables) is not None or _timeline_list(lines) is not None,
         "stats": _stats_table(tables) is not None,
         "cycle": bool(_clauses(chapter)),
         "compare": _best_decision(chapter) is not None,
         "table": _best_table(tables) is not None,
         "steps": 3 <= len(_sections(chapter)) <= 10,
         "checklist": _checklist(lines) is not None,
+        "case": _case(lines) is not None,
     }
     return [shape for shape in SHAPES if found[shape]]
 
 
 def choose_shapes(options: dict[int, list[str]], fixed: dict[int, str]) -> dict[int, str]:
-    """One shape per chapter, in reading order: the first one none of the chapters just before used."""
+    """One shape per chapter, in reading order.
+
+    A chapter leaves out the shapes of the chapters just before it (``RECENT``, then fewer when
+    nothing is left) and takes, of the rest, the one the book has used least so far; a tie goes to
+    the rarer shape (the order of ``SHAPES``). So every shape a book can take turns up, spread out.
+    """
 
     chosen: dict[int, str] = {}
     recent: list[str] = []
+    used: dict[str, int] = {}
     for number in sorted(options):
         if number in fixed:
             shape = fixed[number]
         else:
             usable = options[number]
-            shape = next((s for window in range(RECENT, -1, -1) for s in usable
-                          if s not in recent[max(0, len(recent) - window):] or window == 0), "")
+            shape = ""
+            for window in range(RECENT, -1, -1):
+                free = [s for s in usable if s not in recent[max(0, len(recent) - window):]] if window else usable
+                if free:
+                    shape = min(free, key=lambda s: (used.get(s, 0), SHAPES.index(s) if s in SHAPES else 99))
+                    break
         if shape:
             chosen[number] = shape
+            used[shape] = used.get(shape, 0) + 1
         recent.append(shape)
     return chosen
 
@@ -303,7 +418,10 @@ def _main_block(shape: str, chapter: dict[str, Any], lines: list[str], config: d
     if shape == "timeline":
         table = _timeline_table(tables)
         if table is None:
-            raise CardError("no table of moments (Day 1, Week 2, Phase 3...)")
+            listed = _timeline_list(lines)
+            if listed is None:
+                raise CardError("no table or list of moments (Day 1, Week 2, Hour 3...)")
+            return {"timeline": {k: v for k, v in listed.items() if v}}
         return {"timeline": {"caption": table["caption"], "items": [
             {"when": row[0], **({"title": row[1]} if row[1] else {}),
              **({"text": row[2]} if len(row) > 2 and row[2] else {})} for row in table["rows"]]}}
@@ -312,7 +430,9 @@ def _main_block(shape: str, chapter: dict[str, Any], lines: list[str], config: d
         if table is None:
             raise CardError("no table of figures")
         column = _figure_column(table)
-        others = [c for c in range(1, len(table["columns"])) if c != column]
+        # The note is the first column in words; another column of figures only when there is none.
+        others = sorted((c for c in range(1, len(table["columns"])) if c != column),
+                        key=lambda c: (all(FIGURE.search(row[c]) for row in table["rows"]), c))
         return {"stats": {"caption": table["caption"], "measure": table["columns"][column], "items": [
             {"value": row[column], "label": row[0], **({"note": row[others[0]]} if others and row[others[0]] else {})}
             for row in table["rows"]]}}
@@ -326,6 +446,11 @@ def _main_block(shape: str, chapter: dict[str, Any], lines: list[str], config: d
         if found is None:
             raise CardError("no review checklist with three to twelve questions")
         return {"checklist": {"caption": found[0], "items": found[1]}}
+    if shape == "case":
+        case = _case(lines)
+        if case is None:
+            raise CardError("no worked example with three to six labelled parts")
+        return {"case": {k: v for k, v in case.items() if v}}
     if shape == "compare":
         decision = _best_decision(chapter)
         if decision is None:
@@ -366,7 +491,7 @@ def chapter_card(chapter: dict[str, Any], source: str, shape: str, *, book: str,
     when = [_inline(t) for t in _items("\n".join(_callout(lines, WHEN)))]
     takeaways = _review_takeaways(lines, number)
     opening = _opening(lines)
-    subtitle = first_sentence(chapter.get("key_takeaway", ""))[0]
+    subtitle = _headline(first_sentence(chapter.get("key_takeaway", ""))[0])
     # On the printed page the card sits right under the opening paragraph and the "When to Use
     # This Chapter" box, so the portrait card leaves those two out.
     web = orientation == "landscape"
@@ -439,7 +564,7 @@ def book_card(intro: str, chapters: dict[int, tuple[str, str]], *, book: str, ed
     card = {
         "type": "process", "orientation": orientation, "icon": "book-half",
         "eyebrow": f"Edition {edition} · {len(chapters)} chapters", "title": f"{book} at a glance",
-        **({"subtitle": first_sentence(paragraph)[0]} if paragraph else {}),
+        **({"subtitle": _headline(first_sentence(paragraph)[0])} if paragraph else {}),
         "phases": phases, "panels": panels,
         "footer": "Chapter groups and objectives quoted from the Introduction · each chapter links to its page",
     }
