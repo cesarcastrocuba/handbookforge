@@ -20,6 +20,8 @@ dependencies = [
   "diagramforge @ git+https://github.com/cesarcastrocuba/diagramforge@5eaa4f804ba9dbf469122813203381af590f2b15", # v0.8.0
   "jsonschema>=4.10,<5",
   "PyYAML>=6.0,<7",
+  # QR codes of the study pages in the printed practice boxes (HF-DEC-018); pure Python, BSD-3-Clause.
+  "segno>=1.6,<2",
 ]
 
 [project.scripts]

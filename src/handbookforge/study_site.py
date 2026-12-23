@@ -637,6 +637,8 @@ def _write_assets(out: Path) -> None:
     from designforge import design, poster, viewer
     from designforge.themes import load_theme, use_theme
 
+    from .learning import PATH_CSS
+
     assets = out / STUDY_DIR / "assets"
     (assets / "fonts").mkdir(parents=True, exist_ok=True)
     with use_theme(load_theme().id):
@@ -645,7 +647,7 @@ def _write_assets(out: Path) -> None:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(blob)
         (assets / "viewer.css").write_text(
-            viewer.page_css() + "\n" + poster.poster_css() + "\n" + STUDY_CSS, encoding="utf-8")
+            viewer.page_css() + "\n" + poster.poster_css() + "\n" + STUDY_CSS + "\n" + PATH_CSS, encoding="utf-8")
     (assets / "viewer.js").write_text(viewer.viewer_js(), encoding="utf-8")
 
 
@@ -737,6 +739,9 @@ def write_study_site(output: Path, data: dict[str, Any], products: list[dict[str
             changed = _study_link(html, href, words["study"])
             if changed != html:
                 html_path.write_text(changed, encoding="utf-8")
+    if data.get("learning"):
+        from .learning import write_learning_site
+        write_learning_site(output, data)
     index = study_index(data, products)
     (output / INDEX_FILE).write_text(json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return index

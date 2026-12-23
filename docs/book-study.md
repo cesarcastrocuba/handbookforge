@@ -245,3 +245,41 @@ The same groups go into both viewers' manifests (`related`), so the flashcards a
 References button (bookmarks icon, key `R`) that opens them in a panel.
 
 
+
+## Learning inside the book
+
+A book can bring its study material into the book itself (`HF-DEC-018`, `handbookforge.learning`)
+by asking in `study.yaml`:
+
+```yaml
+learning:
+  practice: true    # a "Practice this chapter" box after each chapter's Review Questions
+  page: true        # a "Study this book" page and a "Study" item in the top bar
+  paths: true       # a path per reader of the Introduction's table (needs page)
+  answers: appendices/appendix-l-answers-to-the-review-questions.qmd   # optional
+```
+
+- **Practice this chapter.** The box closes each chapter's Review Questions (standard profile
+  `1.2.0`). On the web it shows the chapter's flashcards and quiz (with their counts), mind map and
+  infographic as tiles that open the chapter's study page, with links to the chapter's answers and
+  to the book's study page. The PDF, Word and EPUB editions get a box with the same material in
+  words, the study page's address and a QR code of it. The Markdown editions keep the text as
+  written.
+- **Study this book.** `study.html`, listed last in the book's contents and as "Study" in the top
+  bar (after "Downloads"), holds two downloads of all the flashcards (`study/flashcards-anki.txt`,
+  which Anki imports as one deck per chapter, and `study/flashcards.csv`), the paths by role and a
+  table of every chapter's material.
+- **Paths by role.** Each row of the Introduction's table `| Profile | What they use the handbook
+  for | Start with |` becomes a path, read from the "Start with" cell as written: chapters
+  (`2, 4, 8`, `Chapters 1–6, then 16`), sections (`1.3`), appendices (`Appendix D`,
+  `Appendices D and G`) and front-matter pages by their title (`The Solutions Architect Role`).
+  Words that name no step (`then the relevant domain chapter`, `Part II`) stay on the path's page
+  as a note, and a row with no chapter or section gets no path. Each path has a page
+  `study/path-<profile>.html` with its steps (and each chapter's reading time), its flashcards and
+  a quiz that draws twenty of its questions at random each time the page opens.
+- **Answers.** The answers appendix is the one part the book writes. It opens with
+  `# Appendix <letter> — ...` and has one section per chapter whose heading names it
+  (`## L.1 Chapter 1. Architecture Requirements`), holding a numbered list with one short answer
+  per review question, in order. The build fails when a chapter's answers do not match its review
+  questions one for one; each chapter's box links to its section of the appendix, and the PDF and
+  Word boxes name the appendix.

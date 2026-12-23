@@ -293,6 +293,14 @@ def build_book(
         from .cards import stage_cards
         stage_cards(workspace, entries, study, edition=book_version, quarto=quarto, config=config,
                     sources=canonical_sources, font_dir=resources["fonts/inter/Inter-Regular.ttf"].parent)
+        # Learning inside the book (HF-DEC-018): the print editions get a "Practice this chapter"
+        # box after each chapter's Review Questions; the answers appendix is checked against them.
+        from .learning import LEARNING_CSS, stage_learning
+        learning = stage_learning(workspace, entries, study, sources=canonical_sources,
+                                  site=site_url(book, metadata, config))
+        if learning:
+            reading_css = resources["html/reading.css"]
+            reading_css.write_text(reading_css.read_text(encoding="utf-8") + "\n" + LEARNING_CSS, encoding="utf-8")
         for entry in entries:
             entry_path = workspace / entry
             content = entry_path.read_text(encoding="utf-8")
@@ -415,6 +423,10 @@ def build_book(
                                            date_str, preview)
         if glossary_enabled:
             html_config["book"]["chapters"].append(index_entry)
+        if study is not None:
+            from .learning import add_study_nav, write_book_page, words as learning_words
+            if write_book_page(workspace, study):
+                add_study_nav(html_config, learning_words(str(study.get("language", "en")))["nav"])
         (workspace / "_quarto.yml").write_text(yaml.safe_dump(html_config), encoding="utf-8")
         _run([quarto, "render", ".", "--to", "html", "--no-clean", "--no-execute"],
              cwd=workspace, env=environment)
