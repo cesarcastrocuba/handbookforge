@@ -530,12 +530,16 @@ def _page(entry: str) -> str:
     return str(Path(entry).with_suffix(".html"))
 
 
-PAGE_SHARE = 0.92  # the most of the printed text block's height a card may take
+PAGE_SHARE = 0.95  # the most of the printed text block's height a card may take
+# In the PDF and the Word file a card has a page of its own: the text before it ends its page, and
+# the text after it starts a new one.
+TYPST_BREAK = "```{=typst}\n#pagebreak(weak: true)\n```"
+WORD_BREAK = '```{=openxml}\n<w:p><w:r><w:br w:type="page"/></w:r></w:p>\n```'
 
 
 def _print_size(svg: str, config: dict[str, Any]) -> str:
     """The card's size on the printed page: the text width, or less when it would be taller than
-    the page (Typst does not split a picture across pages)."""
+    the page, so that it always fits on one page (neither Typst nor Word splits a picture)."""
 
     from .page_geometry import text_height_inches, text_width_inches
 
@@ -616,8 +620,8 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
             '::: {.content-visible when-format="html:js"}\n```{=html}\n'
             + _web_block(key, both["landscape"], web, os.path.relpath(web, path.parent).replace(os.sep, "/"))
             + "\n```\n:::\n\n"
-            + f'::: {{.content-visible when-format="typst"}}\n![]({relative}/{key}.svg){{fig-alt="{alt}" {size}}}\n:::\n\n'
-            + f'::: {{.content-visible when-format="docx"}}\n![]({relative}/{key}.png){{fig-alt="{alt}" width="100%"}}\n:::\n\n'
+            + f'::: {{.content-visible when-format="typst"}}\n{TYPST_BREAK}\n\n![]({relative}/{key}.svg){{fig-alt="{alt}" {size}}}\n\n{TYPST_BREAK}\n:::\n\n'
+            + f'::: {{.content-visible when-format="docx"}}\n{WORD_BREAK}\n\n![]({relative}/{key}.png){{fig-alt="{alt}" {size}}}\n\n{WORD_BREAK}\n:::\n\n'
             + f'::: {{.content-visible when-format="epub"}}\n![]({relative}/{key}.png){{fig-alt="{alt}" width="100%"}}\n:::\n'
         )
         text = path.read_text(encoding="utf-8")

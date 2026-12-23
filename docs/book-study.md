@@ -175,8 +175,9 @@ the "Start with" column of the readers' table are its panels.
 Every text is quoted from the manuscript as written and checked against it; the build fails on a
 card that does not quote its page. The web page carries the landscape card as inline SVG in light
 and dark (the site's font and colour scheme apply and every tile and chip is a link). The PDF
-carries the portrait card, sized to the text width or, when it would be taller than the page, to
-the page; the printed card leaves out the panels the page already shows above it (the opening
+and the Word file give each card a page of its own (a page break before and after it) and size
+it to the text width or, when it would be taller than the page, to the page, so it always fits on
+one page; the printed card leaves out the panels the page already shows above it (the opening
 paragraph and the "When to Use This Chapter" box; the Objectives and readers for the book card).
 Word and EPUB carry a PNG of the portrait card, drawn by Quarto's own Typst. The Markdown editions
 keep the text as written and carry no cards.
