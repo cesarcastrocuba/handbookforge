@@ -1213,6 +1213,7 @@ PATH_CSS = """\
 .handbook-cert-checks li.is-done{color:var(--text)}
 .handbook-cert-checks li.is-done::before{content:"\\2713";border-color:var(--accent-solid);background:var(--accent-solid);color:var(--on-solid);font-size:0.75rem;display:grid;place-items:center}
 .handbook-cert-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.handbook-cert-form[hidden]{display:none}
 .handbook-cert-form input{min-height:2.5rem;padding:0.3rem 0.7rem;border:1px solid var(--border);border-radius:8px;font:inherit;margin-left:6px}
 .handbook-cert-form button{min-height:2.5rem;padding:0.3rem 1rem;border:0;border-radius:999px;background:var(--accent-solid);color:var(--on-solid);font:inherit;font-weight:600;cursor:pointer}
 .handbook-cert-sheet{display:none}

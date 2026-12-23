@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from handbookforge.build_types import BuildError
 from handbookforge.learning import (
     BOOK_PAGE,
+    PATH_CSS,
     LearningError,
     add_study_nav,
     anki_text,
@@ -293,6 +294,7 @@ class PathPageTest(unittest.TestCase):
         self.assertIn("window.print()", html)
         self.assertIn("Every step of the path read", html)
         self.assertIn('class="handbook-cert-form" hidden', html)
+        self.assertIn('.handbook-cert-form[hidden]{display:none}', PATH_CSS)
 
     def test_exam_draws_from_every_chapter(self) -> None:
         from handbookforge.learning import exam_page
