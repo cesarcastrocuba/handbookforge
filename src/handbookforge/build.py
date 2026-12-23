@@ -418,6 +418,8 @@ def build_book(
         (workspace / "_quarto.yml").write_text(yaml.safe_dump(html_config), encoding="utf-8")
         _run([quarto, "render", ".", "--to", "html", "--no-clean", "--no-execute"],
              cwd=workspace, env=environment)
+        from .cards import publish_web_cards
+        publish_web_cards(workspace, workspace / "_output", resources["fonts/inter/Inter-Regular.ttf"].parent)
         mark_table_scrollers(workspace / "_output")
         add_chapter_headers(workspace / "_output", groups)
         apply_book_site(workspace / "_output")

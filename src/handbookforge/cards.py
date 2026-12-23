@@ -439,7 +439,8 @@ def build_cards(root: Path, study: dict[str, Any], *, edition: str, chapter_page
             raise CardError(f"chapter {number}: no card shape fits (no table, decision or sections)")
         try:
             out[f"ch{number}"] = {o: chapter_card(chapters[number], sources[number], shapes[number], book=book,
-                                                  edition=edition, orientation=o, config=shapes_config.get(number))
+                                                  edition=edition, orientation=o, config=shapes_config.get(number),
+                                                  page=(chapter_pages or {}).get(number, ""))
                                   for o in ("landscape", "portrait")}
         except CardError as exc:
             raise CardError(f"chapter {number}: {exc}") from exc
@@ -456,20 +457,60 @@ def build_cards(root: Path, study: dict[str, Any], *, edition: str, chapter_page
     return out
 
 
-def _web_block(key: str, card: dict[str, Any]) -> str:
-    from diagramforge.card import render_card_svg, validate_card_data
+WEB_DIRECTORY = f"{CARDS_DIRECTORY}/web"
+WEB_FONTS = {"regular": "Inter-Regular.woff2", "semibold": "Inter-SemiBold.woff2", "bold": "Inter-Bold.woff2"}
+
+
+def _font_css() -> str:
+    weights = {"regular": 400, "semibold": 600, "bold": 700}
+    return "".join(f'@font-face{{font-family:Inter;font-weight:{weights[k]};src:url("fonts/{name}") format("woff2")}}'
+                   for k, name in WEB_FONTS.items())
+
+
+def _web_block(key: str, card: dict[str, Any], folder: Path, link: str) -> str:
+    """The landscape card for the web: two SVG files (light and dark) shown by the site's scheme.
+
+    The page links the files rather than carrying them inline: a long book's HTML pass keeps every
+    page in memory, and twenty inline cards took Quarto past its heap. An ``<object>`` lets the
+    SVG load the site's Inter and keeps every tile and chip a link (``target="_top"``).
+    """
+    from diagramforge.card import describe, render_card_svg, validate_card_data
 
     model = validate_card_data(card)
-    light = render_card_svg(model, "light", id_prefix=f"{key}-card")
-    dark = render_card_svg(model, "dark", id_prefix=f"{key}-card")
+    size = None
+    for scheme in ("light", "dark"):
+        svg = render_card_svg(model, scheme, font_css=_font_css(), id_prefix=f"{key}-{scheme}")
+        (folder / f"{key}-{scheme}.svg").write_text(svg, encoding="utf-8")
+        size = size or re.search(r'width="([\d.]+)" height="([\d.]+)"', svg).groups()
+    alt = describe(model).replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
+    ratio = f"aspect-ratio:{size[0]}/{size[1]}"
     return (
-        '<style>.handbook-card{margin:1.5rem 0}.handbook-card svg{display:block;width:100%;height:auto}'
+        '<style>.handbook-card{margin:1.5rem 0}.handbook-card object{display:block;width:100%;height:auto}'
         ".handbook-card .handbook-card-dark{display:none}"
         "body.quarto-dark .handbook-card .handbook-card-light{display:none}"
         "body.quarto-dark .handbook-card .handbook-card-dark{display:block}</style>"
-        f'<div class="handbook-card" id="{key}-card">'
-        f'<div class="handbook-card-light">{light}</div><div class="handbook-card-dark">{dark}</div></div>'
+        f'<figure class="handbook-card" id="{key}-card">'
+        f'<object class="handbook-card-light" type="image/svg+xml" data="{link}/{key}-light.svg" style="{ratio}" '
+        f'aria-label="{alt}"></object>'
+        f'<object class="handbook-card-dark" type="image/svg+xml" data="{link}/{key}-dark.svg" style="{ratio}" '
+        f'aria-label="{alt}"></object></figure>'
     )
+
+
+def publish_web_cards(workspace: Path, output: Path, font_dir: Path) -> int:
+    """After the HTML render: copy the web cards and the fonts they load into the site."""
+
+    import shutil
+
+    source = workspace / WEB_DIRECTORY
+    if not source.is_dir():
+        return 0
+    target = output / WEB_DIRECTORY
+    shutil.copytree(source, target, dirs_exist_ok=True)
+    (target / "fonts").mkdir(exist_ok=True)
+    for name in WEB_FONTS.values():
+        shutil.copy2(font_dir / name, target / "fonts" / name)
+    return len(list(source.glob("*.svg")))
 
 
 def _insert_after(text: str, marker: re.Pattern[str], block: str, end: str) -> str | None:
@@ -544,10 +585,8 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
     by_file = {c["file"]: c["number"] for c in study.get("chapters", [])}
     intro_entry = next((e for e in entries if e not in by_file and e in sources and re.search(
         r"^##\s+Objectives\b", sources[e], re.MULTILINE)), None)
-    pages = {}
-    if intro_entry:
-        base = posixpath.dirname(_page(intro_entry))
-        pages = {n: posixpath.relpath(_page(f), base) for f, n in by_file.items() if f in entries}
+    # Links in a card resolve from the card's own file, in the web folder.
+    pages = {n: posixpath.relpath(_page(f), WEB_DIRECTORY) for f, n in by_file.items() if f in entries}
     try:
         cards = build_cards(workspace, study, edition=edition, chapter_pages=pages, sources=sources,
                             intro=(intro_entry, sources[intro_entry]) if intro_entry else None)
@@ -556,7 +595,8 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
     from diagramforge.card import describe, render_card_svg, validate_card_data
 
     folder = workspace / CARDS_DIRECTORY
-    folder.mkdir(parents=True, exist_ok=True)
+    web = workspace / WEB_DIRECTORY
+    web.mkdir(parents=True, exist_ok=True)
     inserted = 0
     for key, both in cards.items():
         portrait = validate_card_data(both["portrait"])
@@ -574,7 +614,8 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
         alt = describe(portrait).replace('"', "'")
         block = (
             '::: {.content-visible when-format="html:js"}\n```{=html}\n'
-            + _web_block(key, both["landscape"]) + "\n```\n:::\n\n"
+            + _web_block(key, both["landscape"], web, os.path.relpath(web, path.parent).replace(os.sep, "/"))
+            + "\n```\n:::\n\n"
             + f'::: {{.content-visible when-format="typst"}}\n![]({relative}/{key}.svg){{fig-alt="{alt}" {size}}}\n:::\n\n'
             + f'::: {{.content-visible when-format="docx"}}\n![]({relative}/{key}.png){{fig-alt="{alt}" width="100%"}}\n:::\n\n'
             + f'::: {{.content-visible when-format="epub"}}\n![]({relative}/{key}.png){{fig-alt="{alt}" width="100%"}}\n:::\n'
