@@ -49,9 +49,20 @@ from .render_resources import RENDER_DIRECTORY
 from .study import WHEN, _cells, _inline, _items, first_sentence
 
 CARDS_DIRECTORY = f"{RENDER_DIRECTORY}/cards"
-SHAPES = ("levels", "compare", "table", "steps")
+# In the order of preference: the rarer shapes first, so a chapter that can take one shows it.
+SHAPES = ("levels", "timeline", "stats", "cycle", "compare", "table", "steps", "checklist")
+RECENT = 3  # a chapter does not repeat the shape of any of the chapters just before it
 SKIP_SECTIONS = ("Chapter Review", "Further Reading")
 LEVEL = re.compile(r"^(?:Level|Tier|Stage|Maturity level|AAL|L)\s*\d+\b", re.IGNORECASE)
+MOMENT = re.compile(r"^(?:T\s*[+-]|Day|Hour|Week|Month|Year|Quarter|Q[1-4]\b|Phase|Step|Wave|Sprint|Iteration|Release|"
+                    r"Minute|\d{4}\b|\d+\s*(?:min|h|d|days|weeks|months)\b)", re.IGNORECASE)
+FIGURE = re.compile(r"\d")
+FIGURE_LENGTH = 16  # a figure is short: "200 ms", "99.9 %", "14.4x"
+# A cross-reference is not a figure: "Chapter 15", "12.2.2", or a column headed "See" or "Section".
+REFERENCE = re.compile(r"Chapter|Section|\d+\.\d+\.\d+|^\d+\.\d+(?:[;,]|$)", re.IGNORECASE)
+CHECKLIST = re.compile(r'title="(?P<title>[^"]*Review Checklist[^"]*)"')
+# A checklist item: "☐ ...", "- [ ] ..." or a plain "- ..." bullet, as the books write them.
+BOX = re.compile(r"^\s*(?:[☐□]|[-*]\s+\[ \]|[-*])\s+(?P<text>\S.*)$")
 CAPTION = re.compile(r"^:\s+(?P<caption>\S.*?)\s*(?:\{[^}]*\})?\s*$")
 GROUP = re.compile(r"^- \*\*(?P<label>.+?) \(Chapters (?P<first>\d+)[–-](?P<last>\d+)\):\*\* (?P<text>.+)$")
 PNG_DPI = 200
@@ -64,8 +75,25 @@ class CardError(ValueError):
 # -- reading the manuscript ---------------------------------------------------------------------
 
 
+ESCAPE = re.compile(r"\\([\\`*_{}\[\]()#+\-.!|<>~$@])")
+
+
+def _plain(text: str) -> str:
+    """Markdown backslash escapes removed (``PAYMENT\\_PENDING`` reads ``PAYMENT_PENDING``)."""
+
+    return ESCAPE.sub(r"\1", text)
+
+
+def _clean(text: str) -> str:
+    """Inline marks removed, escaped characters kept (``end\\_of\\_life`` is not emphasis)."""
+
+    kept: list[str] = []
+    marked = ESCAPE.sub(lambda m: kept.append(m.group(1)) or f"\uE000{len(kept) - 1}\uE001", text)
+    return re.sub("\uE000(\\d+)\uE001", lambda m: kept[int(m.group(1))], _inline(marked))
+
+
 def _flat(text: str) -> str:
-    return _inline(text).replace("’", "'")
+    return _clean(text).replace("’", "'")
 
 
 def _tables(lines: list[str]) -> list[dict[str, Any]]:
@@ -84,7 +112,7 @@ def _tables(lines: list[str]) -> list[dict[str, Any]]:
         start = end
         while start > 0 and lines[start - 1].lstrip().startswith("|"):
             start -= 1
-        rows = [_cells(row) for row in lines[start:end + 1]]
+        rows = [[_plain(c) for c in _cells(row)] for row in lines[start:end + 1]]
         if len(rows) < 3:
             continue
         found.append({"caption": _inline(match.group("caption")), "columns": rows[0], "rows": rows[2:]})
@@ -172,24 +200,75 @@ def _sections(chapter: dict[str, Any]) -> list[dict[str, Any]]:
     return [s for s in chapter.get("sections", []) if s.get("level") == 2 and s.get("title") not in SKIP_SECTIONS]
 
 
+def _timeline_table(tables: list[dict[str, Any]]) -> dict[str, Any] | None:
+    for table in tables:
+        cells = [row[0] for row in table["rows"]]
+        if 3 <= len(cells) <= 8 and len(table["columns"]) >= 2 and all(MOMENT.match(c) for c in cells):
+            return table
+    return None
+
+
+def _figure_column(table: dict[str, Any]) -> int | None:
+    """The first column after the label whose every cell is a short figure."""
+
+    for column in range(1, len(table["columns"])):
+        cells = [row[column] for row in table["rows"]]
+        if REFERENCE.search(table["columns"][column]) or table["columns"][column].strip().lower() in {"see", "where"}:
+            continue
+        if all(FIGURE.search(c) and len(c) <= FIGURE_LENGTH and not REFERENCE.search(c) for c in cells):
+            return column
+    return None
+
+
+def _stats_table(tables: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """A table of two to eight named figures: its first column names them in words."""
+
+    for table in tables:
+        named = not any(FIGURE.match(row[0]) for row in table["rows"])
+        if 2 <= len(table["rows"]) <= 8 and named and _figure_column(table) is not None:
+            return table
+    return None
+
+
+def _clauses(chapter: dict[str, Any]) -> list[str]:
+    """The Key Takeaway's sentences and clauses (split at semicolons), when there are three to six."""
+
+    text = chapter.get("key_takeaway") or ""
+    sentences = [p.strip() for p in re.split(r"(?<=[.!?])\s+(?=[A-Z“\"])", text) if p.strip()]
+    clauses = [c.strip() for sentence in sentences for c in sentence.split("; ") if c.strip()]
+    return clauses if 3 <= len(clauses) <= 6 else []
+
+
+def _checklist(lines: list[str]) -> tuple[str, list[str]] | None:
+    for index, line in enumerate(lines):
+        match = CHECKLIST.search(line) if line.startswith(":::") else None
+        if match:
+            end = next((k for k in range(index + 1, len(lines)) if lines[k].startswith(":::")), len(lines))
+            items = [_clean(m.group("text")) for m in map(BOX.match, lines[index + 1:end]) if m]
+            if 3 <= len(items) <= 12:
+                return match.group("title"), items
+    return None
+
+
 def candidates(chapter: dict[str, Any], lines: list[str]) -> list[str]:
-    """The shapes the chapter can take, in the order of preference."""
+    """The shapes the chapter can take, in the order of preference (``SHAPES``)."""
 
     tables = _tables(lines)
-    found = []
-    if _levels_table(tables):
-        found.append("levels")
-    if _best_decision(chapter):
-        found.append("compare")
-    if _best_table(tables):
-        found.append("table")
-    if 3 <= len(_sections(chapter)) <= 10:
-        found.append("steps")
-    return found
+    found = {
+        "levels": _levels_table(tables) is not None,
+        "timeline": _timeline_table(tables) is not None,
+        "stats": _stats_table(tables) is not None,
+        "cycle": bool(_clauses(chapter)),
+        "compare": _best_decision(chapter) is not None,
+        "table": _best_table(tables) is not None,
+        "steps": 3 <= len(_sections(chapter)) <= 10,
+        "checklist": _checklist(lines) is not None,
+    }
+    return [shape for shape in SHAPES if found[shape]]
 
 
 def choose_shapes(options: dict[int, list[str]], fixed: dict[int, str]) -> dict[int, str]:
-    """One shape per chapter, in reading order: the first one the two chapters before did not use."""
+    """One shape per chapter, in reading order: the first one none of the chapters just before used."""
 
     chosen: dict[int, str] = {}
     recent: list[str] = []
@@ -198,9 +277,8 @@ def choose_shapes(options: dict[int, list[str]], fixed: dict[int, str]) -> dict[
             shape = fixed[number]
         else:
             usable = options[number]
-            shape = next((s for s in usable if s not in recent[-2:]), None)
-            shape = shape or next((s for s in usable if s not in recent[-1:]), None)
-            shape = shape or (usable[0] if usable else "")
+            shape = next((s for window in range(RECENT, -1, -1) for s in usable
+                          if s not in recent[max(0, len(recent) - window):] or window == 0), "")
         if shape:
             chosen[number] = shape
         recent.append(shape)
@@ -222,12 +300,43 @@ def _main_block(shape: str, chapter: dict[str, Any], lines: list[str], config: d
         return {"levels": {"caption": table["caption"], "items": [
             {"label": row[0], **({"text": row[1]} if row[1] else {}),
              **({"note": row[2]} if len(row) > 2 and row[2] else {})} for row in reversed(table["rows"])]}}
+    if shape == "timeline":
+        table = _timeline_table(tables)
+        if table is None:
+            raise CardError("no table of moments (Day 1, Week 2, Phase 3...)")
+        return {"timeline": {"caption": table["caption"], "items": [
+            {"when": row[0], **({"title": row[1]} if row[1] else {}),
+             **({"text": row[2]} if len(row) > 2 and row[2] else {})} for row in table["rows"]]}}
+    if shape == "stats":
+        table = _stats_table(tables)
+        if table is None:
+            raise CardError("no table of figures")
+        column = _figure_column(table)
+        others = [c for c in range(1, len(table["columns"])) if c != column]
+        return {"stats": {"caption": table["caption"], "measure": table["columns"][column], "items": [
+            {"value": row[column], "label": row[0], **({"note": row[others[0]]} if others and row[others[0]] else {})}
+            for row in table["rows"]]}}
+    if shape == "cycle":
+        clauses = _clauses(chapter)
+        if not clauses:
+            raise CardError("the Key Takeaway has fewer than three clauses")
+        return {"cycle": {"centre": "Key Takeaway", "items": clauses}}
+    if shape == "checklist":
+        found = _checklist(lines)
+        if found is None:
+            raise CardError("no review checklist with three to twelve questions")
+        return {"checklist": {"caption": found[0], "items": found[1]}}
     if shape == "compare":
         decision = _best_decision(chapter)
         if decision is None:
             raise CardError("no Decision & Trade-off with two to four options")
         # Each field keeps the label of its column in the chapter's table (as the posters do).
-        return {"compare": {"caption": decision["question"], "options": [
+        # The study data joins the text before and after the table; the card keeps the part before it.
+        caption = decision["question"]
+        flat = re.sub(r"\s+", " ", _flat("\n".join(lines)))
+        if re.sub(r"\s+", " ", caption.replace("’", "'")) not in flat:
+            caption = first_sentence(caption)[0]
+        return {"compare": {"caption": caption, "options": [
             {"title": o["option"], "fields": [{"label": _heading(k), "text": v}
                                               for k, v in o.items() if k != "option" and v][:4]}
             for o in decision["options"]]}}

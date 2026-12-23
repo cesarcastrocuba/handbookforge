@@ -89,6 +89,30 @@ STUDY_CHAPTER = {
     "decisions": [],
 }
 
+MORE = """
+## 2.5 Rollout
+
+| Moment | Step | Who |
+| :--- | :--- | :--- |
+| Day 1 | Draft the schema | Producer team |
+| Week 2 | Publish to staging | Platform team |
+| Month 3 | Retire the old event | Producer team |
+
+: Rollout of a new event
+
+| Hop | p99 latency | Note | See |
+| :--- | :--- | :--- | :--- |
+| Publish | 40 ms | Broker in region | 2.3 |
+| Deliver | 120 ms | Includes retries | 2.3 |
+
+: Latency of one event
+
+::: {.callout-note appearance="simple" icon=false title="Review Checklist — Event Design"}
+- [ ] Every event has an owner.
+- [ ] Every schema has a level.
+- [ ] Old versions have an end\\_of\\_life date.
+:::
+"""
 
 
 INTRO = """# Introduction {.unnumbered}
@@ -129,10 +153,13 @@ class CardTests(unittest.TestCase):
         assert candidates(with_decision, CHAPTER.splitlines())[:2] == ["levels", "compare"]
 
 
-    def test_shapes_do_not_repeat_the_two_chapters_before(self):
-        every = ["compare", "table", "steps"]
-        chosen = choose_shapes({n: every for n in range(1, 7)}, {})
-        assert [chosen[n] for n in range(1, 7)] == ["compare", "table", "steps", "compare", "table", "steps"]
+    def test_shapes_do_not_repeat_the_chapters_just_before(self):
+        every = ["compare", "table", "steps", "checklist"]
+        chosen = choose_shapes({n: every for n in range(1, 9)}, {})
+        assert [chosen[n] for n in range(1, 9)] == every + every
+        # With fewer shapes than the window, the oldest one comes back first.
+        chosen = choose_shapes({n: every[:3] for n in range(1, 5)}, {})
+        assert [chosen[n] for n in range(1, 5)] == ["compare", "table", "steps", "compare"]
         # A chapter with one possible shape keeps it; a fixed shape wins.
         chosen = choose_shapes({1: ["table"], 2: ["table"], 3: every}, {3: "table"})
         assert chosen == {1: "table", 2: "table", 3: "table"}
@@ -153,6 +180,29 @@ class CardTests(unittest.TestCase):
         assert steps["steps"]["items"][0]["text"] == "A fact states what happened; a command asks for something to happen."
         assert [p["kind"] for p in steps["panels"]] == ["takeaways"] and "chips" not in steps
 
+
+    def test_timeline_stats_cycle_and_checklist_come_from_the_chapter(self):
+        chapter = CHAPTER.replace("An event is a promise to every consumer. Keep it small.",
+                                  "An event is a promise. Keep it small; version it. Retire it on a date.") + MORE
+        study = {**STUDY_CHAPTER, "key_takeaway": "An event is a promise. Keep it small; version it. Retire it on a date."}
+        assert candidates(study, chapter.splitlines()) == [
+            "levels", "timeline", "stats", "cycle", "table", "steps", "checklist"]
+
+        def card(shape):
+            return chapter_card(study, chapter, shape, book="B", edition="1", orientation="portrait")
+
+        timeline = card("timeline")["timeline"]
+        assert [m["when"] for m in timeline["items"]] == ["Day 1", "Week 2", "Month 3"]
+        assert timeline["items"][0] == {"when": "Day 1", "title": "Draft the schema", "text": "Producer team"}
+        stats = card("stats")["stats"]
+        # The figures come from the first column of short numbers; the "See" column is a cross-reference.
+        assert stats["measure"] == "p99 latency" and [f["value"] for f in stats["items"]] == ["40 ms", "120 ms"]
+        assert stats["items"][0] == {"value": "40 ms", "label": "Publish", "note": "Broker in region"}
+        assert card("cycle")["cycle"]["items"] == ["An event is a promise.", "Keep it small", "version it.",
+                                                   "Retire it on a date."]
+        checklist = card("checklist")["checklist"]
+        assert checklist["caption"] == "Review Checklist — Event Design" and len(checklist["items"]) == 3
+        assert checklist["items"][2] == "Old versions have an end_of_life date."
 
     def test_a_card_never_carries_words_the_chapter_does_not_have(self):
         changed = {**STUDY_CHAPTER, "key_takeaway": "Events are always cheap."}

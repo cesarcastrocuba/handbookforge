@@ -151,20 +151,31 @@ cards:
 
 A chapter card has a header (the chapter title and the first sentence of its Key Takeaway), one
 main block, three panels (the opening paragraph, the Chapter Review's Key Takeaways and the "When
-to Use This Chapter" items) and the sections as chips. The main block takes one of four shapes,
-chosen by fixed rules from what the chapter holds, in this order of preference:
+to Use This Chapter" items) and the sections as chips. The main block takes one of eight shapes,
+chosen by fixed rules from what the chapter holds, in this order of preference (the rarer first):
 
 - `levels`: a captioned table whose first column names numbered levels (`Level 1`, `Tier 2`,
   `L3`...), drawn as a pyramid with the highest level on top;
+- `timeline`: a captioned table of three to eight rows whose first column names moments (`Day 1`,
+  `Week 2`, `T+30 min`, `Phase 3`, a year...), drawn on a line: the moment, then the next two cells;
+- `stats`: a captioned table of two to eight rows named in words in its first column, with a column
+  of short figures (a digit, at most 16 characters, not a cross-reference such as `12.2.2` or
+  `Chapter 15`): each row a tile with the figure large, its name and the next column as a note; the
+  figure column's heading says what the figures are;
+- `cycle`: the Key Takeaway, when it splits into three to six sentences and clauses (at `; `),
+  numbered round a ring;
 - `compare`: the Decision & Trade-off with the most options (two to four), side by side, each field
   labelled with its column in the chapter's table;
 - `table`: the captioned table with the most rows that fits a card (two to four columns, three to
   sixteen rows, at most 1,100 characters);
 - `steps`: the chapter's sections (three to ten) as a numbered path, each with its first sentence
-  (without the unit's **Definition.** label); the chips are left out, since the path shows them.
+  (without the unit's **Definition.** label); the chips are left out, since the path shows them;
+- `checklist`: the "Review Checklist" callout's three to twelve items (`☐ ...`, `- [ ] ...` or
+  `- ...`), each with a box to tick.
 
-A chapter takes the first shape it can that neither of the two chapters before it used, so a book's
-cards do not all look alike; the same manuscript always gives the same shapes. A shape fixed in
+A chapter takes the first shape it can that none of the three chapters before it used (then two,
+then one), so a book's cards do not all look alike; the same manuscript always gives the same
+shapes. A shape fixed in
 `study.yaml` wins.
 
 The book card reads the Introduction: the chapter groups of its structure list
