@@ -560,7 +560,7 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
     inserted = 0
     for key, both in cards.items():
         portrait = validate_card_data(both["portrait"])
-        svg = render_card_svg(portrait, "light", id_prefix=f"{key}-print")
+        svg = render_card_svg(portrait, "light", id_prefix=f"{key}-print", background=False)
         (folder / f"{key}.svg").write_text(svg, encoding="utf-8")
         write_png(quarto, folder / f"{key}.svg", folder / f"{key}.png", font_dir)
         size = _print_size(svg, config)
