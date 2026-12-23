@@ -1,0 +1,289 @@
+"""Reference cards of the book and its chapters (HF-DEC-017)."""
+
+from __future__ import annotations
+
+import re
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from handbookforge.cards import (
+    CardError,
+    _insert_after,
+    _insert_objectives,
+    _tables,
+    book_card,
+    candidates,
+    chapter_card,
+    choose_shapes,
+)
+
+CHAPTER = """# 2. Event Design
+
+Event design decides which facts a system publishes and who may rely on them.
+
+::: {.callout-note appearance="simple" icon=false title="When to Use This Chapter"}
+- Designing a new event stream.
+- Reviewing a contract between two teams.
+:::
+
+::: {.callout-tip appearance="simple" icon=false title="Key Takeaway"}
+An event is a promise to every consumer. Keep it small.
+:::
+
+## 2.1 Facts and Commands
+
+**Definition.** A fact states what happened; a command asks for something to happen.
+
+| Kind | Meaning | Owner |
+| :--- | :--- | :--- |
+| Fact | Something that happened | Producer |
+| Command | A request to act | Consumer |
+| Query | A question with no side effect | Consumer |
+
+: Kinds of message and who owns them
+
+## 2.2 Schemas
+
+**Definition.** A schema is the contract of an event.
+
+| Level | Guarantee | Typical use |
+| :--- | :--- | :--- |
+| Level 1 | Fields exist | Internal streams |
+| Level 2 | Types are checked | Shared streams |
+| Level 3 | Compatibility is enforced | Public streams |
+
+: Schema levels
+
+## 2.3 Delivery
+
+**Definition.** Delivery is how an event reaches its consumers.
+
+## 2.4 Chapter Review
+
+### 2.4.1 Key Takeaways
+
+- An event is a promise to every consumer.
+- Schemas carry the contract.
+
+### 2.4.2 Review Questions
+
+1. What is a fact? (Section 2.1)
+"""
+
+STUDY_CHAPTER = {
+    "number": 2,
+    "title": "Event Design",
+    "file": "manuscript/chapters/ch02.qmd",
+    "key_takeaway": "An event is a promise to every consumer. Keep it small.",
+    "sections": [
+        {"section": "2.1", "title": "Facts and Commands", "level": 2,
+         "text": ["**Definition.** A fact states what happened; a command asks for something to happen."]},
+        {"section": "2.2", "title": "Schemas", "level": 2,
+         "text": ["**Definition.** A schema is the contract of an event."]},
+        {"section": "2.3", "title": "Delivery", "level": 2,
+         "text": ["**Definition.** Delivery is how an event reaches its consumers."]},
+        {"section": "2.4", "title": "Chapter Review", "level": 2, "text": []},
+    ],
+    "decisions": [],
+}
+
+MORE = """
+## 2.5 Rollout
+
+| Moment | Step | Who |
+| :--- | :--- | :--- |
+| Day 1 | Draft the schema | Producer team |
+| Week 2 | Publish to staging | Platform team |
+| Month 3 | Retire the old event | Producer team |
+
+: Rollout of a new event
+
+| Hop | p99 latency | Note | See |
+| :--- | :--- | :--- | :--- |
+| Publish | 40 ms | Broker in region | 2.3 |
+| Deliver | 120 ms | Includes retries | 2.3 |
+
+: Latency of one event
+
+::: {.callout-note appearance="simple" icon=false title="Review Checklist — Event Design"}
+- [ ] Every event has an owner.
+- [ ] Every schema has a level.
+- [ ] Old versions have an end\\_of\\_life date.
+:::
+"""
+CASE = """
+Each consumer reads a different part, as the table shows.
+
+| Consumer | Reads | Owner |
+| :--- | :--- | :--- |
+| Billing | Totals | Finance |
+| Shipping | Lines | Logistics |
+| Search | Titles | Catalogue |
+
+## 2.6 Worked Example — Splitting the Order Event {#sec-order-worked-example}
+
+**Context and constraints.** The order event carried every field the shop had ever needed, and
+twelve teams consumed it.
+
+**Alternatives considered.** Two options were compared. One event per change was the other.
+
+**Step 1 — Inventory.** The team listed every consumer.
+
+The rollout went as follows.
+
+- Hour 1: the new events were published beside the old one.
+- Hour 4: the first consumer switched.
+- Hour 9: the old event stopped.
+
+**Outcome.** The order event was split into three smaller events with one owner each.
+
+**Failure scenario.** A consumer that nobody had listed kept reading the old event until it stopped.
+"""
+
+
+INTRO = """# Introduction {.unnumbered}
+
+## Purpose
+
+This handbook is a reference for event design. It is short.
+
+## Objectives
+
+The handbook aims to help an architect:
+
+1. Design events.
+2. Review contracts.
+
+## Structure of the Handbook
+
+- **Foundations (Chapters 1–2):** facts, commands and schemas.
+
+## Audience
+
+| Profile | What they use it for | Start with |
+| :--- | :--- | :--- |
+| Architect | Design | 1, 2 |
+| Developer | Contracts | 2 |
+| Reviewer | Reviews | 2.2 |
+
+: Readers
+"""
+
+
+class CardTests(unittest.TestCase):
+    def test_candidates_follow_what_the_chapter_holds(self):
+        assert candidates(STUDY_CHAPTER, CHAPTER.splitlines()) == ["levels", "table", "steps"]
+        with_decision = {**STUDY_CHAPTER, "decisions": [{"question": "Q?", "options": [
+            {"option": "A", "choose_when": "a", "consequences": "x"},
+            {"option": "B", "choose_when": "b", "consequences": "y"}]}]}
+        assert candidates(with_decision, CHAPTER.splitlines())[:2] == ["levels", "compare"]
+
+
+    def test_shapes_do_not_repeat_the_chapters_just_before(self):
+        every = ["compare", "table", "steps", "checklist"]
+        chosen = choose_shapes({n: every for n in range(1, 9)}, {})
+        assert [chosen[n] for n in range(1, 9)] == every + every
+        # With fewer shapes than the window, the oldest one comes back first.
+        chosen = choose_shapes({n: every[:3] for n in range(1, 5)}, {})
+        assert [chosen[n] for n in range(1, 5)] == ["compare", "table", "steps", "compare"]
+        # A chapter with one possible shape keeps it; a fixed shape wins.
+        chosen = choose_shapes({1: ["table"], 2: ["table"], 3: every}, {3: "table"})
+        assert chosen == {1: "table", 2: "table", 3: "table"}
+
+
+    def test_chapter_card_quotes_the_chapter(self):
+        card = chapter_card(STUDY_CHAPTER, CHAPTER, "levels", book="Events Handbook", edition="1.0.0",
+                            orientation="landscape")
+        assert card["subtitle"] == "An event is a promise to every consumer."
+        # The pyramid's top is the table's last (highest) level.
+        assert [i["label"] for i in card["levels"]["items"]] == ["Level 3", "Level 2", "Level 1"]
+        kinds = [p["kind"] for p in card["panels"]]
+        assert kinds == ["info", "takeaways", "when"]
+        assert [c["text"] for c in card["chips"]] == ["2.1 Facts and Commands", "2.2 Schemas", "2.3 Delivery"]
+        steps = chapter_card(STUDY_CHAPTER, CHAPTER, "steps", book="Events Handbook", edition="1.0.0",
+                             orientation="portrait")
+        # The unit's "Definition." label is left out; the printed card leaves out what the page shows.
+        assert steps["steps"]["items"][0]["text"] == "A fact states what happened; a command asks for something to happen."
+        assert [p["kind"] for p in steps["panels"]] == ["takeaways"] and "chips" not in steps
+
+
+    def test_timeline_stats_cycle_and_checklist_come_from_the_chapter(self):
+        chapter = CHAPTER.replace("An event is a promise to every consumer. Keep it small.",
+                                  "An event is a promise. Keep it small; version it. Retire it on a date.") + MORE
+        study = {**STUDY_CHAPTER, "key_takeaway": "An event is a promise. Keep it small; version it. Retire it on a date."}
+        assert candidates(study, chapter.splitlines()) == [
+            "levels", "timeline", "stats", "cycle", "table", "steps", "checklist"]
+
+        def card(shape):
+            return chapter_card(study, chapter, shape, book="B", edition="1", orientation="portrait")
+
+        timeline = card("timeline")["timeline"]
+        assert [m["when"] for m in timeline["items"]] == ["Day 1", "Week 2", "Month 3"]
+        assert timeline["items"][0] == {"when": "Day 1", "title": "Draft the schema", "text": "Producer team"}
+        stats = card("stats")["stats"]
+        # The figures come from the first column of short numbers; the "See" column is a cross-reference.
+        assert stats["measure"] == "p99 latency" and [f["value"] for f in stats["items"]] == ["40 ms", "120 ms"]
+        assert stats["items"][0] == {"value": "40 ms", "label": "Publish", "note": "Broker in region"}
+        assert card("cycle")["cycle"]["items"] == ["An event is a promise.", "Keep it small", "version it.",
+                                                   "Retire it on a date."]
+        checklist = card("checklist")["checklist"]
+        assert checklist["caption"] == "Review Checklist — Event Design" and len(checklist["items"]) == 3
+        assert checklist["items"][2] == "Old versions have an end_of_life date."
+
+    def test_case_introduced_tables_and_listed_moments(self):
+        takeaway = "Design events as promises: " + "keep each one small and owned by one team, " * 8 + "and retire it."
+        chapter = CHAPTER.replace("An event is a promise to every consumer. Keep it small.", takeaway) + CASE
+        lines = chapter.splitlines()
+        study = {**STUDY_CHAPTER, "key_takeaway": takeaway}
+        assert "case" in candidates(study, lines) and "timeline" in candidates(study, lines)
+
+        def card(shape):
+            return chapter_card(study, chapter, shape, book="B", edition="1", orientation="landscape")
+
+        case = card("case")["case"]
+        assert case["caption"] == "Splitting the Order Event"
+        # The numbered step is left out; a part that opens briefly takes its next sentence too.
+        assert [p["label"] for p in case["items"]] == ["Context and constraints", "Alternatives considered",
+                                                       "Outcome", "Failure scenario"]
+        assert case["items"][1]["text"] == "Two options were compared. One event per change was the other."
+        timeline = card("timeline")["timeline"]
+        assert timeline["caption"] == "The rollout went as follows."
+        assert [m["when"] for m in timeline["items"]] == ["Hour 1", "Hour 4", "Hour 9"]
+        # A table without a caption line takes the sentence that introduces it.
+        assert any(t["caption"] == "Each consumer reads a different part, as the table shows."
+                   for t in _tables(lines))
+        # A long Key Takeaway gives the header its first clause.
+        assert card("case")["subtitle"] == "Design events as promises"
+
+    def test_a_card_never_carries_words_the_chapter_does_not_have(self):
+        changed = {**STUDY_CHAPTER, "key_takeaway": "Events are always cheap."}
+        with self.assertRaisesRegex(CardError, "not found in the manuscript"):
+            chapter_card(changed, CHAPTER, "table", book="B", edition="1", orientation="landscape")
+
+
+
+    def test_book_card_reads_the_introduction(self):
+        chapters = {1: ("Messaging Basics", "../chapters/ch01.html"), 2: ("Event Design", "../chapters/ch02.html")}
+        card = book_card(INTRO, chapters, book="Events Handbook", edition="1.0.0", orientation="landscape")
+        assert card["subtitle"] == "This handbook is a reference for event design."
+        assert card["phases"][0]["steps"][1] == {"label": "Event Design", "number": "2", "icon": card["phases"][0]["steps"][1]["icon"],
+                                                  "link": "../chapters/ch02.html"}
+        assert [p["title"] for p in card["panels"]] == ["Objectives", "Start with"]
+        assert book_card(INTRO, chapters, book="E", edition="1", orientation="portrait")["panels"] == []
+        with self.assertRaisesRegex(CardError, "do not exist"):
+            book_card(INTRO, {1: ("Messaging Basics", "")}, book="E", edition="1", orientation="landscape")
+
+
+    def test_cards_go_after_the_when_box_and_the_objectives(self):
+        marker = re.compile(r'^:::.*title="When to Use This Chapter"')
+        placed = _insert_after(CHAPTER, marker, "CARD", r"^:::\s*$")
+        assert placed.index("CARD") > placed.index("- Reviewing a contract") and placed.index("CARD") < placed.index("Key Takeaway")
+        placed = _insert_objectives(INTRO, "CARD")
+        assert placed.index("2. Review contracts.") < placed.index("CARD") < placed.index("## Structure")
+
+
+if __name__ == "__main__":
+    unittest.main()

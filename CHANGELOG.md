@@ -6,6 +6,25 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-23
+
+### Added
+
+- Reference cards (`HF-DEC-017`, `handbookforge.cards`): a book that asks for them in `study.yaml`
+  (`cards: {book, chapters, shapes}`) gets a card per chapter after its "When to Use This Chapter"
+  box and a book card in the Introduction after the Objectives, drawn by DiagramForge
+  (`DG-DEC-009`). Every text is quoted from the manuscript and checked; each chapter's main block
+  (`levels`, `timeline`, `stats`, `cycle`, `compare`, `table`, `steps`, `checklist` or `case`) is
+  chosen by fixed rules from what the chapter holds, never the shape of the three chapters before
+  and the least used so far. Web: two linked SVG files, light and dark; PDF and Word: a
+  page of its own for each card, sized to fit it (portrait SVG and PNG); EPUB: the PNG, drawn by
+  Quarto's Typst.
+
+### Changed
+
+- DiagramForge `0.8.0` (`v0.8.0`, the cards); Quarto's HTML pass gets a 13 GB heap by default
+  (`QUARTO_DENO_V8_OPTIONS`, `QUARTO_HEAP_MB`), since a long book with cards outgrew 11 GB.
+
 ## [0.44.1] - 2026-12-22
 
 ### Fixed

@@ -74,6 +74,8 @@ from .build_markdown import (
     _render_markdown,
 )
 
+QUARTO_HEAP_MB = 13312  # Quarto's HTML pass of a long book (a 16 GB runner); see build_book
+
 __all__ = ["build_book", "BuildError", "BuildResult", "PAYLOADS", "ROLES", "_render_config", "_clean_markdown", "_markdown_header", "_markdown_sources", "_reject_local_paths"]
 
 def build_book(
@@ -286,6 +288,11 @@ def build_book(
                 _markdown_sources(workspace, entries, appendices=appendix_entries)))
             for entry, text in unmarked.items():
                 (workspace / entry).write_text(text, encoding="utf-8")
+        # Reference cards (HF-DEC-017) go in after the Markdown editions are captured: those
+        # editions keep the text as written, and the cards are pictures of the same words.
+        from .cards import stage_cards
+        stage_cards(workspace, entries, study, edition=book_version, quarto=quarto, config=config,
+                    sources=canonical_sources, font_dir=resources["fonts/inter/Inter-Regular.ttf"].parent)
         for entry in entries:
             entry_path = workspace / entry
             content = entry_path.read_text(encoding="utf-8")
@@ -370,6 +377,10 @@ def build_book(
         )
         environment = os.environ.copy()
         environment["SOURCE_DATE_EPOCH"] = str(source_epoch)
+        # Quarto's HTML pass of a long book keeps every page in memory: the largest books reach
+        # Quarto's own 8 GB heap (Solutions Architecture 6.4.0 with its reference cards went over
+        # it). A larger heap leaves room on a 16 GB runner; a caller's own setting wins.
+        environment.setdefault("QUARTO_DENO_V8_OPTIONS", f"--max-old-space-size={QUARTO_HEAP_MB}")
         for print_format in ("typst", "docx", "epub"):
             originals = {}
             if glossary_enabled and print_format == "docx":
@@ -407,6 +418,8 @@ def build_book(
         (workspace / "_quarto.yml").write_text(yaml.safe_dump(html_config), encoding="utf-8")
         _run([quarto, "render", ".", "--to", "html", "--no-clean", "--no-execute"],
              cwd=workspace, env=environment)
+        from .cards import publish_web_cards
+        publish_web_cards(workspace, workspace / "_output", resources["fonts/inter/Inter-Regular.ttf"].parent)
         mark_table_scrollers(workspace / "_output")
         add_chapter_headers(workspace / "_output", groups)
         apply_book_site(workspace / "_output")
