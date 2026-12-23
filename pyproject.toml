@@ -17,7 +17,7 @@ dependencies = [
   "designforge @ git+https://github.com/cesarcastrocuba/designforge@1e3f3e72dee64944f63ac38f64406910a6fcae26", # v0.16.2
   # The books' Graphviz renderer (`handbookforge diagrams`, DiagramForge DG-DEC-002), pinned to a
   # DiagramForge release commit.
-  "diagramforge @ git+https://github.com/cesarcastrocuba/diagramforge@35ee54944650a7c819488332f499c8ec435e9142", # v0.7.0
+  "diagramforge @ git+https://github.com/cesarcastrocuba/diagramforge@45949dd6cfc292abb806afc37ff14bf1f0012687", # PR 40 (cards), unreleased: repin to the release
   "jsonschema>=4.10,<5",
   "PyYAML>=6.0,<7",
 ]

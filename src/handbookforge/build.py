@@ -286,6 +286,11 @@ def build_book(
                 _markdown_sources(workspace, entries, appendices=appendix_entries)))
             for entry, text in unmarked.items():
                 (workspace / entry).write_text(text, encoding="utf-8")
+        # Reference cards (HF-DEC-017) go in after the Markdown editions are captured: those
+        # editions keep the text as written, and the cards are pictures of the same words.
+        from .cards import stage_cards
+        stage_cards(workspace, entries, study, edition=book_version, quarto=quarto, config=config,
+                    sources=canonical_sources, font_dir=resources["fonts/inter/Inter-Regular.ttf"].parent)
         for entry in entries:
             entry_path = workspace / entry
             content = entry_path.read_text(encoding="utf-8")

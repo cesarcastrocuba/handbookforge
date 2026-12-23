@@ -6,6 +6,16 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- Reference cards (`HF-DEC-017`, `handbookforge.cards`): a book that asks for them in `study.yaml`
+  (`cards: {book, chapters, shapes}`) gets a card per chapter after its "When to Use This Chapter"
+  box and a book card in the Introduction after the Objectives, drawn by DiagramForge
+  (`DG-DEC-009`). Every text is quoted from the manuscript and checked; each chapter's main block
+  (`levels`, `compare`, `table` or `steps`) is chosen by fixed rules from what the chapter holds,
+  never the shape of the two chapters before. Web: inline SVG, light and dark; PDF: the portrait
+  SVG sized to the page; Word and EPUB: a PNG drawn by Quarto's Typst.
+
 ## [0.44.1] - 2026-12-22
 
 ### Fixed

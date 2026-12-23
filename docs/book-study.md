@@ -134,6 +134,53 @@ study page's viewers use it for the section preview (`DF-DEC-011`): *Read 6.2.2*
 links to the chapter's sections open the section's text beside the cards or the quiz, with the
 book's name and edition and an *Open in the book* button.
 
+## Reference cards
+
+A book may carry reference cards (`HF-DEC-017`): a chapter, or the whole book, on one page, drawn by
+DiagramForge's `reference-card` and `process` types (`DG-DEC-009`). The book asks for them in
+`study.yaml`:
+
+```yaml
+cards:
+  book: true            # the book card, in the Introduction after the Objectives
+  chapters: all         # or a list such as [1, 2, 3]
+  shapes:               # optional: fix a chapter's shape, table or row icons
+    2: {shape: table, table: "Recurring principle conflicts and their guardrails",
+        icons: {"Least privilege versus operability": lock}}
+```
+
+A chapter card has a header (the chapter title and the first sentence of its Key Takeaway), one
+main block, three panels (the opening paragraph, the Chapter Review's Key Takeaways and the "When
+to Use This Chapter" items) and the sections as chips. The main block takes one of four shapes,
+chosen by fixed rules from what the chapter holds, in this order of preference:
+
+- `levels`: a captioned table whose first column names numbered levels (`Level 1`, `Tier 2`,
+  `L3`...), drawn as a pyramid with the highest level on top;
+- `compare`: the Decision & Trade-off with the most options (two to four), side by side, each field
+  labelled with its column in the chapter's table;
+- `table`: the captioned table with the most rows that fits a card (two to four columns, three to
+  sixteen rows, at most 1,100 characters);
+- `steps`: the chapter's sections (three to ten) as a numbered path, each with its first sentence
+  (without the unit's **Definition.** label); the chips are left out, since the path shows them.
+
+A chapter takes the first shape it can that neither of the two chapters before it used, so a book's
+cards do not all look alike; the same manuscript always gives the same shapes. A shape fixed in
+`study.yaml` wins.
+
+The book card reads the Introduction: the chapter groups of its structure list
+(`- **Label (Chapters 1–8):** text`) become phases with their chapters as numbered tiles (each a
+link to its page), the first sentence of the Purpose is the subtitle, and the Objectives list and
+the "Start with" column of the readers' table are its panels.
+
+Every text is quoted from the manuscript as written and checked against it; the build fails on a
+card that does not quote its page. The web page carries the landscape card as inline SVG in light
+and dark (the site's font and colour scheme apply and every tile and chip is a link). The PDF
+carries the portrait card, sized to the text width or, when it would be taller than the page, to
+the page; the printed card leaves out the panels the page already shows above it (the opening
+paragraph and the "When to Use This Chapter" box; the Objectives and readers for the book card).
+Word and EPUB carry a PNG of the portrait card, drawn by Quarto's own Typst. The Markdown editions
+keep the text as written and carry no cards.
+
 ## Study pages and the study index
 
 Each web build reads the study data from the manuscript as written and adds, for every chapter

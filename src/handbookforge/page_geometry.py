@@ -38,3 +38,22 @@ def text_width_inches(config: dict) -> float:
     if result <= 0:
         raise BuildError("print margins leave no text width")
     return result
+
+
+def text_height_inches(config: dict) -> float:
+    fmt = config.get("format", {}).get("typst", {}) or {}
+    paper = str(fmt.get("papersize", PAPER)).lower()
+    if paper not in PAPERS_CM:
+        raise BuildError(f"unsupported print paper for raster sizing: {paper}")
+    margin = fmt.get("margin", MARGINS)
+    if isinstance(margin, str):
+        top = bottom = margin
+    elif isinstance(margin, dict):
+        top = margin.get("top", margin.get("y", MARGINS["y"]))
+        bottom = margin.get("bottom", margin.get("y", MARGINS["y"]))
+    else:
+        raise BuildError("print margin must be a length or mapping")
+    result = PAPERS_CM[paper][1] / 2.54 - inches(top) - inches(bottom)
+    if result <= 0:
+        raise BuildError("print margins leave no text height")
+    return result
