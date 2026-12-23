@@ -71,7 +71,7 @@ WORDS = {
            "csv": "Flashcards as CSV", "answersAll": "Answers to the review questions",
            "paths": "Paths by role",
            "pathsLead": "Where to start, as the Introduction's table of readers says. Each path has its chapters, its flashcards and a quiz of {n} questions drawn at random each time.",
-           "byChapter": "By chapter", "chapter": "Chapter", "visual": "Visual", "review": "Review questions",
+           "byChapter": "By chapter", "chapter": "Chapter", "material": "Practice", "review": "Review questions",
            "nCards": "{n} cards", "nQuestions": "{n} questions", "nAnswers": "{n} answers",
            "progress": "Your progress", "progressCards": "{n} of {total} cards learned",
            "progressQuiz": "{right} of {total} right", "progressNone": "Not started", "progressRead": "Read",
@@ -99,7 +99,7 @@ WORDS = {
            "csv": "Tarjetas en CSV", "answersAll": "Respuestas a las preguntas de repaso",
            "paths": "Rutas por perfil",
            "pathsLead": "Por dónde empezar, según la tabla de lectores de la Introducción. Cada ruta tiene sus capítulos, sus tarjetas y un cuestionario de {n} preguntas al azar.",
-           "byChapter": "Por capítulo", "chapter": "Capítulo", "visual": "Visual", "review": "Preguntas de repaso",
+           "byChapter": "Por capítulo", "chapter": "Capítulo", "material": "Práctica", "review": "Preguntas de repaso",
            "nCards": "{n} tarjetas", "nQuestions": "{n} preguntas", "nAnswers": "{n} respuestas",
            "progress": "Tu progreso", "progressCards": "{n} de {total} tarjetas aprendidas",
            "progressQuiz": "{right} de {total} acertadas", "progressNone": "Sin empezar", "progressRead": "Leído",
@@ -573,7 +573,8 @@ READ_MARKS = """function read(root){try{var v=JSON.parse(localStorage.getItem('h
 function path(h){try{var p=new URL(h,location.href).pathname;return p.endsWith('/')?p+'index.html':p;}catch(e){return h;}}"""
 
 PROGRESS_SCRIPT = """\
-(function(){var t=document.currentScript&&document.currentScript.previousElementSibling;if(!t)return;
+(function(){var s=document.currentScript&&document.currentScript.previousElementSibling;
+var t=s&&(s.matches('table[data-read]')?s:s.querySelector('table[data-read]'));if(!t)return;
 function get(k){try{var v=JSON.parse(localStorage.getItem('designforge.viewer:'+k)||'null');return v&&typeof v==='object'?v:null;}catch(e){return null;}}
 """ + READ_MARKS + """
 var m=document.querySelector('meta[name="quarto:offset"]'),root=path(m?m.getAttribute('content')||'./':'./');root=root.replace(/index\\.html$/,'');
@@ -621,18 +622,20 @@ def book_page(study: dict[str, Any], learning: dict[str, Any], *, answers_page: 
     html.append('<div class="handbook-learn-table"><table class="handbook-learn-chapters" '
                 f'data-cards="{escape(w["progressCards"])}" data-quiz="{escape(w["progressQuiz"])}" '
                 f'data-none="{escape(w["progressNone"])}" data-read="{escape(w["progressRead"])}"><thead><tr>'
-                f'<th>#</th><th>{escape(w["chapter"])}</th><th>{escape(w["cards"])}</th>'
-                f'<th>{escape(w["quiz"])}</th><th>{escape(w["visual"])}</th>'
+                f'<th>#</th><th>{escape(w["chapter"])}</th><th>{escape(w["material"])}</th>'
                 + (f'<th>{escape(w["review"])}</th>' if answers_page else "")
                 + f'<th>{escape(w["progress"])}</th></tr></thead><tbody>')
     for row in rows:
         study_href = escape(row["study"])
-        visual = (f'<a href="{study_href}#map">{escape(w["map"])}</a>'
-                  f' · <a href="{study_href}#tour">{escape(w["tour"])}</a>')
+        links = []
+        if row["cards"]:
+            links.append(f'<a href="{study_href}#cards">{escape(w["nCards"].format(n=row["cards"]))}</a>')
+        if row["questions"]:
+            links.append(f'<a href="{study_href}#quiz">{escape(w["nQuestions"].format(n=row["questions"]))}</a>')
+        links.append(f'<a href="{study_href}#map">{escape(w["map"])}</a>')
+        links.append(f'<a href="{study_href}#tour">{escape(w["tour"])}</a>')
         cells = [str(row["number"]), f'<a href="{escape(row["page"])}">{escape(row["title"])}</a>',
-                 f'<a href="{study_href}#cards">{escape(w["nCards"].format(n=row["cards"]))}</a>' if row["cards"] else "",
-                 f'<a href="{study_href}#quiz">{escape(w["nQuestions"].format(n=row["questions"]))}</a>' if row["questions"] else "",
-                 visual]
+                 '<span class="handbook-learn-links">' + " · ".join(links) + "</span>"]
         if answers_page:
             count = review.get(row["number"], 0)
             cells.append(f'<a href="{escape(answers_page)}">{escape(w["nAnswers"].format(n=count))}</a>' if count else "")
@@ -1050,7 +1053,10 @@ LEARNING_CSS = """\
 .handbook-learn-table{overflow-x:auto}
 .handbook-learn-table td:first-child{color:var(--muted);width:2.5em}
 .handbook-learn-note{font-size:0.88rem;color:var(--muted)}
-.handbook-learn-progress{font-size:0.85rem;color:var(--muted);white-space:nowrap}
+.handbook-learn-chapters td:nth-child(2){min-width:11rem}
+.handbook-learn-chapters td a{overflow-wrap:normal;word-break:normal}
+.handbook-learn-links a{white-space:nowrap}
+.handbook-learn-progress{font-size:0.85rem;color:var(--muted);min-width:8rem}
 """
 
 PATH_CSS = """\
