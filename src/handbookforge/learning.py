@@ -71,6 +71,9 @@ WORDS = {
            "pathsLead": "Where to start, as the Introduction's table of readers says. Each path has its chapters, its flashcards and a quiz of {n} questions drawn at random each time.",
            "byChapter": "By chapter", "chapter": "Chapter", "visual": "Visual", "review": "Review questions",
            "nCards": "{n} cards", "nQuestions": "{n} questions", "nAnswers": "{n} answers",
+           "progress": "Your progress", "progressCards": "{n} of {total} cards learned",
+           "progressQuiz": "{right} of {total} right", "progressNone": "Not started",
+           "progressNote": "Your progress is kept in this browser only.",
            "pathTitle": "Path: {name}", "backBook": "Study this book", "steps": "Steps",
            "pathQuiz": "Path quiz", "pathQuizLead": "{n} questions drawn at random from the {total} questions of this path, new ones each time you open the page.",
            "pathCards": "Flashcards of the path", "minRead": "{n} min read", "front": "Front matter",
@@ -93,6 +96,9 @@ WORDS = {
            "pathsLead": "Por dónde empezar, según la tabla de lectores de la Introducción. Cada ruta tiene sus capítulos, sus tarjetas y un cuestionario de {n} preguntas al azar.",
            "byChapter": "Por capítulo", "chapter": "Capítulo", "visual": "Visual", "review": "Preguntas de repaso",
            "nCards": "{n} tarjetas", "nQuestions": "{n} preguntas", "nAnswers": "{n} respuestas",
+           "progress": "Tu progreso", "progressCards": "{n} de {total} tarjetas aprendidas",
+           "progressQuiz": "{right} de {total} acertadas", "progressNone": "Sin empezar",
+           "progressNote": "Tu progreso se guarda solo en este navegador.",
            "pathTitle": "Ruta: {name}", "backBook": "Estudiar este libro", "steps": "Pasos",
            "pathQuiz": "Cuestionario de la ruta", "pathQuizLead": "{n} preguntas al azar de las {total} de esta ruta, distintas cada vez.",
            "pathCards": "Tarjetas de la ruta", "minRead": "{n} min de lectura", "front": "Preliminares",
@@ -480,6 +486,26 @@ def study_counts(study: dict[str, Any]) -> list[dict[str, Any]]:
     return rows
 
 
+def store_name(study: dict[str, Any], key: str, mode: str) -> str:
+    """Where the viewer keeps a reader's progress in the browser (DesignForge DF-DEC-015)."""
+
+    book = str((study.get("book") or {}).get("id") or "book")
+    return re.sub(r"[^A-Za-z0-9._/-]", "-", f"{book}/{key}/{mode}")[:200]
+
+
+def chapter_key(chapter: dict[str, Any]) -> str:
+    return f"ch{int(chapter['number']):02d}"
+
+
+PROGRESS_SCRIPT = """\
+(function(){var t=document.currentScript&&document.currentScript.previousElementSibling;if(!t)return;
+function get(k){try{var v=JSON.parse(localStorage.getItem('designforge.viewer:'+k)||'null');return v&&typeof v==='object'?v:null;}catch(e){return null;}}
+t.querySelectorAll('td[data-progress]').forEach(function(td){var p=[],n=td.getAttribute('data-progress'),c=get(n+'/cards'),q=get(n+'/quiz');
+if(c&&Array.isArray(c.learned)&&c.learned.length)p.push(t.dataset.cards.replace('{n}',c.learned.length).replace('{total}',c.total||'?'));
+if(q&&q.answered)p.push(t.dataset.quiz.replace('{right}',q.right||0).replace('{total}',q.total||'?'));
+td.textContent=p.length?p.join(' \u00b7 '):t.dataset.none;});})();"""
+
+
 def book_page(study: dict[str, Any], learning: dict[str, Any], *, answers_page: str | None,
               review: dict[int, int]) -> str:
     """The Quarto source of ``study.qmd``: downloads, paths by role and the chapters' material."""
@@ -512,10 +538,14 @@ def book_page(study: dict[str, Any], learning: dict[str, Any], *, answers_page: 
                         f'<small>{escape(w["questionsTotal"].format(n=len(questions)))}</small></a>')
         html.append("</div>")
     html.append(f'<h2 id="chapters">{escape(w["byChapter"])}</h2>')
-    html.append('<div class="handbook-learn-table"><table><thead><tr>'
+    html.append(f'<p class="handbook-learn-note">{escape(w["progressNote"])}</p>')
+    html.append('<div class="handbook-learn-table"><table class="handbook-learn-chapters" '
+                f'data-cards="{escape(w["progressCards"])}" data-quiz="{escape(w["progressQuiz"])}" '
+                f'data-none="{escape(w["progressNone"])}"><thead><tr>'
                 f'<th>#</th><th>{escape(w["chapter"])}</th><th>{escape(w["cards"])}</th>'
                 f'<th>{escape(w["quiz"])}</th><th>{escape(w["visual"])}</th>'
-                + (f'<th>{escape(w["review"])}</th>' if answers_page else "") + "</tr></thead><tbody>")
+                + (f'<th>{escape(w["review"])}</th>' if answers_page else "")
+                + f'<th>{escape(w["progress"])}</th></tr></thead><tbody>')
     for row in rows:
         study_href = escape(row["study"])
         visual = f'<a href="{study_href}#map">{escape(w["map"])}</a>'
@@ -528,8 +558,10 @@ def book_page(study: dict[str, Any], learning: dict[str, Any], *, answers_page: 
         if answers_page:
             count = review.get(row["number"], 0)
             cells.append(f'<a href="{escape(answers_page)}">{escape(w["nAnswers"].format(n=count))}</a>' if count else "")
-        html.append("<tr>" + "".join(f"<td>{c}</td>" for c in cells) + "</tr>")
-    html.append("</tbody></table></div></div>")
+        progress = escape(store_name(study, chapter_key(row), "")[:-1])
+        html.append("<tr>" + "".join(f"<td>{c}</td>" for c in cells)
+                    + f'<td class="handbook-learn-progress" data-progress="{progress}">&#8212;</td></tr>')
+    html.append(f"</tbody></table><script>{PROGRESS_SCRIPT}</script></div></div>")
     return (f"# {w['pageTitle']} {{.unnumbered}}\n\n```{{=html}}\n" + "\n".join(html) + "\n```\n")
 
 
@@ -720,11 +752,13 @@ def path_page(study: dict[str, Any], path: dict[str, Any], *, hrefs: dict[str, s
         parts.append(f'<h2 id="quiz">{escape(w["pathQuiz"])}</h2>')
         parts.append(f'<p class="handbook-study-hint">{escape(w["pathQuizLead"].format(n=draw, total=len(questions)))}</p>')
         parts.append(viewer.viewer_markup({**base, "mode": "quiz", "title": f"{w['pathQuiz']}: {path['profile']}",
+                                           "store": store_name(study, f"path-{path['slug']}", "quiz"),
                                            "items": questions}, hash_name="question"))
         parts.append(f"<script>{DRAW_SCRIPT % draw}</script>")
     if cards:
         parts.append(f'<h2 id="cards">{escape(w["pathCards"])}</h2>')
         parts.append(viewer.viewer_markup({**base, "mode": "cards", "title": f"{w['pathCards']}: {path['profile']}",
+                                           "store": store_name(study, f"path-{path['slug']}", "cards"),
                                            "items": cards}, hash_name="card"))
     parts.append("</main></body></html>\n")
     return "\n".join(parts)
@@ -928,6 +962,8 @@ LEARNING_CSS = """\
 .handbook-learn-chip{font-size:0.78rem;padding:1px 8px;border:1px solid var(--border);border-radius:999px;background:var(--canvas)}
 .handbook-learn-table{overflow-x:auto}
 .handbook-learn-table td:first-child{color:var(--muted);width:2.5em}
+.handbook-learn-note{font-size:0.88rem;color:var(--muted)}
+.handbook-learn-progress{font-size:0.85rem;color:var(--muted);white-space:nowrap}
 """
 
 PATH_CSS = """\

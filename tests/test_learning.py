@@ -217,6 +217,10 @@ class PageTest(unittest.TestCase):
         self.assertIn('href="study/ch01-basics.html#infographic"', source)
         self.assertNotIn('ch02-more.html#infographic', source)
         self.assertIn("2 answers", source)
+        # Progress per chapter, read from the browser where the viewers keep it (DF-DEC-015).
+        self.assertIn('data-progress="sample/ch01"', source)
+        self.assertIn("Your progress is kept in this browser only.", source)
+        self.assertIn("designforge.viewer:", source)
 
     def test_nav_item_goes_after_downloads(self) -> None:
         config = {"book": {"chapters": ["index.qmd"], "navbar": {"right": [
@@ -274,6 +278,17 @@ class PathPageTest(unittest.TestCase):
         self.assertEqual(len(quiz["items"]), 31)  # one from 1.3, all thirty of 2.1
         self.assertIn("m.items=a.slice(0,20)", html)
         self.assertIn("20 questions drawn at random from the 31", html)
+        self.assertEqual(quiz["store"], "sample/path-developer/quiz")
+
+    def test_chapter_viewers_keep_progress_only_in_learning_books(self) -> None:
+        from handbookforge.study_site import chapter_manifests
+        study = copy.deepcopy(STUDY)
+        self.assertNotIn("store", chapter_manifests(study, study["chapters"][0])["cards"])
+        study["learning"] = {"practice": True}
+        manifests = chapter_manifests(study, study["chapters"][0])
+        self.assertEqual(manifests["cards"]["store"], "sample/ch01/cards")
+        from designforge import viewer
+        self.assertEqual(viewer.manifest_problems(manifests["cards"]), [])
 
 
 class BuildStepTest(unittest.TestCase):

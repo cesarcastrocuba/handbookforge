@@ -119,6 +119,11 @@ def chapter_manifests(data: dict[str, Any], chapter: dict[str, Any]) -> dict[str
         questions.append(item)
     if questions:
         out["quiz"] = {**base, "mode": "quiz", "title": f"{words['quiz']}: {title}", "items": questions}
+    if data.get("learning"):
+        # A book with learning inside it (HF-DEC-018) keeps each reader's progress in the browser.
+        from .learning import chapter_key, store_name
+        for mode, manifest in out.items():
+            manifest["store"] = store_name(data, chapter_key(chapter), mode)
     return out
 
 

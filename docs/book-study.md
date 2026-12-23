@@ -277,6 +277,11 @@ learning:
   as a note, and a row with no chapter or section gets no path. Each path has a page
   `study/path-<profile>.html` with its steps (and each chapter's reading time), its flashcards and
   a quiz that draws twenty of its questions at random each time the page opens.
+- **Progress.** In a book with a `learning` block, the flashcards and quiz of each chapter and
+  path keep the reader's progress in the browser (DesignForge `DF-DEC-015`): the cards marked
+  learned and each answer, under `<book id>/ch<NN>/cards|quiz` and `<book id>/path-<slug>/...`.
+  A reload keeps them, *Reset progress* and *Start again* forget them, and the study page's
+  chapter table shows each chapter's progress. Nothing leaves the browser.
 - **Answers.** The answers appendix is the one part the book writes. It opens with
   `# Appendix <letter> — ...` and has one section per chapter whose heading names it
   (`## L.1 Chapter 1. Architecture Requirements`), holding a numbered list with one short answer
