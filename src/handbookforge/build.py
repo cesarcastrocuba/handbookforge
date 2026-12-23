@@ -74,7 +74,7 @@ from .build_markdown import (
     _render_markdown,
 )
 
-QUARTO_HEAP_MB = 11264  # Quarto's HTML pass of a long book; see build_book
+QUARTO_HEAP_MB = 13312  # Quarto's HTML pass of a long book (a 16 GB runner); see build_book
 
 __all__ = ["build_book", "BuildError", "BuildResult", "PAYLOADS", "ROLES", "_render_config", "_clean_markdown", "_markdown_header", "_markdown_sources", "_reject_local_paths"]
 
