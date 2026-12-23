@@ -261,9 +261,10 @@ learning:
 
 - **Practice this chapter.** The box closes each chapter's Review Questions (standard profile
   `1.2.0`). On the web it shows the chapter's flashcards and quiz (with their counts), mind map and
-  infographic as tiles that open the chapter's study page, with links to the chapter's answers and
+  guided tour as tiles that open the chapter's study page, with links to the chapter's answers and
   to the book's study page. The PDF, Word and EPUB editions get a box with the same material in
-  words, the study page's address and a QR code of it. The Markdown editions keep the text as
+  words, the study page's address and a QR code of it, in the note colour of the book's callouts
+  and never split across pages. The Markdown editions keep the text as
   written.
 - **Study this book.** `study.html`, listed last in the book's contents and as "Study" in the top
   bar (after "Downloads"), holds two downloads of all the flashcards (`study/flashcards-anki.txt`,

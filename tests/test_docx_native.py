@@ -409,3 +409,16 @@ class NativeFieldTests(unittest.TestCase):
         self.assertEqual(mapping['Segoe UI'], 'Calibri')
         self.assertEqual(mapping['Calibri'], 'Arial')
         self.assertEqual(mapping['JetBrains Mono'], 'Consolas')
+
+
+class InlineDistanceTest(unittest.TestCase):
+    def test_inline_pictures_get_zero_text_distances(self) -> None:
+        from handbookforge.docx_post import _zero_inline_distances
+
+        wp = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+        root = ET.fromstring(f'<r xmlns:wp="{wp}"><wp:inline/><wp:inline distL="9"/></r>')
+        _zero_inline_distances(root)
+        first, second = root.iter(f"{{{wp}}}inline")
+        self.assertEqual({k: first.get(k) for k in ("distT", "distB", "distL", "distR")},
+                         dict.fromkeys(("distT", "distB", "distL", "distR"), "0"))
+        self.assertEqual(second.get("distL"), "9")

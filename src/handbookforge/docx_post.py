@@ -442,6 +442,18 @@ def _write_package(path: Path, members: dict[str, bytes], compresslevel: int | N
     temporary.replace(path)
 
 
+def _zero_inline_distances(root: ET.Element) -> None:
+    """Give inline pictures explicit zero text distances.
+
+    Word reads missing ``dist*`` attributes as zero; LibreOffice reads them as an eighth of an
+    inch, which pushed a picture such as the chapter QR code away from the text it aligns with.
+    """
+    inline = "{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}inline"
+    for node in root.iter(inline):
+        for side in ("distT", "distB", "distL", "distR"):
+            node.attrib.setdefault(side, "0")
+
+
 def prepare_docx(path: Path, compresslevel: int | None = 9) -> None:
     """Prepare native fields and valid, deterministic Word layout properties."""
     word = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
@@ -453,6 +465,7 @@ def prepare_docx(path: Path, compresslevel: int | None = 9) -> None:
     register_namespaces()
     _format_table_headers(root, word)
     _style_docx_callouts(root, word)
+    _zero_inline_distances(root)
     _style_table_cells(root)
     _left_align_docx_tables(root, word)
     _reflow_docx_licenses(root, word)

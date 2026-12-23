@@ -11,7 +11,7 @@ semantic versioning once the toolkit is published.
 - Learning inside the book (`HF-DEC-018`, `handbookforge.learning`), for a book that asks in
   `study.yaml` (`learning: {practice, page, paths, answers}`): a "Practice this chapter" box after
   each chapter's Review Questions (web: tiles to the chapter's flashcards, quiz, mind map and
-  infographic; PDF, Word and EPUB: the study page's address and a QR code); a "Study this book"
+  guided tour; PDF, Word and EPUB: the study page's address and a QR code); a "Study this book"
   page with a "Study" item in the top bar and the flashcards as an Anki import and as CSV; a path
   per reader of the Introduction's "Profile ... Start with" table, with a quiz of twenty questions
   drawn at random; and a checked answers appendix (one answer per review question). A book without
@@ -25,6 +25,11 @@ semantic versioning once the toolkit is published.
 ### Changed
 
 - New runtime dependency `segno` (`>=1.6,<2`, BSD-3-Clause, pure Python) for the QR codes.
+
+### Fixed
+
+- Word edition: inline pictures get explicit zero text distances, so a picture inside a callout
+  (such as the chapter's QR code) lines up with its text in LibreOffice as it does in Word.
 
 ## [0.45.0] - 2026-12-23
 

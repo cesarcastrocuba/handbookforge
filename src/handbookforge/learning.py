@@ -464,7 +464,7 @@ def stage_practice(workspace: Path, entries: list[str], study: dict[str, Any], *
             relative = os.path.relpath(png, path.parent).replace(os.sep, "/")
             alt = f"QR code of {url}".replace('"', "'")
             body += f'\n\n![]({relative}){{fig-alt="{alt}" width="28mm"}}'
-        callout = (f'::: {{.callout-tip appearance="simple" icon=false title="{w["practice"]}"}}\n'
+        callout = (f'::: {{.callout-note appearance="simple" icon=false title="{w["practice"]}"}}\n'
                    f"{body}\n:::\n")
         block = "".join(f'::: {{.content-visible when-format="{fmt}"}}\n{callout}:::\n\n'
                         for fmt in ("typst", "docx", "epub"))
