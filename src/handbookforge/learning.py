@@ -103,7 +103,7 @@ WORDS = {
            "nCards": "{n} tarjetas", "nQuestions": "{n} preguntas", "nAnswers": "{n} respuestas",
            "progress": "Tu progreso", "progressCards": "{n} de {total} tarjetas aprendidas",
            "progressQuiz": "{right} de {total} acertadas", "progressNone": "Sin empezar", "progressRead": "Leído",
-           "pathRead": "{n} de {total} pasos leídos", "pathReadNote": "Los pasos que ya has leído en el libro aparecen marcados; tu avance de lectura y de estudio se guarda en este navegador.",
+           "pathRead": "{n} de {total} pasos leídos", "pathReadNote": "Los pasos que ya has leído en el libro aparecen marcados; tu progreso de lectura y de estudio se guarda en este navegador.",
            "progressNote": "Tu progreso se guarda solo en este navegador.",
            "pathTitle": "Ruta: {name}", "backBook": "Estudiar este libro", "steps": "Pasos",
            "pathQuiz": "Cuestionario de la ruta", "pathQuizLead": "{n} preguntas al azar de las {total} de esta ruta, distintas cada vez.",
