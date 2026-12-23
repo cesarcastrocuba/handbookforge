@@ -6,6 +6,8 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-23
+
 ### Added
 
 - Learning inside the book (`HF-DEC-018`, `handbookforge.learning`), for a book that asks in
@@ -19,15 +21,17 @@ semantic versioning once the toolkit is published.
 - In such a book the chapter's study page shows a guided tour of the chapter (DesignForge viewer
   mode `tour`) instead of the posters, so it no longer repeats the reference card.
 - In such a book the flashcards and quiz keep the reader's progress in the browser (DesignForge
-  `DF-DEC-015`, viewer `store`), and the study page's chapter table shows it. Preview pin of
-  DesignForge until its release.
+  `DF-DEC-015`, viewer `store`), and the study page's chapter table shows it.
 
 ### Changed
 
 - New runtime dependency `segno` (`>=1.6,<2`, BSD-3-Clause, pure Python) for the QR codes.
+- DesignForge `0.18.0` (`DF-DEC-015`: viewer progress in the browser and the `tour` mode).
 
 ### Fixed
 
+- Web reference cards are drawn without the white background rectangle, so the light card sits on the
+  page colour like the printed one.
 - Word edition: inline pictures get explicit zero text distances, so a picture inside a callout
   (such as the chapter's QR code) lines up with its text in LibreOffice as it does in Word.
 
