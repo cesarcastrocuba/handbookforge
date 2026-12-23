@@ -713,7 +713,8 @@ def _web_block(key: str, card: dict[str, Any], folder: Path, link: str) -> str:
     model = validate_card_data(card)
     size = None
     for scheme in ("light", "dark"):
-        svg = render_card_svg(model, scheme, font_css=_font_css(), id_prefix=f"{key}-{scheme}")
+        svg = render_card_svg(model, scheme, font_css=_font_css(), id_prefix=f"{key}-{scheme}",
+                              background=False)
         (folder / f"{key}-{scheme}.svg").write_text(svg, encoding="utf-8")
         size = size or re.search(r'width="([\d.]+)" height="([\d.]+)"', svg).groups()
     alt = describe(model).replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")

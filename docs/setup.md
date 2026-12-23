@@ -85,7 +85,7 @@ make full
 ```
 
 `requirements-dev.txt` installs the editable local toolkit (`-e ./tools`) with its
-`jsonschema`/`PyYAML` dependencies, plus `fonttools`, `brotli` and `tinycss2` for the font, archive
+`jsonschema`/`PyYAML`/`segno` dependencies, plus `fonttools`, `brotli` and `tinycss2` for the font, archive
 and reading-site CSS tests.
 
 - `make check` runs the unit tests and the fast validators.

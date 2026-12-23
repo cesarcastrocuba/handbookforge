@@ -88,7 +88,7 @@ pin through `requirements.txt` and the Quarto pin through its copied workflows.
 | --- | --- | --- |
 | Language | Python `>=3.14`; CI runs **3.14** (CoreForge `CF-DEC-009`) | Toolkit, validators, build orchestration |
 | Toolkit | `handbookforge` **0.26.0** (`pyproject.toml`) | Validators, `build-book`, catalog update, portal and release verification |
-| Toolkit dependencies | `jsonschema >=4.10,<5` (CI resolves 4.26.0), `PyYAML >=6.0,<7` (6.0.4) | Schema and YAML parsing |
+| Toolkit dependencies | `jsonschema >=4.10,<5` (CI resolves 4.26.0), `PyYAML >=6.0,<7` (6.0.4), `segno >=1.6,<2` (1.6.6) | Schema and YAML parsing; QR codes of the study pages (`HF-DEC-018`) |
 | Test dependencies | `fonttools 4.68.0`, `brotli 1.2.1`, `tinycss2 1.5.1` | Font, archive and CSS tests |
 | Browser tests | Playwright **1.60.0** with Chromium, plus Firefox and WebKit for the phone-table tests | Portal, reading-site and screenshot evidence |
 | Document renderer | Quarto **1.11.9**, which bundles **Pandoc 3.10** and **Typst 0.15.1** | HTML site, PDF (Typst), DOCX (Pandoc), Markdown edition |

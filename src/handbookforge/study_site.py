@@ -119,6 +119,11 @@ def chapter_manifests(data: dict[str, Any], chapter: dict[str, Any]) -> dict[str
         questions.append(item)
     if questions:
         out["quiz"] = {**base, "mode": "quiz", "title": f"{words['quiz']}: {title}", "items": questions}
+    if data.get("learning"):
+        # A book with learning inside it (HF-DEC-018) keeps each reader's progress in the browser.
+        from .learning import chapter_key, store_name
+        for mode, manifest in out.items():
+            manifest["store"] = store_name(data, chapter_key(chapter), mode)
     return out
 
 
@@ -606,7 +611,17 @@ def _page(data: dict[str, Any], chapter: dict[str, Any], manifests: dict[str, di
     parts.append(_map_html(words, mindmap, refs))
     if mindmap:
         parts.append(f"<script>{MAP_SCRIPT}</script>")
-    parts.append(_poster_html(words, data, chapter))
+    tour = None
+    if data.get("learning"):
+        # Learning inside the book (HF-DEC-018): a guided tour replaces the posters, which repeat
+        # what the chapter's reference card already condenses on one page.
+        from .learning import chapter_tour, words as learning_words
+        tour = chapter_tour(data, chapter, lambda where: _section_href(chapter, where))
+    if tour:
+        parts.append(f'<h2 id="tour">{escape(learning_words(language)["tour"])}</h2>')
+        parts.append(viewer.viewer_markup(tour, hash_name="step"))
+    else:
+        parts.append(_poster_html(words, data, chapter))
     parts.append(_related_html(words, groups))
     parts.append("</main></body></html>\n")
     return "\n".join(parts)
@@ -637,6 +652,8 @@ def _write_assets(out: Path) -> None:
     from designforge import design, poster, viewer
     from designforge.themes import load_theme, use_theme
 
+    from .learning import PATH_CSS
+
     assets = out / STUDY_DIR / "assets"
     (assets / "fonts").mkdir(parents=True, exist_ok=True)
     with use_theme(load_theme().id):
@@ -645,7 +662,7 @@ def _write_assets(out: Path) -> None:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(blob)
         (assets / "viewer.css").write_text(
-            viewer.page_css() + "\n" + poster.poster_css() + "\n" + STUDY_CSS, encoding="utf-8")
+            viewer.page_css() + "\n" + poster.poster_css() + "\n" + STUDY_CSS + "\n" + PATH_CSS, encoding="utf-8")
     (assets / "viewer.js").write_text(viewer.viewer_js(), encoding="utf-8")
 
 
@@ -737,6 +754,9 @@ def write_study_site(output: Path, data: dict[str, Any], products: list[dict[str
             changed = _study_link(html, href, words["study"])
             if changed != html:
                 html_path.write_text(changed, encoding="utf-8")
+    if data.get("learning"):
+        from .learning import write_learning_site
+        write_learning_site(output, data)
     index = study_index(data, products)
     (output / INDEX_FILE).write_text(json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return index
