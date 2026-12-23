@@ -292,6 +292,21 @@ learning:
   pages have recorded as read (the reading marks of DesignForge `reading-nav.js`, key
   `handbook-read:` and the site's root), and each path page ticks the steps already read. Those
   marks are only read here; resetting study progress leaves them alone. Nothing leaves the browser.
+- **Final exam.** The study page has an *Exam* button to `study/exam.html`: a quiz drawing forty
+  of the book's questions (every chapter's) at random each time the page opens. When every
+  question is answered, the page keeps the last and the best score in the browser (key
+  `handbook-learn:<book id>/exam/result`) and shows *Passed* from 70 % (`PASS_MARK`). The path
+  quizzes keep their result the same way (`<book id>/path-<slug>/result`); a review of the missed
+  questions (DesignForge `DF-DEC-016`) does not count as an attempt.
+- **Certificate.** Each path page closes with a certificate section listing two conditions: every
+  step of the path read in the book (the reading marks above) and the path quiz at 70 % or more.
+  When both hold, the reader types a name and prints the certificate, or saves it as a PDF from
+  the browser's print dialog; the page prints only the certificate (book, path, name, quiz score,
+  date). The name stays in the browser. The certificate says it is a record of self-study, not an
+  accreditation.
+- **Spaced repetition.** The flashcards follow DesignForge `DF-DEC-016`: a card marked known comes
+  back after 1, 3, 7, 16 and 35 days, a card marked again comes back the same day, and the cards
+  due today come first.
 - **Answers.** The answers appendix is the one part the book writes. It opens with
   `# Appendix <letter> — ...` and has one section per chapter whose heading names it
   (`## L.1 Chapter 1. Architecture Requirements`), holding a numbered list with one short answer

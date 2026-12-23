@@ -46,6 +46,9 @@ BOOK_PAGE = "study.qmd"
 ANKI_FILE = "flashcards-anki.txt"
 CSV_FILE = "flashcards.csv"
 PATH_QUESTIONS = 20  # questions a path quiz draws each time
+EXAM_QUESTIONS = 40  # questions the final exam draws each time
+PASS_MARK = 70  # per cent of right answers that passes the exam, a path quiz or a certificate
+EXAM_FILE = "exam.html"
 
 REVIEW_HEADING = re.compile(r"^###\s+(?P<number>\d+\.\d+\.\d+)\s+Review Questions\b")
 NUMBERED = re.compile(r"^(?P<indent>\s*)\d+\.\s+(?P<text>.*)$")
@@ -78,6 +81,16 @@ WORDS = {
            "progressQuiz": "{right} of {total} right", "progressNone": "Not started", "progressRead": "Read",
            "pathRead": "{n} of {total} steps read", "pathReadNote": "Steps you have read in the book are ticked; your reading and study progress stay in this browser.",
            "progressNote": "Your progress is kept in this browser only.",
+           "examShort": "Exam", "exam": "Final exam", "examTitle": "Final exam",
+           "examLead": "{n} questions drawn at random from the {total} questions of the book, new ones each time you open the page. Pass mark: {pass} %.",
+           "examAll": "Final exam of the book ({n} questions, pass mark {pass} %)",
+           "result": "Last result: {right} of {total} ({pct} %). Best: {best} %.", "resultNone": "Answer every question to record a result.",
+           "passed": "Passed", "notYet": "Not passed yet",
+           "cert": "Certificate", "certLead": "Read every step of this path in the book and score at least {pass} % in its quiz. Then print your certificate, or save it as a PDF from the print dialog.",
+           "certRead": "Every step of the path read", "certQuiz": "Path quiz at {pass} % or more", "certName": "Your name",
+           "certPrint": "Print certificate", "certTitle": "Certificate of completion",
+           "certBody": "has completed the study path", "certOf": "of the", "certScore": "Path quiz: {pct} %",
+           "certEdition": "edition {edition}", "certNote": "A record of self-study kept in this browser; it is not an accreditation.",
            "pathTitle": "Path: {name}", "backBook": "Study this book", "steps": "Steps",
            "pathQuiz": "Path quiz", "pathQuizLead": "{n} questions drawn at random from the {total} questions of this path, new ones each time you open the page.",
            "pathCards": "Flashcards of the path", "minRead": "{n} min read", "front": "Front matter",
@@ -107,6 +120,16 @@ WORDS = {
            "progressQuiz": "{right} de {total} acertadas", "progressNone": "Sin empezar", "progressRead": "Leído",
            "pathRead": "{n} de {total} pasos leídos", "pathReadNote": "Los pasos que ya has leído en el libro aparecen marcados; tu progreso de lectura y de estudio se guarda en este navegador.",
            "progressNote": "Tu progreso se guarda solo en este navegador.",
+           "examShort": "Examen", "exam": "Examen final", "examTitle": "Examen final",
+           "examLead": "{n} preguntas al azar de las {total} del libro, distintas cada vez que abres la página. Aprobado: {pass} %.",
+           "examAll": "Examen final del libro ({n} preguntas, aprobado con {pass} %)",
+           "result": "Último resultado: {right} de {total} ({pct} %). Mejor: {best} %.", "resultNone": "Responde todas las preguntas para guardar un resultado.",
+           "passed": "Aprobado", "notYet": "Aún sin aprobar",
+           "cert": "Certificado", "certLead": "Lee en el libro todos los pasos de esta ruta y saca al menos un {pass} % en su cuestionario. Después imprime tu certificado o guárdalo como PDF desde el diálogo de impresión.",
+           "certRead": "Todos los pasos de la ruta leídos", "certQuiz": "Cuestionario de la ruta con {pass} % o más", "certName": "Tu nombre",
+           "certPrint": "Imprimir certificado", "certTitle": "Certificado de finalización",
+           "certBody": "ha completado la ruta de estudio", "certOf": "del", "certScore": "Cuestionario de la ruta: {pct} %",
+           "certEdition": "edición {edition}", "certNote": "Un registro de estudio personal guardado en este navegador; no es una acreditación.",
            "pathTitle": "Ruta: {name}", "backBook": "Estudiar este libro", "steps": "Pasos",
            "pathQuiz": "Cuestionario de la ruta", "pathQuizLead": "{n} preguntas al azar de las {total} de esta ruta, distintas cada vez.",
            "pathCards": "Tarjetas de la ruta", "minRead": "{n} min de lectura", "front": "Preliminares",
@@ -613,6 +636,10 @@ def book_page(study: dict[str, Any], learning: dict[str, Any], *, answers_page: 
         html.append(_learn_button(f"{STUDY_DIR}/{CSV_FILE}", "bi-filetype-csv", w["csvShort"], w["csv"], download=True))
     if answers_page:
         html.append(_learn_button(answers_page, "bi-check2-square", w["answersShort"], w["answersAll"]))
+    exam_total = sum(r["questions"] for r in rows)
+    if exam_total:
+        exam_title = w["examAll"].format(n=min(EXAM_QUESTIONS, exam_total), **{"pass": PASS_MARK})
+        html.append(_learn_button(f"{STUDY_DIR}/{EXAM_FILE}", "bi-mortarboard", w["examShort"], exam_title))
     html.append("</div>")
     paths = learning.get("paths") or []
     if paths:
@@ -792,6 +819,97 @@ for(var i=a.length-1;i>0;i--){var k=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=
 m.items=a.slice(0,%d);j.textContent=JSON.stringify(m);})();"""
 
 
+RESULT_SCRIPT = """\
+(function(){var box=document.currentScript&&document.currentScript.previousElementSibling;if(!box)return;
+var out=box.querySelector('.handbook-learn-result'),key='handbook-learn:'+box.dataset.key,pass=+box.dataset.pass;
+function get(){try{var v=JSON.parse(localStorage.getItem(key)||'null');return v&&typeof v==='object'?v:null;}catch(e){return null;}}
+function show(){var r=get();if(!r){out.textContent=out.dataset.none;return;}
+out.textContent=out.dataset.text.replace('{right}',r.right).replace('{total}',r.total).replace('{pct}',r.pct).replace('{best}',r.best)+' ';
+var b=document.createElement('strong');b.className=r.best>=pass?'is-passed':'is-pending';b.textContent=r.best>=pass?out.dataset.passed:out.dataset.notyet;out.appendChild(b);}
+box.addEventListener('designforge-viewer:progress',function(e){var d=e.detail||{};if(d.mode!=='quiz'||d.review||!d.total||d.answered<d.total)return;
+var pct=Math.round(100*d.right/d.total),r=get()||{best:0};try{localStorage.setItem(key,JSON.stringify({right:d.right,total:d.total,pct:pct,best:Math.max(r.best||0,pct),at:new Date().toISOString().slice(0,10)}));}catch(x){}show();});
+show();})();"""
+
+
+CERT_SCRIPT = """\
+(function(){var box=document.currentScript&&document.currentScript.previousElementSibling;if(!box)return;
+var steps=document.querySelectorAll('.handbook-path-steps li'),key='handbook-learn:'+box.dataset.key,pass=+box.dataset.pass;
+var readLi=box.querySelector('[data-check="read"]'),quizLi=box.querySelector('[data-check="quiz"]'),form=box.querySelector('.handbook-cert-form');
+var name=form.querySelector('input'),sheet=box.querySelector('.handbook-cert-sheet');
+function quiz(){try{var v=JSON.parse(localStorage.getItem(key)||'null');return v&&typeof v==='object'?v:null;}catch(e){return null;}}
+function update(){var read=Array.prototype.every.call(steps,function(li){return li.classList.contains('is-read');})&&steps.length>0,q=quiz(),ok=!!q&&q.best>=pass;
+readLi.classList.toggle('is-done',read);quizLi.classList.toggle('is-done',ok);form.hidden=!(read&&ok);
+if(q){sheet.querySelector('[data-cert="score"]').textContent=sheet.dataset.score.replace('{pct}',q.best);}}
+try{name.value=localStorage.getItem('handbook-learn:name')||'';}catch(e){}
+form.addEventListener('submit',function(e){e.preventDefault();var v=name.value.trim();if(!v){name.focus();return;}
+try{localStorage.setItem('handbook-learn:name',v);}catch(x){}
+sheet.querySelector('[data-cert="name"]').textContent=v;sheet.querySelector('[data-cert="date"]').textContent=new Date().toLocaleDateString(document.documentElement.lang||undefined,{year:'numeric',month:'long',day:'numeric'});
+document.body.classList.add('is-printing-cert');window.print();});
+window.addEventListener('afterprint',function(){document.body.classList.remove('is-printing-cert');});
+document.addEventListener('designforge-viewer:progress',function(){setTimeout(update,0);});update();})();"""
+
+
+def _scored_quiz(markup: str, draw: int, key: str, w: dict[str, str]) -> str:
+    """A quiz drawn at random whose finished attempts are kept (last and best score) for a result line."""
+
+    return (f'<div class="handbook-learn-quiz" data-key="{escape(key)}" data-pass="{PASS_MARK}">{markup}'
+            f"<script>{DRAW_SCRIPT % draw}</script>"
+            f'<p class="handbook-learn-result" data-text="{escape(w["result"])}" data-none="{escape(w["resultNone"])}" '
+            f'data-passed="{escape(w["passed"])}" data-notyet="{escape(w["notYet"])}"></p></div>'
+            f"<script>{RESULT_SCRIPT}</script>")
+
+
+def _certificate(study: dict[str, Any], path: dict[str, Any], key: str, w: dict[str, str]) -> str:
+    """The certificate of a path: its two conditions, a name and a printable sheet."""
+
+    book = str((study.get("book") or {}).get("title") or "")
+    edition = str((study.get("book") or {}).get("edition") or "")
+    sheet = (f'<div class="handbook-cert-sheet" data-score="{escape(w["certScore"])}">'
+             f'<p class="handbook-cert-kicker">{escape(book)}</p><h2>{escape(w["certTitle"])}</h2>'
+             f'<p class="handbook-cert-name" data-cert="name"></p>'
+             f'<p>{escape(w["certBody"])} <strong>{escape(path["profile"])}</strong> {escape(w["certOf"])} <em>{escape(book)}</em>'
+             + (f" ({escape(w['certEdition'].format(edition=edition))})" if edition else "")
+             + '.</p><p data-cert="score"></p><p data-cert="date"></p>'
+             f'<p class="handbook-cert-note">{escape(w["certNote"])}</p></div>')
+    return (f'<section class="handbook-cert" data-key="{escape(key)}" data-pass="{PASS_MARK}">'
+            f'<h2 id="certificate">{escape(w["cert"])}</h2><p>{escape(w["certLead"].format(**{"pass": PASS_MARK}))}</p>'
+            f'<ul class="handbook-cert-checks"><li data-check="read">{escape(w["certRead"])}</li>'
+            f'<li data-check="quiz">{escape(w["certQuiz"].format(**{"pass": PASS_MARK}))}</li></ul>'
+            f'<form class="handbook-cert-form" hidden><label>{escape(w["certName"])} <input type="text" maxlength="80" autocomplete="name" required></label>'
+            f'<button type="submit">{escape(w["certPrint"])}</button></form>{sheet}</section>'
+            f"<script>{CERT_SCRIPT}</script>")
+
+
+def exam_page(study: dict[str, Any]) -> str:
+    """``study/exam.html``: the book's final exam, a quiz drawn at random from every chapter."""
+
+    from designforge import viewer
+
+    from .study_site import chapter_manifests
+
+    language = str(study.get("language", "en"))
+    w = words(language)
+    book = str((study.get("book") or {}).get("title") or "")
+    questions: list[dict[str, Any]] = []
+    for chapter in study.get("chapters", []):
+        questions.extend(chapter_manifests(study, chapter).get("quiz", {}).get("items", []))
+    draw = min(EXAM_QUESTIONS, len(questions))
+    base = {"schema": "designforge.viewer/1", "language": language.split("_")[0]}
+    markup = viewer.viewer_markup({**base, "mode": "quiz", "title": f"{w['examTitle']}: {book}", "items": questions},
+                                  hash_name="question")
+    parts = ["<!doctype html>", f'<html lang="{escape(language.split("_")[0])}">',
+             '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
+             f"<title>{escape(w['examTitle'])} | {escape(book)}</title>",
+             '<link rel="stylesheet" href="assets/viewer.css"><script src="assets/viewer.js" defer></script>',
+             "</head><body>", '<main class="site-viewer-page">',
+             f'<p class="handbook-study-back"><a href="../{BOOK_PAGE[:-4]}.html">&larr; {escape(w["backBook"])}</a></p>',
+             f"<h1>{escape(w['examTitle'])}</h1>",
+             f'<p class="handbook-path-lead">{escape(w["examLead"].format(n=draw, total=len(questions), **{"pass": PASS_MARK}))}</p>',
+             _scored_quiz(markup, draw, store_name(study, "exam", "result"), w),
+             "</main></body></html>\n"]
+    return "\n".join(parts)
+
+
 PATH_READ_SCRIPT = """\
 (function(){var note=document.currentScript&&document.currentScript.previousElementSibling,list=note&&note.previousElementSibling;if(!list)return;
 """ + READ_MARKS + """
@@ -851,15 +969,17 @@ def path_page(study: dict[str, Any], path: dict[str, Any], *, hrefs: dict[str, s
         draw = min(PATH_QUESTIONS, len(questions))
         parts.append(f'<h2 id="quiz">{escape(w["pathQuiz"])}</h2>')
         parts.append(f'<p class="handbook-study-hint">{escape(w["pathQuizLead"].format(n=draw, total=len(questions)))}</p>')
-        parts.append(viewer.viewer_markup({**base, "mode": "quiz", "title": f"{w['pathQuiz']}: {path['profile']}",
-                                           "store": store_name(study, f"path-{path['slug']}", "quiz"),
-                                           "items": questions}, hash_name="question"))
-        parts.append(f"<script>{DRAW_SCRIPT % draw}</script>")
+        markup = viewer.viewer_markup({**base, "mode": "quiz", "title": f"{w['pathQuiz']}: {path['profile']}",
+                                       "store": store_name(study, f"path-{path['slug']}", "quiz"),
+                                       "items": questions}, hash_name="question")
+        parts.append(_scored_quiz(markup, draw, store_name(study, f"path-{path['slug']}", "result"), w))
     if cards:
         parts.append(f'<h2 id="cards">{escape(w["pathCards"])}</h2>')
         parts.append(viewer.viewer_markup({**base, "mode": "cards", "title": f"{w['pathCards']}: {path['profile']}",
                                            "store": store_name(study, f"path-{path['slug']}", "cards"),
                                            "items": cards}, hash_name="card"))
+    if questions:
+        parts.append(_certificate(study, path, store_name(study, f"path-{path['slug']}", "result"), w))
     parts.append("</main></body></html>\n")
     return "\n".join(parts)
 
@@ -936,6 +1056,8 @@ def write_learning_site(output: Path, study: dict[str, Any]) -> None:
         (output / STUDY_DIR).mkdir(parents=True, exist_ok=True)
         (output / STUDY_DIR / ANKI_FILE).write_text(anki_text(study), encoding="utf-8")
         (output / STUDY_DIR / CSV_FILE).write_text(cards_csv(study), encoding="utf-8")
+        if any(c.get("questions") for c in study.get("chapters", [])):
+            (output / STUDY_DIR / EXAM_FILE).write_text(exam_page(study), encoding="utf-8")
     by_number = {c["number"]: c for c in study.get("chapters", [])}
     for path in learning.get("paths") or []:
         hrefs: dict[str, str] = {}
@@ -1080,4 +1202,23 @@ PATH_CSS = """\
 .handbook-path-steps li.is-read::before{content:"\\2713"}
 .handbook-path-read{font-size:0.88rem;color:var(--muted)}
 .handbook-path-note{color:var(--muted);font-size:0.9rem}
+.handbook-learn-result{margin:0.75rem 0 0;font-size:0.95rem;color:var(--muted)}
+.handbook-learn-result strong{margin-left:0.25rem;padding:1px 10px;border-radius:999px;font-size:0.85rem}
+.handbook-learn-result .is-passed{background:var(--accent-solid);color:var(--on-solid)}
+.handbook-learn-result .is-pending{border:1px solid var(--border)}
+.handbook-cert{margin-top:2rem}
+.handbook-cert-checks{list-style:none;padding:0;margin:0 0 1rem}
+.handbook-cert-checks li{padding:4px 0 4px 1.8rem;position:relative;color:var(--muted)}
+.handbook-cert-checks li::before{content:"";position:absolute;left:0;top:7px;width:1.1rem;height:1.1rem;border:2px solid var(--border);border-radius:50%}
+.handbook-cert-checks li.is-done{color:var(--text)}
+.handbook-cert-checks li.is-done::before{content:"\\2713";border-color:var(--accent-solid);background:var(--accent-solid);color:var(--on-solid);font-size:0.75rem;display:grid;place-items:center}
+.handbook-cert-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.handbook-cert-form input{min-height:2.5rem;padding:0.3rem 0.7rem;border:1px solid var(--border);border-radius:8px;font:inherit;margin-left:6px}
+.handbook-cert-form button{min-height:2.5rem;padding:0.3rem 1rem;border:0;border-radius:999px;background:var(--accent-solid);color:var(--on-solid);font:inherit;font-weight:600;cursor:pointer}
+.handbook-cert-sheet{display:none}
+@media print{body.is-printing-cert,body.is-printing-cert main{background:white!important}
+body.is-printing-cert main>*:not(.handbook-cert),body.is-printing-cert .handbook-cert>*:not(.handbook-cert-sheet){display:none!important}
+body.is-printing-cert .handbook-cert-sheet{display:block;text-align:center;padding:3cm 2cm;border:3px double black;margin:1cm;color:black;background:white}
+.handbook-cert-sheet h2{font-size:28pt;margin:0.5cm 0}.handbook-cert-name{font-size:24pt;font-weight:700;margin:0.8cm 0 0.3cm}
+.handbook-cert-kicker{text-transform:uppercase;letter-spacing:0.1em;font-size:10pt}.handbook-cert-note{margin-top:1.5cm;font-size:9pt;opacity:0.7}}
 """

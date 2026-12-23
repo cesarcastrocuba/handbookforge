@@ -14,7 +14,7 @@ dependencies = [
   "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@fada6cd1b808cfe817b47dd1435ab69821d89518", # v0.25.1
   # The Handbook look: tokens, stylesheets, scripts, fonts, DOCX and Typst references
   # (CoreForge CF-DEC-005), pinned to a DesignForge release commit.
-  "designforge @ git+https://github.com/cesarcastrocuba/designforge@20238e4f1d03f2472bcede84e8a1c2edd7937c00", # v0.18.0
+  "designforge @ git+https://github.com/cesarcastrocuba/designforge@cee39a8eefd2810b2c32fcd534905aba2f1d6cc6", # PREVIEW: DesignForge PR 60 head, repin to v0.19.0
   # The books' Graphviz renderer (`handbookforge diagrams`, DiagramForge DG-DEC-002), pinned to a
   # DiagramForge release commit.
   "diagramforge @ git+https://github.com/cesarcastrocuba/diagramforge@5eaa4f804ba9dbf469122813203381af590f2b15", # v0.8.0

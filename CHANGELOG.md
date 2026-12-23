@@ -6,6 +6,20 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- Final exam and path certificates (`HF-DEC-019`), for a book with a `learning` block: an *Exam*
+  button on the study page opens `study/exam.html` (forty of the book's questions drawn at random);
+  the exam and each path quiz keep their last and best result in the browser, with a 70 % pass
+  mark; each path page ends with a certificate the reader prints or saves as a PDF once every step
+  is read and the path quiz is passed.
+
+### Changed
+
+- DesignForge pinned at the head of its pull request 60 (spaced repetition of the flashcards, review
+  of the missed questions, `DF-DEC-016`) for preview; repinned to its release before this one is
+  released.
+
 ## [0.46.0] - 2026-12-23
 
 ### Added

@@ -217,6 +217,7 @@ class PageTest(unittest.TestCase):
         self.assertIn('href="study/ch01-basics.html#tour"', source)
         self.assertNotIn("#infographic", source)
         self.assertIn("2 answers", source)
+        self.assertIn('href="study/exam.html"', source)
         # Progress per chapter, read from the browser where the viewers keep it (DF-DEC-015).
         self.assertIn('data-progress="sample/ch01"', source)
         self.assertIn("Your progress is kept in this browser only.", source)
@@ -285,6 +286,25 @@ class PathPageTest(unittest.TestCase):
         self.assertEqual(quiz["store"], "sample/path-developer/quiz")
         self.assertIn("handbook-read:", html)
         self.assertIn('class="handbook-path-read"', html)
+        # A finished attempt is kept (last and best score) and unlocks the certificate at the pass mark.
+        self.assertIn('data-key="sample/path-developer/result"', html)
+        self.assertIn('data-pass="70"', html)
+        self.assertIn('<h2 id="certificate">Certificate</h2>', html)
+        self.assertIn("window.print()", html)
+        self.assertIn("Every step of the path read", html)
+        self.assertIn('class="handbook-cert-form" hidden', html)
+
+    def test_exam_draws_from_every_chapter(self) -> None:
+        from handbookforge.learning import exam_page
+        html = exam_page(STUDY)
+        manifests = [json.loads(m) for m in re.findall(r'<script type="application/json">(.*?)</script>', html, re.DOTALL)]
+        quiz = manifests[0]
+        total = sum(len(c.get("questions", [])) for c in STUDY["chapters"])
+        self.assertEqual(len(quiz["items"]), total)
+        self.assertIn(f"m.items=a.slice(0,{min(40, total)})", html)
+        self.assertIn("<h1>Final exam</h1>", html)
+        self.assertIn('data-key="sample/exam/result"', html)
+        self.assertIn('href="../study.html"', html)
 
     def test_chapter_viewers_keep_progress_only_in_learning_books(self) -> None:
         from handbookforge.study_site import chapter_manifests
@@ -365,6 +385,7 @@ class BuildStepTest(unittest.TestCase):
             self.assertIn('href="../../study.html"', chapter)
             self.assertTrue((out / "study/flashcards-anki.txt").is_file())
             self.assertTrue((out / "study/flashcards.csv").is_file())
+            self.assertIn("Final exam", (out / "study/exam.html").read_text())
             developer = (out / "study/path-developer.html").read_text()
             self.assertIn('href="../manuscript/chapters/ch01-basics.html#sec_1_3"', developer)
             architect = (out / "study/path-architect.html").read_text()
