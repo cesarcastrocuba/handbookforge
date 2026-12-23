@@ -69,6 +69,7 @@ WORDS = {
            "pageLead": "Flashcards, a quiz, a mind map and a guided tour for every chapter, all made from the book's own words. Pick a chapter, follow the path for your role, or take the flashcards with you.",
            "anki": "All flashcards for Anki", "ankiMeta": "{n} cards, one deck per chapter",
            "csv": "Flashcards as CSV", "answersAll": "Answers to the review questions",
+           "ankiShort": "Anki", "csvShort": "CSV", "answersShort": "Answers",
            "paths": "Paths by role",
            "pathsLead": "Where to start, as the Introduction's table of readers says. Each path has its chapters, its flashcards and a quiz of {n} questions drawn at random each time.",
            "byChapter": "By chapter", "chapter": "Chapter", "material": "Practice", "review": "Review questions",
@@ -97,6 +98,7 @@ WORDS = {
            "pageLead": "Tarjetas, cuestionario, mapa mental y recorrido guiado de cada capítulo, hechos con las propias palabras del libro.",
            "anki": "Todas las tarjetas para Anki", "ankiMeta": "{n} tarjetas, un mazo por capítulo",
            "csv": "Tarjetas en CSV", "answersAll": "Respuestas a las preguntas de repaso",
+           "ankiShort": "Anki", "csvShort": "CSV", "answersShort": "Respuestas",
            "paths": "Rutas por perfil",
            "pathsLead": "Por dónde empezar, según la tabla de lectores de la Introducción. Cada ruta tiene sus capítulos, sus tarjetas y un cuestionario de {n} preguntas al azar.",
            "byChapter": "Por capítulo", "chapter": "Capítulo", "material": "Práctica", "review": "Preguntas de repaso",
@@ -586,6 +588,14 @@ if(q&&q.answered)p.push(t.dataset.quiz.replace('{right}',q.right||0).replace('{t
 td.textContent=p.length?p.join(' \u00b7 '):t.dataset.none;});})();"""
 
 
+def _learn_button(href: str, icon: str, label: str, title: str, *, download: bool = False) -> str:
+    """A compact study-page button: an icon and one word; the full name is its title and label."""
+
+    return (f'<a class="handbook-learn-button" href="{escape(href)}"{" download" if download else ""} '
+            f'title="{escape(title)}" aria-label="{escape(title)}">'
+            f'<i class="bi {icon}" aria-hidden="true"></i>{escape(label)}</a>')
+
+
 def book_page(study: dict[str, Any], learning: dict[str, Any], *, answers_page: str | None,
               review: dict[int, int]) -> str:
     """The Quarto source of ``study.qmd``: downloads, paths by role and the chapters' material."""
@@ -598,11 +608,11 @@ def book_page(study: dict[str, Any], learning: dict[str, Any], *, answers_page: 
     html = ['<div class="handbook-learn">', f'<p class="handbook-learn-lead">{escape(w["pageLead"])}</p>',
             '<div class="handbook-learn-actions">']
     if total:
-        html.append(f'<a class="handbook-learn-button is-primary" href="{STUDY_DIR}/{ANKI_FILE}" download>'
-                    f'{escape(w["anki"])} <small>{escape(w["ankiMeta"].format(n=total))}</small></a>')
-        html.append(f'<a class="handbook-learn-button" href="{STUDY_DIR}/{CSV_FILE}" download>{escape(w["csv"])}</a>')
+        anki = f'{w["anki"]} ({w["ankiMeta"].format(n=total)})'
+        html.append(_learn_button(f"{STUDY_DIR}/{ANKI_FILE}", "bi-download", w["ankiShort"], anki, download=True))
+        html.append(_learn_button(f"{STUDY_DIR}/{CSV_FILE}", "bi-filetype-csv", w["csvShort"], w["csv"], download=True))
     if answers_page:
-        html.append(f'<a class="handbook-learn-button" href="{escape(answers_page)}">{escape(w["answersAll"])}</a>')
+        html.append(_learn_button(answers_page, "bi-check2-square", w["answersShort"], w["answersAll"]))
     html.append("</div>")
     paths = learning.get("paths") or []
     if paths:
@@ -1038,8 +1048,8 @@ LEARNING_CSS = """\
 .handbook-practice-tile span{font-size:0.85rem;color:var(--muted)}
 .handbook-practice-links{margin:0.8rem 0 0;display:flex;flex-wrap:wrap;gap:0.4rem 1.4rem;font-size:0.92rem}
 .handbook-learn-lead{font-size:1.08rem;color:var(--muted);max-width:60rem}
-.handbook-learn-actions{display:flex;flex-wrap:wrap;gap:10px;margin:1rem 0 0.5rem}
-.handbook-learn-button{display:inline-flex;align-items:center;gap:8px;min-height:2.5rem;padding:0.4rem 1rem;border:1px solid var(--accent-solid);border-radius:999px;color:var(--accent)!important;font-weight:600;text-decoration:none!important;background:var(--surface)}
+.handbook-learn-actions{display:flex;flex-wrap:wrap;gap:8px;margin:1rem 0 0.5rem}
+.handbook-learn-button{display:inline-flex;align-items:center;gap:6px;min-height:2.5rem;padding:0.3rem 0.9rem;font-size:0.95rem;border:1px solid var(--accent-solid);border-radius:999px;color:var(--accent)!important;font-weight:600;text-decoration:none!important;background:var(--surface)}
 .handbook-learn-button.is-primary{background:var(--accent-solid);color:var(--on-solid)!important}
 .handbook-learn-button small{font-weight:400;opacity:0.85}
 .handbook-learn-paths{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:0.8rem 0 1rem}
