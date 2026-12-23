@@ -74,6 +74,8 @@ from .build_markdown import (
     _render_markdown,
 )
 
+QUARTO_HEAP_MB = 11264  # Quarto's HTML pass of a long book; see build_book
+
 __all__ = ["build_book", "BuildError", "BuildResult", "PAYLOADS", "ROLES", "_render_config", "_clean_markdown", "_markdown_header", "_markdown_sources", "_reject_local_paths"]
 
 def build_book(
@@ -375,6 +377,10 @@ def build_book(
         )
         environment = os.environ.copy()
         environment["SOURCE_DATE_EPOCH"] = str(source_epoch)
+        # Quarto's HTML pass of a long book keeps every page in memory: the largest books reach
+        # Quarto's own 8 GB heap (Solutions Architecture 6.4.0 with its reference cards went over
+        # it). A larger heap leaves room on a 16 GB runner; a caller's own setting wins.
+        environment.setdefault("QUARTO_DENO_V8_OPTIONS", f"--max-old-space-size={QUARTO_HEAP_MB}")
         for print_format in ("typst", "docx", "epub"):
             originals = {}
             if glossary_enabled and print_format == "docx":
