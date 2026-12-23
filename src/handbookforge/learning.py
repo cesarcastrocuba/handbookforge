@@ -74,7 +74,8 @@ WORDS = {
            "byChapter": "By chapter", "chapter": "Chapter", "visual": "Visual", "review": "Review questions",
            "nCards": "{n} cards", "nQuestions": "{n} questions", "nAnswers": "{n} answers",
            "progress": "Your progress", "progressCards": "{n} of {total} cards learned",
-           "progressQuiz": "{right} of {total} right", "progressNone": "Not started",
+           "progressQuiz": "{right} of {total} right", "progressNone": "Not started", "progressRead": "Read",
+           "pathRead": "{n} of {total} steps read", "pathReadNote": "Steps you have read in the book are ticked; your reading and study progress stay in this browser.",
            "progressNote": "Your progress is kept in this browser only.",
            "pathTitle": "Path: {name}", "backBook": "Study this book", "steps": "Steps",
            "pathQuiz": "Path quiz", "pathQuizLead": "{n} questions drawn at random from the {total} questions of this path, new ones each time you open the page.",
@@ -101,7 +102,8 @@ WORDS = {
            "byChapter": "Por capítulo", "chapter": "Capítulo", "visual": "Visual", "review": "Preguntas de repaso",
            "nCards": "{n} tarjetas", "nQuestions": "{n} preguntas", "nAnswers": "{n} respuestas",
            "progress": "Tu progreso", "progressCards": "{n} de {total} tarjetas aprendidas",
-           "progressQuiz": "{right} de {total} acertadas", "progressNone": "Sin empezar",
+           "progressQuiz": "{right} de {total} acertadas", "progressNone": "Sin empezar", "progressRead": "Leído",
+           "pathRead": "{n} de {total} pasos leídos", "pathReadNote": "Los pasos que ya has leído en el libro aparecen marcados; tu avance de lectura y de estudio se guarda en este navegador.",
            "progressNote": "Tu progreso se guarda solo en este navegador.",
            "pathTitle": "Ruta: {name}", "backBook": "Estudiar este libro", "steps": "Pasos",
            "pathQuiz": "Cuestionario de la ruta", "pathQuizLead": "{n} preguntas al azar de las {total} de esta ruta, distintas cada vez.",
@@ -565,10 +567,19 @@ def chapter_key(chapter: dict[str, Any]) -> str:
     return f"ch{int(chapter['number']):02d}"
 
 
+# The reading marks are the ones the book's pages keep (DesignForge reading-nav.js: key
+# "handbook-read:" + the site root's path, a list of page paths read); they are only read here.
+READ_MARKS = """function read(root){try{var v=JSON.parse(localStorage.getItem('handbook-read:'+root)||'[]');return Array.isArray(v)?v:[];}catch(e){return [];}}
+function path(h){try{var p=new URL(h,location.href).pathname;return p.endsWith('/')?p+'index.html':p;}catch(e){return h;}}"""
+
 PROGRESS_SCRIPT = """\
 (function(){var t=document.currentScript&&document.currentScript.previousElementSibling;if(!t)return;
 function get(k){try{var v=JSON.parse(localStorage.getItem('designforge.viewer:'+k)||'null');return v&&typeof v==='object'?v:null;}catch(e){return null;}}
+""" + READ_MARKS + """
+var m=document.querySelector('meta[name="quarto:offset"]'),root=path(m?m.getAttribute('content')||'./':'./');root=root.replace(/index\\.html$/,'');
+var done=new Set(read(root));
 t.querySelectorAll('td[data-progress]').forEach(function(td){var p=[],n=td.getAttribute('data-progress'),c=get(n+'/cards'),q=get(n+'/quiz');
+var a=td.parentNode.querySelector('td:nth-child(2) a');if(a&&done.has(path(a.getAttribute('href'))))p.push(t.dataset.read);
 if(c&&Array.isArray(c.learned)&&c.learned.length)p.push(t.dataset.cards.replace('{n}',c.learned.length).replace('{total}',c.total||'?'));
 if(q&&q.answered)p.push(t.dataset.quiz.replace('{right}',q.right||0).replace('{total}',q.total||'?'));
 td.textContent=p.length?p.join(' \u00b7 '):t.dataset.none;});})();"""
@@ -609,7 +620,7 @@ def book_page(study: dict[str, Any], learning: dict[str, Any], *, answers_page: 
     html.append(f'<p class="handbook-learn-note">{escape(w["progressNote"])}</p>')
     html.append('<div class="handbook-learn-table"><table class="handbook-learn-chapters" '
                 f'data-cards="{escape(w["progressCards"])}" data-quiz="{escape(w["progressQuiz"])}" '
-                f'data-none="{escape(w["progressNone"])}"><thead><tr>'
+                f'data-none="{escape(w["progressNone"])}" data-read="{escape(w["progressRead"])}"><thead><tr>'
                 f'<th>#</th><th>{escape(w["chapter"])}</th><th>{escape(w["cards"])}</th>'
                 f'<th>{escape(w["quiz"])}</th><th>{escape(w["visual"])}</th>'
                 + (f'<th>{escape(w["review"])}</th>' if answers_page else "")
@@ -768,6 +779,14 @@ for(var i=a.length-1;i>0;i--){var k=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=
 m.items=a.slice(0,%d);j.textContent=JSON.stringify(m);})();"""
 
 
+PATH_READ_SCRIPT = """\
+(function(){var note=document.currentScript&&document.currentScript.previousElementSibling,list=note&&note.previousElementSibling;if(!list)return;
+""" + READ_MARKS + """
+var done=new Set(read(path('../').replace(/index\\.html$/,''))),items=list.querySelectorAll('li'),n=0;
+items.forEach(function(li){var a=li.querySelector('a');if(a&&done.has(path(a.getAttribute('href')))){li.classList.add('is-read');n++;}});
+if(n)note.insertBefore(document.createTextNode(note.dataset.read.replace('{n}',n).replace('{total}',items.length)+'. '),note.firstChild);})();"""
+
+
 def path_page(study: dict[str, Any], path: dict[str, Any], *, hrefs: dict[str, str], minutes: dict[int, int]) -> str:
     """A path's page in ``study/``: its steps, a quiz drawn at random and its flashcards."""
 
@@ -810,6 +829,8 @@ def path_page(study: dict[str, Any], path: dict[str, Any], *, hrefs: dict[str, s
         name = f'<a href="{escape(href)}">{escape(label)}</a>' if href else escape(label)
         parts.append(f'<li><span>{escape(kind)}</span>{name}</li>')
     parts.append("</ol>")
+    parts.append(f'<p class="handbook-path-read" data-read="{escape(w["pathRead"])}">{escape(w["pathReadNote"])}</p>')
+    parts.append(f"<script>{PATH_READ_SCRIPT}</script>")
     for note in path.get("notes", []):
         parts.append(f'<p class="handbook-path-note">{escape(w["note"].format(text=note))}</p>')
     base = {"schema": "designforge.viewer/1", "language": language.split("_")[0]}
@@ -1039,5 +1060,8 @@ PATH_CSS = """\
 .handbook-path-steps li::before{content:counter(step);grid-row:span 2;width:2rem;height:2rem;border-radius:50%;display:grid;place-items:center;background:var(--accent-solid);color:var(--on-solid);font-weight:700}
 .handbook-path-steps li span{font-size:0.75rem;letter-spacing:0.05em;text-transform:uppercase;color:var(--muted)}
 .handbook-path-steps li a{font-weight:600}
+.handbook-path-steps li.is-read{border-color:var(--accent)}
+.handbook-path-steps li.is-read::before{content:"\\2713"}
+.handbook-path-read{font-size:0.88rem;color:var(--muted)}
 .handbook-path-note{color:var(--muted);font-size:0.9rem}
 """

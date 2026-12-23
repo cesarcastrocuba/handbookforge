@@ -221,6 +221,9 @@ class PageTest(unittest.TestCase):
         self.assertIn('data-progress="sample/ch01"', source)
         self.assertIn("Your progress is kept in this browser only.", source)
         self.assertIn("designforge.viewer:", source)
+        # Chapters read in the book (reading-nav marks) show as Read; the marks are only read.
+        self.assertIn("handbook-read:", source)
+        self.assertNotIn("removeItem", source)
 
     def test_nav_item_goes_after_downloads(self) -> None:
         config = {"book": {"chapters": ["index.qmd"], "navbar": {"right": [
@@ -280,6 +283,8 @@ class PathPageTest(unittest.TestCase):
         self.assertIn("m.items=a.slice(0,20)", html)
         self.assertIn("20 questions drawn at random from the 31", html)
         self.assertEqual(quiz["store"], "sample/path-developer/quiz")
+        self.assertIn("handbook-read:", html)
+        self.assertIn('class="handbook-path-read"', html)
 
     def test_chapter_viewers_keep_progress_only_in_learning_books(self) -> None:
         from handbookforge.study_site import chapter_manifests

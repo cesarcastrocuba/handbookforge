@@ -287,7 +287,10 @@ learning:
   path keep the reader's progress in the browser (DesignForge `DF-DEC-015`): the cards marked
   learned and each answer, under `<book id>/ch<NN>/cards|quiz` and `<book id>/path-<slug>/...`.
   A reload keeps them, *Reset progress* and *Start again* forget them, and the study page's
-  chapter table shows each chapter's progress. Nothing leaves the browser.
+  chapter table shows each chapter's progress. It also marks as *Read* the chapters the book's
+  pages have recorded as read (the reading marks of DesignForge `reading-nav.js`, key
+  `handbook-read:` and the site's root), and each path page ticks the steps already read. Those
+  marks are only read here; resetting study progress leaves them alone. Nothing leaves the browser.
 - **Answers.** The answers appendix is the one part the book writes. It opens with
   `# Appendix <letter> — ...` and has one section per chapter whose heading names it
   (`## L.1 Chapter 1. Architecture Requirements`), holding a numbered list with one short answer
