@@ -569,10 +569,13 @@ MAP_SCRIPT = r"""
     }
     function fillPractice(node) {
       drill.textContent = "";
-      // The box's section number, from its anchor (or a number its label starts with); the root
+      // The box's section number: from the chapter's section table, from a numbered anchor
+      // (`sec_1_2`, the books' convention) or from a number its label starts with; the root
       // (the chapter) counts everything.
       var href = node.getAttribute("href") || node.getAttribute("data-href");
-      var num = numbers[anchorOf(href)] || (label(node).match(/^(\d+(?:\.\d+)*)\.?\s/) || [])[1];
+      var anchor = anchorOf(href) || "", byAnchor = anchor.match(/^sec_(\d+(?:_\d+)*)$/);
+      var num = numbers[anchor] || (byAnchor && byAnchor[1].replace(/_/g, ".")) ||
+        (label(node).match(/^(\d+(?:\.\d+)*)\.?\s/) || [])[1];
       var whole = node === root;
       var count = { cards: 0, quiz: 0 };
       Object.keys(practice).forEach(function (a) {
