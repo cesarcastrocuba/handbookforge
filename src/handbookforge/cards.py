@@ -887,7 +887,11 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
     except CardError as exc:
         raise BuildError(f"reference cards: {exc}") from exc
     from diagramforge.card import describe, render_card_svg, validate_card_data
-    from diagramforge.card_word import render_card_openxml
+    from diagramforge.card_word import render_card_drawing
+
+    from .page_geometry import text_height_inches, text_width_inches
+
+    word_box = (text_width_inches(config) * 72, text_height_inches(config) * PAGE_SHARE * 72)
 
     folder = workspace / CARDS_DIRECTORY
     web = workspace / WEB_DIRECTORY
@@ -915,7 +919,7 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
             + _web_block(key, picture, web, os.path.relpath(web, path.parent).replace(os.sep, "/"))
             + "\n```\n:::\n\n"
             + f'::: {{.content-visible when-format="typst"}}\n{TYPST_BREAK}\n\n```{{=typst}}\n{_typst_picture(key, alt, size)}\n```\n:::\n\n'
-            + f'::: {{.content-visible when-format="docx"}}\n{WORD_BREAK}\n\n```{{=openxml}}\n{render_card_openxml(portrait)}\n```\n:::\n\n'
+            + f'::: {{.content-visible when-format="docx"}}\n{WORD_BREAK}\n\n```{{=openxml}}\n{render_card_drawing(portrait, *word_box)}\n```\n:::\n\n'
             + f'::: {{.content-visible when-format="epub"}}\n![]({relative}/{key}.png){{fig-alt="{alt}" width="100%"}}\n:::\n\n'
             + panels_markdown(both["portrait"])
         )
