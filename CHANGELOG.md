@@ -6,6 +6,8 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-24
+
 ### Added
 
 - The mind map on a chapter's study page has its own control bar in the viewer's look (`HF-DEC-020`):
@@ -22,6 +24,37 @@ semantic versioning once the toolkit is published.
 
 - The guided tour leaves out table captions whose table it does not show.
 - Requires DesignForge 0.20.0 (`viewer.icon`, file-type download icons).
+
+## [0.48.0] - 2026-12-24
+
+### Changed
+
+- Reference cards (`HF-DEC-017`): in every edition the card is a picture (header, main shape and
+  section chips, drawn upright) followed by its panels as text callouts, one under another: "What
+  it is", "Key takeaways" and "When to use this chapter" (the book card: Objectives and "Start
+  with"). The web no longer shows the wide three-column card, the printed card no longer leaves
+  panels out, and Word carries the panels as text instead of inside the picture. A panel is never
+  split across pages; one that does not fit moves whole to the next page.
+- The printed card takes the full text width (it was a figure, printed at 85 %); the second box is
+  titled "Key Takeaways", so it is green in every edition; the chapter text follows the last box
+  instead of starting a new page, so no page is left nearly empty.
+- Reference cards in Word are native Word content, not a picture: DiagramForge's
+  `render_card_drawing` (`DG-DEC-010`) draws the card as the PDF prints it, as one Word drawing
+  group of shapes and one text box per paragraph, so every word can be searched and edited.
+  The drawing joins the Word file after Quarto (a marker paragraph stands in for it), so Quarto
+  never holds it in memory.
+- A card too tall to print at the full text width (the book's card) is laid out on a wider page
+  until it fits, so it prints at the full width like every chapter card.
+- Reference cards: the site also carries an animable copy of each card for videos,
+  `handbook-render/cards/web/<key>-landscape-light.svg` (the wide card with its panels, each part a
+  group `id="<key>-<part>"` with `data-part`: `header`, `main`, `panel-<kind>`, `sections`,
+  `footer`). Readers never see it.
+
+### Fixed
+
+- A card that quotes a sentence with a reference to another book (`{SW:5.2}`) shows it as the reader sees it ("Section 5.2") instead of failing the build or dropping the words.
+- A book's Quarto and Typst commands may run for 30 minutes instead of 15 (`HANDBOOKFORGE_COMMAND_TIMEOUT`
+  overrides it): the Solutions Architecture HTML pass reached the old limit on CI runners.
 
 ## [0.47.1] - 2026-12-24
 

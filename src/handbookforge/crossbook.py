@@ -498,6 +498,13 @@ def _label(number: str) -> str:
     return f"Section {number}"
 
 
+def plain_references(text: str) -> str:
+    """Keyed references written as the reader sees them, without the link: ``{SW:5.2}`` reads
+    ``Section 5.2``. A reference to a named anchor, whose number only the lock knows, is dropped."""
+
+    return REFERENCE.sub(lambda m: _label(m[2]) if re.fullmatch(r"\d+(?:\.\d+)*|[A-Z](?:\.\d+)*", m[2]) else "", text)
+
+
 def render_references(text: str, lock: dict[str, Any] | None, entry: str = "") -> str:
     """Replace keyed references with Markdown links from the lock; code is left as written."""
     targets = (lock or {}).get("targets", {})

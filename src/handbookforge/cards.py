@@ -92,7 +92,10 @@ def _plain(text: str) -> str:
 def _clean(text: str) -> str:
     """Inline marks removed, escaped characters kept (``end\\_of\\_life`` is not emphasis)."""
 
+    from .crossbook import plain_references
+
     kept: list[str] = []
+    text = plain_references(text)
     marked = ESCAPE.sub(lambda m: kept.append(m.group(1)) or f"\uE000{len(kept) - 1}\uE001", text)
     return re.sub("\uE000(\\d+)\uE001", lambda m: kept[int(m.group(1))], _inline(marked))
 
@@ -492,13 +495,12 @@ def chapter_card(chapter: dict[str, Any], source: str, shape: str, *, book: str,
     takeaways = _review_takeaways(lines, number)
     opening = _opening(lines)
     subtitle = _headline(first_sentence(chapter.get("key_takeaway", ""))[0])
-    # On the printed page the card sits right under the opening paragraph and the "When to Use
-    # This Chapter" box, so the portrait card leaves those two out.
-    web = orientation == "landscape"
-    panels = [{"kind": "info", "title": "What it is", "text": opening}] if opening and web else []
+    # Every edition shows the three boxes (What it is, Key Takeaways, When to use this chapter);
+    # the build writes them as text under the card's picture (``panels_markdown``).
+    panels = [{"kind": "info", "title": "What it is", "text": opening}] if opening else []
     if takeaways:
-        panels.append({"kind": "takeaways", "title": "Key takeaways", "items": takeaways[:10]})
-    if when and web:
+        panels.append({"kind": "takeaways", "title": "Key Takeaways", "items": takeaways[:10]})
+    if when:
         panels.append({"kind": "when", "title": "When to use this chapter", "items": when[:10]})
     card = {
         "type": "reference-card", "orientation": orientation,
@@ -514,7 +516,7 @@ def chapter_card(chapter: dict[str, Any], source: str, shape: str, *, book: str,
         "footer": f"Edition {edition} · every text quoted from the chapter",
     }
     labels = {f["label"] for o in card.get("compare", {}).get("options", []) for f in o["fields"]}
-    _check_quotes(card, source, skip={card["eyebrow"], card["footer"], "What it is", "Key takeaways",
+    _check_quotes(card, source, skip={card["eyebrow"], card["footer"], "What it is", "Key Takeaways",
                                       "When to use this chapter", "Sections"} | labels)
     return card
 
@@ -552,11 +554,8 @@ def book_card(intro: str, chapters: dict[int, tuple[str, str]], *, book: str, ed
         items = [_inline(m.group(1)) for m in (re.match(r"^\d+\.\s+(.+)$", line) for line in objectives) if m]
         if items:
             panels.append({"kind": "outcomes", "title": "Objectives", **({"text": lead} if lead else {}), "items": items[:10]})
-    # The printed book card sits right after the Objectives, so the portrait card shows the
-    # phases alone; the web card adds the Objectives and where each reader starts.
-    routes = _start_with(lines) if orientation == "landscape" else []
-    if orientation != "landscape":
-        panels = []
+    # Every edition shows the Objectives and where each reader starts, as text under the picture.
+    routes = _start_with(lines)
     if routes:
         panels.append({"kind": "routes", "title": "Start with", "rows": routes[:16]})
     purpose = _section_body(lines, "Purpose")
@@ -701,8 +700,21 @@ def _font_css() -> str:
                    for k, name in WEB_FONTS.items())
 
 
+def write_video_card(key: str, card: dict[str, Any], folder: Path) -> Path:
+    """The wide card with its panels, its parts named (``<key>-header``, ``<key>-main``,
+    ``<key>-panel-<kind>``, ``<key>-sections``, ``<key>-footer``), for videos that reveal them in
+    turn (MediaForge). Readers never see it; the book's own card is unchanged."""
+    from diagramforge.card import render_card_svg, validate_card_data
+
+    svg = render_card_svg(validate_card_data(card), "light", font_css=_font_css(), id_prefix=key,
+                          background=False, parts=True)
+    path = folder / f"{key}-landscape-light.svg"
+    path.write_text(svg, encoding="utf-8")
+    return path
+
+
 def _web_block(key: str, card: dict[str, Any], folder: Path, link: str) -> str:
-    """The landscape card for the web: two SVG files (light and dark) shown by the site's scheme.
+    """The card's picture for the web: two SVG files (light and dark) shown by the site's scheme.
 
     The page links the files rather than carrying them inline: a long book's HTML pass keeps every
     page in memory, and twenty inline cards took Quarto past its heap. An ``<object>`` lets the
@@ -769,7 +781,38 @@ PAGE_SHARE = 0.95  # the most of the printed text block's height a card may take
 # In the PDF and the Word file a card has a page of its own: the text before it ends its page, and
 # the text after it starts a new one.
 TYPST_BREAK = "```{=typst}\n#pagebreak(weak: true)\n```"
+WORD_SUFFIX = ".word.xml"
+WORD_MARK = "HANDBOOKFORGE-CARD:"
+
+
+def word_mark(key: str) -> str:
+    """The paragraph that stands in Quarto's Word output for a card's drawing, until docx_post."""
+
+    return f"<w:p><w:r><w:t>{WORD_MARK}{key}</w:t></w:r></w:p>"
+
+
 WORD_BREAK = '```{=openxml}\n<w:p><w:r><w:br w:type="page"/></w:r></w:p>\n```'
+
+
+def _typst_picture(key: str, alt: str, size: str) -> str:
+    """The printed card as raw Typst: a Markdown image would be a figure, which the book prints at
+    85 % of its width (``handbook-print-scale``); the card takes the full text width, or the page
+    height when it is taller. The path is from the project root, where Quarto writes the book."""
+
+    measure = size.split("=", 1)[1].strip('"')
+    argument = "width: 100%" if measure.endswith("%") else f"height: {measure}"
+    text = alt.replace("\\", "\\\\").replace('"', '\\"')
+    return f'#align(center, image("{CARDS_DIRECTORY}/{key}.svg", {argument}, alt: "{text}"))'
+
+
+PORTRAIT_WIDTH, MAX_PRINT_WIDTH = 640, 1000
+
+
+def _too_tall(svg: str, box: tuple[float, float]) -> bool:
+    """Whether the card, at the width of ``box`` (points), would be taller than its height."""
+
+    width, height = (float(v) for v in re.search(r'width="([\d.]+)" height="([\d.]+)"', svg).groups())
+    return height / width * box[0] > box[1]
 
 
 def _print_size(svg: str, config: dict[str, Any]) -> str:
@@ -804,6 +847,41 @@ def write_png(quarto: str, svg: Path, target: Path, font_dir: Path | None, ppi: 
         raise BuildError(f"reference cards: cannot draw {target.name}: {result.stderr.strip()}")
 
 
+# The boxes under a card's picture, as the book's own callouts: text in every edition (HTML, PDF,
+# Word, EPUB), never split across pages (Typst callouts are unbreakable; Word keeps the row whole).
+PANEL_CALLOUTS = {"info": "note", "takeaways": "tip", "outcomes": "tip", "when": "note",
+                  "steps": "note", "note": "note", "routes": "note"}
+_MARKDOWN_SPECIAL = re.compile(r"([\\`*_{}\[\]<>#|$~^])")
+
+
+def _md(text: str) -> str:
+    """Plain card text as Markdown that renders back to the same words."""
+
+    return _MARKDOWN_SPECIAL.sub(r"\\\1", text)
+
+
+def panels_markdown(card: dict[str, Any]) -> str:
+    """The card's panels as callouts, in the card's order."""
+
+    blocks = []
+    for panel in card.get("panels", []):
+        kind = panel.get("kind", "note")
+        title = panel["title"].replace('"', "'")
+        body = []
+        if panel.get("text"):
+            body.append(_md(panel["text"]))
+        if panel.get("items"):
+            numbered = kind == "outcomes"
+            body.append("\n".join(f"{index + 1}. {_md(item)}" if numbered else f"- {_md(item)}"
+                                  for index, item in enumerate(panel["items"])))
+        if panel.get("rows"):
+            body.append("\n".join(f"- **{_md(row[0])}:** {_md(row[1])}" if len(row) > 1 else f"- {_md(row[0])}"
+                                  for row in panel["rows"]))
+        blocks.append(f'::: {{.callout-{PANEL_CALLOUTS.get(kind, "note")} .handbook-card-panel .handbook-card-{kind} '
+                      f'icon=false title="{title}"}}\n' + "\n\n".join(body) + "\n:::\n")
+    return "\n".join(blocks)
+
+
 def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | None, *, edition: str,
                 quarto: str, config: dict[str, Any], sources: dict[str, str],
                 font_dir: Path | None = None) -> int:
@@ -832,14 +910,28 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
     except CardError as exc:
         raise BuildError(f"reference cards: {exc}") from exc
     from diagramforge.card import describe, render_card_svg, validate_card_data
+    from diagramforge.card_word import render_card_drawing
+
+    from .page_geometry import text_height_inches, text_width_inches
+
+    word_box = (text_width_inches(config) * 72, text_height_inches(config) * PAGE_SHARE * 72)
 
     folder = workspace / CARDS_DIRECTORY
     web = workspace / WEB_DIRECTORY
     web.mkdir(parents=True, exist_ok=True)
     inserted = 0
     for key, both in cards.items():
-        portrait = validate_card_data(both["portrait"])
+        # The picture holds the header, the main shape and the chips; its panels follow as text.
+        picture = dict(both["portrait"], panels=[])
+        portrait = validate_card_data(picture)
         svg = render_card_svg(portrait, "light", id_prefix=f"{key}-print", background=False)
+        # A card too tall for the page at the text width (the book's process card) is laid out on a
+        # wider page, so that it prints at the full text width like every chapter card.
+        width = PORTRAIT_WIDTH
+        while _too_tall(svg, word_box) and width < MAX_PRINT_WIDTH:
+            width += 20
+            portrait = validate_card_data(dict(picture, width=width))
+            svg = render_card_svg(portrait, "light", id_prefix=f"{key}-print", background=False)
         (folder / f"{key}.svg").write_text(svg, encoding="utf-8")
         write_png(quarto, folder / f"{key}.svg", folder / f"{key}.png", font_dir)
         size = _print_size(svg, config)
@@ -851,13 +943,18 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
         path = workspace / entry
         relative = os.path.relpath(folder, path.parent).replace(os.sep, "/")
         alt = describe(portrait).replace('"', "'")
+        write_video_card(key, both["landscape"], web)
+        # The Word drawing is large; it joins the document after Quarto (docx_post), so the
+        # manuscript Quarto holds in memory for every format carries only a marker.
+        (folder / f"{key}{WORD_SUFFIX}").write_text(render_card_drawing(portrait, *word_box), encoding="utf-8")
         block = (
             '::: {.content-visible when-format="html:js"}\n```{=html}\n'
-            + _web_block(key, both["landscape"], web, os.path.relpath(web, path.parent).replace(os.sep, "/"))
+            + _web_block(key, picture, web, os.path.relpath(web, path.parent).replace(os.sep, "/"))
             + "\n```\n:::\n\n"
-            + f'::: {{.content-visible when-format="typst"}}\n{TYPST_BREAK}\n\n![]({relative}/{key}.svg){{fig-alt="{alt}" {size}}}\n\n{TYPST_BREAK}\n:::\n\n'
-            + f'::: {{.content-visible when-format="docx"}}\n{WORD_BREAK}\n\n![]({relative}/{key}.png){{fig-alt="{alt}" {size}}}\n\n{WORD_BREAK}\n:::\n\n'
-            + f'::: {{.content-visible when-format="epub"}}\n![]({relative}/{key}.png){{fig-alt="{alt}" width="100%"}}\n:::\n'
+            + f'::: {{.content-visible when-format="typst"}}\n{TYPST_BREAK}\n\n```{{=typst}}\n{_typst_picture(key, alt, size)}\n```\n:::\n\n'
+            + f'::: {{.content-visible when-format="docx"}}\n{WORD_BREAK}\n\n```{{=openxml}}\n{word_mark(key)}\n```\n:::\n\n'
+            + f'::: {{.content-visible when-format="epub"}}\n![]({relative}/{key}.png){{fig-alt="{alt}" width="100%"}}\n:::\n\n'
+            + panels_markdown(both["portrait"])
         )
         text = path.read_text(encoding="utf-8")
         if key == "book":

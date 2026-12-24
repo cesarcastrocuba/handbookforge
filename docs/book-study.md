@@ -193,13 +193,17 @@ link to its page), the first sentence of the Purpose is the subtitle, and the Ob
 the "Start with" column of the readers' table are its panels.
 
 Every text is quoted from the manuscript as written and checked against it; the build fails on a
-card that does not quote its page. The web page carries the landscape card as inline SVG in light
-and dark (the site's font and colour scheme apply and every tile and chip is a link). The PDF
-and the Word file give each card a page of its own (a page break before and after it) and size
-it to the text width or, when it would be taller than the page, to the page, so it always fits on
-one page; the printed card leaves out the panels the page already shows above it (the opening
-paragraph and the "When to Use This Chapter" box; the Objectives and readers for the book card).
-Word and EPUB carry a PNG of the portrait card, drawn by Quarto's own Typst. The Markdown editions
+card that does not quote its page. A card has two parts in every edition. Its picture, drawn
+upright (portrait), holds the header, the main shape and the section chips; on the web it is two
+SVG files, light and dark, that follow the site's colour scheme (the site's font applies and every
+tile and chip is a link). Its panels follow the picture as text, one under another, as the book's
+own callouts: "What it is", "Key Takeaways" and "When to use this chapter" for a chapter card, the
+Objectives and "Start with" for the book card. They read at the page's text size on a phone, in
+the PDF and in Word, where they can be searched and copied. The PDF and the Word file start a card
+on a new page, at the full text width, and the chapter text follows its last box; a panel is never split across pages (a Typst
+callout cannot break and Word keeps a callout box's row whole), so a panel that does not fit moves
+whole to the next page.
+Word carries no picture: DiagramForge writes the card as native Word drawing (shapes and text boxes, laid out as the PDF) content (`diagramforge.card_word`, `DG-DEC-010`), the header a shaded table and the main shape tables and paragraphs, so every word can be selected, searched and edited. EPUB carries the picture as a PNG, drawn by Quarto's own Typst. For videos (MediaForge), the site also carries the wide card with its panels as `handbook-render/cards/web/<key>-landscape-light.svg` (`<key>` is `book`, `ch1`, `ch2`...), each part a named group (`id="<key>-header"`, `<key>-main`, `<key>-panel-<kind>`, `<key>-sections`, `<key>-footer`, with `data-part`) so a video can reveal it part by part; no page links it. The Markdown editions
 keep the text as written and carry no cards.
 
 ## Study pages and the study index
