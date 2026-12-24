@@ -6,6 +6,8 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-24
+
 ### Changed
 
 - Reference cards (`HF-DEC-017`): in every edition the card is a picture (header, main shape and

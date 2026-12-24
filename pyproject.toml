@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "handbookforge"
-version = "0.47.1"
+version = "0.48.0"
 description = "Shared deterministic validators for the handbook platform"
 readme = "README.md"
 requires-python = ">=3.14"
@@ -17,7 +17,7 @@ dependencies = [
   "designforge @ git+https://github.com/cesarcastrocuba/designforge@1d37f437765aabe2bd4268a5c9659856b2817dab", # v0.19.0
   # The books' Graphviz renderer (`handbookforge diagrams`, DiagramForge DG-DEC-002), pinned to a
   # DiagramForge release commit.
-  "diagramforge @ git+https://github.com/cesarcastrocuba/diagramforge@cdf0f9fbde1c053e26c247e3187c9f6a8e6054fa", # PREVIEW: DiagramForge PR 41, repin to its release
+  "diagramforge @ git+https://github.com/cesarcastrocuba/diagramforge@5d40f8d9133ab3d9ca092d7d90cd6d003ba84db5", # v0.9.0
   "jsonschema>=4.10,<5",
   "PyYAML>=6.0,<7",
   # QR codes of the study pages in the printed practice boxes (HF-DEC-018); pure Python, BSD-3-Clause.
