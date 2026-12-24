@@ -6,6 +6,18 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- Study pages read like the book's pages (`HF-DEC-019`): their opening lines use the body text's
+  colour and size, the chapter and path study pages lose the viewer's extra padding, and their
+  tabs are listed in the right column as *Contents* (a bar of tabs stays on narrow screens).
+  *Practice by chapter* comes before *Paths by role* in the sidebar, as on the Overview.
+- *More to study* opens with *This chapter* (the link back to the chapter, which no longer sits at
+  the top of the page), lists the other handbooks' sections under each handbook's name and says
+  "1 reference".
+- The final exam keeps *Your exam* in the right column (question, score, pass mark, last result)
+  and shows each question's section only after it is answered.
+
 ## [0.47.0] - 2026-12-24
 
 ### Added

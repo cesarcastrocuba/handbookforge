@@ -34,7 +34,7 @@ LABELS = {
            "report": "Report", "infographic": "Infographic", "study": "Study this chapter",
            "back": "Back to the chapter", "more": "More to study", "sections": "Sections of this chapter",
            "chapters": "Related chapters", "books": "In other books", "cases": "Worked cases",
-           "products": "Study material", "refs": "references", "map": "Mind map",
+           "products": "Study material", "refs": "references", "ref": "reference", "map": "Mind map",
            "mapHint": "Point at a node to read its summary; select it again to open the section.",
            "readSection": "Read the section", "noteRefs": "References", "tags": {"sections": "Section", "subsections": "Subsection",
                                                  "chapters": "Chapter", "books": "Other book", "cases": "Case"},
@@ -47,7 +47,7 @@ LABELS = {
            "report": "Informe", "infographic": "Infografía", "study": "Estudiar este capítulo",
            "back": "Volver al capítulo", "more": "Más para estudiar", "sections": "Secciones del capítulo",
            "chapters": "Capítulos relacionados", "books": "En otros libros", "cases": "Casos desarrollados",
-           "products": "Material de estudio", "refs": "referencias", "map": "Mapa mental",
+           "products": "Material de estudio", "refs": "referencias", "ref": "referencia", "map": "Mapa mental",
            "mapHint": "Señala un nodo para leer su resumen; vuelve a pulsarlo para abrir la sección.",
            "readSection": "Leer la sección", "noteRefs": "Referencias", "tags": {"sections": "Sección", "subsections": "Subsección",
                                                   "chapters": "Capítulo", "books": "Otro libro", "cases": "Caso"},
@@ -230,6 +230,8 @@ class _Links(HTMLParser):
         self._para: list[str] = []
         self._in_para = False
         self._sections: list[str | None] = []  # ids of the <section> elements around the cursor
+        self._ems: list[str] = []  # the emphasised phrases of the current paragraph so far
+        self._em: str | None = None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
@@ -243,10 +245,13 @@ class _Links(HTMLParser):
         if tag == "section":
             self._sections.append(values.get("id"))
         if tag == "p":
-            self._in_para, self._para = True, []
+            self._in_para, self._para, self._ems = True, [], []
+        if tag == "em" and self._in_para:
+            self._em = ""
         if tag == "a" and values.get("href"):
             self._open = {"href": values["href"], "text": "", "para": list(self._para) if self._in_para else [],
-                          "sections": [sid for sid in self._sections if sid]}
+                          "sections": [sid for sid in self._sections if sid],
+                          "book": next((e for e in reversed(self._ems) if _is_book_title(e)), "")}
 
     def handle_endtag(self, tag: str) -> None:
         if not self.depth:
@@ -258,6 +263,9 @@ class _Links(HTMLParser):
             self._open = None
         if tag == "p":
             self._in_para = False
+        if tag == "em" and self._em is not None:
+            self._ems.append(" ".join(self._em.split()))
+            self._em = None
         if tag == "section" and self._sections:
             self._sections.pop()
         self.depth -= 1
@@ -267,6 +275,23 @@ class _Links(HTMLParser):
             self._open["text"] += data
         if self._in_para:
             self._para.append(data)
+        if self._em is not None:
+            self._em += data
+
+
+def _is_book_title(text: str) -> bool:
+    """An emphasised phrase that names a handbook, as the books write a cross-book reference:
+    "The *Software Architecture Handbook* explains ... in [Section 1.3](...)"."""
+
+    return text.endswith("Handbook") or text.startswith("Manual ")
+
+
+def _book_from_url(href: str) -> str:
+    """The name of the handbook a reading-site address belongs to, when the text does not name it."""
+
+    site = urlsplit(href).path.strip("/").split("/", 1)[0]
+    words = site.removeprefix("handbook-").replace("-", " ").strip()
+    return f"{words[:1].upper()}{words[1:]} handbook" if words else ""
 
 
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
@@ -322,7 +347,8 @@ def related(output: Path, data: dict[str, Any], chapter: dict[str, Any]) -> dict
                 result["cases"].append({"title": link["text"], "href": href})
             elif any(site in parts.netloc + parts.path for site in BOOK_SITES):
                 external.add(href)
-                result["books"].append({"title": link["text"], "href": href})
+                result["books"].append({"title": link["text"], "href": href,
+                                        "book": link.get("book") or _book_from_url(href)})
             continue
         if parts.scheme or not parts.path.endswith(".html"):
             continue
@@ -553,12 +579,16 @@ def related_groups(words: dict[str, Any], links: dict[str, list[dict[str, Any]]]
             for s in links["sections"]]})
     if links["chapters"]:
         groups.append({"title": words["chapters"], "links": [
-            {"title": c["title"], "href": c["href"], "meta": f"{c['count']} {words['refs']}"}
+            {"title": c["title"], "href": c["href"],
+             "meta": f"{c['count']} {words['refs'] if c['count'] != 1 else words['ref']}"}
             for c in links["chapters"]]})
-    for key in ("books", "cases"):
-        if links[key]:
-            groups.append({"title": words[key], "links": [
-                {"title": item["title"], "href": item["href"]} for item in links[key]]})
+    if links["books"]:
+        groups.append({"title": words["books"], "links": [
+            {"title": item["title"], "href": item["href"], **({"book": item["book"]} if item.get("book") else {})}
+            for item in links["books"]]})
+    if links["cases"]:
+        groups.append({"title": words["cases"], "links": [
+            {"title": item["title"], "href": item["href"]} for item in links["cases"]]})
     return groups
 
 
@@ -567,11 +597,18 @@ def _related_html(words: dict[str, Any], groups: list[dict[str, Any]]) -> str:
         return ""
     out = [f'<h2 id="more">{escape(words["more"])}</h2><div class="handbook-study-related">']
     for group in groups:
-        out.append(f'<section class="handbook-study-group"><h3>{escape(group["title"])}</h3><ul>')
-        for link in group["links"]:
-            meta = f'<span>{escape(link["meta"])}</span>' if link.get("meta") else ""
-            out.append(f'<li><a href="{escape(link["href"])}">{escape(link["title"])}</a>{meta}</li>')
-        out.append("</ul></section>")
+        out.append(f'<section class="handbook-study-group"><h3>{escape(group["title"])}</h3>')
+        books = list(dict.fromkeys(link.get("book", "") for link in group["links"]))
+        for book in books:
+            # Links that name another handbook are listed under its name, in order of first citation.
+            if book:
+                out.append(f"<h4>{escape(book)}</h4>")
+            out.append("<ul>")
+            for link in (item for item in group["links"] if item.get("book", "") == book):
+                meta = f'<span>{escape(link["meta"])}</span>' if link.get("meta") else ""
+                out.append(f'<li><a href="{escape(link["href"])}">{escape(link["title"])}</a>{meta}</li>')
+            out.append("</ul>")
+        out.append("</section>")
     out.append("</div>")
     return "".join(out)
 
@@ -607,7 +644,10 @@ def _page(data: dict[str, Any], chapter: dict[str, Any], manifests: dict[str, di
                 link.pop("section", None)
     for mode, hash_name in (("cards", "card"), ("quiz", "question")):
         if mode in manifests and groups:
-            manifests[mode] = {**manifests[mode], "related": groups}
+            # The viewer's related links carry a title, an address and a note: a handbook's name is the note.
+            viewer_groups = [{**g, "links": [{k: v for k, v in {**link, "meta": link.get("book") or link.get("meta")}.items()
+                                              if k != "book" and v} for link in g["links"]]} for g in groups]
+            manifests[mode] = {**manifests[mode], "related": viewer_groups}
         if mode in manifests and previews:
             manifests[mode] = {**manifests[mode], "book": _book(data), "sections": previews}
         if mode in manifests:
