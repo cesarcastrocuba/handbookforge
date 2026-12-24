@@ -30,7 +30,6 @@ semantic versioning once the toolkit is published.
 ### Fixed
 
 - A card that quotes a sentence with a reference to another book (`{SW:5.2}`) shows it as the reader sees it ("Section 5.2") instead of failing the build or dropping the words.
-
 - A book's Quarto and Typst commands may run for 30 minutes instead of 15 (`HANDBOOKFORGE_COMMAND_TIMEOUT`
   overrides it): the Solutions Architecture HTML pass reached the old limit on CI runners.
 
