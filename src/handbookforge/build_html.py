@@ -62,7 +62,12 @@ def _payload_paths(
     shutil.copy2(_one_file(output, ".epub"), dist / PAYLOADS["epub"])
     shutil.copy2(pdf, dist / PAYLOADS["pdf"])
     shutil.copy2(docx, dist / PAYLOADS["docx"])
-    prepare_docx(dist / PAYLOADS["docx"], compresslevel=compresslevel)
+    from .cards import CARDS_DIRECTORY
+
+    try:
+        prepare_docx(dist / PAYLOADS["docx"], compresslevel=compresslevel, cards=workspace / CARDS_DIRECTORY)
+    except ValueError as exc:
+        raise BuildError(str(exc)) from exc
     return {
         "html": dist / PAYLOADS["html"],
         "pdf": dist / PAYLOADS["pdf"],
