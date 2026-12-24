@@ -697,6 +697,19 @@ def _font_css() -> str:
                    for k, name in WEB_FONTS.items())
 
 
+def write_video_card(key: str, card: dict[str, Any], folder: Path) -> Path:
+    """The wide card with its panels, its parts named (``<key>-header``, ``<key>-main``,
+    ``<key>-panel-<kind>``, ``<key>-sections``, ``<key>-footer``), for videos that reveal them in
+    turn (MediaForge). Readers never see it; the book's own card is unchanged."""
+    from diagramforge.card import render_card_svg, validate_card_data
+
+    svg = render_card_svg(validate_card_data(card), "light", font_css=_font_css(), id_prefix=key,
+                          background=False, parts=True)
+    path = folder / f"{key}-landscape-light.svg"
+    path.write_text(svg, encoding="utf-8")
+    return path
+
+
 def _web_block(key: str, card: dict[str, Any], folder: Path, link: str) -> str:
     """The card's picture for the web: two SVG files (light and dark) shown by the site's scheme.
 
@@ -885,6 +898,7 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
         path = workspace / entry
         relative = os.path.relpath(folder, path.parent).replace(os.sep, "/")
         alt = describe(portrait).replace('"', "'")
+        write_video_card(key, both["landscape"], web)
         block = (
             '::: {.content-visible when-format="html:js"}\n```{=html}\n'
             + _web_block(key, picture, web, os.path.relpath(web, path.parent).replace(os.sep, "/"))

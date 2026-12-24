@@ -17,6 +17,10 @@ semantic versioning once the toolkit is published.
 - Reference cards in Word are native Word content, not a picture: DiagramForge's
   `render_card_openxml` (`DG-DEC-010`) writes the header, the main shape and the chips as shaded
   tables and paragraphs in a raw `openxml` block, so every word can be searched and edited.
+- Reference cards: the site also carries an animable copy of each card for videos,
+  `handbook-render/cards/web/<key>-landscape-light.svg` (the wide card with its panels, each part a
+  group `id="<key>-<part>"` with `data-part`: `header`, `main`, `panel-<kind>`, `sections`,
+  `footer`). Readers never see it.
 
 ## [0.47.0] - 2026-12-24
 

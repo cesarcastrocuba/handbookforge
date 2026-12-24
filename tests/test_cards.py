@@ -20,6 +20,7 @@ from handbookforge.cards import (
     chapter_card,
     choose_shapes,
     panels_markdown,
+    write_video_card,
 )
 
 CHAPTER = """# 2. Event Design
@@ -282,6 +283,17 @@ class CardTests(unittest.TestCase):
         with self.assertRaisesRegex(CardError, "do not exist"):
             book_card(INTRO, {1: ("Messaging Basics", "")}, book="E", edition="1", orientation="landscape")
 
+
+    def test_video_copy_is_the_wide_card_with_named_parts(self):
+        import tempfile
+        card = chapter_card(STUDY_CHAPTER, CHAPTER, "table", book="B", edition="1", orientation="landscape")
+        with tempfile.TemporaryDirectory() as folder:
+            path = write_video_card("ch3", card, Path(folder))
+            svg = path.read_text(encoding="utf-8")
+        assert path.name == "ch3-landscape-light.svg" and 'width="1200"' in svg
+        parts = re.findall(r'<g id="ch3-([a-z-]+)" data-part="\1">', svg)
+        assert parts[0] == "header" and "main" in parts
+        assert sorted(p for p in parts if p.startswith("panel-")) == sorted(f"panel-{p['kind']}" for p in card["panels"])
 
     def test_panel_text_renders_back_to_the_same_words(self):
         assert _md("PAYMENT_PENDING [x] <y> a*b") == "PAYMENT\\_PENDING \\[x\\] \\<y\\> a\\*b"
