@@ -492,11 +492,11 @@ def chapter_card(chapter: dict[str, Any], source: str, shape: str, *, book: str,
     takeaways = _review_takeaways(lines, number)
     opening = _opening(lines)
     subtitle = _headline(first_sentence(chapter.get("key_takeaway", ""))[0])
-    # Every edition shows the three boxes (What it is, Key takeaways, When to use this chapter);
+    # Every edition shows the three boxes (What it is, Key Takeaways, When to use this chapter);
     # the build writes them as text under the card's picture (``panels_markdown``).
     panels = [{"kind": "info", "title": "What it is", "text": opening}] if opening else []
     if takeaways:
-        panels.append({"kind": "takeaways", "title": "Key takeaways", "items": takeaways[:10]})
+        panels.append({"kind": "takeaways", "title": "Key Takeaways", "items": takeaways[:10]})
     if when:
         panels.append({"kind": "when", "title": "When to use this chapter", "items": when[:10]})
     card = {
@@ -513,7 +513,7 @@ def chapter_card(chapter: dict[str, Any], source: str, shape: str, *, book: str,
         "footer": f"Edition {edition} · every text quoted from the chapter",
     }
     labels = {f["label"] for o in card.get("compare", {}).get("options", []) for f in o["fields"]}
-    _check_quotes(card, source, skip={card["eyebrow"], card["footer"], "What it is", "Key takeaways",
+    _check_quotes(card, source, skip={card["eyebrow"], card["footer"], "What it is", "Key Takeaways",
                                       "When to use this chapter", "Sections"} | labels)
     return card
 
@@ -781,6 +781,17 @@ TYPST_BREAK = "```{=typst}\n#pagebreak(weak: true)\n```"
 WORD_BREAK = '```{=openxml}\n<w:p><w:r><w:br w:type="page"/></w:r></w:p>\n```'
 
 
+def _typst_picture(key: str, alt: str, size: str) -> str:
+    """The printed card as raw Typst: a Markdown image would be a figure, which the book prints at
+    85 % of its width (``handbook-print-scale``); the card takes the full text width, or the page
+    height when it is taller. The path is from the project root, where Quarto writes the book."""
+
+    measure = size.split("=", 1)[1].strip('"')
+    argument = "width: 100%" if measure.endswith("%") else f"height: {measure}"
+    text = alt.replace("\\", "\\\\").replace('"', '\\"')
+    return f'#align(center, image("{CARDS_DIRECTORY}/{key}.svg", {argument}, alt: "{text}"))'
+
+
 def _print_size(svg: str, config: dict[str, Any]) -> str:
     """The card's size on the printed page: the text width, or less when it would be taller than
     the page, so that it always fits on one page (neither Typst nor Word splits a picture)."""
@@ -903,12 +914,10 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
             '::: {.content-visible when-format="html:js"}\n```{=html}\n'
             + _web_block(key, picture, web, os.path.relpath(web, path.parent).replace(os.sep, "/"))
             + "\n```\n:::\n\n"
-            + f'::: {{.content-visible when-format="typst"}}\n{TYPST_BREAK}\n\n![]({relative}/{key}.svg){{fig-alt="{alt}" {size}}}\n:::\n\n'
+            + f'::: {{.content-visible when-format="typst"}}\n{TYPST_BREAK}\n\n```{{=typst}}\n{_typst_picture(key, alt, size)}\n```\n:::\n\n'
             + f'::: {{.content-visible when-format="docx"}}\n{WORD_BREAK}\n\n```{{=openxml}}\n{render_card_openxml(portrait)}\n```\n:::\n\n'
             + f'::: {{.content-visible when-format="epub"}}\n![]({relative}/{key}.png){{fig-alt="{alt}" width="100%"}}\n:::\n\n'
             + panels_markdown(both["portrait"])
-            + f'\n::: {{.content-visible when-format="typst"}}\n{TYPST_BREAK}\n:::\n\n'
-            + f'::: {{.content-visible when-format="docx"}}\n{WORD_BREAK}\n:::\n'
         )
         text = path.read_text(encoding="utf-8")
         if key == "book":

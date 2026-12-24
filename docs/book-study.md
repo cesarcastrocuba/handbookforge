@@ -197,10 +197,10 @@ card that does not quote its page. A card has two parts in every edition. Its pi
 upright (portrait), holds the header, the main shape and the section chips; on the web it is two
 SVG files, light and dark, that follow the site's colour scheme (the site's font applies and every
 tile and chip is a link). Its panels follow the picture as text, one under another, as the book's
-own callouts: "What it is", "Key takeaways" and "When to use this chapter" for a chapter card, the
+own callouts: "What it is", "Key Takeaways" and "When to use this chapter" for a chapter card, the
 Objectives and "Start with" for the book card. They read at the page's text size on a phone, in
 the PDF and in Word, where they can be searched and copied. The PDF and the Word file start a card
-on a new page and the text after it on the next; a panel is never split across pages (a Typst
+on a new page, at the full text width, and the chapter text follows its last box; a panel is never split across pages (a Typst
 callout cannot break and Word keeps a callout box's row whole), so a panel that does not fit moves
 whole to the next page.
 Word carries no picture: DiagramForge writes the card as native Word content (`diagramforge.card_word`, `DG-DEC-010`), the header a shaded table and the main shape tables and paragraphs, so every word can be selected, searched and edited. EPUB carries the picture as a PNG, drawn by Quarto's own Typst. For videos (MediaForge), the site also carries the wide card with its panels as `handbook-render/cards/web/<key>-landscape-light.svg` (`<key>` is `book`, `ch1`, `ch2`...), each part a named group (`id="<key>-header"`, `<key>-main`, `<key>-panel-<kind>`, `<key>-sections`, `<key>-footer`, with `data-part`) so a video can reveal it part by part; no page links it. The Markdown editions
