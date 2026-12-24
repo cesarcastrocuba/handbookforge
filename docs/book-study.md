@@ -273,17 +273,21 @@ learning:
 - **Study this book.** A section of the book's sidebar, listed last and opened by "Study" in the
   top bar (after "Downloads"), with up to five pages: *Overview* (`study.html`: where to continue,
   first a chapter with flashcards due today, then the first chapter not yet read, and one card per
-  page with the reader's own progress), *Paths by role* (`study-paths.html`), *Practice by chapter*
-  (`study-practice.html`: a table of every chapter's material and progress), *Final exam*
+  page with the reader's own progress), *Practice by chapter* (`study-practice.html`: a table of
+  every chapter's material and progress), *Paths by role* (`study-paths.html`), *Final exam*
   (`study-exam.html`) and *Downloads* (`study-downloads.html`: all the flashcards as
   `study/flashcards-anki.txt`, which Anki imports as one deck per chapter, and
   `study/flashcards.csv`, and the answers). A page without material is left out. These pages are
   study, not reading: the sidebar counts them but keeps them out of the reading progress
   (DesignForge `apply_book_site(..., practice=...)`). Each chapter's and each path's study page is
   put inside the same frame after the render, under *Practice by chapter* or *Paths by role*, and
-  shows its parts (flashcards, quiz, mind map, guided tour, more) as tabs; each tab has its own
-  address (`#quiz`), so a link opens it and the back button returns to it. The mind map has a
-  *Full screen* button.
+  shows its parts (flashcards, quiz, mind map, guided tour, more) as tabs, listed in the page's
+  right column as its *Contents*, like a chapter's (a bar of tabs on narrow screens); each tab has
+  its own address (`#quiz`), so a link opens it and the back button returns to it. The way back is
+  the sidebar: *More to study* opens with *This chapter*, the chapter in the book, then the related
+  chapters and the other handbooks' sections, under each handbook's name (the emphasised title
+  the text gives before the link, `*Software Architecture Handbook*`). The mind map has a *Full
+  screen* button.
 - **Paths by role.** Each row of the Introduction's table `| Profile | What they use the handbook
   for | Start with |` becomes a path, read from the "Start with" cell as written: chapters
   (`2, 4, 8`, `Chapters 1–6, then 16`), sections (`1.3`), appendices (`Appendix D`,
@@ -311,7 +315,9 @@ learning:
   question is answered, the page keeps the last and the best score in the browser (key
   `handbook-learn:<book id>/exam/result`) and shows *Passed* from 70 % (`PASS_MARK`). The path
   quizzes keep their result the same way (`<book id>/path-<slug>/result`); a review of the missed
-  questions (DesignForge `DF-DEC-016`) does not count as an attempt.
+  questions (DesignForge `DF-DEC-016`) does not count as an attempt. The page's right column keeps
+  *Your exam*: the current question, the score so far, the pass mark and the last result. Each
+  question's section is shown only once it is answered, so it is a pointer for review, not a hint.
 - **Certificate.** Each path page closes with a certificate section listing two conditions: every
   step of the path read in the book (the reading marks above) and the path quiz at 70 % or more.
   When both hold, the reader types a name and prints the certificate, or saves it as a PDF from

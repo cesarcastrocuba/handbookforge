@@ -225,3 +225,23 @@ def read_products_from(text: str, root: Path) -> list:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RelatedHtmlTest(unittest.TestCase):
+    def test_other_books_are_listed_under_their_names_and_one_reference_is_singular(self) -> None:
+        from handbookforge.study_site import LABELS, _book_from_url, _related_html, related_groups
+
+        links = {"sections": [], "by_section": {},
+                 "chapters": [{"title": "2. Two", "href": "ch02.html", "count": 1},
+                              {"title": "3. Three", "href": "ch03.html", "count": 2}],
+                 "books": [{"title": "Section 1.3", "href": "https://x.github.io/handbook-a/1.html", "book": "A Handbook"},
+                           {"title": "Section 6.1", "href": "https://x.github.io/handbook-b/6.html", "book": "B Handbook"},
+                           {"title": "Section 7.2", "href": "https://x.github.io/handbook-b/7.html", "book": "B Handbook"}],
+                 "cases": []}
+        html = _related_html(LABELS["en"], related_groups(LABELS["en"], links, []))
+        self.assertIn("<span>1 reference</span>", html)
+        self.assertIn("<span>2 references</span>", html)
+        self.assertIn("<h4>A Handbook</h4><ul><li><a href=\"https://x.github.io/handbook-a/1.html\">Section 1.3</a></li></ul>"
+                      "<h4>B Handbook</h4><ul><li>", html)
+        self.assertEqual(_book_from_url("https://x.github.io/handbook-software-architecture/m/c.html"),
+                         "Software architecture handbook")

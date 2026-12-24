@@ -97,7 +97,10 @@ WORDS = {
            "ovExamText": "{n} questions from the whole book, pass mark {pass} %", "ovExamBest": "Best: {best} %", "ovExamNone": "Not taken yet",
            "ovDownloads": "{n} files", "ovDownloadsText": "Flashcards for Anki and as CSV, and the answers to the review questions",
            "continueDue": "Continue: Chapter {n}, {title} · {due} cards due today", "continueNext": "Continue: Chapter {n}, {title}",
-           "fullScreen": "Full screen", "exitFullScreen": "Exit full screen",
+           "fullScreen": "Full screen", "exitFullScreen": "Exit full screen", "contents": "Contents", "thisChapter": "This chapter",
+           "yourExam": "Your exam", "examQuestion": "Question {n} of {total}", "examScore": "Score: {right} of {answered}",
+           "examPass": "Pass mark: {pass} % ({need} of {total})", "examBefore": "Before you start",
+           "examMisses": "Chapters you have not read yet are the likely misses.", "examSectionAfter": "The section of each question is shown after you answer it.",
            "pathTitle": "Path: {name}", "backBook": "Study this book", "steps": "Steps",
            "pathQuiz": "Path quiz", "pathQuizLead": "{n} questions drawn at random from the {total} questions of this path, new ones each time you open the page.",
            "pathCards": "Flashcards of the path", "minRead": "{n} min read", "front": "Front matter",
@@ -144,7 +147,10 @@ WORDS = {
            "ovExamText": "{n} preguntas de todo el libro, aprobado con {pass} %", "ovExamBest": "Mejor: {best} %", "ovExamNone": "Aún sin hacer",
            "ovDownloads": "{n} archivos", "ovDownloadsText": "Tarjetas para Anki y en CSV, y las respuestas a las preguntas de repaso",
            "continueDue": "Sigue: capítulo {n}, {title} · {due} tarjetas para hoy", "continueNext": "Sigue: capítulo {n}, {title}",
-           "fullScreen": "Pantalla completa", "exitFullScreen": "Salir de pantalla completa",
+           "fullScreen": "Pantalla completa", "exitFullScreen": "Salir de pantalla completa", "contents": "Contenido", "thisChapter": "Este capítulo",
+           "yourExam": "Tu examen", "examQuestion": "Pregunta {n} de {total}", "examScore": "Nota: {right} de {answered}",
+           "examPass": "Aprobado: {pass} % ({need} de {total})", "examBefore": "Antes de empezar",
+           "examMisses": "Los capítulos que aún no has leído son los fallos más probables.", "examSectionAfter": "La sección de cada pregunta aparece después de responderla.",
            "pathTitle": "Ruta: {name}", "backBook": "Estudiar este libro", "steps": "Pasos",
            "pathQuiz": "Cuestionario de la ruta", "pathQuizLead": "{n} preguntas al azar de las {total} de esta ruta, distintas cada vez.",
            "pathCards": "Tarjetas de la ruta", "minRead": "{n} min de lectura", "front": "Preliminares",
@@ -634,7 +640,7 @@ def _learn_button(href: str, icon: str, label: str, title: str, *, download: boo
             f'<i class="bi {icon}" aria-hidden="true"></i>{escape(label)}</a>')
 
 
-STUDY_PAGES = {"overview": BOOK_PAGE, "paths": "study-paths.qmd", "practice": "study-practice.qmd",
+STUDY_PAGES = {"overview": BOOK_PAGE, "practice": "study-practice.qmd", "paths": "study-paths.qmd",
                "exam": "study-exam.qmd", "downloads": "study-downloads.qmd"}
 
 OVERVIEW_SCRIPT = """\
@@ -745,7 +751,7 @@ def book_pages(study: dict[str, Any], learning: dict[str, Any], *, answers_page:
         pages[STUDY_PAGES["downloads"]] = _qmd(w["downloads"], [
             f'<div class="handbook-learn"><p>{escape(w["downloadsLead"])}</p>',
             '<div class="handbook-learn-actions">', *buttons, "</div></div>"])
-    return pages
+    return {name: pages[name] for name in STUDY_PAGES.values() if name in pages}
 
 
 def _chip(step: dict[str, Any], w: dict[str, str]) -> str:
@@ -949,6 +955,18 @@ def _certificate(study: dict[str, Any], path: dict[str, Any], key: str, w: dict[
             f"<script>{CERT_SCRIPT}</script>")
 
 
+EXAM_PANEL_SCRIPT = """\
+(function(){var box=document.currentScript&&document.currentScript.previousElementSibling,side=document.getElementById('quarto-margin-sidebar');if(!box||!side)return;
+var d=box.dataset,quiz=document.querySelector('.handbook-learn-exam'),nav=document.createElement('nav');nav.id='TOC';nav.className='handbook-exam-side';
+while(box.firstChild)nav.appendChild(box.firstChild);side.appendChild(nav);side.classList.remove('zindex-bottom');
+var q=nav.querySelector('[data-x="q"]'),bar=nav.querySelector('[data-x="bar"]'),score=nav.querySelector('[data-x="score"]'),best=nav.querySelector('[data-x="best"]');
+function update(){var c=quiz&&quiz.querySelector('.site-viewer-counter'),m=c&&/(\\d+)\\s*\\/\\s*(\\d+)/.exec(c.textContent);
+if(m){q.textContent=d.q.replace('{n}',m[1]).replace('{total}',m[2]);bar.style.width=(100*m[1]/m[2])+'%';}
+var r=quiz&&quiz.querySelector('.handbook-learn-result');best.textContent=r?r.textContent:'';}
+document.addEventListener('designforge-viewer:progress',function(e){var x=e.detail||{};if(x.mode==='quiz'&&!x.review)score.textContent=d.score.replace('{right}',x.right).replace('{answered}',x.answered);});
+if(quiz)new MutationObserver(update).observe(quiz,{subtree:true,childList:true,characterData:true});update();})();"""
+
+
 def exam_markup(study: dict[str, Any]) -> list[str]:
     """The final exam, for the "Final exam" page: a quiz drawn at random from every chapter."""
 
@@ -966,9 +984,19 @@ def exam_markup(study: dict[str, Any]) -> list[str]:
     base = {"schema": "designforge.viewer/1", "language": language.split("_")[0]}
     markup = viewer.viewer_markup({**base, "mode": "quiz", "title": f"{w['examTitle']}: {book}", "items": questions},
                                   hash_name="question")
+    need = -(-draw * PASS_MARK // 100)
+    panel = (f'<div class="handbook-exam-panel" hidden data-q="{escape(w["examQuestion"])}" data-score="{escape(w["examScore"])}">'
+             f'<h2 id="toc-title">{escape(w["yourExam"])}</h2><p class="handbook-exam-q" data-x="q"></p>'
+             '<div class="handbook-exam-meter"><i data-x="bar"></i></div>'
+             f'<p data-x="score">{escape(w["examScore"].format(right=0, answered=0))}</p>'
+             f'<p>{escape(w["examPass"].format(need=need, total=draw, **{"pass": PASS_MARK}))}</p><p data-x="best"></p>'
+             f'<h2 class="handbook-exam-h">{escape(w["examBefore"])}</h2><p>{escape(w["examMisses"])} '
+             f'<a href="{STUDY_PAGES["practice"][:-4]}.html">{escape(w["practiceByChapter"])}</a></p>'
+             f'<p>{escape(w["examSectionAfter"])}</p></div><script>{EXAM_PANEL_SCRIPT}</script>')
     return [f'<link rel="stylesheet" href="{STUDY_DIR}/assets/viewer.css"><script src="{STUDY_DIR}/assets/viewer.js" defer></script>',
             f'<p class="handbook-learn-lead">{escape(w["examLead"].format(n=draw, total=len(questions), **{"pass": PASS_MARK}))}</p>',
-            _scored_quiz(markup, draw, store_name(study, "exam", "result"), w)]
+            '<div class="handbook-learn-exam">' + _scored_quiz(markup, draw, store_name(study, "exam", "result"), w) + "</div>",
+            panel]
 
 
 PATH_READ_SCRIPT = """\
@@ -1234,7 +1262,7 @@ LEARNING_CSS = """\
 .handbook-practice-tile b{display:block;font-size:1.25rem;color:var(--accent)}
 .handbook-practice-tile span{font-size:0.85rem;color:var(--muted)}
 .handbook-practice-links{margin:0.8rem 0 0;display:flex;flex-wrap:wrap;gap:0.4rem 1.4rem;font-size:0.92rem}
-.handbook-learn-lead{font-size:1.08rem;color:var(--muted);max-width:60rem}
+.handbook-learn-lead{max-width:60rem}
 .handbook-learn-continue{display:flex;align-items:center;gap:10px;margin:1rem 0;padding:0.85rem 1.1rem;border-radius:12px;background:var(--accent-solid);color:var(--on-solid)!important;font-weight:600;text-decoration:none!important}
 .handbook-learn-continue::before{content:"\\25B6";font-size:0.8em}
 .handbook-learn-continue[hidden]{display:none}
@@ -1252,7 +1280,19 @@ LEARNING_CSS = """\
 .handbook-tabs a[aria-selected="true"] .handbook-tab-count{background:transparent;color:inherit;opacity:0.85}
 .handbook-tab-panel[hidden]{display:none!important}
 .handbook-tab-panel>h2:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.handbook-study-framed{padding:0;max-width:none}
+.site-viewer-page.handbook-study-framed{padding:0;max-width:none;margin:0}
+@media (min-width:992px){body.handbook-tabs-side .handbook-tabs{display:none}}
+.handbook-tabs-toc .handbook-tab-count{margin-left:0.4rem;padding:0;background:none;font-size:0.75em;opacity:0.75}
+.handbook-study-related>.handbook-study-this{grid-column:1/-1}
+.handbook-study-group h4{margin:0.8rem 0 0.2rem;font-size:0.95rem;color:var(--heading)}
+.handbook-study-group h4:first-of-type{margin-top:0}
+.handbook-exam-side p{margin:0.2rem 0 0.7rem;font-size:0.88rem}
+.handbook-exam-side .handbook-exam-q{font-size:1.1rem;font-weight:600;color:var(--heading)}
+.handbook-exam-meter{height:6px;border-radius:3px;background:var(--border);overflow:hidden;margin:0.3rem 0 0.8rem}
+.handbook-exam-meter i{display:block;width:0;height:100%;background:var(--accent-solid)}
+.handbook-exam-panel[hidden]{display:none}
+.handbook-exam-side .handbook-exam-h{margin:1.4rem 0 0.6rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border);font-size:0.75rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:inherit;opacity:0.8}
+.handbook-learn-exam .site-viewer-question:not(:has(.site-viewer-option[disabled])) .site-viewer-context{visibility:hidden}
 .handbook-study-framed .handbook-study-map{grid-template-columns:minmax(0,1fr) 220px}.handbook-study-map>figure{grid-column:1!important;grid-row:2}.handbook-study-map>aside.handbook-study-note.handbook-study-note{grid-column:2!important;grid-row:2;margin:0;z-index:auto}
 @media (max-width:860px){.handbook-study-framed .handbook-study-map{grid-template-columns:1fr}.handbook-study-map>figure,.handbook-study-map>aside.handbook-study-note.handbook-study-note{grid-column:1!important;grid-row:auto}}
 .handbook-map-full{grid-column:1/-1;grid-row:1;justify-self:start;display:inline-flex;align-items:center;min-height:2.4rem;padding:0.3rem 0.9rem;border:1px solid var(--accent-solid);border-radius:999px;background:var(--surface);color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
@@ -1274,7 +1314,7 @@ LEARNING_CSS = """\
 .handbook-learn-chip{font-size:0.78rem;padding:1px 8px;border:1px solid var(--border);border-radius:999px;background:var(--canvas)}
 .handbook-learn-table{overflow-x:auto}
 .handbook-learn-table td:first-child{color:var(--muted);width:2.5em}
-.handbook-learn-note{font-size:0.88rem;color:var(--muted)}
+.handbook-learn-note{}
 .handbook-learn-chapters td:nth-child(2){min-width:11rem}
 .handbook-learn-chapters td a{overflow-wrap:normal;word-break:normal}
 .handbook-learn-links a{white-space:nowrap}
@@ -1282,7 +1322,7 @@ LEARNING_CSS = """\
 """
 
 PATH_CSS = """\
-.handbook-path-lead{color:var(--muted);font-size:1.05rem;margin:-0.3rem 0 1rem}
+.handbook-path-lead{margin:0 0 1rem}
 .handbook-path-steps{list-style:none;margin:0;padding:0;counter-reset:step}
 .handbook-path-steps li{counter-increment:step;display:grid;grid-template-columns:2.2rem 1fr;column-gap:12px;align-items:center;padding:10px 14px;margin:0 0 8px;background:var(--surface);border:1px solid var(--border);border-radius:10px}
 .handbook-path-steps li::before{content:counter(step);grid-row:span 2;width:2rem;height:2rem;border-radius:50%;display:grid;place-items:center;background:var(--accent-solid);color:var(--on-solid);font-weight:700}
@@ -1329,9 +1369,13 @@ var bar=document.createElement('nav');bar.className='handbook-tabs';bar.setAttri
 panels.forEach(function(p){var a=document.createElement('a');a.href='#'+p.id;a.setAttribute('role','tab');a.textContent=p.label;
 if(p.count){var c=document.createElement('span');c.className='handbook-tab-count';c.textContent=p.count;a.appendChild(c);}p.tab=a;bar.appendChild(a);});
 panels[0].el.parentNode.insertBefore(bar,panels[0].el);
+var side=document.getElementById('quarto-margin-sidebar');if(side&&!side.querySelector('nav')){var toc=document.createElement('nav');toc.id='TOC';toc.className='handbook-tabs-toc';toc.setAttribute('role','doc-toc');
+var th=document.createElement('h2');th.id='toc-title';th.textContent=main.dataset.toc||'Contents';toc.appendChild(th);var ul=document.createElement('ul');
+panels.forEach(function(p){var li=document.createElement('li'),a=document.createElement('a');a.className='nav-link';a.href='#'+p.id;a.innerHTML=p.tab.innerHTML;p.side=a;li.appendChild(a);ul.appendChild(li);});
+toc.appendChild(ul);side.appendChild(toc);side.classList.remove('zindex-bottom');document.body.classList.add('handbook-tabs-side');}
 function show(){var id=(location.hash||'').slice(1),m=/^([a-z]+)-\\d+$/.exec(id),cur=null;
 panels.forEach(function(p){if(!cur&&(p.id===id||(m&&p.hash===m[1])||(id&&p.el.querySelector('[id="'+id+'"]'))))cur=p;});cur=cur||panels[0];
-panels.forEach(function(p){p.el.hidden=p!==cur;p.tab.setAttribute('aria-selected',p===cur?'true':'false');});window.dispatchEvent(new Event('resize'));}
+panels.forEach(function(p){p.el.hidden=p!==cur;p.tab.setAttribute('aria-selected',p===cur?'true':'false');if(p.side)p.side.classList.toggle('active',p===cur);});window.dispatchEvent(new Event('resize'));}
 window.addEventListener('hashchange',show);show();})();"""
 
 MAP_FULL_SCRIPT = """\
@@ -1355,7 +1399,8 @@ def _relative(html: str, prefix: str) -> str:
 
 
 def frame_study_page(template: str, page: str, *, prefix: str = "../", full: str = "Full screen",
-                     exit_full: str = "Exit full screen") -> str:
+                     exit_full: str = "Exit full screen", contents: str = "Contents",
+                     this_chapter: str = "This chapter") -> str:
     """A study page written after the render (``study/chNN.html``, ``study/path-*.html``) put inside
     the book's frame: the rendered ``template`` page's header, sidebar and footer around its content,
     with the page's sections as tabs."""
@@ -1368,8 +1413,16 @@ def frame_study_page(template: str, page: str, *, prefix: str = "../", full: str
     title = re.search(r"<h1>(.*?)</h1>", body, re.S)
     heading = title.group(1) if title else ""
     body = re.sub(r"<h1>.*?</h1>", "", body, count=1, flags=re.S)
-    # The way back to the study pages is the sidebar; a link back to the chapter stays.
-    body = re.sub(r'<p class="handbook-study-back"><a href="[^"]*study\.html">.*?</p>', "", body, count=1, flags=re.S)
+    # The way back is the sidebar: the link back to the chapter moves to the top of "More to study".
+    back = re.search(r'<p class="handbook-study-back"><a href="([^"]*)">.*?</p>', body, re.S)
+    if back:
+        body = body[:back.start()] + body[back.end():]
+        chapter = back.group(1)
+        if not chapter.endswith("study.html"):
+            name = heading.split(": ", 1)[-1]
+            group = (f'<section class="handbook-study-group handbook-study-this"><h3>{escape(this_chapter)}</h3>'
+                     f'<ul><li><a href="{chapter}">{name}</a></li></ul></section>')
+            body = re.sub(r'(<div class="handbook-study-related">)', lambda m: m.group(1) + group, body, count=1)
     # Quarto's page script rewrites every <a>'s href as a string, which an SVG link is not; inside
     # the frame the mind map's nodes are groups that carry their address instead.
     body = re.sub(r'<a href="([^"]*)" class="diagram-node"((?:\s+[\w:-]+="[^"]*")*)\s*>((?:(?!</a>).)*)</a>',
@@ -1385,7 +1438,7 @@ def frame_study_page(template: str, page: str, *, prefix: str = "../", full: str
     header = re.search(r'<header id="title-block-header".*?</header>', content.group(2), re.S)
     header_html = re.sub(r'(<h1 class="title">).*?(</h1>)', lambda m: m.group(1) + heading + m.group(2),
                          header.group(0), count=1, flags=re.S) if header else f'<h1 class="title">{heading}</h1>'
-    inner = (header_html + f'<div class="site-viewer-page handbook-study-framed" data-full="{escape(full)}" data-exit="{escape(exit_full)}">{body}</div>'
+    inner = (header_html + f'<div class="site-viewer-page handbook-study-framed" data-full="{escape(full)}" data-exit="{escape(exit_full)}" data-toc="{escape(contents)}">{body}</div>'
              f"<script>{STUDY_TABS_SCRIPT}</script><script>{MAP_FULL_SCRIPT}</script>")
     frame = frame[:content.start()] + content.group(1) + inner + content.group(3) + frame[content.end():]
     return re.sub(r'<nav class="page-navigation".*?</nav>', "", frame, count=1, flags=re.S)
@@ -1411,7 +1464,8 @@ def frame_study_pages(output: Path, study: dict[str, Any]) -> int:
         if 'class="handbook-study-framed"' in html:
             continue
         changed = frame_study_page(template.read_text(encoding="utf-8"), html, full=w["fullScreen"],
-                                   exit_full=w["exitFullScreen"])
+                                   exit_full=w["exitFullScreen"], contents=w["contents"],
+                                   this_chapter=w["thisChapter"])
         if changed != html:
             page.write_text(changed, encoding="utf-8")
             framed += 1

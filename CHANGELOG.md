@@ -18,8 +18,10 @@ semantic versioning once the toolkit is published.
   titled "Key Takeaways", so it is green in every edition; the chapter text follows the last box
   instead of starting a new page, so no page is left nearly empty.
 - Reference cards in Word are native Word content, not a picture: DiagramForge's
-  `render_card_openxml` (`DG-DEC-010`) writes the header, the main shape and the chips as shaded
-  tables and paragraphs in a raw `openxml` block, so every word can be searched and edited.
+  `render_card_drawing` (`DG-DEC-010`) draws the card as the PDF prints it, as one Word drawing
+  group of shapes and one text box per paragraph, so every word can be searched and edited.
+- A card too tall to print at the full text width (the book's card) is laid out on a wider page
+  until it fits, so it prints at the full width like every chapter card.
 - Reference cards: the site also carries an animable copy of each card for videos,
   `handbook-render/cards/web/<key>-landscape-light.svg` (the wide card with its panels, each part a
   group `id="<key>-<part>"` with `data-part`: `header`, `main`, `panel-<kind>`, `sections`,
@@ -29,6 +31,20 @@ semantic versioning once the toolkit is published.
 
 - A book's Quarto and Typst commands may run for 30 minutes instead of 15 (`HANDBOOKFORGE_COMMAND_TIMEOUT`
   overrides it): the Solutions Architecture HTML pass reached the old limit on CI runners.
+
+## [0.47.1] - 2026-12-24
+
+### Changed
+
+- Study pages read like the book's pages (`HF-DEC-019`): their opening lines use the body text's
+  colour and size, the chapter and path study pages lose the viewer's extra padding, and their
+  tabs are listed in the right column as *Contents* (a bar of tabs stays on narrow screens).
+  *Practice by chapter* comes before *Paths by role* in the sidebar, as on the Overview.
+- *More to study* opens with *This chapter* (the link back to the chapter, which no longer sits at
+  the top of the page), lists the other handbooks' sections under each handbook's name and says
+  "1 reference".
+- The final exam keeps *Your exam* in the right column (question, score, pass mark, last result)
+  and shows each question's section only after it is answered.
 
 ## [0.47.0] - 2026-12-24
 

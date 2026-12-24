@@ -792,6 +792,16 @@ def _typst_picture(key: str, alt: str, size: str) -> str:
     return f'#align(center, image("{CARDS_DIRECTORY}/{key}.svg", {argument}, alt: "{text}"))'
 
 
+PORTRAIT_WIDTH, MAX_PRINT_WIDTH = 640, 1000
+
+
+def _too_tall(svg: str, box: tuple[float, float]) -> bool:
+    """Whether the card, at the width of ``box`` (points), would be taller than its height."""
+
+    width, height = (float(v) for v in re.search(r'width="([\d.]+)" height="([\d.]+)"', svg).groups())
+    return height / width * box[0] > box[1]
+
+
 def _print_size(svg: str, config: dict[str, Any]) -> str:
     """The card's size on the printed page: the text width, or less when it would be taller than
     the page, so that it always fits on one page (neither Typst nor Word splits a picture)."""
@@ -902,6 +912,13 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
         picture = dict(both["portrait"], panels=[])
         portrait = validate_card_data(picture)
         svg = render_card_svg(portrait, "light", id_prefix=f"{key}-print", background=False)
+        # A card too tall for the page at the text width (the book's process card) is laid out on a
+        # wider page, so that it prints at the full text width like every chapter card.
+        width = PORTRAIT_WIDTH
+        while _too_tall(svg, word_box) and width < MAX_PRINT_WIDTH:
+            width += 20
+            portrait = validate_card_data(dict(picture, width=width))
+            svg = render_card_svg(portrait, "light", id_prefix=f"{key}-print", background=False)
         (folder / f"{key}.svg").write_text(svg, encoding="utf-8")
         write_png(quarto, folder / f"{key}.svg", folder / f"{key}.png", font_dir)
         size = _print_size(svg, config)
