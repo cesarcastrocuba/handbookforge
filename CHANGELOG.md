@@ -6,6 +6,8 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.47.1] - 2026-12-24
+
 ### Changed
 
 - Study pages read like the book's pages (`HF-DEC-019`): their opening lines use the body text's

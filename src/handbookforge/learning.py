@@ -1291,7 +1291,7 @@ LEARNING_CSS = """\
 .handbook-exam-meter{height:6px;border-radius:3px;background:var(--border);overflow:hidden;margin:0.3rem 0 0.8rem}
 .handbook-exam-meter i{display:block;width:0;height:100%;background:var(--accent-solid)}
 .handbook-exam-panel[hidden]{display:none}
-.handbook-exam-side .handbook-exam-h{margin:1.4rem 0 0.6rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border,#dee2e6);font-size:0.75rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:inherit;opacity:0.8}
+.handbook-exam-side .handbook-exam-h{margin:1.4rem 0 0.6rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border);font-size:0.75rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:inherit;opacity:0.8}
 .handbook-learn-exam .site-viewer-question:not(:has(.site-viewer-option[disabled])) .site-viewer-context{visibility:hidden}
 .handbook-study-framed .handbook-study-map{grid-template-columns:minmax(0,1fr) 220px}.handbook-study-map>figure{grid-column:1!important;grid-row:2}.handbook-study-map>aside.handbook-study-note.handbook-study-note{grid-column:2!important;grid-row:2;margin:0;z-index:auto}
 @media (max-width:860px){.handbook-study-framed .handbook-study-map{grid-template-columns:1fr}.handbook-study-map>figure,.handbook-study-map>aside.handbook-study-note.handbook-study-note{grid-column:1!important;grid-row:auto}}
