@@ -6,6 +6,28 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-24
+
+### Added
+
+- The mind map on a chapter's study page has its own control bar in the viewer's look (`HF-DEC-020`):
+  walk the main branches one by one (the others dim), zoom, fit and drag, show the main branches
+  only, search the boxes, download the map as SVG and full screen, with keys (←/→, +/−, 0, b, /, f).
+  Each branch the reader opens is ticked and counted (*N of M branches explored*), kept in the
+  browser like the study progress. The side panel lists the selected box's subsections and how
+  many of the chapter's flashcards and questions cite it, with links to them.
+- Per-chapter downloads on the study page's bars: the flashcards as an Anki import and as CSV, the
+  quiz as CSV (question, options, answer, section, explanation), the guided tour as Markdown and the
+  mind map as SVG. The whole book's flashcards stay on *Downloads*.
+
+### Changed
+
+- Paths by role read a part named in the "Start with" cell (`Part II`, `Part III and Part IV`) as its
+  chapters, from the Introduction's outline (`- **Part II (Chapters 6–10)** ...`); before, a row
+  naming only parts got no path.
+- The guided tour leaves out table captions whose table it does not show.
+- Requires DesignForge 0.20.0 (`viewer.icon`, file-type download icons).
+
 ## [0.48.0] - 2026-12-24
 
 ### Changed

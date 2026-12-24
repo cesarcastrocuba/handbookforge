@@ -15,6 +15,8 @@ edition, so a product never silently drifts from the book.
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import os
 from html import escape
@@ -38,6 +40,14 @@ LABELS = {
            "mapHint": "Point at a node to read its summary; select it again to open the section.",
            "readSection": "Read the section", "noteRefs": "References", "tags": {"sections": "Section", "subsections": "Subsection",
                                                  "chapters": "Chapter", "books": "Other book", "cases": "Case"},
+           "mapBar": {"prev": "Previous branch", "next": "Next branch", "branch": "Branch {n} / {total}",
+                      "all": "Whole map", "explored": "{n} of {total} branches explored",
+                      "matches": "{n} matches", "none": "No matches", "zoomIn": "Zoom in", "zoomOut": "Zoom out",
+                      "fit": "Fit to screen", "branchesOnly": "Main branches only", "find": "Find",
+                      "findIn": "Find in the map", "download": "Download SVG", "full": "Full screen",
+                      "exit": "Exit full screen", "subsections": "In this section", "practise": "Practise",
+                      "cards": "{n} flashcards", "questions": "{n} questions"},
+           "files": {"anki": "Anki", "csv": "CSV", "md": "Markdown", "svg": "SVG"},
            "decisions": "Decisions this chapter frames",
            "models": {"road": "The road", "cycle": "The cycle", "compare": "The choice",
                       "timeline": "The timeline", "levels": "The levels"},
@@ -51,6 +61,15 @@ LABELS = {
            "mapHint": "Señala un nodo para leer su resumen; vuelve a pulsarlo para abrir la sección.",
            "readSection": "Leer la sección", "noteRefs": "Referencias", "tags": {"sections": "Sección", "subsections": "Subsección",
                                                   "chapters": "Capítulo", "books": "Otro libro", "cases": "Caso"},
+           "mapBar": {"prev": "Rama anterior", "next": "Rama siguiente", "branch": "Rama {n} / {total}",
+                      "all": "Mapa completo", "explored": "{n} de {total} ramas exploradas",
+                      "matches": "{n} coincidencias", "none": "Sin coincidencias", "zoomIn": "Acercar",
+                      "zoomOut": "Alejar", "fit": "Ajustar a la pantalla", "branchesOnly": "Solo ramas principales",
+                      "find": "Buscar", "findIn": "Buscar en el mapa", "download": "Descargar SVG",
+                      "full": "Pantalla completa", "exit": "Salir de pantalla completa",
+                      "subsections": "En esta sección", "practise": "Practicar",
+                      "cards": "{n} tarjetas", "questions": "{n} preguntas"},
+           "files": {"anki": "Anki", "csv": "CSV", "md": "Markdown", "svg": "SVG"},
            "decisions": "Decisiones que plantea el capítulo",
            "models": {"road": "El camino", "cycle": "El ciclo", "compare": "La elección",
                       "timeline": "La línea de tiempo", "levels": "Los niveles"},
@@ -431,51 +450,357 @@ def chapter_mindmap(source: str, chapter: dict[str, Any]) -> str | None:
     return scene_to_svg(build_scene(diagram, caption=False))
 
 
-MAP_SCRIPT = """\
+MAP_SCRIPT = r"""
 (function () {
+  function pts(e) {
+    var t = e.tagName.toLowerCase(), n;
+    if (t === "line") return [[+e.getAttribute("x1"), +e.getAttribute("y1")], [+e.getAttribute("x2"), +e.getAttribute("y2")]];
+    n = ((t === "polyline" ? e.getAttribute("points") : e.getAttribute("d")) || "").match(/-?\d+(\.\d+)?/g) || [];
+    var out = [];
+    for (var i = 0; i + 1 < n.length; i += 2) out.push([+n[i], +n[i + 1]]);
+    return out;
+  }
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
   document.querySelectorAll(".handbook-study-map").forEach(function (map) {
+    var fig = map.querySelector("figure"), svg = fig && fig.querySelector("svg");
+    if (!svg) return;
+    var cfgNode = map.querySelector("script.handbook-study-map-data");
+    var cfg = cfgNode ? JSON.parse(cfgNode.textContent) : {};
+    var L = cfg.labels || {}, I = cfg.icons || {}, practice = cfg.practice || {}, numbers = cfg.sections || {};
     var panel = map.querySelector(".handbook-study-note");
     var title = panel.querySelector("strong"), text = panel.querySelector("p"), read = panel.querySelector("a.handbook-study-read");
     var box = panel.querySelector(".handbook-study-refs"), list = box ? box.querySelector("ul") : null;
     var data = map.querySelector("script.handbook-study-refs-data");
     var refs = data ? JSON.parse(data.textContent) : {};
     var kinds = data ? JSON.parse(data.getAttribute("data-kinds") || "{}") : {};
-    var current = null;
-    function anchorOf(href) {
-      if (!href) return null;
-      var at = href.indexOf("#");
-      return at < 0 ? "" : href.slice(at + 1);
+    var subs = el("div", "handbook-map-subs"), drill = el("div", "handbook-map-practice");
+    panel.insertBefore(subs, read); panel.insertBefore(drill, read);
+    // A section without an anchor is drawn as a loose box and label: group them like the linked ones.
+    Array.prototype.slice.call(svg.querySelectorAll("rect")).forEach(function (r) {
+      var parent = r.parentNode;
+      if (parent.classList.contains("diagram-node") || parent === svg || !parent.querySelector(":scope > line, :scope > polyline")) return;
+      var x = +r.getAttribute("x"), y = +r.getAttribute("y"), w = +r.getAttribute("width"), h = +r.getAttribute("height");
+      var labels = Array.prototype.slice.call(parent.querySelectorAll(":scope > text")).filter(function (t) {
+        var tx = +t.getAttribute("x"), ty = +t.getAttribute("y");
+        return tx >= x && tx <= x + w && ty >= y && ty <= y + h;
+      });
+      if (!labels.length) return;
+      var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("class", "handbook-map-plain");
+      parent.insertBefore(g, r);
+      g.appendChild(r);
+      labels.forEach(function (t) { g.appendChild(t); });
+    });
+    // Every box of the map, linked or not.
+    var nodes = Array.prototype.slice.call(svg.querySelectorAll("g")).filter(function (g) {
+      return g.querySelector(":scope > rect") && g.querySelector(":scope > text") &&
+        !Array.prototype.some.call(g.querySelectorAll("g"), function (d) { return d.querySelector(":scope > rect"); });
+    });
+    var links = nodes.filter(function (n) { return n.classList.contains("diagram-node"); });
+    var boxes = nodes.map(function (n) {
+      var r = n.querySelector("rect");
+      return r ? { x: +r.getAttribute("x"), y: +r.getAttribute("y"), w: +r.getAttribute("width"), h: +r.getAttribute("height") } : null;
+    });
+    function at(p) {
+      for (var i = 0; i < nodes.length; i++) {
+        var b = boxes[i];
+        if (b && p[0] >= b.x - 1.5 && p[0] <= b.x + b.w + 1.5 && p[1] >= b.y - 1.5 && p[1] <= b.y + b.h + 1.5) return nodes[i];
+      }
+      return null;
     }
-    function fill(key) {
+    // The tree comes from the drawing: each connector starts on a parent and ends on a child.
+    var parent = new Map(), kids = new Map(), edges = [];
+    svg.querySelectorAll("line,polyline,path").forEach(function (e) {
+      if (e.closest(".diagram-node")) return;
+      var p = pts(e);
+      if (p.length < 2) return;
+      var a = at(p[0]), b = at(p[p.length - 1]);
+      if (!a || !b || a === b) return;
+      parent.set(b, a);
+      if (!kids.has(a)) kids.set(a, []);
+      kids.get(a).push(b);
+      edges.push([e, b]);
+    });
+    kids.forEach(function (k) { k.sort(function (x, y) { return nodes.indexOf(x) - nodes.indexOf(y); }); });
+    var root = nodes.filter(function (n) { return !parent.has(n); })[0] || nodes[0];
+    var branches = kids.get(root) || [];
+    function branchOf(n) { while (n && parent.get(n) && parent.get(n) !== root) n = parent.get(n); return n === root ? null : n; }
+    function label(n) { return Array.prototype.map.call(n.querySelectorAll("text"), function (t) { return t.textContent; }).join(" "); }
+    function anchorOf(href) { if (!href) return null; var i = href.indexOf("#"); return i < 0 ? "" : href.slice(i + 1); }
+    var NS = "http://www.w3.org/2000/svg";
+    nodes.forEach(function (n, i) {
+      var b = boxes[i];
+      if (!b) return;
+      var g = document.createElementNS(NS, "g"), c = document.createElementNS(NS, "circle"), p = document.createElementNS(NS, "path");
+      g.setAttribute("class", "handbook-map-tick"); g.setAttribute("aria-hidden", "true");
+      c.setAttribute("cx", b.x + b.w); c.setAttribute("cy", b.y); c.setAttribute("r", "6");
+      p.setAttribute("d", "M" + (b.x + b.w - 2.8) + " " + b.y + " l1.9 2 l3.7-4");
+      g.append(c, p); n.appendChild(g);
+    });
+    var key = "handbook-learn:" + (cfg.store || ("map:" + location.pathname));
+    var explored = new Set();
+    try { (JSON.parse(localStorage.getItem(key) || "[]") || []).forEach(function (id) { explored.add(id); }); } catch (e) { /* storage off */ }
+    var state = { branch: -1, scale: 1, collapsed: false, query: "" }, current = null;
+
+    function fillRefs(anchor) {
       if (!list) return;
       list.textContent = "";
-      var items = key === null ? [] : (refs[key] || []);
+      var items = anchor === null ? [] : (refs[anchor] || []);
       items.forEach(function (item) {
-        var li = document.createElement("li"), a = document.createElement("a");
+        var li = el("li"), a = el("a");
         a.href = item.href; a.textContent = item.title; li.appendChild(a);
-        if (kinds[item.kind]) { var tag = document.createElement("span"); tag.textContent = kinds[item.kind]; li.appendChild(tag); }
+        if (kinds[item.kind]) { var tag = el("span"); tag.textContent = kinds[item.kind]; li.appendChild(tag); }
         list.appendChild(li);
       });
       box.hidden = !items.length;
     }
+    function fillSubs(node) {
+      subs.textContent = "";
+      var k = kids.get(node) || [];
+      if (!k.length) return;
+      var h = el("h3"); h.textContent = L.subsections || "In this section"; subs.appendChild(h);
+      var ul = el("ul");
+      k.forEach(function (c) {
+        var li = el("li"), b = el("button"); b.type = "button"; b.textContent = label(c);
+        b.addEventListener("click", function () { select(c); });
+        li.appendChild(b); ul.appendChild(li);
+      });
+      subs.appendChild(ul);
+    }
+    function fillPractice(node) {
+      drill.textContent = "";
+      // The box's section number: from the chapter's section table, from a numbered anchor
+      // (`sec_1_2`, the books' convention) or from a number its label starts with; the root
+      // (the chapter) counts everything.
+      var href = node.getAttribute("href") || node.getAttribute("data-href");
+      var anchor = anchorOf(href) || "", byAnchor = anchor.match(/^sec_(\d+(?:_\d+)*)$/);
+      var num = numbers[anchor] || (byAnchor && byAnchor[1].replace(/_/g, ".")) ||
+        (label(node).match(/^(\d+(?:\.\d+)*)\.?\s/) || [])[1];
+      var whole = node === root;
+      var count = { cards: 0, quiz: 0 };
+      Object.keys(practice).forEach(function (a) {
+        if (whole || (num && (a === num || a.indexOf(num + ".") === 0))) {
+          count.cards += practice[a].cards || 0; count.quiz += practice[a].quiz || 0;
+        }
+      });
+      var parts = [];
+      if (count.cards) parts.push(["#cards", (L.cards || "{n} flashcards").replace("{n}", count.cards)]);
+      if (count.quiz) parts.push(["#quiz", (L.questions || "{n} questions").replace("{n}", count.quiz)]);
+      if (!parts.length) return;
+      var h = el("h3"); h.textContent = L.practise || "Practise"; drill.appendChild(h);
+      var p = el("p");
+      parts.forEach(function (x, i) {
+        if (i) p.appendChild(document.createTextNode(" · "));
+        var a = el("a"); a.href = x[0]; a.textContent = x[1]; p.appendChild(a);
+        a.addEventListener("click", function () { if (document.fullscreenElement === map) document.exitFullscreen(); });
+      });
+      drill.appendChild(p);
+    }
     function show(node) {
-      var label = Array.prototype.map.call(node.querySelectorAll("text"), function (t) { return t.textContent; }).join(" ");
-      title.textContent = label;
+      title.textContent = label(node);
       text.textContent = node.getAttribute("data-note") || "";
       text.hidden = !text.textContent;
       var href = node.getAttribute("href") || node.getAttribute("data-href");
       read.hidden = !href;
       if (href) read.setAttribute("href", href);
-      fill(anchorOf(href));
-      map.querySelectorAll(".diagram-node.is-current").forEach(function (n) { n.classList.remove("is-current"); });
-      node.classList.add("is-current");
+      var anchor = anchorOf(href);
+      fillRefs(anchor); fillSubs(node); fillPractice(node);
+      nodes.forEach(function (n) { n.classList.toggle("is-current", n === node); });
       current = node;
     }
-    map.querySelectorAll(".diagram-node").forEach(function (node) {
+    function mark(node) {
+      var id = node.getAttribute("data-node");
+      if (!id || explored.has(id)) return;
+      explored.add(id);
+      try { localStorage.setItem(key, JSON.stringify(Array.from(explored))); } catch (e) { /* storage off */ }
+      apply();
+    }
+    function select(node) {
+      show(node); mark(node);
+      if (state.query) return;
+      var b = branchOf(node), i = branches.indexOf(b);
+      if (state.branch >= 0 && i >= 0 && i !== state.branch) { state.branch = i; apply(); }
+      if (state.collapsed && parent.get(node) && parent.get(node) !== root) { state.collapsed = false; apply(); }
+      reveal(node);
+    }
+
+    // -- the bar ------------------------------------------------------------------------------
+    function btn(cls, icon, name, keyName) {
+      var b = el("button", "site-viewer-btn " + cls, I[icon] || "");
+      b.type = "button"; b.setAttribute("aria-label", name); b.title = keyName ? name + " (" + keyName + ")" : name;
+      return b;
+    }
+    var bar = el("div", "site-viewer-bar handbook-map-bar");
+    var nav = el("div", "site-viewer-group");
+    var prev = btn("site-viewer-prev", "prev", L.prev || "Previous branch", "←");
+    var counter = el("span", "site-viewer-counter"); counter.setAttribute("aria-live", "polite");
+    var next = btn("site-viewer-next", "next", L.next || "Next branch", "→");
+    nav.append(prev, counter, next);
+    var middle = el("div", "site-viewer-middle");
+    var progress = el("div", "site-viewer-progress");
+    var track = el("div", "site-viewer-progress-track"), fill = el("div", "site-viewer-progress-fill");
+    var plabel = el("span", "site-viewer-progress-label");
+    track.appendChild(fill); progress.append(track, plabel);
+    var finder = el("label", "handbook-map-find");
+    var input = el("input"); input.type = "search"; input.setAttribute("aria-label", L.findIn || "Find in the map");
+    input.placeholder = L.findIn || "Find in the map";
+    var hits = el("span", "site-viewer-progress-label");
+    finder.innerHTML = I.search || ""; finder.append(input); finder.hidden = true; hits.hidden = true;
+    middle.append(progress, finder, hits);
+    var tools = el("div", "site-viewer-group");
+    var out = btn("", "zoomOut", L.zoomOut || "Zoom out", "−");
+    var zoom = el("span", "site-viewer-counter handbook-map-zoom");
+    var inn = btn("", "zoomIn", L.zoomIn || "Zoom in", "+");
+    var fit = btn("", "fit", L.fit || "Fit to screen", "0");
+    var only = btn("", "branches", L.branchesOnly || "Main branches only", "B");
+    var find = btn("", "search", L.find || "Find", "/");
+    only.setAttribute("aria-pressed", "false"); find.setAttribute("aria-pressed", "false");
+    tools.append(out, zoom, inn, fit, only, find);
+    if (cfg.svg) {
+      var dl = el("a", "site-viewer-btn site-viewer-download", I.svg || "");
+      dl.href = cfg.svg; dl.setAttribute("download", ""); dl.setAttribute("aria-label", L.download || "Download SVG"); dl.title = L.download || "Download SVG";
+      tools.appendChild(dl);
+    }
+    var full = map.requestFullscreen ? btn("site-viewer-full", "full", L.full || "Full screen", "F") : null;
+    if (full) tools.appendChild(full);
+    bar.append(nav, middle, tools);
+    var exit = el("button", "site-viewer-exit");
+    exit.type = "button"; exit.innerHTML = (I.close || "") + "<span></span><kbd>Esc</kbd>";
+    exit.querySelector("span").textContent = L.exit || "Exit full screen";
+    map.append(bar, exit);
+
+    function apply() {
+      var focus = state.branch >= 0 ? branches[state.branch] : null, q = state.query.toLowerCase(), found = 0;
+      nodes.forEach(function (n) {
+        var deep = parent.get(n) && parent.get(n) !== root;
+        var hidden = state.collapsed && deep;
+        var match = !q || label(n).toLowerCase().indexOf(q) >= 0;
+        if (q && match && !hidden) found++;
+        var dim = (focus && n !== root && branchOf(n) !== focus) || (q && !match);
+        n.classList.toggle("is-dim", !!dim);
+        n.classList.toggle("is-hit", !!(q && match));
+        n.style.display = hidden ? "none" : "";
+        n.classList.toggle("is-explored", explored.has(n.getAttribute("data-node")));
+      });
+      edges.forEach(function (pair) {
+        var e = pair[0], child = pair[1];
+        e.style.display = child.style.display;
+        e.classList.toggle("is-dim", child.classList.contains("is-dim") || !!q);
+      });
+      counter.textContent = focus ? (L.branch || "Branch {n} / {total}").replace("{n}", state.branch + 1).replace("{total}", branches.length) : (L.all || "Whole map");
+      prev.disabled = state.branch < 0; next.disabled = state.branch >= branches.length - 1;
+      var seen = branches.filter(function (b) {
+        if (explored.has(b.getAttribute("data-node"))) return true;
+        return nodes.some(function (n) { return branchOf(n) === b && explored.has(n.getAttribute("data-node")); });
+      }).length;
+      fill.style.width = branches.length ? Math.round(100 * seen / branches.length) + "%" : "0";
+      plabel.textContent = (L.explored || "{n} of {total} branches explored").replace("{n}", seen).replace("{total}", branches.length);
+      progress.hidden = !!state.searching; finder.hidden = !state.searching; hits.hidden = !state.searching;
+      hits.textContent = q ? (found ? (L.matches || "{n} matches").replace("{n}", found) : (L.none || "No matches")) : "";
+      zoom.textContent = Math.round(state.scale * 100) + " %";
+      only.setAttribute("aria-pressed", state.collapsed ? "true" : "false");
+      find.setAttribute("aria-pressed", state.searching ? "true" : "false");
+    }
+    var fitted = null;
+    function setScale(s) {
+      s = Math.max(0.5, Math.min(4, s));
+      var cx = (fig.scrollLeft + fig.clientWidth / 2) / Math.max(1, fig.scrollWidth);
+      var cy = (fig.scrollTop + fig.clientHeight / 2) / Math.max(1, fig.scrollHeight);
+      if (state.scale === 1) { var r = svg.getBoundingClientRect(); fitted = [r.width, r.height]; }
+      state.scale = s;
+      if (s === 1) { svg.style.width = ""; svg.style.height = ""; svg.style.maxWidth = ""; svg.style.maxHeight = ""; }
+      else if (fitted) {
+        svg.style.width = fitted[0] * s + "px"; svg.style.height = fitted[1] * s + "px";
+        svg.style.maxWidth = "none"; svg.style.maxHeight = "none";
+      }
+      fig.classList.toggle("is-zoomed", s !== 1);
+      fig.scrollLeft = cx * fig.scrollWidth - fig.clientWidth / 2;
+      fig.scrollTop = cy * fig.scrollHeight - fig.clientHeight / 2;
+      apply();
+    }
+    function reveal(node) {
+      if (state.scale === 1) return;
+      var r = node.getBoundingClientRect(), f = fig.getBoundingClientRect();
+      if (r.left < f.left || r.right > f.right || r.top < f.top || r.bottom > f.bottom) {
+        fig.scrollLeft += r.left + r.width / 2 - (f.left + f.width / 2);
+        fig.scrollTop += r.top + r.height / 2 - (f.top + f.height / 2);
+      }
+    }
+    function go(i) {
+      state.branch = Math.max(-1, Math.min(branches.length - 1, i));
+      apply();
+      var n = state.branch >= 0 ? branches[state.branch] : root;
+      show(n);
+      if (state.branch >= 0) mark(n);
+      reveal(n);
+    }
+    function toggleFind(on) {
+      state.searching = on === undefined ? !state.searching : on;
+      if (!state.searching) { state.query = ""; input.value = ""; }
+      apply();
+      if (state.searching) input.focus();
+    }
+    prev.addEventListener("click", function () { go(state.branch - 1); });
+    next.addEventListener("click", function () { go(state.branch + 1); });
+    out.addEventListener("click", function () { setScale(state.scale / 1.25); });
+    inn.addEventListener("click", function () { setScale(state.scale * 1.25); });
+    fit.addEventListener("click", function () { setScale(1); });
+    only.addEventListener("click", function () { state.collapsed = !state.collapsed; apply(); });
+    find.addEventListener("click", function () { toggleFind(); });
+    input.addEventListener("input", function () { state.query = input.value.trim(); apply(); });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); toggleFind(false); find.focus(); }
+      if (e.key === "Enter") { var h = links.filter(function (n) { return n.classList.contains("is-hit"); })[0]; if (h) select(h); }
+    });
+    function isFull() { return document.fullscreenElement === map; }
+    if (full) {
+      full.addEventListener("click", function () { if (isFull()) document.exitFullscreen(); else map.requestFullscreen(); });
+      exit.addEventListener("click", function () { if (isFull()) document.exitFullscreen(); });
+      document.addEventListener("fullscreenchange", function () {
+        var on = isFull();
+        map.classList.toggle("site-viewer-fullscreen", on);
+        full.innerHTML = on ? (I.exit || "") : (I.full || "");
+        var name = on ? (L.exit || "Exit full screen") : (L.full || "Full screen");
+        full.setAttribute("aria-label", name); full.title = name + " (F)";
+        if (state.scale !== 1) setScale(1);
+      });
+    }
+    // Drag to move a zoomed map; the wheel zooms in full screen.
+    var drag = null;
+    fig.addEventListener("pointerdown", function (e) {
+      if (state.scale === 1 || e.target.closest(".diagram-node")) return;
+      drag = { x: e.clientX, y: e.clientY, l: fig.scrollLeft, t: fig.scrollTop }; fig.setPointerCapture(e.pointerId);
+    });
+    fig.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      fig.scrollLeft = drag.l - (e.clientX - drag.x); fig.scrollTop = drag.t - (e.clientY - drag.y);
+    });
+    fig.addEventListener("pointerup", function () { drag = null; });
+    fig.addEventListener("wheel", function (e) {
+      if (!isFull() && !e.ctrlKey) return;
+      e.preventDefault(); setScale(state.scale * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
+    }, { passive: false });
+    map.addEventListener("keydown", function (e) {
+      if (e.target === input || e.altKey || e.metaKey || e.ctrlKey) return;
+      var k = e.key;
+      if (k === "ArrowRight") go(state.branch + 1);
+      else if (k === "ArrowLeft") go(state.branch - 1);
+      else if (k === "+" || k === "=") setScale(state.scale * 1.25);
+      else if (k === "-") setScale(state.scale / 1.25);
+      else if (k === "0") setScale(1);
+      else if (k === "b" || k === "B") { state.collapsed = !state.collapsed; apply(); }
+      else if (k === "/") toggleFind(true);
+      else if ((k === "f" || k === "F") && full) full.click();
+      else return;
+      e.preventDefault();
+    });
+
+    links.forEach(function (node) {
       node.addEventListener("mouseenter", function () { show(node); });
       node.addEventListener("focus", function () { show(node); });
       node.addEventListener("click", function (event) {
-        if (current !== node) { event.preventDefault(); show(node); return; }
+        if (current !== node) { event.preventDefault(); select(node); return; }
+        mark(node);
         var to = node.getAttribute("data-href");
         if (to) window.location.href = to;
       });
@@ -484,8 +809,8 @@ MAP_SCRIPT = """\
         if (to && event.key === "Enter") window.location.href = to;
       });
     });
-    var first = map.querySelector(".diagram-node");
-    if (first) show(first);
+    apply();
+    show(root);
   });
 })();
 """
@@ -501,11 +826,33 @@ def _panel(words: dict[str, Any], refs: dict[str, list[dict[str, str]]]) -> str:
             f'data-kinds="{escape(json.dumps(kinds, ensure_ascii=False))}">{data}</script>')
 
 
-def _map_html(words: dict[str, Any], svg: str | None, refs: dict[str, list[dict[str, str]]] | None = None) -> str:
+MAP_ICONS = ("prev", "next", "zoomIn", "zoomOut", "fit", "branches", "search", "svg", "full", "exit", "close")
+
+
+def map_practice(manifests: dict[str, dict[str, Any]]) -> dict[str, dict[str, int]]:
+    """How many flashcards and quiz questions cite each section number of the chapter."""
+
+    out: dict[str, dict[str, int]] = {}
+    for mode in ("cards", "quiz"):
+        for item in manifests.get(mode, {}).get("items", []):
+            cite = str(item.get("cite", "")).strip()
+            if cite:
+                out.setdefault(cite, {}).setdefault(mode, 0)
+                out[cite][mode] += 1
+    return out
+
+
+def _map_html(words: dict[str, Any], svg: str | None, refs: dict[str, list[dict[str, str]]] | None = None,
+              config: dict[str, Any] | None = None) -> str:
     if not svg:
         return ""
+    from designforge import viewer
+
+    data = {"labels": words["mapBar"], "icons": {name: viewer.icon(name) for name in MAP_ICONS}, **(config or {})}
+    script = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     return (f'<h2 id="map">{escape(words["map"])}</h2><p class="handbook-study-hint">{escape(words["mapHint"])}</p>'
-            f'<div class="handbook-study-map"><figure>{svg}</figure>{_panel(words, refs or {})}</div>')
+            f'<div class="handbook-study-map" tabindex="-1"><figure>{svg}</figure>{_panel(words, refs or {})}'
+            f'<script type="application/json" class="handbook-study-map-data">{script}</script></div>')
 
 
 POSTER_SCRIPT = """\
@@ -615,7 +962,7 @@ def _related_html(words: dict[str, Any], groups: list[dict[str, Any]]) -> str:
 
 def _page(data: dict[str, Any], chapter: dict[str, Any], manifests: dict[str, dict[str, Any]],
           products: list[dict[str, Any]], links: dict[str, Any] | None = None,
-          mindmap: str | None = None) -> str:
+          mindmap: str | None = None, downloads: dict[str, list[dict[str, str]]] | None = None) -> str:
     from designforge import viewer
 
     language = str(data.get("language", "en"))
@@ -650,11 +997,24 @@ def _page(data: dict[str, Any], chapter: dict[str, Any], manifests: dict[str, di
             manifests[mode] = {**manifests[mode], "related": viewer_groups}
         if mode in manifests and previews:
             manifests[mode] = {**manifests[mode], "book": _book(data), "sections": previews}
+        if mode in manifests and (downloads or {}).get(mode):
+            manifests[mode] = {**manifests[mode], "downloads": downloads[mode]}  # type: ignore[index]
         if mode in manifests:
             parts.append(f'<h2 id="{mode}">{escape(words[mode])}</h2>')
             parts.append(viewer.viewer_markup(manifests[mode], hash_name=hash_name))
     refs = node_references(chapter, links or empty)
-    parts.append(_map_html(words, mindmap, refs))
+    map_config: dict[str, Any] = {
+        "practice": map_practice(manifests),
+        "sections": {str(sec["id"]): str(sec["section"]) for sec in chapter.get("sections", [])
+                     if sec.get("id") and sec.get("section")},
+    }
+    svg_file = next((d["href"] for d in (downloads or {}).get("map", [])), "")
+    if svg_file:
+        map_config["svg"] = svg_file
+    if data.get("learning"):
+        from .learning import chapter_key, store_name
+        map_config["store"] = store_name(data, chapter_key(chapter), "map")
+    parts.append(_map_html(words, mindmap, refs, map_config))
     if mindmap:
         parts.append(f"<script>{MAP_SCRIPT}</script>")
     tour = None
@@ -663,6 +1023,8 @@ def _page(data: dict[str, Any], chapter: dict[str, Any], manifests: dict[str, di
         # what the chapter's reference card already condenses on one page.
         from .learning import chapter_tour, words as learning_words
         tour = chapter_tour(data, chapter, lambda where: _section_href(chapter, where))
+    if tour and (downloads or {}).get("tour"):
+        tour = {**tour, "downloads": downloads["tour"]}  # type: ignore[index]
     if tour:
         parts.append(f'<h2 id="tour">{escape(learning_words(language)["tour"])}</h2>')
         parts.append(viewer.viewer_markup(tour, hash_name="step"))
@@ -671,6 +1033,68 @@ def _page(data: dict[str, Any], chapter: dict[str, Any], manifests: dict[str, di
     parts.append(_related_html(words, groups))
     parts.append("</main></body></html>\n")
     return "\n".join(parts)
+
+
+def quiz_csv(chapter: dict[str, Any], kinds: dict[str, str] | None = None) -> str:
+    """A chapter's quiz as CSV: the question, its options, the right answer and its section."""
+
+    kinds = kinds or {}
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(["chapter", "kind", "question", "options", "answer", "section", "explanation"])
+    for question in chapter.get("questions", []):
+        options = [str(o) for o in question.get("options", [])]
+        answer = question.get("answer")
+        right = options[answer] if isinstance(answer, int) and 0 <= answer < len(options) else str(answer or "")
+        kind = str(question.get("kind", ""))
+        writer.writerow([chapter.get("number", ""), kinds.get(kind, kind), question.get("question", ""),
+                         " | ".join(options), right, (question.get("where") or {}).get("section", ""),
+                         question.get("explanation", "")])
+    return out.getvalue()
+
+
+def tour_markdown(tour: dict[str, Any]) -> str:
+    """A chapter's guided tour as Markdown notes, in the book's words."""
+
+    lines = [f"# {tour.get('title', '')}", ""]
+    for item in tour.get("items", []):
+        lines += [f"## {item.get('title', '')}", ""]
+        for paragraph in item.get("paragraphs", []):
+            text = str(paragraph).strip()
+            lines += [text, ""]
+        for point in item.get("points", []):
+            lines.append(f"- {point}")
+        if item.get("points"):
+            lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def chapter_downloads(data: dict[str, Any], chapter: dict[str, Any], tour: dict[str, Any] | None,
+                      mindmap: str | None) -> dict[str, list[tuple[str, str, str, str]]]:
+    """The files a chapter's study page offers, by part: (file name, format, label, content).
+
+    Each part offers only its own chapter's material; the whole book's flashcards stay on the
+    book's Downloads page.
+    """
+
+    from .learning import anki_text, cards_csv
+
+    words = _labels(str(data.get("language", "en")))
+    files = words["files"]
+    stem = Path(chapter_page(chapter)).stem
+    one = {**data, "chapters": [chapter]}
+    out: dict[str, list[tuple[str, str, str, str]]] = {}
+    if chapter.get("cards"):
+        out["cards"] = [(f"{stem}-flashcards-anki.txt", "txt", files["anki"], anki_text(one)),
+                        (f"{stem}-flashcards.csv", "csv", files["csv"], cards_csv(one))]
+    if chapter.get("questions"):
+        out["quiz"] = [(f"{stem}-quiz.csv", "csv", files["csv"], quiz_csv(chapter, words["kinds"]))]
+    if tour:
+        out["tour"] = [(f"{stem}-tour.md", "md", files["md"], tour_markdown(tour))]
+    if mindmap:
+        svg = mindmap if mindmap.lstrip().startswith("<?xml") else '<?xml version="1.0" encoding="UTF-8"?>\n' + mindmap
+        out["map"] = [(f"{stem}-mind-map.svg", "svg", files["svg"], svg)]
+    return out
 
 
 def _book(data: dict[str, Any]) -> dict[str, str]:
@@ -728,7 +1152,7 @@ STUDY_CSS = """\
 .handbook-study-hint{color:var(--muted);font-size:0.9rem;margin:-0.4rem 0 0.8rem}
 .handbook-study-map{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
 .handbook-study-map figure{margin:0;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;overflow:auto}
-.handbook-study-map svg{display:block;width:100%;height:auto}
+.handbook-study-map figure svg{display:block;width:100%;height:auto}
 .handbook-study-map .diagram-node{cursor:pointer}
 .handbook-study-map .diagram-node.is-current rect,.handbook-study-map .diagram-node:focus rect{stroke-width:3px}
 .handbook-study-note{position:sticky;top:16px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:12px;padding:14px 16px;font-size:0.92rem;line-height:1.45}
@@ -746,7 +1170,42 @@ STUDY_CSS = """\
 .handbook-study-poster-tabs button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .handbook-study-posters .site-poster{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:clamp(14px,2.5vw,28px)}
 .handbook-study-posters .site-poster a{color:inherit}
-@media (max-width:860px){.handbook-study-map{grid-template-columns:1fr}.handbook-study-note{position:static}}
+.handbook-study-map>figure{grid-column:1;grid-row:1}
+.handbook-study-map figure.is-zoomed{cursor:grab}
+.handbook-study-map figure.is-zoomed svg{width:auto}
+.handbook-study-map .diagram-node,.handbook-study-map line,.handbook-study-map polyline,.handbook-study-map path{transition:opacity .2s}
+.handbook-study-map .is-dim{opacity:0.18}
+.handbook-study-map .diagram-node.is-hit rect{stroke-width:3px}
+.handbook-map-tick{display:none;pointer-events:none}
+.handbook-map-tick circle{fill:var(--accent-solid);stroke:var(--surface);stroke-width:1.5}
+.handbook-map-tick path{fill:none;stroke:var(--on-solid,#fff);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.diagram-node.is-explored .handbook-map-tick{display:inline}
+.handbook-map-bar{grid-column:1/-1;grid-row:2;margin-top:4px}
+.handbook-map-bar .site-viewer-counter{white-space:nowrap;min-width:6.8rem;padding-inline:0.35rem}
+.handbook-map-bar .handbook-map-zoom{min-width:3.6rem}
+.handbook-study-map>aside.handbook-study-note{grid-column:2;grid-row:1;align-self:stretch;position:static;height:0;min-height:100%;overflow:auto}
+.handbook-study-map:not(:fullscreen) .handbook-map-zoom{display:none}
+.handbook-map-find{display:flex;align-items:center;gap:0.5rem;flex:1;min-width:0;padding:0.35rem 0.9rem;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted)}
+.handbook-map-find[hidden]{display:none}
+.handbook-map-find svg{width:1em;height:1em;flex:none}
+.handbook-map-find input{flex:1;min-width:0;border:0;background:none;outline:0;font:inherit;color:var(--text)}
+.handbook-map-zoom{min-width:3.4rem}
+.site-viewer-progress[hidden]{display:none}
+.handbook-study-map>.site-viewer-exit{position:absolute;top:1rem;right:1.25rem;z-index:3}
+.handbook-map-subs,.handbook-map-practice{margin:0.2rem 0 0.7rem;padding-top:0.6rem;border-top:1px solid var(--border)}
+.handbook-map-subs:empty,.handbook-map-practice:empty{display:none}
+.handbook-study-note .handbook-map-subs h3,.handbook-study-note .handbook-map-practice h3,.handbook-study-note .handbook-study-refs h3{margin:0 0 0.35rem;font-size:0.72rem;line-height:1.3;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted)}
+.handbook-map-subs ul{list-style:none;margin:0;padding:0}
+.handbook-map-subs button{display:block;width:100%;padding:3px 0;border:0;background:none;color:var(--accent);font:inherit;font-size:0.88rem;text-align:left;cursor:pointer}
+.handbook-map-subs button:hover{text-decoration:underline;text-underline-offset:0.2em}
+.handbook-map-practice p{margin:0;font-size:0.88rem}
+.handbook-study-map:fullscreen{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr) auto;gap:16px;padding:4rem 1.5rem 1.25rem;background:var(--canvas);overflow:hidden}
+.handbook-study-map:fullscreen>figure{height:100%;overflow:auto}
+.handbook-study-map:fullscreen>figure svg{height:100%;width:100%}
+.handbook-study-map:fullscreen>figure.is-zoomed svg{width:auto;height:auto}
+.handbook-study-map:fullscreen>aside.handbook-study-note{grid-row:1;height:auto;min-height:0;align-self:start;max-height:100%;overflow:auto;position:static}
+.handbook-study-map:fullscreen>.handbook-map-bar{grid-column:1/-1}
+@media (max-width:860px){.handbook-study-map{grid-template-columns:1fr}.handbook-study-note{position:static}.handbook-study-map>aside.handbook-study-note{grid-row:auto;order:2;height:auto;min-height:0}.handbook-map-bar{order:1}.handbook-study-map:fullscreen{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto auto}.handbook-study-map:fullscreen>aside.handbook-study-note{max-height:30vh}}
 """
 
 
@@ -792,7 +1251,16 @@ def write_study_site(output: Path, data: dict[str, Any], products: list[dict[str
         source = sources / str(chapter.get("file", "")) if sources else None
         mindmap = (chapter_mindmap(source.read_text(encoding="utf-8"), chapter)
                    if source is not None and source.is_file() else None)
-        page.write_text(_page(data, chapter, manifests, products, links, mindmap), encoding="utf-8")
+        tour = None
+        if data.get("learning"):
+            from .learning import chapter_tour
+            tour = chapter_tour(data, chapter, lambda where, c=chapter: _section_href(c, where))
+        offered: dict[str, list[dict[str, str]]] = {}
+        for mode, files in chapter_downloads(data, chapter, tour, mindmap).items():
+            for name, kind, label, content in files:
+                (output / STUDY_DIR / name).write_text(content, encoding="utf-8")
+                offered.setdefault(mode, []).append({"href": name, "format": kind, "label": label})
+        page.write_text(_page(data, chapter, manifests, products, links, mindmap, offered), encoding="utf-8")
         html_path = output / chapter_page(chapter)
         if html_path.is_file():
             href = os.path.relpath(study_page(chapter), Path(chapter_page(chapter)).parent).replace(os.sep, "/")

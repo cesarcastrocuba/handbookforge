@@ -325,12 +325,29 @@ def _numbers(text: str) -> list[str]:
     return out
 
 
+PART_LINE = re.compile(r"^\s*[-*]\s+\*\*Part\s+(?P<part>[IVXL]+)\s*\(Chapters?\s+(?P<chapters>[^)]*)\)")
+PART_CELL = re.compile(r"^parts?\s+(?P<parts>[IVXL]+(?:(?:\s*,\s*|\s+and\s+)(?:part\s+)?[IVXL]+)*)$", re.IGNORECASE)
+
+
+def book_parts(intro: str) -> dict[str, list[int]]:
+    """The Introduction's outline: ``- **Part II (Chapters 6–10)** ...`` -> ``{"II": [6, ..., 10]}``."""
+
+    out: dict[str, list[int]] = {}
+    for line in intro.splitlines():
+        match = PART_LINE.match(line)
+        if match:
+            out[match.group("part")] = [int(n) for n in _numbers(match.group("chapters")) if n.isdigit()]
+    return out
+
+
 def parse_start(cell: str, *, pages: dict[str, str], appendices: dict[str, str],
-                chapters: set[int], sections: set[str]) -> tuple[list[dict[str, Any]], list[str]]:
+                chapters: set[int], sections: set[str],
+                parts: dict[str, list[int]] | None = None) -> tuple[list[dict[str, Any]], list[str]]:
     """The steps a "Start with" cell names, and the words it holds that name no step.
 
     ``pages`` maps a front-matter page title to its entry, ``appendices`` an appendix letter to its
-    entry. A step is ``{"kind": "chapter", "number": 3}``, ``{"kind": "section", "section": "1.3",
+    entry, ``parts`` a part's numeral to its chapters (``Part II``, ``Part III and Part IV``). A step
+    is ``{"kind": "chapter", "number": 3}``, ``{"kind": "section", "section": "1.3",
     "number": 1}``, ``{"kind": "appendix", "letter": "D", "entry": ...}`` or ``{"kind": "page",
     "title": ..., "entry": ...}``.
     """
@@ -362,6 +379,15 @@ def parse_start(cell: str, *, pages: dict[str, str], appendices: dict[str, str],
                 else:
                     notes.append(part)
             continue
+        named = PART_CELL.match(part)
+        if named and parts:
+            numerals = re.findall(r"\b[IVXL]+\b", named.group("parts"))
+            if all(numeral in parts for numeral in numerals):
+                for numeral in numerals:
+                    for number in parts[numeral]:
+                        if number in chapters:
+                            add({"kind": "chapter", "number": number})
+                continue
         body = re.sub(r"^(?:chapters?|sections?)\s+", "", part, flags=re.IGNORECASE)
         if NUMBER_LIST.fullmatch(body):
             for number in _numbers(body):
@@ -389,11 +415,12 @@ def role_paths(intro: str, study: dict[str, Any], *, pages: dict[str, str],
 
     chapters = {c["number"] for c in study.get("chapters", [])}
     sections = {s["section"] for c in study.get("chapters", []) for s in c.get("sections", [])}
+    parts = book_parts(intro)
     out = []
     slugs: set[str] = set()
     for row in readers_table(intro):
         steps, notes = parse_start(row["start"], pages=pages, appendices=appendices,
-                                   chapters=chapters, sections=sections)
+                                   chapters=chapters, sections=sections, parts=parts)
         if not any(s["kind"] in ("chapter", "section") for s in steps):
             continue
         slug = _slug(row["profile"])
@@ -574,7 +601,8 @@ def chapter_tour(study: dict[str, Any], chapter: dict[str, Any], href: Any) -> d
     for main in mains:
         number = str(main["section"])
         subs = [s for s in sections if s.get("level") == 3 and parent(str(s["section"])) == number]
-        paragraphs = [p for p in (main.get("text") or []) if p.strip()]
+        # A line starting with ":" is a table caption whose table the tour does not show.
+        paragraphs = [p for p in (main.get("text") or []) if p.strip() and not p.lstrip().startswith(":")]
         if not paragraphs and subs and subs[0].get("text"):
             paragraphs = [subs[0]["text"][0]]
         if not paragraphs:
@@ -1293,12 +1321,9 @@ LEARNING_CSS = """\
 .handbook-exam-panel[hidden]{display:none}
 .handbook-exam-side .handbook-exam-h{margin:1.4rem 0 0.6rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border);font-size:0.75rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:inherit;opacity:0.8}
 .handbook-learn-exam .site-viewer-question:not(:has(.site-viewer-option[disabled])) .site-viewer-context{visibility:hidden}
-.handbook-study-framed .handbook-study-map{grid-template-columns:minmax(0,1fr) 220px}.handbook-study-map>figure{grid-column:1!important;grid-row:2}.handbook-study-map>aside.handbook-study-note.handbook-study-note{grid-column:2!important;grid-row:2;margin:0;z-index:auto}
-@media (max-width:860px){.handbook-study-framed .handbook-study-map{grid-template-columns:1fr}.handbook-study-map>figure,.handbook-study-map>aside.handbook-study-note.handbook-study-note{grid-column:1!important;grid-row:auto}}
-.handbook-map-full{grid-column:1/-1;grid-row:1;justify-self:start;display:inline-flex;align-items:center;min-height:2.4rem;padding:0.3rem 0.9rem;border:1px solid var(--accent-solid);border-radius:999px;background:var(--surface);color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
-.handbook-study-map:fullscreen{background:var(--canvas);padding:1.5rem;overflow:auto;align-content:start}
-.handbook-study-map:fullscreen figure{max-height:calc(100vh - 6rem)}
-.handbook-study-map:fullscreen svg{height:calc(100vh - 8rem);width:100%}
+.handbook-study-framed .handbook-study-map{grid-template-columns:minmax(0,1fr) 220px}#quarto-document-content .handbook-study-note h3{margin:0 0 0.35rem;font-size:0.72rem;line-height:1.3;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted)}.handbook-study-map>aside.handbook-study-note.handbook-study-note{grid-column:2!important;grid-row:1;margin:0;z-index:auto}
+.handbook-study-map:fullscreen>aside.handbook-study-note.handbook-study-note{grid-row:1}
+@media (max-width:860px){.handbook-study-framed .handbook-study-map{grid-template-columns:1fr}.handbook-study-map>aside.handbook-study-note.handbook-study-note{grid-column:1!important;grid-row:auto}}
 @media (max-width:700px){.handbook-tabs{border-radius:14px}.handbook-tabs a{padding:0.42rem 0.75rem;font-size:0.9rem}}
 .handbook-learn-actions{display:flex;flex-wrap:wrap;gap:8px;margin:1rem 0 0.5rem}
 .handbook-learn-button{display:inline-flex;align-items:center;gap:6px;min-height:2.5rem;padding:0.3rem 0.9rem;font-size:0.95rem;border:1px solid var(--accent-solid);border-radius:999px;color:var(--accent)!important;font-weight:600;text-decoration:none!important;background:var(--surface)}
@@ -1378,14 +1403,6 @@ panels.forEach(function(p){if(!cur&&(p.id===id||(m&&p.hash===m[1])||(id&&p.el.qu
 panels.forEach(function(p){p.el.hidden=p!==cur;p.tab.setAttribute('aria-selected',p===cur?'true':'false');if(p.side)p.side.classList.toggle('active',p===cur);});window.dispatchEvent(new Event('resize'));}
 window.addEventListener('hashchange',show);show();})();"""
 
-MAP_FULL_SCRIPT = """\
-(function(){document.querySelectorAll('.handbook-study-map').forEach(function(m){if(!m.requestFullscreen)return;
-var b=document.createElement('button');b.type='button';b.className='handbook-map-full';var w=m.closest('[data-full]')||document.body;
-function label(){b.textContent=document.fullscreenElement===m?(w.dataset.exit||'Exit full screen'):(w.dataset.full||'Full screen');}
-b.addEventListener('click',function(){if(document.fullscreenElement===m)document.exitFullscreen();else m.requestFullscreen();});
-document.addEventListener('fullscreenchange',label);label();m.insertBefore(b,m.firstChild);});})();"""
-
-
 def _relative(html: str, prefix: str) -> str:
     """Every relative address of a rendered root page, seen from a page one folder down."""
 
@@ -1439,7 +1456,7 @@ def frame_study_page(template: str, page: str, *, prefix: str = "../", full: str
     header_html = re.sub(r'(<h1 class="title">).*?(</h1>)', lambda m: m.group(1) + heading + m.group(2),
                          header.group(0), count=1, flags=re.S) if header else f'<h1 class="title">{heading}</h1>'
     inner = (header_html + f'<div class="site-viewer-page handbook-study-framed" data-full="{escape(full)}" data-exit="{escape(exit_full)}" data-toc="{escape(contents)}">{body}</div>'
-             f"<script>{STUDY_TABS_SCRIPT}</script><script>{MAP_FULL_SCRIPT}</script>")
+             f"<script>{STUDY_TABS_SCRIPT}</script>")
     frame = frame[:content.start()] + content.group(1) + inner + content.group(3) + frame[content.end():]
     return re.sub(r'<nav class="page-navigation".*?</nav>', "", frame, count=1, flags=re.S)
 

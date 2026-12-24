@@ -286,14 +286,25 @@ learning:
   its own address (`#quiz`), so a link opens it and the back button returns to it. The way back is
   the sidebar: *More to study* opens with *This chapter*, the chapter in the book, then the related
   chapters and the other handbooks' sections, under each handbook's name (the emphasised title
-  the text gives before the link, `*Software Architecture Handbook*`). The mind map has a *Full
-  screen* button.
+  the text gives before the link, `*Software Architecture Handbook*`). The mind map has a control
+  bar like the viewers' (`HF-DEC-020`): previous and next main branch (the others dim), *N of M
+  branches explored* (a branch counts once the reader opens it; kept in the browser under
+  `handbook-learn:<book>/map:<chapter>`), zoom, fit, drag when zoomed, main branches only, search
+  (Enter selects the first match), *Download SVG* and full screen, with keys ←/→, +/−, 0, b, / and
+  f. The side panel adds the selected box's subsections and *Practise*: how many of the chapter's
+  flashcards and questions cite that section, linked to them. Reading marks stay per page, so the
+  map counts branches explored, not sections read.
+- **Downloads per chapter.** Each part of a chapter's study page offers its own files on its bar:
+  flashcards as an Anki import (`<chapter>-flashcards-anki.txt`) and CSV, the quiz as CSV
+  (`chapter, kind, question, options, answer, section, explanation`), the guided tour as Markdown
+  in the book's words, and the mind map as SVG. *Downloads* keeps the whole book's flashcards.
 - **Paths by role.** Each row of the Introduction's table `| Profile | What they use the handbook
   for | Start with |` becomes a path, read from the "Start with" cell as written: chapters
   (`2, 4, 8`, `Chapters 1–6, then 16`), sections (`1.3`), appendices (`Appendix D`,
   `Appendices D and G`) and front-matter pages by their title (`The Solutions Architect Role`).
-  Words that name no step (`then the relevant domain chapter`, `Part II`) stay on the path's page
-  as a note, and a row with no chapter or section gets no path. Each path has a page
+  A part (`Part II`, `Part III and Part IV`) becomes its chapters, read from the Introduction's
+  outline (`- **Part II (Chapters 6–10)** ...`). Words that name no step (`then the relevant domain
+  chapter`) stay on the path's page as a note, and a row with no chapter or section gets no path. Each path has a page
   `study/path-<profile>.html` with its steps (and each chapter's reading time), its flashcards and
   a quiz that draws twenty of its questions at random each time the page opens.
 - **Guided tour.** On each chapter's study page the posters give way to a guided tour (a
