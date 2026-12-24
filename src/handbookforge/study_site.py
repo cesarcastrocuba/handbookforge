@@ -466,7 +466,7 @@ MAP_SCRIPT = r"""
     if (!svg) return;
     var cfgNode = map.querySelector("script.handbook-study-map-data");
     var cfg = cfgNode ? JSON.parse(cfgNode.textContent) : {};
-    var L = cfg.labels || {}, I = cfg.icons || {}, practice = cfg.practice || {};
+    var L = cfg.labels || {}, I = cfg.icons || {}, practice = cfg.practice || {}, numbers = cfg.sections || {};
     var panel = map.querySelector(".handbook-study-note");
     var title = panel.querySelector("strong"), text = panel.querySelector("p"), read = panel.querySelector("a.handbook-study-read");
     var box = panel.querySelector(".handbook-study-refs"), list = box ? box.querySelector("ul") : null;
@@ -569,8 +569,10 @@ MAP_SCRIPT = r"""
     }
     function fillPractice(node) {
       drill.textContent = "";
-      // A box's label starts with its section number; the root (chapter) counts everything.
-      var num = (label(node).match(/^(\d+(?:\.\d+)*)\.?\s/) || [])[1];
+      // The box's section number, from its anchor (or a number its label starts with); the root
+      // (the chapter) counts everything.
+      var href = node.getAttribute("href") || node.getAttribute("data-href");
+      var num = numbers[anchorOf(href)] || (label(node).match(/^(\d+(?:\.\d+)*)\.?\s/) || [])[1];
       var whole = node === root;
       var count = { cards: 0, quiz: 0 };
       Object.keys(practice).forEach(function (a) {
@@ -998,7 +1000,11 @@ def _page(data: dict[str, Any], chapter: dict[str, Any], manifests: dict[str, di
             parts.append(f'<h2 id="{mode}">{escape(words[mode])}</h2>')
             parts.append(viewer.viewer_markup(manifests[mode], hash_name=hash_name))
     refs = node_references(chapter, links or empty)
-    map_config: dict[str, Any] = {"practice": map_practice(manifests)}
+    map_config: dict[str, Any] = {
+        "practice": map_practice(manifests),
+        "sections": {str(sec["id"]): str(sec["section"]) for sec in chapter.get("sections", [])
+                     if sec.get("id") and sec.get("section")},
+    }
     svg_file = next((d["href"] for d in (downloads or {}).get("map", [])), "")
     if svg_file:
         map_config["svg"] = svg_file

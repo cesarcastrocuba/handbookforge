@@ -152,6 +152,7 @@ class StudySiteTest(unittest.TestCase):
             self.assertEqual(config["labels"]["branch"], "Branch {n} / {total}")
             self.assertIn('viewBox="0 0 16 16"', config["icons"]["zoomIn"])
             self.assertEqual(config["practice"], {"1.1": {"cards": 1, "quiz": 1}})
+            self.assertEqual(config["sections"], {"sec-alpha": "1.1"})  # anchors to numbers: labels may omit them
             self.assertEqual(config["svg"], "ch01-basics-mind-map.svg")
             svg = (out / "study/ch01-basics-mind-map.svg").read_text(encoding="utf-8")
             self.assertTrue(svg.startswith("<?xml"))
