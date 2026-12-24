@@ -22,6 +22,9 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
+- Paths by role read a part named in the "Start with" cell (`Part II`, `Part III and Part IV`) as its
+  chapters, from the Introduction's outline (`- **Part II (Chapters 6–10)** ...`); before, a row
+  naming only parts got no path.
 - The guided tour leaves out table captions whose table it does not show.
 - Requires DesignForge 0.20.0 (`viewer.icon`, file-type download icons).
 

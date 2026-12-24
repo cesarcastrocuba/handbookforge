@@ -302,8 +302,9 @@ learning:
   for | Start with |` becomes a path, read from the "Start with" cell as written: chapters
   (`2, 4, 8`, `Chapters 1–6, then 16`), sections (`1.3`), appendices (`Appendix D`,
   `Appendices D and G`) and front-matter pages by their title (`The Solutions Architect Role`).
-  Words that name no step (`then the relevant domain chapter`, `Part II`) stay on the path's page
-  as a note, and a row with no chapter or section gets no path. Each path has a page
+  A part (`Part II`, `Part III and Part IV`) becomes its chapters, read from the Introduction's
+  outline (`- **Part II (Chapters 6–10)** ...`). Words that name no step (`then the relevant domain
+  chapter`) stay on the path's page as a note, and a row with no chapter or section gets no path. Each path has a page
   `study/path-<profile>.html` with its steps (and each chapter's reading time), its flashcards and
   a quiz that draws twenty of its questions at random each time the page opens.
 - **Guided tour.** On each chapter's study page the posters give way to a guided tour (a

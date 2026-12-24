@@ -26,6 +26,7 @@ from handbookforge.learning import (
     book_pages,
     frame_study_page,
     cards_csv,
+    book_parts,
     parse_start,
     path_page,
     read_answers,
@@ -198,6 +199,18 @@ class PathsTest(unittest.TestCase):
         self.assertEqual(notes, ["Appendices D and G"])
         steps, _ = parse_start("1.3, 2.1, 9", pages={}, appendices={}, chapters={1, 2}, sections={"1.3", "2.1"})
         self.assertEqual([s.get("section") for s in steps], ["1.3", "2.1"])
+
+    def test_a_part_named_in_the_outline_becomes_its_chapters(self) -> None:
+        intro = ("- **Part I (Chapters 1–2)** covers the basics.\n"
+                 "- **Part II (Chapter 3)** covers one more.\n- **Part III (Chapters 4–5)** ends.\n")
+        parts = book_parts(intro)
+        self.assertEqual(parts, {"I": [1, 2], "II": [3], "III": [4, 5]})
+        steps, notes = parse_start("Part II and Part III; Part I, then the parts that match the domain", pages={},
+                                   appendices={}, chapters={1, 2, 3, 4, 5}, sections=set(), parts=parts)
+        self.assertEqual([s["number"] for s in steps], [3, 4, 5, 1, 2])
+        self.assertEqual(notes, ["the parts that match the domain"])
+        _, notes = parse_start("Part IX", pages={}, appendices={}, chapters={1}, sections=set(), parts=parts)
+        self.assertEqual(notes, ["Part IX"])  # not in the outline: kept as a note
 
     def test_one_path_per_reader_with_a_chapter_or_section(self) -> None:
         paths = role_paths(INTRO, STUDY, pages=self.PAGES, appendices=self.APPENDICES)

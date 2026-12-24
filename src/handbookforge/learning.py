@@ -325,12 +325,29 @@ def _numbers(text: str) -> list[str]:
     return out
 
 
+PART_LINE = re.compile(r"^\s*[-*]\s+\*\*Part\s+(?P<part>[IVXL]+)\s*\(Chapters?\s+(?P<chapters>[^)]*)\)")
+PART_CELL = re.compile(r"^parts?\s+(?P<parts>[IVXL]+(?:(?:\s*,\s*|\s+and\s+)(?:part\s+)?[IVXL]+)*)$", re.IGNORECASE)
+
+
+def book_parts(intro: str) -> dict[str, list[int]]:
+    """The Introduction's outline: ``- **Part II (Chapters 6–10)** ...`` -> ``{"II": [6, ..., 10]}``."""
+
+    out: dict[str, list[int]] = {}
+    for line in intro.splitlines():
+        match = PART_LINE.match(line)
+        if match:
+            out[match.group("part")] = [int(n) for n in _numbers(match.group("chapters")) if n.isdigit()]
+    return out
+
+
 def parse_start(cell: str, *, pages: dict[str, str], appendices: dict[str, str],
-                chapters: set[int], sections: set[str]) -> tuple[list[dict[str, Any]], list[str]]:
+                chapters: set[int], sections: set[str],
+                parts: dict[str, list[int]] | None = None) -> tuple[list[dict[str, Any]], list[str]]:
     """The steps a "Start with" cell names, and the words it holds that name no step.
 
     ``pages`` maps a front-matter page title to its entry, ``appendices`` an appendix letter to its
-    entry. A step is ``{"kind": "chapter", "number": 3}``, ``{"kind": "section", "section": "1.3",
+    entry, ``parts`` a part's numeral to its chapters (``Part II``, ``Part III and Part IV``). A step
+    is ``{"kind": "chapter", "number": 3}``, ``{"kind": "section", "section": "1.3",
     "number": 1}``, ``{"kind": "appendix", "letter": "D", "entry": ...}`` or ``{"kind": "page",
     "title": ..., "entry": ...}``.
     """
@@ -362,6 +379,15 @@ def parse_start(cell: str, *, pages: dict[str, str], appendices: dict[str, str],
                 else:
                     notes.append(part)
             continue
+        named = PART_CELL.match(part)
+        if named and parts:
+            numerals = re.findall(r"\b[IVXL]+\b", named.group("parts"))
+            if all(numeral in parts for numeral in numerals):
+                for numeral in numerals:
+                    for number in parts[numeral]:
+                        if number in chapters:
+                            add({"kind": "chapter", "number": number})
+                continue
         body = re.sub(r"^(?:chapters?|sections?)\s+", "", part, flags=re.IGNORECASE)
         if NUMBER_LIST.fullmatch(body):
             for number in _numbers(body):
@@ -389,11 +415,12 @@ def role_paths(intro: str, study: dict[str, Any], *, pages: dict[str, str],
 
     chapters = {c["number"] for c in study.get("chapters", [])}
     sections = {s["section"] for c in study.get("chapters", []) for s in c.get("sections", [])}
+    parts = book_parts(intro)
     out = []
     slugs: set[str] = set()
     for row in readers_table(intro):
         steps, notes = parse_start(row["start"], pages=pages, appendices=appendices,
-                                   chapters=chapters, sections=sections)
+                                   chapters=chapters, sections=sections, parts=parts)
         if not any(s["kind"] in ("chapter", "section") for s in steps):
             continue
         slug = _slug(row["profile"])
