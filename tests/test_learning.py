@@ -215,7 +215,7 @@ class PageTest(unittest.TestCase):
         self.assertEqual(list(pages), ["study.qmd", "study-paths.qmd", "study-practice.qmd", "study-exam.qmd",
                                        "study-downloads.qmd"])
         overview = pages["study.qmd"]
-        self.assertTrue(overview.startswith("# Study this book {.unnumbered}"))
+        self.assertTrue(overview.startswith("# Overview {.unnumbered}"))
         for href in ("study-practice.html", "study-paths.html", "study-exam.html", "study-downloads.html"):
             self.assertIn(f'href="{href}"', overview)
         # The overview's progress and "continue" come from the browser: reading marks and due cards.

@@ -700,7 +700,7 @@ def book_pages(study: dict[str, Any], learning: dict[str, Any], *, answers_page:
         overview.append(f'<a href="{href}"><b>{escape(title)}</b><span class="handbook-learn-big"'
                         + (f' data-ov="{live}"' if live else "") + f'>{escape(big)}</span><span>{escape(text)}</span></a>')
     overview.append(f"</div></div><script>{OVERVIEW_SCRIPT}</script>")
-    pages[STUDY_PAGES["overview"]] = _qmd(w["pageTitle"], overview)
+    pages[STUDY_PAGES["overview"]] = _qmd(w["overview"], overview)
     if paths:
         html = [f'<div class="handbook-learn"><p>{escape(w["pathsLead"].format(n=PATH_QUESTIONS))}</p>',
                 '<div class="handbook-learn-paths">']
