@@ -21,6 +21,7 @@ from typing import Any
 
 import yaml
 
+from .crossbook import plain_references
 from .manuscript import Callout, scan
 
 SCHEMA = "handbookforge.study/1"
@@ -53,8 +54,10 @@ class _Section:
 
 
 def _inline(text: str) -> str:
-    """Markdown inline marks removed: links keep their text, emphasis and code lose the marks."""
+    """Markdown inline marks removed: links keep their text, emphasis and code lose the marks;
+    a keyed reference to another book reads as the reader sees it (``Section 5.2``)."""
 
+    text = plain_references(text)
     text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
     text = re.sub(r"\[\^[^\]]+\]", "", text)
     text = re.sub(r"\[@[^\]]+\]", "", text)
@@ -169,7 +172,7 @@ def _marked(text: str) -> str:
     text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
     text = re.sub(r"\[\^[^\]]+\]", "", text)
     text = re.sub(r"\s?\[-?@[^\]]+\]", "", text)
-    text = re.sub(r"\{[^}]*\}", "", text)
+    text = re.sub(r"\{[^}]*\}", "", plain_references(text))
     text = re.sub(r"`([^`]+)`", r"\1", text)
     text = re.sub(r"__(?=\S)(.+?)(?<=\S)__", r"**\1**", text)
     text = re.sub(r"(?<![\w*])_(?=\S)(.+?)(?<=\S)_(?!\w)", r"*\1*", text)

@@ -308,3 +308,11 @@ class CardTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_a_reference_to_another_book_reads_as_the_reader_sees_it():
+    from handbookforge.crossbook import plain_references
+
+    text = "The boundary matters. {SW:5.2} introduces ports; {EA:3} and {SA:B.2} too; {SEC:#sec-x} gone."
+    assert plain_references(text) == ("The boundary matters. Section 5.2 introduces ports; Chapter 3 and "
+                                      "Section B.2 too;  gone.")

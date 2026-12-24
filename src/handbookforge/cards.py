@@ -92,7 +92,10 @@ def _plain(text: str) -> str:
 def _clean(text: str) -> str:
     """Inline marks removed, escaped characters kept (``end\\_of\\_life`` is not emphasis)."""
 
+    from .crossbook import plain_references
+
     kept: list[str] = []
+    text = plain_references(text)
     marked = ESCAPE.sub(lambda m: kept.append(m.group(1)) or f"\uE000{len(kept) - 1}\uE001", text)
     return re.sub("\uE000(\\d+)\uE001", lambda m: kept[int(m.group(1))], _inline(marked))
 
