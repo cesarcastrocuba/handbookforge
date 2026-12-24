@@ -17,7 +17,7 @@ dependencies = [
   "designforge @ git+https://github.com/cesarcastrocuba/designforge@1d37f437765aabe2bd4268a5c9659856b2817dab", # v0.19.0
   # The books' Graphviz renderer (`handbookforge diagrams`, DiagramForge DG-DEC-002), pinned to a
   # DiagramForge release commit.
-  "diagramforge @ git+https://github.com/cesarcastrocuba/diagramforge@8dd59e63e0f6bb1f6fcc2b3dbda54796dd5f9b7c", # PREVIEW: DiagramForge PR 41, repin to its release
+  "diagramforge @ git+https://github.com/cesarcastrocuba/diagramforge@0b9a0fc1dcc38a15936108f7c55527bdcd43e078", # PREVIEW: DiagramForge PR 41, repin to its release
   "jsonschema>=4.10,<5",
   "PyYAML>=6.0,<7",
   # QR codes of the study pages in the printed practice boxes (HF-DEC-018); pure Python, BSD-3-Clause.
