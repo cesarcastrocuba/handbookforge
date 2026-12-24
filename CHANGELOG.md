@@ -6,6 +6,15 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Changed
+
+- Reference cards (`HF-DEC-017`): in every edition the card is a picture (header, main shape and
+  section chips, drawn upright) followed by its panels as text callouts, one under another: "What
+  it is", "Key takeaways" and "When to use this chapter" (the book card: Objectives and "Start
+  with"). The web no longer shows the wide three-column card, the printed card no longer leaves
+  panels out, and Word carries the panels as text instead of inside the picture. A panel is never
+  split across pages; one that does not fit moves whole to the next page.
+
 ## [0.47.0] - 2026-12-24
 
 ### Added

@@ -13,11 +13,13 @@ from handbookforge.cards import (
     CardError,
     _insert_after,
     _insert_objectives,
+    _md,
     _tables,
     book_card,
     candidates,
     chapter_card,
     choose_shapes,
+    panels_markdown,
 )
 
 CHAPTER = """# 2. Event Design
@@ -205,9 +207,11 @@ class CardTests(unittest.TestCase):
         assert [c["text"] for c in card["chips"]] == ["2.1 Facts and Commands", "2.2 Schemas", "2.3 Delivery"]
         steps = chapter_card(STUDY_CHAPTER, CHAPTER, "steps", book="Events Handbook", edition="1.0.0",
                              orientation="portrait")
-        # The unit's "Definition." label is left out; the printed card leaves out what the page shows.
+        # The unit's "Definition." label is left out; every edition keeps the three boxes.
         assert steps["steps"]["items"][0]["text"] == "A fact states what happened; a command asks for something to happen."
-        assert [p["kind"] for p in steps["panels"]] == ["takeaways"] and "chips" not in steps
+        assert [p["kind"] for p in steps["panels"]] == ["info", "takeaways", "when"] and "chips" not in steps
+        boxes = panels_markdown(steps)
+        assert boxes.count("::: {.callout-") == 3 and 'title="When to use this chapter"' in boxes
 
 
     def test_timeline_stats_cycle_and_checklist_come_from_the_chapter(self):
@@ -272,10 +276,15 @@ class CardTests(unittest.TestCase):
         assert card["phases"][0]["steps"][1] == {"label": "Event Design", "number": "2", "icon": card["phases"][0]["steps"][1]["icon"],
                                                   "link": "../chapters/ch02.html"}
         assert [p["title"] for p in card["panels"]] == ["Objectives", "Start with"]
-        assert book_card(INTRO, chapters, book="E", edition="1", orientation="portrait")["panels"] == []
+        printed = book_card(INTRO, chapters, book="E", edition="1", orientation="portrait")
+        assert [p["title"] for p in printed["panels"]] == ["Objectives", "Start with"]
+        assert "1. Design events." in panels_markdown(printed)
         with self.assertRaisesRegex(CardError, "do not exist"):
             book_card(INTRO, {1: ("Messaging Basics", "")}, book="E", edition="1", orientation="landscape")
 
+
+    def test_panel_text_renders_back_to_the_same_words(self):
+        assert _md("PAYMENT_PENDING [x] <y> a*b") == "PAYMENT\\_PENDING \\[x\\] \\<y\\> a\\*b"
 
     def test_cards_go_after_the_when_box_and_the_objectives(self):
         marker = re.compile(r'^:::.*title="When to Use This Chapter"')

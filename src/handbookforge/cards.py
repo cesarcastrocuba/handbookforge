@@ -492,13 +492,12 @@ def chapter_card(chapter: dict[str, Any], source: str, shape: str, *, book: str,
     takeaways = _review_takeaways(lines, number)
     opening = _opening(lines)
     subtitle = _headline(first_sentence(chapter.get("key_takeaway", ""))[0])
-    # On the printed page the card sits right under the opening paragraph and the "When to Use
-    # This Chapter" box, so the portrait card leaves those two out.
-    web = orientation == "landscape"
-    panels = [{"kind": "info", "title": "What it is", "text": opening}] if opening and web else []
+    # Every edition shows the three boxes (What it is, Key takeaways, When to use this chapter);
+    # the build writes them as text under the card's picture (``panels_markdown``).
+    panels = [{"kind": "info", "title": "What it is", "text": opening}] if opening else []
     if takeaways:
         panels.append({"kind": "takeaways", "title": "Key takeaways", "items": takeaways[:10]})
-    if when and web:
+    if when:
         panels.append({"kind": "when", "title": "When to use this chapter", "items": when[:10]})
     card = {
         "type": "reference-card", "orientation": orientation,
@@ -552,11 +551,8 @@ def book_card(intro: str, chapters: dict[int, tuple[str, str]], *, book: str, ed
         items = [_inline(m.group(1)) for m in (re.match(r"^\d+\.\s+(.+)$", line) for line in objectives) if m]
         if items:
             panels.append({"kind": "outcomes", "title": "Objectives", **({"text": lead} if lead else {}), "items": items[:10]})
-    # The printed book card sits right after the Objectives, so the portrait card shows the
-    # phases alone; the web card adds the Objectives and where each reader starts.
-    routes = _start_with(lines) if orientation == "landscape" else []
-    if orientation != "landscape":
-        panels = []
+    # Every edition shows the Objectives and where each reader starts, as text under the picture.
+    routes = _start_with(lines)
     if routes:
         panels.append({"kind": "routes", "title": "Start with", "rows": routes[:16]})
     purpose = _section_body(lines, "Purpose")
@@ -702,7 +698,7 @@ def _font_css() -> str:
 
 
 def _web_block(key: str, card: dict[str, Any], folder: Path, link: str) -> str:
-    """The landscape card for the web: two SVG files (light and dark) shown by the site's scheme.
+    """The card's picture for the web: two SVG files (light and dark) shown by the site's scheme.
 
     The page links the files rather than carrying them inline: a long book's HTML pass keeps every
     page in memory, and twenty inline cards took Quarto past its heap. An ``<object>`` lets the
@@ -804,6 +800,41 @@ def write_png(quarto: str, svg: Path, target: Path, font_dir: Path | None, ppi: 
         raise BuildError(f"reference cards: cannot draw {target.name}: {result.stderr.strip()}")
 
 
+# The boxes under a card's picture, as the book's own callouts: text in every edition (HTML, PDF,
+# Word, EPUB), never split across pages (Typst callouts are unbreakable; Word keeps the row whole).
+PANEL_CALLOUTS = {"info": "note", "takeaways": "tip", "outcomes": "tip", "when": "note",
+                  "steps": "note", "note": "note", "routes": "note"}
+_MARKDOWN_SPECIAL = re.compile(r"([\\`*_{}\[\]<>#|$~^])")
+
+
+def _md(text: str) -> str:
+    """Plain card text as Markdown that renders back to the same words."""
+
+    return _MARKDOWN_SPECIAL.sub(r"\\\1", text)
+
+
+def panels_markdown(card: dict[str, Any]) -> str:
+    """The card's panels as callouts, in the card's order."""
+
+    blocks = []
+    for panel in card.get("panels", []):
+        kind = panel.get("kind", "note")
+        title = panel["title"].replace('"', "'")
+        body = []
+        if panel.get("text"):
+            body.append(_md(panel["text"]))
+        if panel.get("items"):
+            numbered = kind == "outcomes"
+            body.append("\n".join(f"{index + 1}. {_md(item)}" if numbered else f"- {_md(item)}"
+                                  for index, item in enumerate(panel["items"])))
+        if panel.get("rows"):
+            body.append("\n".join(f"- **{_md(row[0])}:** {_md(row[1])}" if len(row) > 1 else f"- {_md(row[0])}"
+                                  for row in panel["rows"]))
+        blocks.append(f'::: {{.callout-{PANEL_CALLOUTS.get(kind, "note")} .handbook-card-panel .handbook-card-{kind} '
+                      f'icon=false title="{title}"}}\n' + "\n\n".join(body) + "\n:::\n")
+    return "\n".join(blocks)
+
+
 def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | None, *, edition: str,
                 quarto: str, config: dict[str, Any], sources: dict[str, str],
                 font_dir: Path | None = None) -> int:
@@ -838,7 +869,9 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
     web.mkdir(parents=True, exist_ok=True)
     inserted = 0
     for key, both in cards.items():
-        portrait = validate_card_data(both["portrait"])
+        # The picture holds the header, the main shape and the chips; its panels follow as text.
+        picture = dict(both["portrait"], panels=[])
+        portrait = validate_card_data(picture)
         svg = render_card_svg(portrait, "light", id_prefix=f"{key}-print", background=False)
         (folder / f"{key}.svg").write_text(svg, encoding="utf-8")
         write_png(quarto, folder / f"{key}.svg", folder / f"{key}.png", font_dir)
@@ -853,11 +886,14 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
         alt = describe(portrait).replace('"', "'")
         block = (
             '::: {.content-visible when-format="html:js"}\n```{=html}\n'
-            + _web_block(key, both["landscape"], web, os.path.relpath(web, path.parent).replace(os.sep, "/"))
+            + _web_block(key, picture, web, os.path.relpath(web, path.parent).replace(os.sep, "/"))
             + "\n```\n:::\n\n"
-            + f'::: {{.content-visible when-format="typst"}}\n{TYPST_BREAK}\n\n![]({relative}/{key}.svg){{fig-alt="{alt}" {size}}}\n\n{TYPST_BREAK}\n:::\n\n'
-            + f'::: {{.content-visible when-format="docx"}}\n{WORD_BREAK}\n\n![]({relative}/{key}.png){{fig-alt="{alt}" {size}}}\n\n{WORD_BREAK}\n:::\n\n'
-            + f'::: {{.content-visible when-format="epub"}}\n![]({relative}/{key}.png){{fig-alt="{alt}" width="100%"}}\n:::\n'
+            + f'::: {{.content-visible when-format="typst"}}\n{TYPST_BREAK}\n\n![]({relative}/{key}.svg){{fig-alt="{alt}" {size}}}\n:::\n\n'
+            + f'::: {{.content-visible when-format="docx"}}\n{WORD_BREAK}\n\n![]({relative}/{key}.png){{fig-alt="{alt}" {size}}}\n:::\n\n'
+            + f'::: {{.content-visible when-format="epub"}}\n![]({relative}/{key}.png){{fig-alt="{alt}" width="100%"}}\n:::\n\n'
+            + panels_markdown(both["portrait"])
+            + f'\n::: {{.content-visible when-format="typst"}}\n{TYPST_BREAK}\n:::\n\n'
+            + f'::: {{.content-visible when-format="docx"}}\n{WORD_BREAK}\n:::\n'
         )
         text = path.read_text(encoding="utf-8")
         if key == "book":
