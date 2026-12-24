@@ -437,7 +437,7 @@ MAP_SCRIPT = """\
       title.textContent = label;
       text.textContent = node.getAttribute("data-note") || "";
       text.hidden = !text.textContent;
-      var href = node.getAttribute("href");
+      var href = node.getAttribute("href") || node.getAttribute("data-href");
       read.hidden = !href;
       if (href) read.setAttribute("href", href);
       fill(anchorOf(href));
@@ -449,7 +449,13 @@ MAP_SCRIPT = """\
       node.addEventListener("mouseenter", function () { show(node); });
       node.addEventListener("focus", function () { show(node); });
       node.addEventListener("click", function (event) {
-        if (current !== node) { event.preventDefault(); show(node); }
+        if (current !== node) { event.preventDefault(); show(node); return; }
+        var to = node.getAttribute("data-href");
+        if (to) window.location.href = to;
+      });
+      node.addEventListener("keydown", function (event) {
+        var to = node.getAttribute("data-href");
+        if (to && event.key === "Enter") window.location.href = to;
       });
     });
     var first = map.querySelector(".diagram-node");

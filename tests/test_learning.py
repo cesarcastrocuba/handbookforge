@@ -429,8 +429,13 @@ class FrameTest(unittest.TestCase):
                 '<script src="assets/viewer.js" defer></script></head><body><main class="site-viewer-page">'
                 '<p class="handbook-study-back"><a href="../manuscript/chapters/ch01.html">&larr; Back to the chapter</a></p>'
                 '<h1>Study this chapter: 1. Basics</h1><h2 id="cards">Flashcards</h2><div>c</div>'
-                '<h2 id="quiz">Quiz</h2><div>q</div></main></body></html>')
+                '<h2 id="quiz">Quiz</h2><div>q</div><div class="handbook-study-map"><figure><svg>'
+                '<a href="../manuscript/chapters/ch01.html#s1" class="diagram-node" data-note="a > b"><rect/><text>A</text></a>'
+                '</svg></figure></div></main></body></html>')
         html = frame_study_page(template, page)
+        # Quarto's link script calls href.replace on every <a>, which fails on SVG links.
+        self.assertIn('<g data-href="../manuscript/chapters/ch01.html#s1" class="diagram-node" role="link" tabindex="0" '
+                      'data-note="a > b"><rect/><text>A</text></g>', html)
         self.assertIn("<title>Study: 1 Basics</title>", html)
         self.assertIn('href="../site_libs/q.css"', html)
         self.assertIn('href="../study.html"', html)

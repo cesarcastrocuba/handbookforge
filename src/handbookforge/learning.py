@@ -1253,7 +1253,9 @@ LEARNING_CSS = """\
 .handbook-tab-panel[hidden]{display:none!important}
 .handbook-tab-panel>h2:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .handbook-study-framed{padding:0;max-width:none}
-.handbook-map-full{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;min-height:2.4rem;padding:0.3rem 0.9rem;border:1px solid var(--accent-solid);border-radius:999px;background:var(--surface);color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
+.handbook-study-framed .handbook-study-map{grid-template-columns:minmax(0,1fr) 220px}.handbook-study-map>figure{grid-column:1!important;grid-row:2}.handbook-study-map>aside.handbook-study-note.handbook-study-note{grid-column:2!important;grid-row:2;margin:0;z-index:auto}
+@media (max-width:860px){.handbook-study-framed .handbook-study-map{grid-template-columns:1fr}.handbook-study-map>figure,.handbook-study-map>aside.handbook-study-note.handbook-study-note{grid-column:1!important;grid-row:auto}}
+.handbook-map-full{grid-column:1/-1;grid-row:1;justify-self:start;display:inline-flex;align-items:center;min-height:2.4rem;padding:0.3rem 0.9rem;border:1px solid var(--accent-solid);border-radius:999px;background:var(--surface);color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
 .handbook-study-map:fullscreen{background:var(--canvas);padding:1.5rem;overflow:auto;align-content:start}
 .handbook-study-map:fullscreen figure{max-height:calc(100vh - 6rem)}
 .handbook-study-map:fullscreen svg{height:calc(100vh - 8rem);width:100%}
@@ -1368,6 +1370,10 @@ def frame_study_page(template: str, page: str, *, prefix: str = "../", full: str
     body = re.sub(r"<h1>.*?</h1>", "", body, count=1, flags=re.S)
     # The way back to the study pages is the sidebar; a link back to the chapter stays.
     body = re.sub(r'<p class="handbook-study-back"><a href="[^"]*study\.html">.*?</p>', "", body, count=1, flags=re.S)
+    # Quarto's page script rewrites every <a>'s href as a string, which an SVG link is not; inside
+    # the frame the mind map's nodes are groups that carry their address instead.
+    body = re.sub(r'<a href="([^"]*)" class="diagram-node"((?:\s+[\w:-]+="[^"]*")*)\s*>((?:(?!</a>).)*)</a>',
+                  r'<g data-href="\1" class="diagram-node" role="link" tabindex="0"\2>\3</g>', body, flags=re.S)
     frame = _relative(template, prefix)
     frame = re.sub(r"<title>.*?</title>", re.search(r"<title>.*?</title>", head.group(1), re.S).group(0)
                    if re.search(r"<title>.*?</title>", head.group(1), re.S) else "<title></title>", frame, count=1, flags=re.S)
