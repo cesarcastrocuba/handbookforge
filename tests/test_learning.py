@@ -454,6 +454,8 @@ class FrameTest(unittest.TestCase):
         self.assertIn('<div class="handbook-study-related"><section class="handbook-study-group handbook-study-this">'
                       '<h3>This chapter</h3><ul><li><a href="../manuscript/chapters/ch01.html">1. Basics</a></li></ul></section>', html)
         self.assertIn('data-toc="Contents"', html)
+        # Quarto's scroll tracking takes a toc-active nav as its own and fails on links it did not write.
+        self.assertNotIn("toc-active", html)
         self.assertNotIn("page-navigation", html)
         self.assertNotIn("<p>table</p>", html)
         self.assertIn("handbook-tabs", html)

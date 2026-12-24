@@ -957,7 +957,7 @@ def _certificate(study: dict[str, Any], path: dict[str, Any], key: str, w: dict[
 
 EXAM_PANEL_SCRIPT = """\
 (function(){var box=document.currentScript&&document.currentScript.previousElementSibling,side=document.getElementById('quarto-margin-sidebar');if(!box||!side)return;
-var d=box.dataset,quiz=document.querySelector('.handbook-learn-exam'),nav=document.createElement('nav');nav.id='TOC';nav.className='toc-active handbook-exam-side';
+var d=box.dataset,quiz=document.querySelector('.handbook-learn-exam'),nav=document.createElement('nav');nav.id='TOC';nav.className='handbook-exam-side';
 while(box.firstChild)nav.appendChild(box.firstChild);side.appendChild(nav);side.classList.remove('zindex-bottom');
 var q=nav.querySelector('[data-x="q"]'),bar=nav.querySelector('[data-x="bar"]'),score=nav.querySelector('[data-x="score"]'),best=nav.querySelector('[data-x="best"]');
 function update(){var c=quiz&&quiz.querySelector('.site-viewer-counter'),m=c&&/(\\d+)\\s*\\/\\s*(\\d+)/.exec(c.textContent);
@@ -1291,7 +1291,7 @@ LEARNING_CSS = """\
 .handbook-exam-meter{height:6px;border-radius:3px;background:var(--border);overflow:hidden;margin:0.3rem 0 0.8rem}
 .handbook-exam-meter i{display:block;width:0;height:100%;background:var(--accent-solid)}
 .handbook-exam-panel[hidden]{display:none}
-.handbook-exam-side .handbook-exam-h{margin-top:1.2rem}
+.handbook-exam-side .handbook-exam-h{margin:1.4rem 0 0.6rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border,#dee2e6);font-size:0.75rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:inherit;opacity:0.8}
 .handbook-learn-exam .site-viewer-question:not(:has(.site-viewer-option[disabled])) .site-viewer-context{visibility:hidden}
 .handbook-study-framed .handbook-study-map{grid-template-columns:minmax(0,1fr) 220px}.handbook-study-map>figure{grid-column:1!important;grid-row:2}.handbook-study-map>aside.handbook-study-note.handbook-study-note{grid-column:2!important;grid-row:2;margin:0;z-index:auto}
 @media (max-width:860px){.handbook-study-framed .handbook-study-map{grid-template-columns:1fr}.handbook-study-map>figure,.handbook-study-map>aside.handbook-study-note.handbook-study-note{grid-column:1!important;grid-row:auto}}
@@ -1369,7 +1369,7 @@ var bar=document.createElement('nav');bar.className='handbook-tabs';bar.setAttri
 panels.forEach(function(p){var a=document.createElement('a');a.href='#'+p.id;a.setAttribute('role','tab');a.textContent=p.label;
 if(p.count){var c=document.createElement('span');c.className='handbook-tab-count';c.textContent=p.count;a.appendChild(c);}p.tab=a;bar.appendChild(a);});
 panels[0].el.parentNode.insertBefore(bar,panels[0].el);
-var side=document.getElementById('quarto-margin-sidebar');if(side&&!side.querySelector('nav')){var toc=document.createElement('nav');toc.id='TOC';toc.className='toc-active handbook-tabs-toc';toc.setAttribute('role','doc-toc');
+var side=document.getElementById('quarto-margin-sidebar');if(side&&!side.querySelector('nav')){var toc=document.createElement('nav');toc.id='TOC';toc.className='handbook-tabs-toc';toc.setAttribute('role','doc-toc');
 var th=document.createElement('h2');th.id='toc-title';th.textContent=main.dataset.toc||'Contents';toc.appendChild(th);var ul=document.createElement('ul');
 panels.forEach(function(p){var li=document.createElement('li'),a=document.createElement('a');a.className='nav-link';a.href='#'+p.id;a.innerHTML=p.tab.innerHTML;p.side=a;li.appendChild(a);ul.appendChild(li);});
 toc.appendChild(ul);side.appendChild(toc);side.classList.remove('zindex-bottom');document.body.classList.add('handbook-tabs-side');}
