@@ -20,6 +20,7 @@ packt = "packt"
 # Spanish labels of the study pages and infographics (Spanish editions).
 informe = "informe"
 decisiones = "decisiones"
+Responde = "Responde"
 frase = "frase"
 
 [files]

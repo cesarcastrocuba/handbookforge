@@ -6,6 +6,31 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-24
+
+### Added
+
+- "Study this book" as a sidebar section (`HF-DEC-019`), for a book with a `learning` block:
+  Overview (where to continue and the reader's progress), Paths by role, Practice by chapter, Final
+  exam and Downloads. These pages stay out of the reading progress (DesignForge
+  `apply_book_site(..., practice=...)`). The chapter and path study pages are put inside the book's
+  frame, with their parts as tabs, each with its own address; the mind map gets a full-screen
+  button.
+- Final exam and path certificates (`HF-DEC-019`): the Final exam page draws forty of the book's
+  questions at random; the exam and each path quiz keep their last and best result in the browser,
+  with a 70 % pass mark; each path page ends with a certificate the reader prints or saves as a PDF
+  once every step is read and the path quiz is passed.
+
+### Changed
+
+- DesignForge `0.19.0` (`DF-DEC-016`): spaced repetition of the flashcards, a review of the missed
+  questions, and a section anchor in the address now opens that part of a study page.
+
+### Fixed
+
+- Mind map nodes inside the book frame are focusable groups instead of SVG links, which Quarto's
+  link script could not handle.
+
 ## [0.46.0] - 2026-12-23
 
 ### Added

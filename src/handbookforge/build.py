@@ -423,10 +423,14 @@ def build_book(
                                            date_str, preview)
         if glossary_enabled:
             html_config["book"]["chapters"].append(index_entry)
+        practice_sections: tuple[str, ...] = ()
         if study is not None:
             from .learning import add_study_nav, write_book_page, words as learning_words
-            if write_book_page(workspace, study):
-                add_study_nav(html_config, learning_words(str(study.get("language", "en")))["nav"])
+            study_pages = write_book_page(workspace, study)
+            if study_pages:
+                study_words = learning_words(str(study.get("language", "en")))
+                add_study_nav(html_config, study_words["nav"], part=study_words["pageTitle"], pages=study_pages)
+                practice_sections = (study_words["pageTitle"],)
         (workspace / "_quarto.yml").write_text(yaml.safe_dump(html_config), encoding="utf-8")
         _run([quarto, "render", ".", "--to", "html", "--no-clean", "--no-execute"],
              cwd=workspace, env=environment)
@@ -434,7 +438,7 @@ def build_book(
         publish_web_cards(workspace, workspace / "_output", resources["fonts/inter/Inter-Regular.ttf"].parent)
         mark_table_scrollers(workspace / "_output")
         add_chapter_headers(workspace / "_output", groups)
-        apply_book_site(workspace / "_output")
+        apply_book_site(workspace / "_output", practice=practice_sections)
         apply_book_home(workspace / "_output", groups)
         if study is not None:
             from .study_site import read_products, write_study_site
