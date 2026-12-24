@@ -212,7 +212,7 @@ class PageTest(unittest.TestCase):
         learning = {"paths": role_paths(INTRO, study, pages={}, appendices={})}
         pages = book_pages(study, learning, answers_page="manuscript/appendices/appendix-l-answers.html",
                            review={1: 2, 2: 2})
-        self.assertEqual(list(pages), ["study.qmd", "study-paths.qmd", "study-practice.qmd", "study-exam.qmd",
+        self.assertEqual(list(pages), ["study.qmd", "study-practice.qmd", "study-paths.qmd", "study-exam.qmd",
                                        "study-downloads.qmd"])
         overview = pages["study.qmd"]
         self.assertTrue(overview.startswith("# Overview {.unnumbered}"))
@@ -249,6 +249,11 @@ class PageTest(unittest.TestCase):
         self.assertTrue(exam.startswith("# Final exam {.unnumbered}"))
         self.assertIn('data-key="sample/exam/result"', exam)
         self.assertIn('href="study/assets/viewer.css"', exam)
+        # The exam hides each question's section until it is answered, and keeps a side panel.
+        self.assertIn('<div class="handbook-learn-exam">', exam)
+        self.assertIn('class="handbook-exam-panel" hidden', exam)
+        self.assertIn(f"Pass mark: 70 % ({-(-min(40, total) * 70 // 100)} of {min(40, total)})", exam)
+        self.assertIn("quarto-margin-sidebar", exam)
 
     def test_nav_item_goes_after_downloads(self) -> None:
         config = {"book": {"chapters": ["index.qmd"], "navbar": {"right": [
@@ -431,7 +436,8 @@ class FrameTest(unittest.TestCase):
                 '<h1>Study this chapter: 1. Basics</h1><h2 id="cards">Flashcards</h2><div>c</div>'
                 '<h2 id="quiz">Quiz</h2><div>q</div><div class="handbook-study-map"><figure><svg>'
                 '<a href="../manuscript/chapters/ch01.html#s1" class="diagram-node" data-note="a > b"><rect/><text>A</text></a>'
-                '</svg></figure></div></main></body></html>')
+                '</svg></figure></div><h2 id="more">More to study</h2><div class="handbook-study-related"><section>r</section></div>'
+                '</main></body></html>')
         html = frame_study_page(template, page)
         # Quarto's link script calls href.replace on every <a>, which fails on SVG links.
         self.assertIn('<g data-href="../manuscript/chapters/ch01.html#s1" class="diagram-node" role="link" tabindex="0" '
@@ -443,7 +449,13 @@ class FrameTest(unittest.TestCase):
         self.assertIn('href="https://example.org/x"', html)
         self.assertIn('<h1 class="title">Study this chapter: 1. Basics</h1>', html)
         self.assertIn('<link rel="stylesheet" href="assets/viewer.css">', html)
-        self.assertIn('href="../manuscript/chapters/ch01.html"', html)
+        # The link back to the chapter leaves the top of the page for the head of "More to study".
+        self.assertNotIn("handbook-study-back", html)
+        self.assertIn('<div class="handbook-study-related"><section class="handbook-study-group handbook-study-this">'
+                      '<h3>This chapter</h3><ul><li><a href="../manuscript/chapters/ch01.html">1. Basics</a></li></ul></section>', html)
+        self.assertIn('data-toc="Contents"', html)
+        # Quarto's scroll tracking takes a toc-active nav as its own and fails on links it did not write.
+        self.assertNotIn("toc-active", html)
         self.assertNotIn("page-navigation", html)
         self.assertNotIn("<p>table</p>", html)
         self.assertIn("handbook-tabs", html)
