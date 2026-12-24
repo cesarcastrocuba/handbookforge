@@ -12,12 +12,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from handbookforge.study_site import (  # noqa: E402
     StudySiteError,
+    chapter_downloads,
     chapter_manifests,
+    map_practice,
     node_references,
     read_products,
     related,
     study_index,
     study_index_problems,
+    quiz_csv,
+    tour_markdown,
     write_study_site,
 )
 
@@ -142,6 +146,53 @@ class StudySiteTest(unittest.TestCase):
             self.assertIn('href="../manuscript/chapters/ch01-basics.html#sec-alpha"', page)
             self.assertIn('data-note="Alpha comes first."', page)
             self.assertIn('data-note="Start small; then grow."', page)
+            # The map's own control bar: labels, icons and settings travel as JSON beside the map.
+            raw = page.split('class="handbook-study-map-data">', 1)[1].split("</script>", 1)[0]
+            config = json.loads(raw)
+            self.assertEqual(config["labels"]["branch"], "Branch {n} / {total}")
+            self.assertIn('viewBox="0 0 16 16"', config["icons"]["zoomIn"])
+            self.assertEqual(config["practice"], {"1.1": {"cards": 1, "quiz": 1}})
+            self.assertEqual(config["svg"], "ch01-basics-mind-map.svg")
+            svg = (out / "study/ch01-basics-mind-map.svg").read_text(encoding="utf-8")
+            self.assertTrue(svg.startswith("<?xml"))
+            self.assertNotIn("handbook-map-full", page)
+
+    def test_each_part_offers_its_own_chapter_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / "manuscript/chapters").mkdir(parents=True)
+            write_study_site(out, DATA, [])
+            page = (out / "study/ch01-basics.html").read_text(encoding="utf-8")
+            self.assertIn('"href": "ch01-basics-flashcards-anki.txt"', page)
+            self.assertIn('"href": "ch01-basics-flashcards.csv"', page)
+            self.assertIn('"href": "ch01-basics-quiz.csv"', page)
+            anki = (out / "study/ch01-basics-flashcards-anki.txt").read_text(encoding="utf-8")
+            self.assertIn("Alpha", anki)
+            self.assertNotIn("Empty", anki)  # only this chapter; the whole book stays on Downloads
+            quiz = (out / "study/ch01-basics-quiz.csv").read_text(encoding="utf-8")
+            self.assertIn("Which practice?", quiz)
+
+    def test_quiz_csv_names_the_right_answer_and_the_section(self) -> None:
+        text = quiz_csv(DATA["chapters"][0], {"pitfalls": "Pitfall"})
+        lines = text.splitlines()
+        self.assertEqual(lines[0], "chapter,kind,question,options,answer,section,explanation")
+        self.assertEqual(lines[1], "1,Pitfall,Which practice?,Run tests | Skip tests,Run tests,1.1,Run them.")
+
+    def test_tour_markdown_keeps_the_book_words(self) -> None:
+        tour = {"title": "Guided tour: 1. Basics",
+                "items": [{"title": "1.1 Alpha", "paragraphs": ["Alpha comes first."], "points": ["**1.1.1 A.** One."]}]}
+        self.assertEqual(tour_markdown(tour),
+                         "# Guided tour: 1. Basics\n\n## 1.1 Alpha\n\nAlpha comes first.\n\n- **1.1.1 A.** One.\n")
+
+    def test_downloads_and_practice_by_section(self) -> None:
+        files = chapter_downloads(DATA, DATA["chapters"][0], None, None)
+        self.assertEqual([(name, fmt) for name, fmt, _label, _text in files["cards"]],
+                         [("ch01-basics-flashcards-anki.txt", "txt"), ("ch01-basics-flashcards.csv", "csv")])
+        self.assertNotIn("tour", files)
+        self.assertNotIn("map", files)
+        self.assertEqual(map_practice({"cards": {"items": [{"cite": "1.2"}, {"cite": "1.2"}, {}]},
+                                       "quiz": {"items": [{"cite": "1.2.1"}]}}),
+                         {"1.2": {"cards": 2}, "1.2.1": {"quiz": 1}})
 
 
 class NodeReferenceTest(unittest.TestCase):
