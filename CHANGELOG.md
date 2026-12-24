@@ -22,6 +22,11 @@ semantic versioning once the toolkit is published.
   group `id="<key>-<part>"` with `data-part`: `header`, `main`, `panel-<kind>`, `sections`,
   `footer`). Readers never see it.
 
+### Fixed
+
+- A book's Quarto and Typst commands may run for 30 minutes instead of 15 (`HANDBOOKFORGE_COMMAND_TIMEOUT`
+  overrides it): the Solutions Architecture HTML pass reached the old limit on CI runners.
+
 ## [0.47.0] - 2026-12-24
 
 ### Added
