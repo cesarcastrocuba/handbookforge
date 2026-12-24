@@ -863,6 +863,7 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
     except CardError as exc:
         raise BuildError(f"reference cards: {exc}") from exc
     from diagramforge.card import describe, render_card_svg, validate_card_data
+    from diagramforge.card_word import render_card_openxml
 
     folder = workspace / CARDS_DIRECTORY
     web = workspace / WEB_DIRECTORY
@@ -889,7 +890,7 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
             + _web_block(key, picture, web, os.path.relpath(web, path.parent).replace(os.sep, "/"))
             + "\n```\n:::\n\n"
             + f'::: {{.content-visible when-format="typst"}}\n{TYPST_BREAK}\n\n![]({relative}/{key}.svg){{fig-alt="{alt}" {size}}}\n:::\n\n'
-            + f'::: {{.content-visible when-format="docx"}}\n{WORD_BREAK}\n\n![]({relative}/{key}.png){{fig-alt="{alt}" {size}}}\n:::\n\n'
+            + f'::: {{.content-visible when-format="docx"}}\n{WORD_BREAK}\n\n```{{=openxml}}\n{render_card_openxml(portrait)}\n```\n:::\n\n'
             + f'::: {{.content-visible when-format="epub"}}\n![]({relative}/{key}.png){{fig-alt="{alt}" width="100%"}}\n:::\n\n'
             + panels_markdown(both["portrait"])
             + f'\n::: {{.content-visible when-format="typst"}}\n{TYPST_BREAK}\n:::\n\n'

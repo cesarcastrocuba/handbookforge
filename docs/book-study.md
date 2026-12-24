@@ -203,7 +203,7 @@ the PDF and in Word, where they can be searched and copied. The PDF and the Word
 on a new page and the text after it on the next; a panel is never split across pages (a Typst
 callout cannot break and Word keeps a callout box's row whole), so a panel that does not fit moves
 whole to the next page.
-Word and EPUB carry the picture as a PNG, drawn by Quarto's own Typst. The Markdown editions
+Word carries no picture: DiagramForge writes the card as native Word content (`diagramforge.card_word`, `DG-DEC-010`), the header a shaded table and the main shape tables and paragraphs, so every word can be selected, searched and edited. EPUB carries the picture as a PNG, drawn by Quarto's own Typst. The Markdown editions
 keep the text as written and carry no cards.
 
 ## Study pages and the study index

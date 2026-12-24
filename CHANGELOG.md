@@ -14,6 +14,9 @@ semantic versioning once the toolkit is published.
   with"). The web no longer shows the wide three-column card, the printed card no longer leaves
   panels out, and Word carries the panels as text instead of inside the picture. A panel is never
   split across pages; one that does not fit moves whole to the next page.
+- Reference cards in Word are native Word content, not a picture: DiagramForge's
+  `render_card_openxml` (`DG-DEC-010`) writes the header, the main shape and the chips as shaded
+  tables and paragraphs in a raw `openxml` block, so every word can be searched and edited.
 
 ## [0.47.0] - 2026-12-24
 
