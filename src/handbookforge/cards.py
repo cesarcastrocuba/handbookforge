@@ -781,6 +781,16 @@ PAGE_SHARE = 0.95  # the most of the printed text block's height a card may take
 # In the PDF and the Word file a card has a page of its own: the text before it ends its page, and
 # the text after it starts a new one.
 TYPST_BREAK = "```{=typst}\n#pagebreak(weak: true)\n```"
+WORD_SUFFIX = ".word.xml"
+WORD_MARK = "HANDBOOKFORGE-CARD:"
+
+
+def word_mark(key: str) -> str:
+    """The paragraph that stands in Quarto's Word output for a card's drawing, until docx_post."""
+
+    return f"<w:p><w:r><w:t>{WORD_MARK}{key}</w:t></w:r></w:p>"
+
+
 WORD_BREAK = '```{=openxml}\n<w:p><w:r><w:br w:type="page"/></w:r></w:p>\n```'
 
 
@@ -934,12 +944,15 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
         relative = os.path.relpath(folder, path.parent).replace(os.sep, "/")
         alt = describe(portrait).replace('"', "'")
         write_video_card(key, both["landscape"], web)
+        # The Word drawing is large; it joins the document after Quarto (docx_post), so the
+        # manuscript Quarto holds in memory for every format carries only a marker.
+        (folder / f"{key}{WORD_SUFFIX}").write_text(render_card_drawing(portrait, *word_box), encoding="utf-8")
         block = (
             '::: {.content-visible when-format="html:js"}\n```{=html}\n'
             + _web_block(key, picture, web, os.path.relpath(web, path.parent).replace(os.sep, "/"))
             + "\n```\n:::\n\n"
             + f'::: {{.content-visible when-format="typst"}}\n{TYPST_BREAK}\n\n```{{=typst}}\n{_typst_picture(key, alt, size)}\n```\n:::\n\n'
-            + f'::: {{.content-visible when-format="docx"}}\n{WORD_BREAK}\n\n```{{=openxml}}\n{render_card_drawing(portrait, *word_box)}\n```\n:::\n\n'
+            + f'::: {{.content-visible when-format="docx"}}\n{WORD_BREAK}\n\n```{{=openxml}}\n{word_mark(key)}\n```\n:::\n\n'
             + f'::: {{.content-visible when-format="epub"}}\n![]({relative}/{key}.png){{fig-alt="{alt}" width="100%"}}\n:::\n\n'
             + panels_markdown(both["portrait"])
         )

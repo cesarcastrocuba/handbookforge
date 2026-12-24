@@ -316,3 +316,16 @@ def test_a_reference_to_another_book_reads_as_the_reader_sees_it():
     text = "The boundary matters. {SW:5.2} introduces ports; {EA:3} and {SA:B.2} too; {SEC:#sec-x} gone."
     assert plain_references(text) == ("The boundary matters. Section 5.2 introduces ports; Chapter 3 and "
                                       "Section B.2 too;  gone.")
+
+
+def test_word_card_marker_is_replaced_by_its_drawing(tmp_path):
+    from handbookforge.cards import word_mark
+    from handbookforge.docx_post import insert_card_drawings
+
+    (tmp_path / "ch1.word.xml").write_text("<w:p><w:r><w:drawing>card</w:drawing></w:r></w:p>", encoding="utf-8")
+    document = f"<w:body><w:p/>{word_mark('ch1')}<w:p/></w:body>".encode()
+    assert insert_card_drawings(document, tmp_path) == b"<w:body><w:p/><w:p><w:r><w:drawing>card</w:drawing></w:r></w:p><w:p/></w:body>"
+    import pytest
+
+    with pytest.raises(ValueError):
+        insert_card_drawings(word_mark("ch2").encode(), tmp_path)

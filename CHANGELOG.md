@@ -22,6 +22,8 @@ semantic versioning once the toolkit is published.
 - Reference cards in Word are native Word content, not a picture: DiagramForge's
   `render_card_drawing` (`DG-DEC-010`) draws the card as the PDF prints it, as one Word drawing
   group of shapes and one text box per paragraph, so every word can be searched and edited.
+  The drawing joins the Word file after Quarto (a marker paragraph stands in for it), so Quarto
+  never holds it in memory.
 - A card too tall to print at the full text width (the book's card) is laid out on a wider page
   until it fits, so it prints at the full width like every chapter card.
 - Reference cards: the site also carries an animable copy of each card for videos,

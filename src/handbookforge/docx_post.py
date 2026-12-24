@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 import xml.etree.ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -454,11 +455,30 @@ def _zero_inline_distances(root: ET.Element) -> None:
             node.attrib.setdefault(side, "0")
 
 
-def prepare_docx(path: Path, compresslevel: int | None = 9) -> None:
-    """Prepare native fields and valid, deterministic Word layout properties."""
+CARD_MARK = re.compile(r"<w:p>(?:(?!</w:p>).)*?HANDBOOKFORGE-CARD:([A-Za-z0-9_-]+)(?:(?!</w:p>).)*?</w:p>", re.DOTALL)
+
+
+def insert_card_drawings(document: bytes, cards: Path) -> bytes:
+    """Each reference-card marker paragraph replaced by the card's Word drawing from ``cards``."""
+
+    def drawing(match: re.Match[str]) -> str:
+        source = cards / f"{match.group(1)}.word.xml"
+        if not source.is_file():
+            raise ValueError(f"reference card {match.group(1)}: no Word drawing at {source}")
+        return source.read_text(encoding="utf-8")
+
+    text = document.decode("utf-8")
+    return CARD_MARK.sub(drawing, text).encode("utf-8") if "HANDBOOKFORGE-CARD:" in text else document
+
+
+def prepare_docx(path: Path, compresslevel: int | None = 9, cards: Path | None = None) -> None:
+    """Prepare native fields and valid, deterministic Word layout properties; with ``cards``, put
+    each reference card's Word drawing in place of its marker."""
     word = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
     with ZipFile(path) as archive:
         members = {name: archive.read(name) for name in archive.namelist()}
+    if cards is not None:
+        members["word/document.xml"] = insert_card_drawings(members["word/document.xml"], cards)
     root = ET.fromstring(members["word/document.xml"])
     members["word/fontTable.xml"] = font_table(members.get("word/fontTable.xml"))
     embed_fonts(members, salt=FONT_KEY_SALT)
