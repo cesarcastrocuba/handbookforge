@@ -142,7 +142,7 @@ DiagramForge's `reference-card` and `process` types (`DG-DEC-009`). The book ask
 
 ```yaml
 cards:
-  book: true            # the book card, in the Introduction after the Objectives
+  book: true            # the book card, first on the Reference Cards page
   chapters: all         # or a list such as [1, 2, 3]
   shapes:               # optional: fix a chapter's shape, table or row icons
     2: {shape: table, table: "Recurring principle conflicts and their guardrails",
@@ -193,16 +193,17 @@ link to its page), the first sentence of the Purpose is the subtitle, and the Ob
 the "Start with" column of the readers' table are its panels.
 
 Every text is quoted from the manuscript as written and checked against it; the build fails on a
-card that does not quote its page. A card has two parts in every edition. Its picture, drawn
-upright (portrait), holds the header, the main shape and the section chips; on the web it is two
-SVG files, light and dark, that follow the site's colour scheme (the site's font applies and every
-tile and chip is a link). Its panels follow the picture as text, one under another, as the book's
-own callouts: "What it is", "Key Takeaways" and "When to use this chapter" for a chapter card, the
-Objectives and "Start with" for the book card. They read at the page's text size on a phone, in
-the PDF and in Word, where they can be searched and copied. The PDF and the Word file start a card
-on a new page, at the full text width, and the chapter text follows its last box; a panel is never split across pages (a Typst
-callout cannot break and Word keeps a callout box's row whole), so a panel that does not fit moves
-whole to the next page.
+card that does not quote its page. The cards do not interrupt the Introduction or the chapters:
+they are gathered on one page of their own, **Reference Cards** (`reference-cards.qmd`, added by
+the build), the book card first and then one card per chapter, each under its own heading. In the
+PDF and the Word file the page comes before the References, each card on a printed page of its own
+at the full text width. On the web it is listed under "Study this book" after "Practice by
+chapter" in a book with a learning section, and before the References in one without. A card's
+picture, drawn upright (portrait), holds the header, the main shape and the section chips; on the
+web it is two SVG files, light and dark, that follow the site's colour scheme (the site's font
+applies and every tile and chip is a link). The book's card leaves out the panels ("What it is",
+"Key Takeaways", "When to use this chapter"; the Objectives and "Start with" for the book card),
+since the chapter and the Introduction already say them; the wide video copy keeps them.
 Word carries no picture: DiagramForge writes the card as native Word drawing (shapes and text boxes, laid out as the PDF) content (`diagramforge.card_word`, `DG-DEC-010`), the header a shaded table and the main shape tables and paragraphs, so every word can be selected, searched and edited. EPUB carries the picture as a PNG, drawn by Quarto's own Typst. For videos (MediaForge), the site also carries the wide card with its panels as `handbook-render/cards/web/<key>-landscape-light.svg` (`<key>` is `book`, `ch1`, `ch2`...), each part a named group (`id="<key>-header"`, `<key>-main`, `<key>-panel-<kind>`, `<key>-sections`, `<key>-footer`, with `data-part`) so a video can reveal it part by part; no page links it. The Markdown editions
 keep the text as written and carry no cards.
 

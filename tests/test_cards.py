@@ -10,16 +10,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from handbookforge.cards import (
+    CARDS_PAGE,
     CardError,
-    _insert_after,
-    _insert_objectives,
-    _md,
     _tables,
+    add_cards_nav,
     book_card,
     candidates,
     chapter_card,
     choose_shapes,
-    panels_markdown,
     write_video_card,
 )
 
@@ -211,8 +209,6 @@ class CardTests(unittest.TestCase):
         # The unit's "Definition." label is left out; every edition keeps the three boxes.
         assert steps["steps"]["items"][0]["text"] == "A fact states what happened; a command asks for something to happen."
         assert [p["kind"] for p in steps["panels"]] == ["info", "takeaways", "when"] and "chips" not in steps
-        boxes = panels_markdown(steps)
-        assert boxes.count("::: {.callout-") == 3 and 'title="When to use this chapter"' in boxes
 
 
     def test_timeline_stats_cycle_and_checklist_come_from_the_chapter(self):
@@ -279,7 +275,6 @@ class CardTests(unittest.TestCase):
         assert [p["title"] for p in card["panels"]] == ["Objectives", "Start with"]
         printed = book_card(INTRO, chapters, book="E", edition="1", orientation="portrait")
         assert [p["title"] for p in printed["panels"]] == ["Objectives", "Start with"]
-        assert "1. Design events." in panels_markdown(printed)
         with self.assertRaisesRegex(CardError, "do not exist"):
             book_card(INTRO, {1: ("Messaging Basics", "")}, book="E", edition="1", orientation="landscape")
 
@@ -295,15 +290,14 @@ class CardTests(unittest.TestCase):
         assert parts[0] == "header" and "main" in parts
         assert sorted(p for p in parts if p.startswith("panel-")) == sorted(f"panel-{p['kind']}" for p in card["panels"])
 
-    def test_panel_text_renders_back_to_the_same_words(self):
-        assert _md("PAYMENT_PENDING [x] <y> a*b") == "PAYMENT\\_PENDING \\[x\\] \\<y\\> a\\*b"
-
-    def test_cards_go_after_the_when_box_and_the_objectives(self):
-        marker = re.compile(r'^:::.*title="When to Use This Chapter"')
-        placed = _insert_after(CHAPTER, marker, "CARD", r"^:::\s*$")
-        assert placed.index("CARD") > placed.index("- Reviewing a contract") and placed.index("CARD") < placed.index("Key Takeaway")
-        placed = _insert_objectives(INTRO, "CARD")
-        assert placed.index("2. Review contracts.") < placed.index("CARD") < placed.index("## Structure")
+    def test_cards_page_joins_the_web_book_before_the_references(self):
+        config = {"book": {"chapters": ["index.qmd", {"part": "Chapters", "chapters": ["ch01.qmd"]},
+                                        {"part": "Back", "chapters": ["references.qmd"]}]}}
+        add_cards_nav(config, before="references.qmd")
+        assert config["book"]["chapters"][2] == CARDS_PAGE
+        bare = {"book": {"chapters": ["index.qmd"]}}
+        add_cards_nav(bare)
+        assert bare["book"]["chapters"] == ["index.qmd", CARDS_PAGE]
 
 
 if __name__ == "__main__":
