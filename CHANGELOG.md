@@ -6,6 +6,8 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-25
+
 ### Changed
 
 - "Study this book" lists the Reference Cards right after the Overview (owner request 2026-12-25):
