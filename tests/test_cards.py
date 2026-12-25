@@ -14,6 +14,7 @@ from handbookforge.cards import (
     CardError,
     _tables,
     add_cards_nav,
+    cards_index_html,
     book_card,
     candidates,
     chapter_card,
@@ -289,6 +290,13 @@ class CardTests(unittest.TestCase):
         parts = re.findall(r'<g id="ch3-([a-z-]+)" data-part="\1">', svg)
         assert parts[0] == "header" and "main" in parts
         assert sorted(p for p in parts if p.startswith("panel-")) == sorted(f"panel-{p['kind']}" for p in card["panels"])
+
+    def test_cards_page_opens_with_an_index_and_full_screen_buttons(self):
+        labels = {"cardsIndex": "Go to card", "fullScreen": "Full screen", "exitFullScreen": "Exit full screen"}
+        block = cards_index_html([("book", "Book", ""), ("ch1", "1", "Basics")], labels)
+        assert block.startswith('::: {.content-visible when-format="html:js"}')
+        assert '<a href="#sec-card-book">Book</a><a href="#sec-card-ch1" title="Basics">1</a>' in block
+        assert 'data-full="Full screen"' in block and "requestFullscreen" in block
 
     def test_cards_page_joins_the_web_book_before_the_references(self):
         config = {"book": {"chapters": ["index.qmd", {"part": "Chapters", "chapters": ["ch01.qmd"]},

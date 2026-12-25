@@ -874,6 +874,13 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
     titles = {f"ch{c['number']}": c.get("title", "") for c in study.get("chapters", [])}
     page = workspace / CARDS_PAGE
     sections = [f"# {CARDS_TITLE} {{.unnumbered #sec-reference-cards}}\n"]
+    from .learning import words as learning_words
+
+    labels = learning_words(str(study.get("language", "en")))
+    index = [("book", labels["cardsIndexBook"], "")] + [
+        (key, key[2:], titles.get(key, "")) for key, _ in sorted(cards.items(), key=lambda item: item[0] != "book")
+        if key != "book"]
+    sections.append(cards_index_html(index, labels) + "\n")
 
     folder = workspace / CARDS_DIRECTORY
     web = workspace / WEB_DIRECTORY
@@ -921,6 +928,52 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
     page.write_text("\n".join(sections), encoding="utf-8")
     entries.insert(entries.index(before) if before in entries else len(entries), CARDS_PAGE)
     return inserted
+
+
+CARDS_WEB_CSS = (
+    ".handbook-cards-index{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0.5rem 0 1.5rem;"
+    "padding:0.75rem 0.9rem;border:1px solid var(--border);border-radius:var(--card-radius,12px);background:var(--surface)}"
+    ".handbook-cards-index b{margin-right:4px;font-size:0.9rem;color:var(--muted)}"
+    ".handbook-cards-index a{display:inline-flex;align-items:center;justify-content:center;min-width:2.1rem;"
+    "padding:0.2rem 0.55rem;border:1px solid var(--border);border-radius:999px;background:var(--canvas);"
+    "font-size:0.85rem;text-decoration:none!important}"
+    ".handbook-cards-index a:hover{border-color:var(--accent)}"
+    ".handbook-card{position:relative;padding-bottom:2.6rem}"
+    ".handbook-card-full{position:absolute;bottom:0;right:0;z-index:2;display:inline-flex;gap:6px;align-items:center;"
+    "padding:0.3rem 0.6rem;border:1px solid var(--border);border-radius:8px;background:var(--canvas);color:var(--text);"
+    "font-size:0.8rem;cursor:pointer;opacity:0.85}"
+    ".handbook-card-full:hover{opacity:1;border-color:var(--accent)}"
+    ".handbook-card:fullscreen{margin:0;display:flex;align-items:center;justify-content:center;padding:2vh 2vw;"
+    "background:var(--canvas,Canvas);overflow:auto}"
+    ".handbook-card:fullscreen .handbook-card-full{position:fixed;top:12px;right:12px;bottom:auto;opacity:1}.handbook-card:fullscreen object{width:auto;max-width:100%;height:96vh;max-height:96vh}"
+)
+CARDS_WEB_SCRIPT = (
+    "(function(){var nav=document.currentScript&&document.currentScript.previousElementSibling;if(!nav)return;"
+    "var full=nav.dataset.full,exit=nav.dataset.exit;function add(){"
+    "document.querySelectorAll('figure.handbook-card').forEach(function(f){if(!f.requestFullscreen)return;"
+    "var b=document.createElement('button');b.type='button';b.className='handbook-card-full';"
+    "b.innerHTML='<i class=\"bi bi-arrows-fullscreen\" aria-hidden=\"true\"></i><span></span>';"
+    "var t=b.querySelector('span');function label(){var on=document.fullscreenElement===f;t.textContent=on?exit:full;"
+    "b.setAttribute('aria-label',on?exit:full);}label();"
+    "b.addEventListener('click',function(){if(document.fullscreenElement===f)document.exitFullscreen();else f.requestFullscreen();});"
+    "document.addEventListener('fullscreenchange',label);f.appendChild(b);});}"
+    "if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();"
+)
+
+
+def cards_index_html(index: list[tuple[str, str, str]], labels: dict[str, str]) -> str:
+    """The top of the web page: a link to every card, and a full-screen button on each card."""
+
+    from html import escape
+
+    links = "".join(f'<a href="#sec-card-{key}"' + (f' title="{escape(title)}"' if title else "")
+                    + f'>{escape(text)}</a>' for key, text, title in index)
+    return ('::: {.content-visible when-format="html:js"}\n```{=html}\n'
+            f"<style>{CARDS_WEB_CSS}</style>"
+            f'<nav class="handbook-cards-index" aria-label="{escape(labels["cardsIndex"])}" '
+            f'data-full="{escape(labels["fullScreen"])}" data-exit="{escape(labels["exitFullScreen"])}">'
+            f'<b>{escape(labels["cardsIndex"])}</b>{links}</nav>'
+            f"<script>{CARDS_WEB_SCRIPT}</script>\n```\n:::\n")
 
 
 def add_cards_nav(config: dict[str, Any], before: str | None = None) -> None:

@@ -6,6 +6,18 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-25
+
+### Changed
+
+- "Study this book" lists the Reference Cards right after the Overview (owner request 2026-12-25):
+  a summary of each chapter before its practice. The Overview opens with a box that leads to them.
+- The Reference Cards page opens with an index that jumps to each card, and every card has a
+  full-screen button; the page still reads as one scroll.
+- The study pages link the cards: *Practice by chapter* has a *Reference card* link in each row,
+  a chapter's practice page lists its card under *This chapter*, and each step of a path by role
+  that is a chapter links its card.
+
 ## [0.50.0] - 2026-12-25
 
 ### Changed

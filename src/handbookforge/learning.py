@@ -97,7 +97,7 @@ WORDS = {
            "ovExamText": "{n} questions from the whole book, pass mark {pass} %", "ovExamBest": "Best: {best} %", "ovExamNone": "Not taken yet",
            "ovDownloads": "{n} files", "ovDownloadsText": "Flashcards for Anki and as CSV, and the answers to the review questions",
            "continueDue": "Continue: Chapter {n}, {title} · {due} cards due today", "continueNext": "Continue: Chapter {n}, {title}",
-           "fullScreen": "Full screen", "exitFullScreen": "Exit full screen", "contents": "Contents", "thisChapter": "This chapter",
+           "fullScreen": "Full screen", "exitFullScreen": "Exit full screen", "contents": "Contents", "thisChapter": "This chapter", "referenceCard": "Reference card", "cardsIndex": "Go to card", "cardsIndexBook": "Book", "referenceCards": "Reference Cards", "ovCards": "{n} cards", "ovCardsText": "The book and each chapter on one page, to preview a chapter or review it",
            "yourExam": "Your exam", "examQuestion": "Question {n} of {total}", "examScore": "Score: {right} of {answered}",
            "examPass": "Pass mark: {pass} % ({need} of {total})", "examBefore": "Before you start",
            "examMisses": "Chapters you have not read yet are the likely misses.", "examSectionAfter": "The section of each question is shown after you answer it.",
@@ -147,7 +147,7 @@ WORDS = {
            "ovExamText": "{n} preguntas de todo el libro, aprobado con {pass} %", "ovExamBest": "Mejor: {best} %", "ovExamNone": "Aún sin hacer",
            "ovDownloads": "{n} archivos", "ovDownloadsText": "Tarjetas para Anki y en CSV, y las respuestas a las preguntas de repaso",
            "continueDue": "Sigue: capítulo {n}, {title} · {due} tarjetas para hoy", "continueNext": "Sigue: capítulo {n}, {title}",
-           "fullScreen": "Pantalla completa", "exitFullScreen": "Salir de pantalla completa", "contents": "Contenido", "thisChapter": "Este capítulo",
+           "fullScreen": "Pantalla completa", "exitFullScreen": "Salir de pantalla completa", "contents": "Contenido", "thisChapter": "Este capítulo", "referenceCard": "Ficha de referencia", "cardsIndex": "Ir a la ficha", "cardsIndexBook": "Libro", "referenceCards": "Fichas de referencia", "ovCards": "{n} fichas", "ovCardsText": "El libro y cada capítulo en una página, para anticipar un capítulo o repasarlo",
            "yourExam": "Tu examen", "examQuestion": "Pregunta {n} de {total}", "examScore": "Nota: {right} de {answered}",
            "examPass": "Aprobado: {pass} % ({need} de {total})", "examBefore": "Antes de empezar",
            "examMisses": "Los capítulos que aún no has leído son los fallos más probables.", "examSectionAfter": "La sección de cada pregunta aparece después de responderla.",
@@ -691,7 +691,8 @@ def _qmd(title: str, html: list[str]) -> str:
 
 
 def book_pages(study: dict[str, Any], learning: dict[str, Any], *, answers_page: str | None,
-               review: dict[int, int]) -> dict[str, str]:
+               review: dict[int, int], cards_page: str | None = None,
+               card_keys: frozenset[str] = frozenset()) -> dict[str, str]:
     """The Quarto sources of the "Study this book" pages, by file: overview, paths, practice by
     chapter, final exam and downloads (a page without material is left out)."""
 
@@ -713,8 +714,11 @@ def book_pages(study: dict[str, Any], learning: dict[str, Any], *, answers_page:
     if answers_page:
         buttons.append(_learn_button(answers_page, "bi-check2-square", w["answersShort"], w["answersAll"]))
     # Overview: one card per page, filled in the browser with the reader's own progress.
-    cards = [(names["practice"], w["practiceByChapter"], w["ovChapters"].format(n=len(rows)),
-              w["ovChaptersText"].format(cards=total, questions=questions), "read")]
+    tiles = ([(cards_page, w["referenceCards"], w["ovCards"].format(n=len(card_keys)), w["ovCardsText"], "")]
+             if cards_page and card_keys else [])
+    tiles.append((names["practice"], w["practiceByChapter"], w["ovChapters"].format(n=len(rows)),
+                  w["ovChaptersText"].format(cards=total, questions=questions), "read"))
+    cards = tiles
     if paths:
         cards.append((names["paths"], w["paths"], w["ovPaths"].format(n=len(paths)), w["ovPathsText"], ""))
     if questions:
@@ -763,6 +767,8 @@ def book_pages(study: dict[str, Any], learning: dict[str, Any], *, answers_page:
             links.append(f'<a href="{study_href}#quiz">{escape(w["nQuestions"].format(n=row["questions"]))}</a>')
         links.append(f'<a href="{study_href}#map">{escape(w["map"])}</a>')
         links.append(f'<a href="{study_href}#tour">{escape(w["tour"])}</a>')
+        if cards_page and f"ch{row['number']}" in card_keys:
+            links.append(f'<a href="{cards_page}#sec-card-ch{row["number"]}">{escape(w["referenceCard"])}</a>')
         cells = [str(row["number"]), f'<a href="{escape(row["page"])}">{escape(row["title"])}</a>',
                  '<span class="handbook-learn-links">' + " · ".join(links) + "</span>"]
         if answers_page:
@@ -1035,7 +1041,8 @@ items.forEach(function(li){var a=li.querySelector('a');if(a&&done.has(path(a.get
 if(n)note.insertBefore(document.createTextNode(note.dataset.read.replace('{n}',n).replace('{total}',items.length)+'. '),note.firstChild);})();"""
 
 
-def path_page(study: dict[str, Any], path: dict[str, Any], *, hrefs: dict[str, str], minutes: dict[int, int]) -> str:
+def path_page(study: dict[str, Any], path: dict[str, Any], *, hrefs: dict[str, str], minutes: dict[int, int],
+              card_links: dict[int, str] | None = None) -> str:
     """A path's page in ``study/``: its steps, a quiz drawn at random and its flashcards."""
 
     from designforge import viewer
@@ -1075,6 +1082,10 @@ def path_page(study: dict[str, Any], path: dict[str, Any], *, hrefs: dict[str, s
             label, kind = str(step["title"]), w["front"]
         href = hrefs.get(key)
         name = f'<a href="{escape(href)}">{escape(label)}</a>' if href else escape(label)
+        card = (card_links or {}).get(step["number"]) if step["kind"] == "chapter" else None
+        if card:
+            name = f'<div>{name}' + (f' <a class="handbook-path-card" href="{escape(card)}" title="{escape(w["referenceCard"])}">'
+                     f'<i class="bi bi-card-heading" aria-hidden="true"></i>{escape(w["referenceCard"])}</a></div>')
         parts.append(f'<li><span>{escape(kind)}</span>{name}</li>')
     parts.append("</ol>")
     parts.append(f'<p class="handbook-path-read" data-read="{escape(w["pathRead"])}">{escape(w["pathReadNote"])}</p>')
@@ -1174,6 +1185,8 @@ def write_learning_site(output: Path, study: dict[str, Any]) -> None:
         (output / STUDY_DIR / ANKI_FILE).write_text(anki_text(study), encoding="utf-8")
         (output / STUDY_DIR / CSV_FILE).write_text(cards_csv(study), encoding="utf-8")
     by_number = {c["number"]: c for c in study.get("chapters", [])}
+    ids = card_ids(output)
+    card_links = {n: f"../{CARDS_HTML}#sec-card-ch{n}" for n in by_number if f"sec-card-ch{n}" in ids}
     for path in learning.get("paths") or []:
         hrefs: dict[str, str] = {}
         for step in path["steps"]:
@@ -1190,7 +1203,7 @@ def write_learning_site(output: Path, study: dict[str, Any]) -> None:
             elif (output / _html_page(step["entry"])).is_file():
                 hrefs[key] = os.path.relpath(_html_page(step["entry"]), STUDY_DIR).replace(os.sep, "/")
         (output / STUDY_DIR / f"path-{path['slug']}.html").write_text(
-            path_page(study, path, hrefs=hrefs, minutes=minutes), encoding="utf-8")
+            path_page(study, path, hrefs=hrefs, minutes=minutes, card_links=card_links), encoding="utf-8")
     if has_page:
         frame_study_pages(output, study)
 
@@ -1271,7 +1284,13 @@ def write_book_page(workspace: Path, study: dict[str, Any]) -> list[str]:
         return []
     answers = learning.get("answers_entry")
     review = {int(n): c for n, c in (learning.get("review") or {}).items()}
-    pages = book_pages(study, learning, answers_page=_html_page(answers) if answers else None, review=review)
+    from .cards import CARDS_PAGE
+
+    source = workspace / CARDS_PAGE
+    keys = frozenset(re.findall(r"\{\.unnumbered #sec-card-([a-z0-9]+)\}", source.read_text(encoding="utf-8"))
+                     if source.is_file() else [])
+    pages = book_pages(study, learning, answers_page=_html_page(answers) if answers else None, review=review,
+                       cards_page=CARDS_PAGE[:-4] + ".html" if keys else None, card_keys=keys)
     for name, source in pages.items():
         page = workspace / name
         if page.exists():
@@ -1354,6 +1373,8 @@ PATH_CSS = """\
 .handbook-path-steps li span{font-size:0.75rem;letter-spacing:0.05em;text-transform:uppercase;color:var(--muted)}
 .handbook-path-steps li a{font-weight:600}
 .handbook-path-steps li.is-read{border-color:var(--accent)}
+.handbook-path-steps li a.handbook-path-card{margin-left:0.6rem;font-weight:400;font-size:0.85rem;white-space:nowrap}
+.handbook-path-steps li a.handbook-path-card i{margin-right:0.25rem}
 .handbook-path-steps li.is-read::before{content:"\\2713"}
 .handbook-path-read{font-size:0.88rem;color:var(--muted)}
 .handbook-path-note{color:var(--muted);font-size:0.9rem}
@@ -1417,7 +1438,7 @@ def _relative(html: str, prefix: str) -> str:
 
 def frame_study_page(template: str, page: str, *, prefix: str = "../", full: str = "Full screen",
                      exit_full: str = "Exit full screen", contents: str = "Contents",
-                     this_chapter: str = "This chapter") -> str:
+                     this_chapter: str = "This chapter", card: tuple[str, str] | None = None) -> str:
     """A study page written after the render (``study/chNN.html``, ``study/path-*.html``) put inside
     the book's frame: the rendered ``template`` page's header, sidebar and footer around its content,
     with the page's sections as tabs."""
@@ -1438,7 +1459,9 @@ def frame_study_page(template: str, page: str, *, prefix: str = "../", full: str
         if not chapter.endswith("study.html"):
             name = heading.split(": ", 1)[-1]
             group = (f'<section class="handbook-study-group handbook-study-this"><h3>{escape(this_chapter)}</h3>'
-                     f'<ul><li><a href="{chapter}">{name}</a></li></ul></section>')
+                     f'<ul><li><a href="{chapter}">{name}</a></li>'
+                     + (f'<li><a href="{escape(card[0])}">{escape(card[1])}</a></li>' if card else "")
+                     + '</ul></section>')
             body = re.sub(r'(<div class="handbook-study-related">)', lambda m: m.group(1) + group, body, count=1)
     # Quarto's page script rewrites every <a>'s href as a string, which an SVG link is not; inside
     # the frame the mind map's nodes are groups that carry their address instead.
@@ -1461,6 +1484,18 @@ def frame_study_page(template: str, page: str, *, prefix: str = "../", full: str
     return re.sub(r'<nav class="page-navigation".*?</nav>', "", frame, count=1, flags=re.S)
 
 
+CARDS_HTML = "reference-cards.html"
+
+
+def card_ids(output: Path) -> set[str]:
+    """The anchors of the cards on the rendered Reference Cards page (none when it has none)."""
+
+    page = output / CARDS_HTML
+    if not page.is_file():
+        return set()
+    return set(re.findall(r'id="(sec-card-[a-z0-9]+)"', page.read_text(encoding="utf-8")))
+
+
 def frame_study_pages(output: Path, study: dict[str, Any]) -> int:
     """Put every chapter and path study page inside the book's frame, under "Practice by chapter"
     and "Paths by role" in the sidebar. Returns the number of pages framed."""
@@ -1471,9 +1506,12 @@ def frame_study_pages(output: Path, study: dict[str, Any]) -> int:
     framed = 0
     templates = {"practice": output / (STUDY_PAGES["practice"][:-4] + ".html"),
                  "paths": output / (STUDY_PAGES["paths"][:-4] + ".html")}
-    targets = [("practice", output / study_page(c)) for c in study.get("chapters", [])]
-    targets += [("paths", page) for page in sorted((output / STUDY_DIR).glob("path-*.html"))]
-    for kind, page in targets:
+    ids = card_ids(output)
+    targets = [("practice", output / study_page(c), c["number"]) for c in study.get("chapters", [])]
+    targets += [("paths", page, None) for page in sorted((output / STUDY_DIR).glob("path-*.html"))]
+    for kind, page, number in targets:
+        card = ((f"../{CARDS_HTML}#sec-card-ch{number}", w["referenceCard"])
+                if number is not None and f"sec-card-ch{number}" in ids else None)
         template = templates[kind]
         if not template.is_file() or not page.is_file():
             continue
@@ -1482,7 +1520,7 @@ def frame_study_pages(output: Path, study: dict[str, Any]) -> int:
             continue
         changed = frame_study_page(template.read_text(encoding="utf-8"), html, full=w["fullScreen"],
                                    exit_full=w["exitFullScreen"], contents=w["contents"],
-                                   this_chapter=w["thisChapter"])
+                                   this_chapter=w["thisChapter"], card=card)
         if changed != html:
             page.write_text(changed, encoding="utf-8")
             framed += 1
