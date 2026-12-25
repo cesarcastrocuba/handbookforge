@@ -253,6 +253,19 @@ class PageTest(unittest.TestCase):
         for source in pages.values():
             self.assertNotIn("removeItem", source)
 
+    def test_reference_cards_open_the_overview_and_join_each_chapter_row(self) -> None:
+        pages = book_pages(STUDY, {}, answers_page=None, review={}, cards_page="reference-cards.html",
+                           card_keys=frozenset({"book", "ch1"}))
+        overview = pages["study.qmd"]
+        first = re.search(r'<div class="handbook-learn-cards">\s*<a href="([^"]+)"><b>([^<]+)</b>', overview)
+        self.assertEqual(first.groups(), ("reference-cards.html", "Reference Cards"))
+        self.assertIn("2 cards", overview)
+        practice = pages["study-practice.qmd"]
+        self.assertIn('<a href="reference-cards.html#sec-card-ch1">Reference card</a>', practice)
+        self.assertNotIn("#sec-card-ch2", practice)
+        plain = book_pages(STUDY, {}, answers_page=None, review={})
+        self.assertNotIn("reference-cards", plain["study.qmd"] + plain["study-practice.qmd"])
+
     def test_exam_draws_from_every_chapter(self) -> None:
         exam = book_pages(STUDY, {}, answers_page=None, review={})["study-exam.qmd"]
         manifests = [json.loads(m) for m in re.findall(r'<script type="application/json">(.*?)</script>', exam, re.DOTALL)]
@@ -342,6 +355,13 @@ class PathPageTest(unittest.TestCase):
         self.assertIn("Every step of the path read", html)
         self.assertIn('class="handbook-cert-form" hidden', html)
         self.assertIn('.handbook-cert-form[hidden]{display:none}', PATH_CSS)
+
+    def test_path_steps_link_their_chapter_card(self) -> None:
+        path = role_paths(INTRO, STUDY, pages={}, appendices={})[0]
+        number = next(s["number"] for s in path["steps"] if s["kind"] == "chapter")
+        html = path_page(STUDY, path, hrefs={}, minutes={},
+                         card_links={number: f"../reference-cards.html#sec-card-ch{number}"})
+        self.assertIn(f'<a class="handbook-path-card" href="../reference-cards.html#sec-card-ch{number}"', html)
 
     def test_chapter_viewers_keep_progress_only_in_learning_books(self) -> None:
         from handbookforge.study_site import chapter_manifests
@@ -473,6 +493,9 @@ class FrameTest(unittest.TestCase):
         self.assertNotIn("<p>table</p>", html)
         self.assertIn("handbook-tabs", html)
         self.assertEqual(frame_study_page(template, "<p>no main</p>"), "<p>no main</p>")
+        carded = frame_study_page(template, page, card=("../reference-cards.html#sec-card-ch1", "Reference card"))
+        self.assertIn('<li><a href="../manuscript/chapters/ch01.html">1. Basics</a></li>'
+                      '<li><a href="../reference-cards.html#sec-card-ch1">Reference card</a></li>', carded)
 
 
 class TourTest(unittest.TestCase):

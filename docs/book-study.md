@@ -197,8 +197,9 @@ card that does not quote its page. The cards do not interrupt the Introduction o
 they are gathered on one page of their own, **Reference Cards** (`reference-cards.qmd`, added by
 the build), the book card first and then one card per chapter, each under its own heading. In the
 PDF and the Word file the page comes before the References, each card on a printed page of its own
-at the full text width. On the web it is listed under "Study this book" after "Practice by
-chapter" in a book with a learning section, and before the References in one without. A card's
+at the full text width. On the web it is listed under "Study this book" right after
+"Overview" in a book with a learning section, and before the References in one without; the web
+page opens with an index that jumps to each card, and every card has a full-screen button. A card's
 picture, drawn upright (portrait), holds the header, the main shape and the section chips; on the
 web it is two SVG files, light and dark, that follow the site's colour scheme (the site's font
 applies and every tile and chip is a link). The book's card leaves out the panels ("What it is",
@@ -274,8 +275,9 @@ learning:
 - **Study this book.** A section of the book's sidebar, listed last and opened by "Study" in the
   top bar (after "Downloads"), with up to five pages: *Overview* (`study.html`: where to continue,
   first a chapter with flashcards due today, then the first chapter not yet read, and one card per
-  page with the reader's own progress), *Practice by chapter* (`study-practice.html`: a table of
-  every chapter's material and progress), *Paths by role* (`study-paths.html`), *Final exam*
+  page with the reader's own progress, the first one leading to the *Reference Cards* when the book
+has them), *Practice by chapter* (`study-practice.html`: a table of
+  every chapter's material and progress, with a link to each chapter's reference card), *Paths by role* (`study-paths.html`), *Final exam*
   (`study-exam.html`) and *Downloads* (`study-downloads.html`: all the flashcards as
   `study/flashcards-anki.txt`, which Anki imports as one deck per chapter, and
   `study/flashcards.csv`, and the answers). A page without material is left out. These pages are
@@ -285,7 +287,7 @@ learning:
   shows its parts (flashcards, quiz, mind map, guided tour, more) as tabs, listed in the page's
   right column as its *Contents*, like a chapter's (a bar of tabs on narrow screens); each tab has
   its own address (`#quiz`), so a link opens it and the back button returns to it. The way back is
-  the sidebar: *More to study* opens with *This chapter*, the chapter in the book, then the related
+  the sidebar: *More to study* opens with *This chapter*, the chapter in the book and its reference card, then the related
   chapters and the other handbooks' sections, under each handbook's name (the emphasised title
   the text gives before the link, `*Software Architecture Handbook*`). The mind map has a control
   bar like the viewers' (`HF-DEC-020`): previous and next main branch (the others dim), *N of M

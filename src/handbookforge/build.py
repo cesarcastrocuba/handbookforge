@@ -431,9 +431,9 @@ def build_book(
             from .learning import STUDY_PAGES, add_study_nav, write_book_page, words as learning_words
             study_pages = write_book_page(workspace, study)
             if study_pages and CARDS_PAGE in entries:
-                # In a book with a study section the cards are part of it, after the practice.
-                after = STUDY_PAGES["practice"]
-                study_pages.insert(study_pages.index(after) + 1 if after in study_pages else 1, CARDS_PAGE)
+                # In a book with a study section the cards are part of it, right after the overview.
+                after = STUDY_PAGES["overview"]
+                study_pages.insert(study_pages.index(after) + 1 if after in study_pages else 0, CARDS_PAGE)
             if study_pages:
                 study_words = learning_words(str(study.get("language", "en")))
                 add_study_nav(html_config, study_words["nav"], part=study_words["pageTitle"], pages=study_pages)
