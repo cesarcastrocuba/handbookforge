@@ -292,7 +292,8 @@ def build_book(
         # editions keep the text as written, and the cards are pictures of the same words.
         from .cards import stage_cards
         stage_cards(workspace, entries, study, edition=book_version, quarto=quarto, config=config,
-                    sources=canonical_sources, font_dir=resources["fonts/inter/Inter-Regular.ttf"].parent)
+                    sources=canonical_sources, font_dir=resources["fonts/inter/Inter-Regular.ttf"].parent,
+                    before=next(iter(groups.get("references", [])), None))
         # Learning inside the book (HF-DEC-018): the print editions get a "Practice this chapter"
         # box after each chapter's Review Questions; the answers appendix is checked against them.
         from .learning import LEARNING_CSS, stage_learning
@@ -423,14 +424,22 @@ def build_book(
                                            date_str, preview)
         if glossary_enabled:
             html_config["book"]["chapters"].append(index_entry)
+        from .cards import CARDS_PAGE, add_cards_nav
         practice_sections: tuple[str, ...] = ()
+        study_pages: list[str] = []
         if study is not None:
-            from .learning import add_study_nav, write_book_page, words as learning_words
+            from .learning import STUDY_PAGES, add_study_nav, write_book_page, words as learning_words
             study_pages = write_book_page(workspace, study)
+            if study_pages and CARDS_PAGE in entries:
+                # In a book with a study section the cards are part of it, after the practice.
+                after = STUDY_PAGES["practice"]
+                study_pages.insert(study_pages.index(after) + 1 if after in study_pages else 1, CARDS_PAGE)
             if study_pages:
                 study_words = learning_words(str(study.get("language", "en")))
                 add_study_nav(html_config, study_words["nav"], part=study_words["pageTitle"], pages=study_pages)
                 practice_sections = (study_words["pageTitle"],)
+        if CARDS_PAGE in entries and CARDS_PAGE not in study_pages:
+            add_cards_nav(html_config, before=next(iter(groups.get("references", [])), None))
         (workspace / "_quarto.yml").write_text(yaml.safe_dump(html_config), encoding="utf-8")
         _run([quarto, "render", ".", "--to", "html", "--no-clean", "--no-execute"],
              cwd=workspace, env=environment)

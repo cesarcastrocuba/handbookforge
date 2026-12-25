@@ -6,6 +6,24 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-25
+
+### Changed
+
+- Reference cards no longer interrupt the Introduction and the chapters (owner request
+  2026-12-24, `HF-DEC-017`): the build gathers them on one page of their own, **Reference Cards**
+  (`reference-cards.qmd`), the book card first and then one card per chapter, each under its own
+  heading. In the PDF and the Word file the page comes before the References, one card per printed
+  page; on the web it is listed under "Study this book" after "Practice by chapter", or before the
+  References in a book without a learning section.
+- The book's cards leave out their text boxes (What it is, Key Takeaways, When to use this chapter;
+  Objectives and Start with), which repeated the chapter and the Introduction. The wide video copy
+  keeps them.
+
+### Removed
+
+- `panels_markdown` and the helpers that placed a card inside a chapter or the Introduction.
+
 ## [0.49.0] - 2026-12-24
 
 ### Added

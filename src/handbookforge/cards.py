@@ -495,8 +495,8 @@ def chapter_card(chapter: dict[str, Any], source: str, shape: str, *, book: str,
     takeaways = _review_takeaways(lines, number)
     opening = _opening(lines)
     subtitle = _headline(first_sentence(chapter.get("key_takeaway", ""))[0])
-    # Every edition shows the three boxes (What it is, Key Takeaways, When to use this chapter);
-    # the build writes them as text under the card's picture (``panels_markdown``).
+    # The three boxes (What it is, Key Takeaways, When to use this chapter) stay in the card's data
+    # for the wide video copy; the book's own card leaves them out, since the chapter says it.
     panels = [{"kind": "info", "title": "What it is", "text": opening}] if opening else []
     if takeaways:
         panels.append({"kind": "takeaways", "title": "Key Takeaways", "items": takeaways[:10]})
@@ -760,24 +760,13 @@ def publish_web_cards(workspace: Path, output: Path, font_dir: Path) -> int:
     return len(list(source.glob("*.svg")))
 
 
-def _insert_after(text: str, marker: re.Pattern[str], block: str, end: str) -> str | None:
-    """``block`` after the first line matching ``marker`` and the block it opens (``end``)."""
-
-    lines = text.splitlines(keepends=True)
-    for index, line in enumerate(lines):
-        if marker.search(line):
-            close = next((k for k in range(index + 1, len(lines)) if re.match(end, lines[k])), None)
-            if close is None:
-                return None
-            return "".join(lines[:close + 1]) + "\n" + block + "\n" + "".join(lines[close + 1:])
-    return None
-
-
 def _page(entry: str) -> str:
     return str(Path(entry).with_suffix(".html"))
 
 
-PAGE_SHARE = 0.95  # the most of the printed text block's height a card may take
+PAGE_SHARE = 0.86  # the most of the printed text block's height a card may take, under its heading
+CARDS_PAGE = "reference-cards.qmd"
+CARDS_TITLE = "Reference Cards"
 # In the PDF and the Word file a card has a page of its own: the text before it ends its page, and
 # the text after it starts a new one.
 TYPST_BREAK = "```{=typst}\n#pagebreak(weak: true)\n```"
@@ -847,48 +836,15 @@ def write_png(quarto: str, svg: Path, target: Path, font_dir: Path | None, ppi: 
         raise BuildError(f"reference cards: cannot draw {target.name}: {result.stderr.strip()}")
 
 
-# The boxes under a card's picture, as the book's own callouts: text in every edition (HTML, PDF,
-# Word, EPUB), never split across pages (Typst callouts are unbreakable; Word keeps the row whole).
-PANEL_CALLOUTS = {"info": "note", "takeaways": "tip", "outcomes": "tip", "when": "note",
-                  "steps": "note", "note": "note", "routes": "note"}
-_MARKDOWN_SPECIAL = re.compile(r"([\\`*_{}\[\]<>#|$~^])")
-
-
-def _md(text: str) -> str:
-    """Plain card text as Markdown that renders back to the same words."""
-
-    return _MARKDOWN_SPECIAL.sub(r"\\\1", text)
-
-
-def panels_markdown(card: dict[str, Any]) -> str:
-    """The card's panels as callouts, in the card's order."""
-
-    blocks = []
-    for panel in card.get("panels", []):
-        kind = panel.get("kind", "note")
-        title = panel["title"].replace('"', "'")
-        body = []
-        if panel.get("text"):
-            body.append(_md(panel["text"]))
-        if panel.get("items"):
-            numbered = kind == "outcomes"
-            body.append("\n".join(f"{index + 1}. {_md(item)}" if numbered else f"- {_md(item)}"
-                                  for index, item in enumerate(panel["items"])))
-        if panel.get("rows"):
-            body.append("\n".join(f"- **{_md(row[0])}:** {_md(row[1])}" if len(row) > 1 else f"- {_md(row[0])}"
-                                  for row in panel["rows"]))
-        blocks.append(f'::: {{.callout-{PANEL_CALLOUTS.get(kind, "note")} .handbook-card-panel .handbook-card-{kind} '
-                      f'icon=false title="{title}"}}\n' + "\n\n".join(body) + "\n:::\n")
-    return "\n".join(blocks)
-
-
 def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | None, *, edition: str,
                 quarto: str, config: dict[str, Any], sources: dict[str, str],
-                font_dir: Path | None = None) -> int:
-    """Build step: write the cards and insert them in the staged pages; return how many.
+                font_dir: Path | None = None, before: str | None = None) -> int:
+    """Build step: write the cards and gather them on one page of their own; return how many.
 
-    The cards quote ``sources``, the pages as written; the staged pages, which already carry links
-    and marks, only receive the pictures.
+    The cards quote ``sources``, the pages as written. They no longer interrupt the Introduction
+    and the chapters (owner request 2026-12-24): the page ``CARDS_PAGE`` holds the book card and
+    every chapter card, one per printed page, and joins ``entries`` before ``before`` (the
+    references) or at the end.
     """
 
     if study is None:
@@ -915,13 +871,19 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
     from .page_geometry import text_height_inches, text_width_inches
 
     word_box = (text_width_inches(config) * 72, text_height_inches(config) * PAGE_SHARE * 72)
+    titles = {f"ch{c['number']}": c.get("title", "") for c in study.get("chapters", [])}
+    page = workspace / CARDS_PAGE
+    sections = [f"# {CARDS_TITLE} {{.unnumbered #sec-reference-cards}}\n"]
 
     folder = workspace / CARDS_DIRECTORY
     web = workspace / WEB_DIRECTORY
     web.mkdir(parents=True, exist_ok=True)
     inserted = 0
-    for key, both in cards.items():
-        # The picture holds the header, the main shape and the chips; its panels follow as text.
+    # The book card opens the page, then the chapters in order.
+    ordered = sorted(cards.items(), key=lambda item: item[0] != "book")
+    for key, both in ordered:
+        # The picture holds the header, the main shape and the chips; the boxes would repeat the
+        # chapter, so the book's card leaves them out.
         picture = dict(both["portrait"], panels=[])
         portrait = validate_card_data(picture)
         svg = render_card_svg(portrait, "light", id_prefix=f"{key}-print", background=False)
@@ -935,45 +897,40 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
         (folder / f"{key}.svg").write_text(svg, encoding="utf-8")
         write_png(quarto, folder / f"{key}.svg", folder / f"{key}.png", font_dir)
         size = _print_size(svg, config)
-        if key == "book":
-            entry, marker, end = intro_entry, re.compile(r"^##\s+Objectives\b"), r"^:::\s*$|^\d+\.\s"
-        else:
-            entry = next(f for f, n in by_file.items() if f"ch{n}" == key)
-            marker, end = re.compile(rf'^:::.*title="{re.escape(WHEN)}"'), r"^:::\s*$"
-        path = workspace / entry
-        relative = os.path.relpath(folder, path.parent).replace(os.sep, "/")
+        relative = os.path.relpath(folder, page.parent).replace(os.sep, "/")
         alt = describe(portrait).replace('"', "'")
         write_video_card(key, both["landscape"], web)
         # The Word drawing is large; it joins the document after Quarto (docx_post), so the
         # manuscript Quarto holds in memory for every format carries only a marker.
         (folder / f"{key}{WORD_SUFFIX}").write_text(render_card_drawing(portrait, *word_box), encoding="utf-8")
-        block = (
+        heading = "The Handbook at a Glance" if key == "book" else f"Chapter {key[2:]}: {titles.get(key, '')}".rstrip(": ")
+        # The first card shares its page with the page title; each other card starts a page.
+        breaks = "" if inserted == 0 else (f'::: {{.content-visible when-format="typst"}}\n{TYPST_BREAK}\n:::\n\n'
+                                           f'::: {{.content-visible when-format="docx"}}\n{WORD_BREAK}\n:::\n\n')
+        sections.append(
+            breaks
+            + f"## {heading} {{.unnumbered #sec-card-{key}}}\n\n"
             '::: {.content-visible when-format="html:js"}\n```{=html}\n'
-            + _web_block(key, picture, web, os.path.relpath(web, path.parent).replace(os.sep, "/"))
+            + _web_block(key, picture, web, os.path.relpath(web, page.parent).replace(os.sep, "/"))
             + "\n```\n:::\n\n"
-            + f'::: {{.content-visible when-format="typst"}}\n{TYPST_BREAK}\n\n```{{=typst}}\n{_typst_picture(key, alt, size)}\n```\n:::\n\n'
-            + f'::: {{.content-visible when-format="docx"}}\n{WORD_BREAK}\n\n```{{=openxml}}\n{word_mark(key)}\n```\n:::\n\n'
-            + f'::: {{.content-visible when-format="epub"}}\n![]({relative}/{key}.png){{fig-alt="{alt}" width="100%"}}\n:::\n\n'
-            + panels_markdown(both["portrait"])
+            + f'::: {{.content-visible when-format="typst"}}\n```{{=typst}}\n{_typst_picture(key, alt, size)}\n```\n:::\n\n'
+            + f'::: {{.content-visible when-format="docx"}}\n```{{=openxml}}\n{word_mark(key)}\n```\n:::\n\n'
+            + f'::: {{.content-visible when-format="epub"}}\n![]({relative}/{key}.png){{fig-alt="{alt}" width="100%"}}\n:::\n'
         )
-        text = path.read_text(encoding="utf-8")
-        if key == "book":
-            updated = _insert_objectives(text, block)
-        else:
-            updated = _insert_after(text, marker, block, end)
-        if updated is None:
-            raise BuildError(f"reference cards: no place for the {key} card in {entry}")
-        path.write_text(updated, encoding="utf-8")
         inserted += 1
+    page.write_text("\n".join(sections), encoding="utf-8")
+    entries.insert(entries.index(before) if before in entries else len(entries), CARDS_PAGE)
     return inserted
 
 
-def _insert_objectives(text: str, block: str) -> str | None:
-    """The book card goes at the end of the Objectives section, before the next heading."""
+def add_cards_nav(config: dict[str, Any], before: str | None = None) -> None:
+    """The reference-cards page in the web book's sidebar, before the part or page that holds
+    ``before`` (the references), or at the end."""
 
-    lines = text.splitlines(keepends=True)
-    start = next((i for i, line in enumerate(lines) if re.match(r"^##\s+Objectives\b", line)), None)
-    if start is None:
-        return None
-    end = next((k for k in range(start + 1, len(lines)) if lines[k].startswith("## ")), len(lines))
-    return "".join(lines[:end]).rstrip("\n") + "\n\n" + block + "\n" + "".join(lines[end:])
+    chapters = config.setdefault("book", {}).setdefault("chapters", [])
+
+    def holds(item: Any) -> bool:
+        return item == before or (isinstance(item, dict) and before in (item.get("chapters") or []))
+
+    position = next((i for i, item in enumerate(chapters) if before and holds(item)), len(chapters))
+    chapters.insert(position, CARDS_PAGE)
