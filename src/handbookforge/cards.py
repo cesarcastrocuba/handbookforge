@@ -938,14 +938,14 @@ CARDS_WEB_CSS = (
     "padding:0.2rem 0.55rem;border:1px solid var(--border);border-radius:999px;background:var(--canvas);"
     "font-size:0.85rem;text-decoration:none!important}"
     ".handbook-cards-index a:hover{border-color:var(--accent)}"
-    ".handbook-card{position:relative;padding-top:2.4rem}"
-    ".handbook-card-full{position:absolute;top:0;right:0;z-index:2;display:inline-flex;gap:6px;align-items:center;"
+    ".handbook-card{position:relative;padding-bottom:2.6rem}"
+    ".handbook-card-full{position:absolute;bottom:0;right:0;z-index:2;display:inline-flex;gap:6px;align-items:center;"
     "padding:0.3rem 0.6rem;border:1px solid var(--border);border-radius:8px;background:var(--canvas);color:var(--text);"
     "font-size:0.8rem;cursor:pointer;opacity:0.85}"
     ".handbook-card-full:hover{opacity:1;border-color:var(--accent)}"
     ".handbook-card:fullscreen{margin:0;display:flex;align-items:center;justify-content:center;padding:2vh 2vw;"
     "background:var(--canvas,Canvas);overflow:auto}"
-    ".handbook-card:fullscreen .handbook-card-full{top:12px;right:12px}.handbook-card:fullscreen object{width:auto;max-width:100%;height:96vh;max-height:96vh}"
+    ".handbook-card:fullscreen .handbook-card-full{position:fixed;top:12px;right:12px;bottom:auto;opacity:1}.handbook-card:fullscreen object{width:auto;max-width:100%;height:96vh;max-height:96vh}"
 )
 CARDS_WEB_SCRIPT = (
     "(function(){var nav=document.currentScript&&document.currentScript.previousElementSibling;if(!nav)return;"
