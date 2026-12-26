@@ -7,7 +7,7 @@ permissions: {}
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -17,10 +17,21 @@ jobs:
           grep -i github /etc/hosts || echo "no github in /etc/hosts"
           resolvectl dns || true
           python3 - <<'P'
-          import ipaddress, socket
-          for host in ("api.github.com", "github.com", "release-assets.githubusercontent.com", "codeload.github.com"):
-              for a in sorted({e[4][0] for e in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)}):
-                  i = ipaddress.ip_address(a)
-                  bad = not i.is_global or i.is_multicast or i.is_reserved
-                  print("PROBE", "REFUSED" if bad else "ok", host, a, i.is_global, i.is_reserved)
+          import ipaddress, socket, time
+          seen = {}
+          end = time.time() + 480
+          while time.time() < end:
+              for host in ("api.github.com", "github.com", "release-assets.githubusercontent.com", "cesarcastrocuba.github.io"):
+                  try:
+                      found = {e[4][0] for e in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)}
+                  except OSError as error:
+                      found = set()
+                      print("PROBE error", host, error)
+                  for a in found:
+                      seen[(host, a)] = seen.get((host, a), 0) + 1
+              time.sleep(4)
+          for (host, a), n in sorted(seen.items()):
+              i = ipaddress.ip_address(a)
+              bad = not i.is_global or i.is_multicast or i.is_reserved
+              print("PROBE", "REFUSED" if bad else "ok", host, a, n)
           P
