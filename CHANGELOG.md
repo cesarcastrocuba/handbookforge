@@ -6,6 +6,15 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- Videos and audio on the web edition (`HF-DEC-021`, guide `docs/book-media.md`): when a book
+  has a `media.lock.json` from MediaForge, each chapter or appendix with a video gets *Watch* and
+  *Listen* buttons; *Watch* opens the video in the page with captions, *Listen* a bar at the bottom
+  that keeps playing while the reader scrolls, and the web home shows the overview video in its hero
+  with *Listen* and the podcast links. Files play from the book's release; the committed captions
+  are copied into the site. Books without the file build as before.
+
 ## [0.51.1] - 2026-12-26
 
 ### Fixed

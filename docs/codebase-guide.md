@@ -90,7 +90,8 @@ output directory is new and outside the repository. Then, in a private staging d
 8. Quarto renders HTML, Typst/PDF and DOCX with the packaged resources (`render_resources.py`,
    `render_data/`); the reading site gets its cover, navigation, chrome, search and social metadata
    (`reading_site.py`, `book_seo.py`, `web_lists.py`, `stars.py`; the chrome, icons and table
-   wrappers come from DesignForge's `designforge.sitechrome`).
+   wrappers come from DesignForge's `designforge.sitechrome`); chapters and the web home with a
+   MediaForge video get *Watch* and *Listen* buttons (`media_site.py`, `HF-DEC-021`).
 9. Word post-processing (`docx_post.py`, `docx_tables.py`, `docx_fields.py`, `docx_pages.py`,
    `docx_figure_place.py`; the fonts are embedded by DesignForge's `designforge.docx`) and validation
    (`docx_validation.py`); the PDF is
