@@ -17,7 +17,6 @@ import support
 from handbookforge.catalog_verification import (
     _PinnedHTTPSConnection,
     _download,
-    _PinnedHTTPSConnection,
     _public_addresses,
     _request_headers,
     _verify_book,
