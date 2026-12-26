@@ -453,6 +453,9 @@ def build_book(
             from .study_site import read_products, write_study_site
             study["book"]["edition"] = book_version
             write_study_site(workspace / "_output", study, read_products(workspace), sources=workspace)
+        # Watch and Listen buttons where MediaForge published a video (HF-DEC-021).
+        from .media_site import apply_media
+        apply_media(workspace, workspace / "_output", groups, language)
 
         compresslevel = 9 if optimize else None
         seo = collect_book_seo_context(

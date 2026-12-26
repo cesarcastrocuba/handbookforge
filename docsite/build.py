@@ -88,6 +88,7 @@ GUIDE_DOCS = (
     "book-diagrams",
     "book-catalogs",
     "book-study",
+    "book-media",
     "releasing",
     "clean-clone",
     "artifact-inspection",
@@ -282,6 +283,7 @@ GUIDES: list[tuple[str, list[Page]]] = [
             ("guides/cross-book-references.md", "Cross-book references", "link-45deg"),
             ("guides/book-diagrams.md", "Book diagrams", "diagram-2"),
             ("guides/book-study.md", "Study data", "mortarboard"),
+            ("guides/book-media.md", "Videos and audio", "play-circle"),
         ],
     ),
     (
