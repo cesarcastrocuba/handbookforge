@@ -6,6 +6,8 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-26
+
 ### Added
 
 - Videos and audio on the web edition (`HF-DEC-021`, guide `docs/book-media.md`): when a book
@@ -14,6 +16,10 @@ semantic versioning once the toolkit is published.
   that keeps playing while the reader scrolls, and the web home shows the overview video in its hero
   with *Listen* and the podcast links. Files play from the book's release; the committed captions
   are copied into the site. Books without the file build as before.
+
+### Changed
+
+- DiagramForge `0.11.0` (pinned through the CoreForge registry, from `0.9.0`).
 
 ## [0.51.1] - 2026-12-26
 
