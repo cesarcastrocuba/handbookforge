@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import tempfile
 import socket
+import ssl
 import unittest
 from unittest.mock import MagicMock, patch
 from zipfile import ZipFile
@@ -360,6 +361,31 @@ class CatalogVerificationTests(unittest.TestCase):
                 with patch("handbookforge.catalog_verification.socket.getaddrinfo", return_value=records):
                     with self.assertRaises(ValueError):
                         _public_addresses("public-looking.example")
+
+    def test_a_refused_destination_names_the_host_and_the_address(self):
+        records = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.0.0.1", 443))]
+        with patch("handbookforge.catalog_verification.socket.getaddrinfo", return_value=records):
+            with self.assertRaisesRegex(ValueError, r"public-looking\.example resolved to 10\.0\.0\.1"):
+                _public_addresses("public-looking.example")
+
+    def test_only_the_api_host_may_use_the_runner_proxy_on_loopback(self):
+        def resolve(address):
+            records = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, 443))]
+            return patch("handbookforge.catalog_verification.socket.getaddrinfo", return_value=records)
+
+        with resolve("127.0.0.2"):
+            self.assertEqual(_public_addresses("api.github.com"), ["127.0.0.2"])
+            for host in ("github.com", "api.github.com.example", "release-assets.githubusercontent.com"):
+                with self.subTest(host=host), self.assertRaises(ValueError):
+                    _public_addresses(host)
+        for address in ("10.0.0.1", "169.254.169.254", "224.0.0.1"):
+            with self.subTest(address=address), resolve(address), self.assertRaises(ValueError):
+                _public_addresses("api.github.com")
+
+    def test_the_pinned_connection_checks_the_certificate_of_the_host(self):
+        connection = _PinnedHTTPSConnection("api.github.com", "127.0.0.2")
+        self.assertTrue(connection._context.check_hostname)
+        self.assertEqual(connection._context.verify_mode, ssl.CERT_REQUIRED)
 
     def test_redirect_to_internal_host_or_http_is_rejected_before_fetch(self):
         public = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]

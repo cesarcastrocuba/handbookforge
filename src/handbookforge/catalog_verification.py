@@ -40,13 +40,25 @@ EXTRAS_SUMS_LIMIT = 64 * 1024
 
 
 def _public_addresses(host: str) -> list[str]:
+    """The addresses of ``host``, refused unless each one is public.
+
+    The one exception is loopback for the GitHub API host. Some GitHub-hosted runners send that
+    host through an outbound proxy on the machine itself (127.0.0.2). The connection still has to
+    present a certificate that is valid for the API host, so nothing else on the machine can answer.
+    """
+
     addresses = sorted({entry[4][0] for entry in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)})
     if not addresses:
         raise ValueError("download host has no resolved addresses")
     for value in addresses:
         address = ipaddress.ip_address(value)
+        if host == API_HOST and address.is_loopback:
+            continue
         if not address.is_global or address.is_multicast or address.is_reserved:
-            raise ValueError("download destination must resolve only to public unicast addresses")
+            raise ValueError(
+                "download destination must resolve only to public unicast addresses: "
+                f"{host} resolved to {value}"
+            )
     return addresses
 
 
