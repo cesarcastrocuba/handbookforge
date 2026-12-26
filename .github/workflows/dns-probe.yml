@@ -1,5 +1,5 @@
 name: dns-probe
-# Temporary: finds which address a hosted runner gets. Removed before the merge.
+# Temporary: finds what answers for api.github.com on a hosted runner. Removed before the merge.
 on:
   push:
     branches: [fix/runner-dns-addresses]
@@ -7,31 +7,33 @@ permissions: {}
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
-        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]
     steps:
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.14"
       - run: |
-          grep -i github /etc/hosts || echo "no github in /etc/hosts"
-          resolvectl dns || true
+          a=$(getent ahostsv4 api.github.com | awk 'NR==1{print $1}')
+          echo "PROBE address $a"
+          case "$a" in 127.*) ;; *) exit 0 ;; esac
+          set +e
+          echo "PROBE hosts $(grep -n "$a" /etc/hosts | tr '\n' ' ')"
+          echo "PROBE listen $(sudo ss -ltnp | grep "$a" | tr '\n' ' ')"
+          echo "PROBE rules $(sudo iptables -t nat -S | grep -F "$a" | tr '\n' ' ')"
+          echo "PROBE resolv $(grep -v '^#' /etc/resolv.conf | tr '\n' ' ')"
+          resolvectl query api.github.com 2>&1 | sed 's/^/PROBE resolvectl /'
+          echo | openssl s_client -connect "$a:443" -servername api.github.com 2>&1 | grep -E 'subject=|issuer=|Verify return' | sed 's/^/PROBE tls /'
           python3 - <<'P'
-          import ipaddress, socket, time
-          seen = {}
-          end = time.time() + 480
-          while time.time() < end:
-              for host in ("api.github.com", "github.com", "release-assets.githubusercontent.com", "cesarcastrocuba.github.io"):
-                  try:
-                      found = {e[4][0] for e in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)}
-                  except OSError as error:
-                      found = set()
-                      print("PROBE error", host, error)
-                  for a in found:
-                      seen[(host, a)] = seen.get((host, a), 0) + 1
-              time.sleep(4)
-          for (host, a), n in sorted(seen.items()):
-              i = ipaddress.ip_address(a)
-              bad = not i.is_global or i.is_multicast or i.is_reserved
-              print("PROBE", "REFUSED" if bad else "ok", host, a, n)
+          import http.client, ssl
+          c = http.client.HTTPSConnection("api.github.com", timeout=20, context=ssl.create_default_context())
+          try:
+              c.request("GET", "/zen", headers={"User-Agent": "probe"})
+              r = c.getresponse()
+              print("PROBE python", r.status, r.getheader("Server"), r.getheader("X-GitHub-Request-Id") is not None, c.sock and c.sock.getpeername())
+          except Exception as error:
+              print("PROBE python failed", repr(error))
           P
