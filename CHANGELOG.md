@@ -6,6 +6,13 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Fixed
+
+- The online check of the catalog's releases works on GitHub-hosted runners that send
+  `api.github.com` through a proxy on the machine itself (it resolves to `127.0.0.2`): loopback is
+  accepted for that host only, with its certificate still verified. The library's portal and catalog
+  builds failed for every book on such a runner. A refused destination now names its host and address.
+
 ## [0.51.0] - 2026-12-25
 
 ### Changed
