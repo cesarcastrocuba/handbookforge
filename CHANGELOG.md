@@ -6,6 +6,8 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.51.1] - 2026-12-26
+
 ### Fixed
 
 - The online check of the catalog's releases works on GitHub-hosted runners that send
