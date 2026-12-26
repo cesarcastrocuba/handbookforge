@@ -1,0 +1,26 @@
+name: dns-probe
+# Temporary: finds which address a hosted runner gets. Removed before the merge.
+on:
+  push:
+    branches: [fix/runner-dns-addresses]
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    steps:
+      - run: |
+          grep -i github /etc/hosts || echo "no github in /etc/hosts"
+          resolvectl dns || true
+          python3 - <<'P'
+          import ipaddress, socket
+          for host in ("api.github.com", "github.com", "release-assets.githubusercontent.com", "codeload.github.com"):
+              for a in sorted({e[4][0] for e in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)}):
+                  i = ipaddress.ip_address(a)
+                  bad = not i.is_global or i.is_multicast or i.is_reserved
+                  print("PROBE", "REFUSED" if bad else "ok", host, a, i.is_global, i.is_reserved)
+          P
