@@ -76,11 +76,18 @@ class MediaSiteTests(unittest.TestCase):
         self.assertTrue((self.out / "media" / "ch01-one.vtt").is_file())
         self.assertIn(f'<audio controls preload="none" src="{REL}ch01-one.mp3">', html)
         self.assertIn("This chapter in 84 seconds", html)
-        self.assertIn("https://www.youtube.com/watch?v=x", html)
+        self.assertNotIn("https://www.youtube.com/watch?v=x", html)  # private until the playlist is listed
         self.assertIn("AI-generated voice", html)
         self.assertNotIn("<iframe", html)
         self.assertEqual(html.count('id="handbook-media-css"'), 1)
         self.assertEqual(self.page("ch02-two"), CHAPTER)  # no entry, no button
+
+    def test_youtube_link_once_the_playlist_is_listed(self) -> None:
+        self.lock([entry("ch01-one", "chapter", "manuscript/chapters/ch01-one.qmd",
+                         youtube="https://www.youtube.com/watch?v=x")],
+                  links={"youtube": "https://www.youtube.com/playlist?list=P"})
+        media_site.apply_media(self.repo, self.out, self.groups, "en")
+        self.assertIn("https://www.youtube.com/watch?v=x", self.page("ch01-one"))
 
     def test_once_only(self) -> None:
         self.lock([entry("ch01-one", "chapter", "manuscript/chapters/ch01-one.qmd")])

@@ -22,10 +22,13 @@ never from a working copy.
 | `language` | Only videos in the book's language are shown |
 | `title`, `seconds` | The audio bar's title and the times on the buttons |
 | `files.mp4`, `files.poster`, `files.mp3` | The release addresses the players load; an entry without an HTTPS MP4 or MP3 is skipped |
-| `youtube` | A *Watch on YouTube* link under the video, when present |
+| `youtube` | A *Watch on YouTube* link under the video, only when `links.youtube` is set too |
 
 An optional top-level `links` object adds the podcast links to the web home: `feed` (RSS),
 `spotify`, `apple` and `youtube` (the playlist). Each is shown only when it is an HTTPS address.
+Uploads to YouTube start private and a link to a private video shows an error, so the videos'
+own YouTube links appear only once `links.youtube` lists the playlist: add it when the videos are
+public.
 
 The captions are the `captions.vtt` that MediaForge keeps next to each script,
 `video/<folder>/captions.vtt`, where `<folder>` is the part of the video's `id` after the language
