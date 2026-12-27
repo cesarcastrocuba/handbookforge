@@ -232,8 +232,13 @@ def _assets(html: str, bar: str) -> str:
 
 
 def chapter_media_html(html: str, video: dict[str, Any], *, captions: str, language: str,
-                       podcast: str = "") -> str:
-    """One chapter page with its buttons, its video panel and its audio bar."""
+                       podcast: str = "", youtube_public: bool = False) -> str:
+    """One chapter page with its buttons, its video panel and its audio bar.
+
+    A video's YouTube address is linked only when ``youtube_public``: the book lists its playlist in
+    ``links.youtube``. Uploads start private, and a link to a private video shows the reader an
+    error, so the owner adds the playlist once the channel's videos are public.
+    """
     marker = '<p class="handbook-chapter-meta">'
     at = html.find(marker)
     if at < 0 or 'class="handbook-media"' in html:
@@ -250,7 +255,7 @@ def chapter_media_html(html: str, video: dict[str, Any], *, captions: str, langu
         links = [f'<a href="{_attr(files["mp4"])}">{escape(words["mp4"])}</a>']
         if captions:
             links.append(f'<a href="{_attr(captions)}">{escape(words["vtt"])}</a>')
-        if video["youtube"]:
+        if video["youtube"] and youtube_public:
             links.append(f'<a href="{_attr(video["youtube"])}">{escape(words["youtube_video"])}</a>')
         what = words["in"].format(what=words["chapter"], time=_spoken(video["seconds"], language)) if video["seconds"] else words["chapter"]
         panel = (f'<section id="hbm-video" class="hbm-panel" aria-label="{_attr(words["video"])}" hidden>'
@@ -332,7 +337,8 @@ def apply_media(repo: Path, output: Path, groups: dict[str, list[str]], language
             if relative:
                 relative = os.path.relpath(output / relative, path.parent).replace(os.sep, "/")
             html = path.read_text(encoding="utf-8")
-            new = chapter_media_html(html, video, captions=relative, language=language, podcast=feed)
+            new = chapter_media_html(html, video, captions=relative, language=language, podcast=feed,
+                                     youtube_public=bool(lock["links"].get("youtube")))
         if new != html:
             path.write_text(new, encoding="utf-8")
             updated += 1

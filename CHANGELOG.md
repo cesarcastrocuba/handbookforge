@@ -6,6 +6,14 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.52.1] - 2026-12-27
+
+### Fixed
+
+- A video's *Watch on YouTube* link appears only when the book's `media.lock.json` lists its
+  playlist in `links.youtube` (`HF-DEC-021`). MediaForge uploads videos as private, and the link led
+  readers to YouTube's "video unavailable" page until the owner made them public.
+
 ## [0.52.0] - 2026-12-26
 
 ### Added
