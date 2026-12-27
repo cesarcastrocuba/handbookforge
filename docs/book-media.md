@@ -53,3 +53,10 @@ The site shows the index of the commit it was built from. MediaForge uploads to 
 release and then commits `media.lock.json`, so the buttons appear in the next edition built after
 that commit. A page whose video was made from an older text still shows it; MediaForge's own checks
 (`MF-DEC-006`) decide whether a video is current before it is published.
+
+## The library's release check
+
+MediaForge's files sit on the book's release beside the eight declared assets. The library's
+release check (`catalog_verification`, run by the hub's portal workflows) accepts them when they
+follow MediaForge's names: `<lang>-overview.<ext>` or `<lang>-<chNN|appX>-<slug>.<ext>`, with
+`mp4`, `mp3`, `vtt` or `jpg`. Any other extra asset still fails the check (since `0.52.2`).

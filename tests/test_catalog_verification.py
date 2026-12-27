@@ -282,6 +282,23 @@ class CatalogVerificationTests(unittest.TestCase):
         result = self.run_gate()
         self.assertIn("exactly", str(result.issues[0]))
 
+    def test_mediaforge_media_assets_pass(self):
+        # HF-DEC-021: MediaForge adds videos, posters, captions and MP3s to the book's release.
+        for name in ("en-overview.mp4", "en-overview.vtt", "en-ch01-architecture-requirements.mp3",
+                     "es-ch23-evolving-architecture.jpg", "en-appa-glossary.mp4"):
+            self.release["assets"].append(
+                {"name": name, "state": "uploaded", "browser_download_url": self.prefix + name}
+            )
+        self.assertTrue(self.run_gate().ok)
+
+    def test_media_names_outside_the_pattern_still_fail(self):
+        for name in ("en-overview.exe", "video.mp4", "en-ch1-x.mp4"):
+            self.setUp()
+            self.release["assets"].append(
+                {"name": name, "state": "uploaded", "browser_download_url": self.prefix + name}
+            )
+            self.assertIn("exactly", str(self.run_gate().issues[0]), name)
+
     def test_extras_checksum_mismatch_fails(self):
         self.add_extras(sums="0" * 64 + "  book-extras.zip\n")
         result = self.run_gate()

@@ -6,6 +6,15 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.52.2] - 2026-12-27
+
+### Fixed
+
+- `catalog_verification` accepts the files MediaForge uploads to a book's release (`HF-DEC-021`,
+  MediaForge `MF-DEC-008`): `<lang>-overview.<ext>` and `<lang>-<chNN|appX>-<slug>.<ext>` with
+  `mp4`, `mp3`, `vtt` or `jpg`. Before, a release with videos failed the library's portal check as
+  having assets beyond the declared eight. Any other extra asset still fails.
+
 ## [0.52.1] - 2026-12-27
 
 ### Fixed
