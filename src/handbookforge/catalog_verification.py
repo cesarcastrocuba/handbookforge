@@ -37,6 +37,11 @@ EXTRAS_ZIP = "book-extras.zip"
 EXTRAS_SUMS = "EXTRAS-SHA256SUMS.txt"
 EXTRAS = {EXTRAS_ZIP, EXTRAS_SUMS}
 EXTRAS_SUMS_LIMIT = 64 * 1024
+# MediaForge uploads each narrated video, its poster, captions and MP3 to the book's release
+# (HF-DEC-021, MF-DEC-008): "<lang>-overview.<ext>" or "<lang>-<chNN|appX>-<slug>.<ext>".
+MEDIA_ASSET = re.compile(
+    r"^[a-z]{2}(?:-[a-z]{2})?-(?:overview|(?:ch\d{2}|app[a-z])(?:-[a-z0-9]+)+)\.(?:mp4|mp3|vtt|jpg)$"
+)
 
 
 def _public_addresses(host: str) -> list[str]:
@@ -295,7 +300,7 @@ def _verify_book(book: dict) -> None:
         asset_names = [asset.get("name") for asset in assets]
         if not all(isinstance(name, str) for name in asset_names) or len(set(asset_names)) != len(asset_names):
             raise ValueError("release assets have missing or duplicate names")
-        present = set(asset_names)
+        present = {name for name in asset_names if not MEDIA_ASSET.fullmatch(name)}
         if present not in (expected, expected | EXTRAS):
             if present & EXTRAS and EXTRAS - present:
                 raise ValueError(
@@ -303,7 +308,8 @@ def _verify_book(book: dict) -> None:
                 )
             raise ValueError(
                 f"release must contain exactly the {len(expected)} declared assets, "
-                "optionally with book-extras.zip and EXTRAS-SHA256SUMS.txt"
+                "optionally with book-extras.zip and EXTRAS-SHA256SUMS.txt "
+                "and MediaForge media files"
             )
         if extras is not None and not EXTRAS <= present:
             raise ValueError(
