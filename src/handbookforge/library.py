@@ -178,6 +178,21 @@ def _list_keys(config: Mapping[str, Any], part: str) -> set[str]:
     return {_item(item)[0] for items in ((config.get(part) or {}).get("groups") or {}).values() for item in items or []}
 
 
+def _regions(root: Path) -> dict[tuple[str, str], Place]:
+    """Where each marked region stands: (part, group) -> place of its opening marker."""
+    found: dict[tuple[str, str], Place] = {}
+    for path in _documents(root):
+        section = ""
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            heading = HEADING.match(line)
+            if heading:
+                section = plain(heading[2])[:80]
+            marker = re.match(r"^<!-- library:(references|further-reading|glossary) ([a-z0-9-]+) -->$", line)
+            if marker:
+                found[(marker[1].replace("-", "_"), marker[2])] = Place(path.relative_to(root).as_posix(), number, section)
+    return found
+
+
 def _group_keys(config: Mapping[str, Any]) -> dict[str, set[str]]:
     used: dict[str, set[str]] = {kind: set() for kind in KINDS}
     used["sources"] |= _list_keys(config, "references") | _list_keys(config, "further_reading")
@@ -359,7 +374,7 @@ def status(root: Path, hub: str | None = None) -> list[dict[str, Any]]:
         raise LibraryError(f"needs {CONFIG} and {LOCK_NAME}")
     records = load_hub(hub or str(config.get("hub") or DEFAULT_HUB))
     where = places(root)
-    groups = _group_keys(config)
+    regions = _regions(root)
     changes: list[dict[str, Any]] = []
     for kind in KINDS:
         for key, old in sorted((lock.get(kind) or {}).items()):
@@ -372,8 +387,12 @@ def status(root: Path, hub: str | None = None) -> list[dict[str, Any]]:
             if not fields:
                 continue
             cited = [f"{p.file}:{p.line} ({p.section})" for p in where.get((kind, key), [])]
-            if key in groups[kind]:
-                cited.append("references or glossary" if kind != "terms" else "glossary")
+            for part in PARTS:
+                for group, items in ((config.get(part) or {}).get("groups") or {}).items():
+                    keys = (items or {}).get("terms", {}) if part == "glossary" else [_item(i)[0] for i in items or []]
+                    if key in keys and (part, group) in regions:
+                        place = regions[(part, group)]
+                        cited.append(f"{place.file}:{place.line} ({place.section})")
             changes.append({"record": f"{kind}.{key}", "changed": fields, "places": cited})
     return changes
 

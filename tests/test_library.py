@@ -132,7 +132,9 @@ def test_status_lists_changes_with_their_sections(tmp_path: Path) -> None:
     _hub(hub, changed)
     changes = library.status(root, str(hub))
     assert changes == [{"record": "sources.iso-iec-42001", "changed": ["citation", "edition"],
-                        "places": ["manuscript/chapters/ch01.qmd:5 (1.1 Scope)", "references or glossary"]}]
+                        "places": ["manuscript/chapters/ch01.qmd:5 (1.1 Scope)",
+                                   "manuscript/back/references.qmd:5 (Strategy)",
+                                   "manuscript/chapters/ch01.qmd:9 (1.2 Further Reading)"]}]
 
 
 def test_hub_records_are_checked(tmp_path: Path) -> None:
