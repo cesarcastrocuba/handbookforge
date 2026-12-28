@@ -6,6 +6,8 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-28
+
 ### Added
 
 - Shared library records (`HF-DEC-022`): `handbookforge library lock|generate|check|status`. A book
