@@ -163,6 +163,7 @@ class _MarkdownHTML(HTMLParser):
         self.divs: list[str] = []
         self.anchors: list[bool] = []
         self.figure: list[str] | None = None
+        self.spans: list[bool] = []
 
     def append(self, text: str) -> None:
         (self.figure if self.figure is not None else self.output).append(text)
@@ -173,6 +174,12 @@ class _MarkdownHTML(HTMLParser):
             unwrap = "quarto-xref" in (attributes.get("class") or "").split()
             self.anchors.append(unwrap)
             if unwrap:
+                return
+        if tag == "span":
+            # A library span ([EU AI Act]{source=...}, HF-DEC-022) keeps only its words.
+            library = any(name in {"data-source", "data-term", "data-product"} for name, _ in attrs)
+            self.spans.append(library)
+            if library:
                 return
         if tag == "div":
             identity = attributes.get("id") or ""
@@ -189,6 +196,8 @@ class _MarkdownHTML(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         if tag == "a" and self.anchors and self.anchors.pop():
             return
+        if tag == "span" and self.spans and self.spans.pop():
+            return
         if tag == "div" and self.divs:
             kind = self.divs.pop()
             if kind == "figure" and self.figure is not None:
@@ -202,7 +211,7 @@ class _MarkdownHTML(HTMLParser):
         self.append(f"</{tag}>")
 
     def handle_comment(self, data: str) -> None:
-        if "quarto-file-metadata:" in data:
+        if "quarto-file-metadata:" in data or data.strip().startswith(("library:", "/library")):
             return
         self.append("<!--" + data + "-->")
 

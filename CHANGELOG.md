@@ -6,6 +6,15 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- Shared library records (`HF-DEC-022`): `handbookforge library lock|generate|check|status`. A book
+  with `library.yaml` cites hub records as spans (`[EU AI Act]{source=...}`, `term=`, `product=`) and
+  gets its references, Further Reading lists and glossary tables generated between
+  `<!-- library:... -->` markers from `library.lock.json`; `handbookforge check` gains a `library`
+  step; `library.import_book` performs a book's first conversion without changing its words.
+- Study data, reference cards and the Markdown edition read library spans as their words.
+
 ## [0.52.2] - 2026-12-27
 
 ### Fixed

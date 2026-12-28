@@ -296,6 +296,52 @@ def command_forge(args: argparse.Namespace) -> int:
     return forge.emit(result, as_json=args.json, github=args.github, steps=steps)
 
 
+def command_library(args: argparse.Namespace) -> int:
+    """Shared library records cited by key: lock, generate, check and status (``HF-DEC-022``)."""
+    from . import library
+
+    root = Path(args.root).resolve()
+    try:
+        if library.load_config(root) is None:
+            print(f"LIBRARY: no {library.CONFIG}; nothing to do")
+            return 0
+        if args.library_command == "lock":
+            lock, missing = library.write_lock(root, args.hub)
+            for problem in missing:
+                print(problem)
+            if missing:
+                print(f"LIBRARY LOCK: FAILED, {len(missing)} key(s) missing; {library.LOCK_NAME} unchanged", file=sys.stderr)
+                return 1
+            print(f"LIBRARY LOCK: {', '.join(f'{len(lock[k])} {k}' for k in library.KINDS)}")
+            return 0
+        if args.library_command == "generate":
+            problems = library.generate(root, write=True)
+            for location, message in problems:
+                print(f"{location}: {message}")
+            print("LIBRARY: regions generated" if not problems else "LIBRARY: FAILED")
+            return 1 if problems else 0
+        if args.library_command == "check":
+            found = library.check(root)
+            for severity, location, message in found:
+                print(f"{severity.upper()} {location}: {message}")
+            errors = sum(severity == "error" for severity, _l, _m in found)
+            print(f"LIBRARY CHECK: {errors} error(s), {len(found) - errors} warning(s)")
+            return 1 if errors else 0
+        changes = library.status(root, args.hub)
+        if args.json:
+            print(json.dumps(changes, indent=2))
+        else:
+            for change in changes:
+                print(f"{change['record']}: changed {', '.join(change['changed'])}")
+                for place in change["places"]:
+                    print(f"  - {place}")
+            print(f"LIBRARY STATUS: {'up to date' if not changes else f'{len(changes)} record(s) changed'}")
+        return 0
+    except (library.LibraryError, OSError, KeyError, ValueError) as exc:
+        print(f"handbookforge library: {exc}", file=sys.stderr)
+        return 2
+
+
 def command_catalogs(args: argparse.Namespace) -> int:
     """Generate or check the book's catalog appendices from its chapters (``HF-DEC-008``)."""
     from .catalogs import CatalogError, catalog_problems, load_config
@@ -501,6 +547,20 @@ def build_parser() -> argparse.ArgumentParser:
                                  help="also report targets that moved since the lock was written")
             command.add_argument("--strict", action="store_true", help="with --online, fail on drift")
     xref.set_defaults(func=command_xref)
+
+    library_parser = subparsers.add_parser(
+        "library", help="shared sources, terms and products cited by key from the hub (HF-DEC-022)")
+    library_commands = library_parser.add_subparsers(dest="library_command", required=True)
+    for name, text in (("lock", "copy the hub records the book uses into library.lock.json"),
+                       ("generate", "write the references and glossary regions from the lock"),
+                       ("check", "offline: keys in the lock, regions up to date, span words match"),
+                       ("status", "what changed in the hub since the lock, and which sections cite it")):
+        command = library_commands.add_parser(name, help=text)
+        if name in {"lock", "status"}:
+            command.add_argument("--hub", default=None, help="hub library directory or URL base")
+        if name == "status":
+            command.add_argument("--json", action="store_true", help="print the work list as JSON")
+    library_parser.set_defaults(func=command_library)
 
     context_parser = subparsers.add_parser(
         "context", help="book card and chapter summaries extracted from the manuscript (HF-DEC-006)")

@@ -500,8 +500,12 @@ def _label(number: str) -> str:
 
 def plain_references(text: str) -> str:
     """Keyed references written as the reader sees them, without the link: ``{SW:5.2}`` reads
-    ``Section 5.2``. A reference to a named anchor, whose number only the lock knows, is dropped."""
+    ``Section 5.2``. A reference to a named anchor, whose number only the lock knows, is dropped.
+    A library span keeps only its words."""
 
+    from .library import plain
+
+    text = plain(text)  # library spans ([ISO/IEC 42001]{source=...}) read as their words (HF-DEC-022)
     return REFERENCE.sub(lambda m: _label(m[2]) if re.fullmatch(r"\d+(?:\.\d+)*|[A-Z](?:\.\d+)*", m[2]) else "", text)
 
 
