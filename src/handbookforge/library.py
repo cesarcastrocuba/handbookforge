@@ -214,7 +214,9 @@ def write_lock(root: Path, hub: str | None = None) -> tuple[dict[str, Any], list
     location = hub or str(config.get("hub") or DEFAULT_HUB)
     records = load_hub(location)
     used = used_keys(root, config)
-    lock: dict[str, Any] = {"schema_version": LOCK_SCHEMA, "hub": location if "://" in location else "local",
+    # A local checkout is recorded as the configured hub at the checkout's commit.
+    lock: dict[str, Any] = {"schema_version": LOCK_SCHEMA,
+                            "hub": location if "://" in location else str(config.get("hub") or DEFAULT_HUB),
                             "commit": _commit(location)}
     problems: list[str] = []
     for kind in KINDS:
