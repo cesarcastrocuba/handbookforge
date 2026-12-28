@@ -286,7 +286,15 @@ def _cell(text: str) -> str:
 
 
 def render_region(part: str, group: str, config: Mapping[str, Any], lock: Mapping[str, Any]) -> str:
-    """The generated body of one marked region."""
+    """The generated body of one marked region, ending in a blank line.
+
+    The blank line keeps the closing marker a block of its own: directly after a list item or a
+    table caption, Pandoc would read the comment as part of it.
+    """
+    return _render(part, group, config, lock) + "\n"
+
+
+def _render(part: str, group: str, config: Mapping[str, Any], lock: Mapping[str, Any]) -> str:
     groups = (config.get(part) or {}).get("groups") or {}
     if group not in groups:
         raise LibraryError(f"{CONFIG}: {part} has no group {group}")
@@ -304,6 +312,9 @@ def render_region(part: str, group: str, config: Mapping[str, Any], lock: Mappin
         term = lock["terms"][key]
         definition = (term.get("book_definitions") or {}).get(book) or term["definition"]
         lines.append(f"| {_cell(term['term'])} | {_cell(definition)} | {_cell(see or '')} |")
+    # The caption belongs inside the region: a marker between a table and its caption detaches it.
+    if spec.get("caption"):
+        lines += ["", f": {spec['caption']}"]
     return "\n".join(lines) + "\n"
 
 
@@ -559,7 +570,11 @@ def import_book(root: Path, hub: Path, book: str, references: str, glossary: str
                     terms[key] = see
                     counts["terms"] += 1
                     index += 1
-                config["glossary"]["groups"][group] = {"columns": columns, "terms": terms}
+                spec: dict[str, Any] = {"columns": columns, "terms": terms}
+                if index + 1 < len(lines) and not lines[index].strip() and lines[index + 1].startswith(": "):
+                    spec["caption"] = lines[index + 1][2:].strip()
+                    index += 2
+                config["glossary"]["groups"][group] = spec
                 out += [f"<!-- library:glossary {group} -->", "<placeholder>", "<!-- /library -->"]
                 continue
             out.append(line)

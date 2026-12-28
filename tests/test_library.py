@@ -48,14 +48,13 @@ GLOSSARY = """# Glossary
 
 <!-- library:glossary terms -->
 <!-- /library -->
-
-: Terms
 """
 CONFIG = {
     "book": "AIG",
     "references": {"groups": {"strategy": ["iso-iec-42001", "rumelt-2011"]}},
     "further_reading": {"groups": {"ch01": [{"iso-iec-42001": "Clause 4."}]}},
-    "glossary": {"groups": {"terms": {"columns": ["Term", "Meaning", "Defined in"], "terms": {"agent": "1.2.4"}}}},
+    "glossary": {"groups": {"terms": {"columns": ["Term", "Meaning", "Defined in"], "terms": {"agent": "1.2.4"},
+                                     "caption": "Terms"}}},
 }
 
 
@@ -100,9 +99,9 @@ class LibraryTests(unittest.TestCase):
         references = (root / "manuscript/back/references.qmd").read_text(encoding="utf-8")
         assert "stale entry" not in references and "- Rumelt, R. *Good Strategy/Bad Strategy*." in references
         chapter = (root / "manuscript/chapters/ch01.qmd").read_text(encoding="utf-8")
-        assert "*Artificial intelligence — Management system*. Clause 4.\n<!-- /library -->" in chapter
+        assert "*Artificial intelligence — Management system*. Clause 4.\n\n<!-- /library -->" in chapter
         glossary = (root / "manuscript/back/glossary.qmd").read_text(encoding="utf-8")
-        assert "| Agent | An AI system that takes steps through tools. | 1.2.4 |" in glossary
+        assert "| Agent | An AI system that takes steps through tools. | 1.2.4 |\n\n: Terms\n\n<!-- /library -->" in glossary
         assert library.check(root) == []
 
     def test_check_reports_unknown_keys_and_other_words(self) -> None:
@@ -183,7 +182,8 @@ class LibraryTests(unittest.TestCase):
         after = (root / "manuscript/references.qmd").read_text(encoding="utf-8")
         unmarked = after.replace("<!-- library:references governance-and-risk -->\n", "").replace("<!-- /library -->\n", "")
         assert unmarked.split() == references.split()  # the same words; only the line breaks may move
-        assert "| Agent | Takes steps through tools. | 1.2.4, 19.1 |" in (root / "manuscript/glossary.qmd").read_text(encoding="utf-8")
+        assert "| Agent | Takes steps through tools. | 1.2.4, 19.1 |\n\n: Terms\n\n<!-- /library -->\n" in \
+            (root / "manuscript/glossary.qmd").read_text(encoding="utf-8")
 
     def test_markdown_edition_drops_spans_and_markers(self) -> None:
         text = ('The <span data-source="eu-ai-act">EU AI Act</span> and <span class="other">kept</span>.\n\n'
