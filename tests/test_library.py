@@ -182,3 +182,18 @@ def test_markdown_edition_drops_spans_and_markers() -> None:
             "<!-- library:references a -->\n\n- One. <!-- /library -->\n")
     cleaned = _clean_markdown(text)
     assert "data-source" not in cleaned and "library:" not in cleaned and '<span class="other">kept</span>' in cleaned
+
+
+def test_case_site_maps_its_source_ids(tmp_path: Path) -> None:
+    hub = _hub(tmp_path / "hub")
+    root = tmp_path / "cases"
+    (root / "cases" / "one").mkdir(parents=True)
+    (root / "cases" / "one" / "draft.md").write_text("# Plan\n\n## Limits\n\nA red line [@one-std].\n", encoding="utf-8")
+    (root / library.CONFIG).write_text(yaml.safe_dump({"sources": {"one-std": "iso-iec-42001"}}), encoding="utf-8")
+    library.write_lock(root, str(hub))
+    assert library.check(root) == []
+    changed = json.loads(json.dumps(SOURCES))
+    changed["sources"]["iso-iec-42001"]["status"] = "withdrawn"
+    _hub(hub, changed)
+    assert library.status(root, str(hub)) == [{"record": "sources.iso-iec-42001", "changed": ["status"],
+                                               "places": ["cases/one/draft.md:5 (Limits)"]}]

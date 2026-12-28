@@ -193,6 +193,25 @@ def _regions(root: Path) -> dict[tuple[str, str], Place]:
     return found
 
 
+def _case_citations(root: Path, ids: list[str]) -> list[str]:
+    """Where a case site's Markdown cites its own source ids (``[@id]``), with the heading above."""
+    if not ids:
+        return []
+    pattern = re.compile(r"\[@(" + "|".join(map(re.escape, ids)) + r")\b")
+    found: list[str] = []
+    for path in sorted(root.rglob("*.md")):
+        if ".git" in path.parts:
+            continue
+        section = ""
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            heading = HEADING.match(line)
+            if heading:
+                section = heading[2][:80]
+            if pattern.search(line):
+                found.append(f"{path.relative_to(root).as_posix()}:{number} ({section})")
+    return found
+
+
 def _group_keys(config: Mapping[str, Any]) -> dict[str, set[str]]:
     used: dict[str, set[str]] = {kind: set() for kind in KINDS}
     used["sources"] |= _list_keys(config, "references") | _list_keys(config, "further_reading")
@@ -393,6 +412,9 @@ def status(root: Path, hub: str | None = None) -> list[dict[str, Any]]:
                     if key in keys and (part, group) in regions:
                         place = regions[(part, group)]
                         cited.append(f"{place.file}:{place.line} ({place.section})")
+            if kind == "sources":
+                cited += _case_citations(root, [local for local, mapped in (config.get("sources") or {}).items()
+                                                if mapped == key])
             changes.append({"record": f"{kind}.{key}", "changed": fields, "places": cited})
     return changes
 
