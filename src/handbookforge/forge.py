@@ -480,6 +480,10 @@ def check(root: Path) -> tuple[Result, list[Result]]:
     step.extend(catalog_check_problems(root))
     steps.append(step)
     combined.extend(step.problems)
+    step = Result(command="library", product=PRODUCT)
+    step.extend(library_check_problems(root))
+    steps.append(step)
+    combined.extend(step.problems)
     combined.data["checks"] = [{"command": s.command, "ok": s.ok, "counts": s.counts()} for s in steps]
     return combined, steps
 
@@ -494,6 +498,16 @@ def catalog_check_problems(root: Path) -> list[Problem]:
     except (CatalogError, OSError, KeyError) as exc:
         return [Problem("catalogs", str(exc), Severity.ERROR, file="catalogs.yaml")]
     return [Problem("catalogs", message, Severity.ERROR, file=location) for location, message in found]
+
+
+def library_check_problems(root: Path) -> list[Problem]:
+    """Shared library records against the lock and the manuscript (``HF-DEC-022``); none without library.yaml."""
+
+    from .library import problems_for_check
+
+    found = problems_for_check(root)
+    return [Problem("library", message, Severity.ERROR if severity == "error" else Severity.WARNING, file=location)
+            for severity, location, message in found]
 
 
 def diagram_problems(root: Path) -> list[Problem]:
