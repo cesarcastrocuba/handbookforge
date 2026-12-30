@@ -20,7 +20,7 @@ jobs:
   hygiene:
     permissions:
       contents: read
-    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-hygiene.yml@4611fff47cab4dd7b6344f7c7bde6b3472fa56cd # v0.26.0
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-hygiene.yml@1bdb39e9c0501011e3117ad0e34add2dd257ca49 # v0.27.0
     with:
       # Documentation checks (PLAT-DEC-008): report-only for a week, then true.
       docs-enforce: false
