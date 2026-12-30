@@ -28,7 +28,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-pages.yml@72f10657c5fbaedad0778dea702e0861aec70c67 # v0.25.3
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-pages.yml@4611fff47cab4dd7b6344f7c7bde6b3472fa56cd # v0.26.0
     with:
       quarto-version: "1.11.9"
       # Commands, the standard profile and the Python API are read from this checkout.
