@@ -476,6 +476,23 @@ def check(root: Path) -> tuple[Result, list[Result]]:
     step.extend(diagram_problems(root))
     steps.append(step)
     combined.extend(step.problems)
+    step = Result(command="study", product=PRODUCT)
+    if (root / "study.yaml").is_file():
+        # The build reads study.yaml for the reference cards and study pages: it must still quote
+        # the text word for word, or the edition would be built without them.
+        import yaml
+
+        from .study import StudyError, study_data
+        try:
+            study_data(root)
+        except (StudyError, yaml.YAMLError) as exc:
+            for line in str(exc).splitlines():
+                if line.startswith("study.yaml:"):
+                    step.add("study", line)
+            if step.ok:
+                step.add("study", str(exc).splitlines()[0])
+    steps.append(step)
+    combined.extend(step.problems)
     step = Result(command="catalogs", product=PRODUCT)
     step.extend(catalog_check_problems(root))
     steps.append(step)

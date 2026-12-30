@@ -295,8 +295,18 @@ class CheckTests(unittest.TestCase):
             table = summary.read_text(encoding="utf-8")
         self.assertEqual(code, 0)
         self.assertEqual([s.command for s in steps],
-                         ["validate-book", "validate-references", "xref", "context", "diagrams", "catalogs", "library"])
-        self.assertEqual(table.count("✅ OK"), 7)
+                         ["validate-book", "validate-references", "xref", "context", "diagrams", "study", "catalogs", "library"])
+        self.assertEqual(table.count("✅ OK"), 8)
+
+    def test_a_study_yaml_that_no_longer_quotes_the_text_fails_the_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_book(root)
+            (root / "study.yaml").write_text("posters: [unclosed\n", encoding="utf-8")
+            result, steps = forge.check(root)
+        study = next(s for s in steps if s.command == "study")
+        self.assertFalse(study.ok)
+        self.assertFalse(result.ok)
 
     def test_a_broken_reading_order_skips_the_reference_check(self):
         with tempfile.TemporaryDirectory() as tmp:

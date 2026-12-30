@@ -399,7 +399,7 @@ def command_study(args: argparse.Namespace) -> int:
 
 
 def command_diagrams(args: argparse.Namespace) -> int:
-    """Render or check the book's Graphviz figures with DiagramForge (``DG-DEC-002``)."""
+    """Render or check the book's figures, Graphviz and YAML, with DiagramForge (``DG-DEC-002``, ``DG-DEC-014``)."""
     from diagramforge.graphviz import main as diagrams_main
 
     argv = [*args.names, "--root", str(Path(args.root).resolve())]
@@ -640,11 +640,11 @@ def build_parser() -> argparse.ArgumentParser:
     study.set_defaults(func=command_study)
 
     diagrams = subparsers.add_parser(
-        "diagrams", help="render the book's Graphviz figures (assets/diagrams) or check their manifest")
-    diagrams.add_argument("names", nargs="*", help="source names without .dot (default: all)")
+        "diagrams", help="render the book's figures, .dot and .yaml (assets/diagrams), or check their manifest")
+    diagrams.add_argument("names", nargs="*", help="source names without .dot or .yaml (default: all)")
     diagrams.add_argument("--check", action="store_true",
                           help="verify sources, renders and manifest; needs no Graphviz (also run by check)")
-    diagrams.add_argument("--style", choices=("classic", "transparent"),
+    diagrams.add_argument("--style", choices=("book", "classic", "transparent"),
                           help="switch the book's house style and render every figure")
     diagrams.set_defaults(func=command_diagrams)
 

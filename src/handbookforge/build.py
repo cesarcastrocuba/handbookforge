@@ -201,6 +201,14 @@ def build_book(
         # step adds links or marks; the web build turns it into study pages (HF-DEC-010).
         from .study_site import read_study
         study = read_study(workspace)
+        if study is None and (workspace / "study.yaml").is_file():
+            # A study.yaml that no longer matches the text must stop the build: dropping it would
+            # publish the edition without its reference cards and study material.
+            from .study import StudyError, study_data
+            try:
+                study_data(workspace)
+            except StudyError as exc:
+                raise BuildError(f"study.yaml: {exc}") from exc
         # Keyed cross-book references ({SA:5.1}) become links from xrefs.lock.json, before any
         # edition reads the text; the source archive keeps them as written.
         from .crossbook import stage_book_references
