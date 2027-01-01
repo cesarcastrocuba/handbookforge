@@ -6,6 +6,14 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Added
+
+- Origin seal (`HF-DEC-023`): the template's `release.yml` signs a GitHub build-provenance
+  attestation for every release file (PDF, Word, EPUB, Markdown, HTML and source archives, manifest,
+  checksums and extras) and its release notes print the `gh attestation verify` command. The build
+  job gains `id-token: write` and `attestations: write`. A book takes it by copying the template's
+  `release.yml` in its next edition.
+
 ## [0.53.0] - 2026-12-28
 
 ### Added
