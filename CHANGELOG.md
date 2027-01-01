@@ -6,6 +6,10 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+### Fixed
+
+- The quote check of cards and study data no longer removes underscores inside a word when it cleans a text a second time. `prompt_v2_final_new.txt` in a code span became "promptv2finalnew.txt" and was reported as "card text not found in the manuscript" (AI Software Engineering). As in Pandoc, an underscore inside a word is not emphasis. The study data of ten books is unchanged.
+
 ## [0.54.1] - 2027-01-01
 
 ### Added

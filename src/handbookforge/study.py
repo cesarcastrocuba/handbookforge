@@ -61,7 +61,10 @@ def _inline(text: str) -> str:
     text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
     text = re.sub(r"\[\^[^\]]+\]", "", text)
     text = re.sub(r"\[@[^\]]+\]", "", text)
-    text = re.sub(r"(\*\*|__|\*|_|`)(?=\S)(.+?)(?<=\S)\1", r"\2", text)
+    # An underscore inside a word (``prompt_v2_final.txt``) is not emphasis, as in Pandoc, so text
+    # cleaned twice (a card's quote, checked against the chapter) keeps it.
+    text = re.sub(r"(\*\*|\*|`)(?=\S)(.+?)(?<=\S)\1|(?<!\w)(__|_)(?=\S)(.+?)(?<=\S)\3(?!\w)",
+                  lambda m: m.group(2) if m.group(1) else m.group(4), text)
     return re.sub(r"\s+", " ", text).strip()
 
 

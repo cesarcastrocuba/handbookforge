@@ -463,3 +463,11 @@ def test_video_scripts_are_checked_against_the_card_parts(tmp_path):
     assert "has no part panel-bogus" in problem
     script.write_text("- card: ch9\n- reveal: main\n", encoding="utf-8")
     assert video_card_problems(tmp_path, study) == ["video/ch02/script.md: the book has no card 'ch9'"]
+
+
+def test_an_underscore_inside_a_word_survives_a_second_cleaning():
+    """A card quote is cleaned again for the quote check: ``prompt_v2_final.txt`` keeps its underscores."""
+    from handbookforge.study import _inline
+
+    text = "Keep `prompt_v2_final_new.txt`, _emphasis_ and __strong__."
+    assert _inline(text) == _inline(_inline(text)) == "Keep prompt_v2_final_new.txt, emphasis and strong."
