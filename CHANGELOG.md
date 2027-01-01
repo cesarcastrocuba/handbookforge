@@ -25,7 +25,7 @@ semantic versioning once the toolkit is published.
 
 - `handbookforge check` gains a `study` step and `build-book` stops on an invalid `study.yaml`. Before, an invalid file was skipped and the build silently left out the reference cards and the study material (this is how Security Architecture 1.14.1 and 1.14.2 shipped without their cards).
 - `catalogs`: an appendix may hold several `blocks` and an `outro` (`{next}` is its section number); callout tables can be grouped by `part`; `entry: name-rest` gives the name and the next sentence; pattern tables take an optional `solution` column and a comma-separated `section`; chapter anchors no longer leak into catalog headings.
-- Pins DiagramForge `v0.13.0` (book figures from YAML types, the `book` style, full-page chapter cards) and DesignForge `v0.23.1` (scaled figures of Typst books centred).
+- Pins DiagramForge `v0.13.0` (book figures from YAML types, the `book` style, full-page chapter cards) and DesignForge `v0.23.2` (scaled figures of Typst books centred).
 
 ## [0.53.0] - 2026-12-28
 
