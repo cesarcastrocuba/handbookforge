@@ -1064,7 +1064,6 @@ def fit_sheet(card: dict[str, Any], box: tuple[float, float], id_prefix: str) ->
                 version, found = trial, better
                 break
     return found
-    return model, svg
 
 
 def _too_tall(svg: str, box: tuple[float, float]) -> bool:
