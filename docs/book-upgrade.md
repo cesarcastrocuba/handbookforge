@@ -18,6 +18,20 @@ Profile `1.2.0` (`HF-DEC-015`) needs a toolkit that carries it. A book moves on 
    standard books, so such links are rare.
 4. Record the change in Document Control and release a minor edition.
 
+## Adding the origin seal to a book's releases
+
+The template's `release.yml` seals every release file with a GitHub build-provenance attestation
+(`HF-DEC-023`, [releasing](releasing.md#origin-seal)). A book takes it in its next edition; no edition
+is released for it alone:
+
+1. Copy the template's `.github/workflows/release.yml` over the book's (the two are otherwise
+   identical), or add to the `build` job's `permissions` `id-token: write` and `attestations: write`,
+   the step *Seal the origin of every release file* before *Publish every verified file to the
+   release*, and the verification lines of its release notes.
+2. Add a short *Authenticity of This Edition* paragraph to Document Control that gives the
+   `gh attestation verify` command with the book's repository, and record it in the version history.
+3. After the release, check one asset: `gh attestation verify book.pdf --repo OWNER/REPO`.
+
 ## Example: HandbookForge 0.42.0 to 0.43.0 (template 1.29.0)
 
 Move `requirements.txt` and `book.yaml` `toolkit` to `0.43.0`. Nothing else changes while the book stays

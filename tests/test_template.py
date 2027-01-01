@@ -388,6 +388,21 @@ class TemplateWorkflowTests(unittest.TestCase):
         self.assertEqual(check['env']['PAGE_URL'], '${{ needs.deploy.outputs.page_url }}')
         self.assertEqual(check['run'], 'python3 -m coreforge site-check "$PAGE_URL" --product handbookforge')
 
+    def test_release_seals_every_file_before_publishing_it(self) -> None:
+        steps = _load(TEMPLATE_WORKFLOWS / "release.yml")["jobs"]["build"]["steps"]
+        names = [step.get("name") for step in steps]
+        seal = names.index("Seal the origin of every release file")
+        publish = names.index("Publish every verified file to the release")
+        verify = names.index("Verify every byte in the release directory")
+        extras = names.index("Build book-owned extra release assets (opt-in)")
+        self.assertLess(verify, seal)
+        self.assertLess(extras, seal)
+        self.assertEqual(publish, seal + 1)
+        step = steps[seal]
+        self.assertTrue(step["uses"].startswith("actions/attest@"))
+        self.assertEqual(step["with"]["subject-path"], "${{ runner.temp }}/release/*")
+        self.assertIn("gh attestation verify FILE --repo $GITHUB_REPOSITORY", steps[publish]["run"])
+
     def test_no_expression_is_interpolated_into_a_shell_script(self) -> None:
         for path in sorted(TEMPLATE_WORKFLOWS.glob("*.yml")):
             document = _load(path)
@@ -411,7 +426,7 @@ class TemplateWorkflowTests(unittest.TestCase):
         self.assertIs(_triggers(release)["workflow_dispatch"]["inputs"]["version"]["required"], True)
         self.assertEqual(
             release["jobs"]["build"]["permissions"],
-            {"contents": "write", "pages": "read"},
+            {"contents": "write", "pages": "read", "id-token": "write", "attestations": "write"},
         )
         self.assertEqual(
             release["jobs"]["deploy"]["permissions"],

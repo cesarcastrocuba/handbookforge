@@ -26,6 +26,8 @@ jobs:
     permissions:
       contents: write # create the release and its tag
       pages: read # configure and upload the Pages artifact
+      id-token: write # sign the origin seal (Sigstore)
+      attestations: write # store the origin seal of every release file
     env:
       VERSION: ${{ inputs.version }}
       TAG: v${{ inputs.version }}
@@ -284,6 +286,15 @@ jobs:
             echo "No release-assets target found in Makefile; skipping extra assets."
           fi
 
+      # Origin seal (HF-DEC-024): a GitHub build-provenance attestation for every file the release
+      # publishes. It proves that the file was built by this workflow from SOURCE_COMMIT of this
+      # repository and has not changed since; readers check it with
+      # `gh attestation verify FILE --repo OWNER/REPO`. It needs no personal certificate or key.
+      - name: Seal the origin of every release file
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/release/*
+
       - name: Publish every verified file to the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -299,6 +310,11 @@ jobs:
           - The HTML edition is deployed to GitHub Pages from the same bytes.
 
           This release was built once from the listed commit and verified before publication.
+
+          Every file carries an origin seal (a GitHub build-provenance attestation). To check that a
+          downloaded file comes from this repository and has not changed:
+
+              gh attestation verify FILE --repo $GITHUB_REPOSITORY
           EOF
           if [ -f "$RELEASE_DIR/book-extras.zip" ]; then
             printf '\n- Extras: book-extras.zip contains book-owned release deliverables (checksum in EXTRAS-SHA256SUMS.txt).\n' >> "$notes"
