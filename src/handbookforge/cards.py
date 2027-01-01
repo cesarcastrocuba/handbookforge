@@ -913,6 +913,64 @@ def write_video_card(key: str, card: dict[str, Any], folder: Path) -> Path:
     return path
 
 
+VIDEO_SCRIPTS = "video/*/script.md"
+_VIDEO_CARD = re.compile(r"^- card:\s*(\S+)\s*$", re.MULTILINE)
+_VIDEO_REVEAL = re.compile(r"^- reveal:\s*(.*)$", re.MULTILINE)
+
+
+def video_card_problems(root: Path, study: dict[str, Any]) -> list[str]:
+    """Each part a video script reveals (``- card: ch3`` then ``- reveal: main @cue | panel-info``)
+    against the parts of the book's video copy of that card, as MediaForge reads them.
+
+    A video names the card's parts; when a part is missing MediaForge stops with ``no part``. A
+    book without ``video/`` scripts that name a card has nothing to check.
+    """
+
+    plans: list[tuple[Path, str, list[str]]] = []
+    for script in sorted(root.glob(VIDEO_SCRIPTS)):
+        text = script.read_text(encoding="utf-8")
+        card = _VIDEO_CARD.search(text)
+        if not card:
+            continue
+        names: list[str] = []
+        for line in _VIDEO_REVEAL.findall(text):
+            for step in line.split("|"):
+                names += step.partition("@")[0].split()
+        plans.append((script, card.group(1), names))
+    if not plans:
+        return []
+    # The book card, when asked for, is drawn from the Introduction (the page with Objectives).
+    intro = None
+    for path in sorted((root / "manuscript").rglob("*.qmd")):
+        text = path.read_text(encoding="utf-8")
+        if re.search(r"^##\s+Objectives\b", text, re.MULTILINE):
+            intro = (str(path.relative_to(root)), text)
+            break
+    try:
+        cards = build_cards(root, study, edition="check", intro=intro)
+    except CardError as exc:
+        return [f"reference cards: {exc}"]
+    from diagramforge.card import render_card_svg, validate_card_data
+
+    problems = []
+    found: dict[str, set[str]] = {}
+    for script, key, names in plans:
+        where = script.relative_to(root).as_posix()
+        if key not in cards:
+            problems.append(f"{where}: the book has no card {key!r}")
+            continue
+        if key not in found:
+            both = cards[key]
+            svg = render_card_svg(validate_card_data(both.get("video", both["landscape"])), "light",
+                                  id_prefix=key, background=False, parts=True)
+            found[key] = set(re.findall(r'data-part="([^"]+)"', svg))
+        missing = [name for name in names if name not in found[key]]
+        if missing:
+            problems.append(f"{where}: card {key} has no part {', '.join(missing)}; "
+                            f"it has {', '.join(sorted(found[key]))}")
+    return problems
+
+
 def _web_block(key: str, card: dict[str, Any], folder: Path, link: str) -> str:
     """The card's picture for the web: two SVG files (light and dark) shown by the site's scheme.
 

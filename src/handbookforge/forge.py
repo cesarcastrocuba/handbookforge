@@ -436,7 +436,7 @@ def release(
 
 def check(root: Path) -> tuple[Result, list[Result]]:
     """``validate-book --full``, ``validate-references``, the cross-book lock, the context, the
-    diagram manifest, figure facts, the study data, table captions, review dates and the catalog appendices as one result.
+    diagram manifest, figure facts, the study data, the video cards, table captions, review dates and the catalog appendices as one result.
 
     Returns the combined ``check`` result and one result per step for the CI summary table.
     """
@@ -491,6 +491,17 @@ def check(root: Path) -> tuple[Result, list[Result]]:
                     step.add("study", line)
             if step.ok:
                 step.add("study", str(exc).splitlines()[0])
+    steps.append(step)
+    combined.extend(step.problems)
+    # The videos reveal a chapter card part by part (MediaForge): every part a script names must
+    # be on the book's video copy of that card.
+    step = Result(command="video-cards", product=PRODUCT)
+    if steps[-1].ok and (root / "study.yaml").is_file() and any(root.glob("video/*/script.md")):
+        from .cards import video_card_problems
+        from .study import study_data
+
+        for line in video_card_problems(root, study_data(root)):
+            step.add("video-cards", line)
     steps.append(step)
     combined.extend(step.problems)
     step = Result(command="figures", product=PRODUCT)

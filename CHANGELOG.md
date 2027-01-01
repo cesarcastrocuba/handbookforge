@@ -8,6 +8,10 @@ semantic versioning once the toolkit is published.
 
 ## [0.54.1] - 2027-01-01
 
+### Added
+
+- `handbookforge check` (and so `make check`) has a `video-cards` step: every part a chapter video reveals (`- card: ch3` and `- reveal: ...` in `video/*/script.md`, as MediaForge reads them) must be on the video copy of that card, or the step fails with the script, the missing parts and the parts the card has. A book without video scripts that name a card has nothing to check. On the nine books with video scripts it finds no problem with this release and 23 in Security Architecture with 0.54.0.
+
 ### Fixed
 
 - Chapter videos with full-page sheets (`HF-DEC-017`): with `cards.layout: sheet`, the video copy of each chapter card (`handbook-render/cards/web/<key>-landscape-light.svg`, for MediaForge) is again the classic wide card with its parts `main`, `panel-info`, `panel-takeaways`, `panel-when` and `sections`, in the shape the chapter had before. In 0.54.0 it was the sheet, whose parts differ, so every chapter video that reveals those parts stopped with "no part". Print, Word and web keep the sheet. Checked against the video scripts of six books (656 parts named, none missing).
