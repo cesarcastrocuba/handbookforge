@@ -15,6 +15,7 @@ change) and writes ``xrefs.lock.json`` with only the targets the book uses. The 
 
 from __future__ import annotations
 
+from contextvars import ContextVar
 import hashlib
 import io
 import json
@@ -192,7 +193,8 @@ def section_index(root: Path) -> dict[str, Any]:
                         f"and {_page(entry)})"
                     )
                 sections[number] = {"page": _page(entry), "id": identity[1], "title": title}
-    return {"schema_version": INDEX_SCHEMA, "book": book.get("id"), "sections": sections}
+    return {"schema_version": INDEX_SCHEMA, "book": book.get("id"), "title": str(book.get("title") or ""),
+            "sections": sections}
 
 
 def resolve_target(index: dict[str, Any], target: str) -> tuple[str, dict[str, str]] | None:
@@ -274,6 +276,7 @@ def describe_book(key: str, entry: dict[str, Any], catalog: dict[str, Any] | Non
                     raise BuildError(f"catalog entry {entry['slug']} has no source asset or reading_url")
                 return {
                     "slug": entry["slug"],
+                    "title": str(book.get("title", "")),
                     "edition": str(release.get("version", "")),
                     "tag": str(release.get("tag", "")),
                     "reading_url": book["reading_url"],
@@ -282,6 +285,7 @@ def describe_book(key: str, entry: dict[str, Any], catalog: dict[str, Any] | Non
         raise BuildError(f"key {key}: slug {entry['slug']} is not in the catalog")
     return {
         "slug": str(entry.get("slug", key.lower())),
+        "title": str(entry.get("title", "")),
         "edition": "",
         "tag": str(entry["ref"]),
         "reading_url": str(entry["reading_url"]),
@@ -356,6 +360,8 @@ def write_lock(
         indexes[key] = index
         lock["books"][key] = {
             "slug": book["slug"],
+            # The book's name, printed beside a reference to it (0.54.1).
+            "title": book["title"] or str(index.get("title") or ""),
             "edition": book["edition"],
             "tag": book["tag"],
             "reading_url": book["reading_url"],
@@ -498,20 +504,74 @@ def _label(number: str) -> str:
     return f"Section {number}"
 
 
-def plain_references(text: str) -> str:
+# The books' names by key, for text read without the lock at hand (the study data and the cards).
+BOOK_TITLES: ContextVar[dict[str, str]] = ContextVar("BOOK_TITLES", default={})
+SENTENCE_END = re.compile(r"[.!?:;][*_)\]\"”’]*\s+(?=[A-Z*_\[(\"“{])")
+
+
+def book_titles(lock: dict[str, Any] | None) -> dict[str, str]:
+    """``{key: title}`` of the books a lock names (an earlier lock has no titles)."""
+    return {key: str(book.get("title") or "") for key, book in ((lock or {}).get("books") or {}).items()
+            if book.get("title")}
+
+
+def titles_of(root: Path) -> dict[str, str]:
+    """The books' names from the lock at ``root`` (none when it has no lock)."""
+    try:
+        return book_titles(read_lock(root))
+    except (BuildError, ValueError):
+        return {}
+
+
+def _named(before: str, key: str, title: str) -> bool:
+    """Whether the sentence up to a reference already names the book ``title``, or cites ``key``.
+
+    ``The *Software Architecture Handbook* covers it in {SW:18}`` needs no second name, nor does
+    the second of ``{SEC:14.5} and {SEC:16.1}``; a reference on its own gets it.
+    """
+    start = 0
+    for found in SENTENCE_END.finditer(before):
+        start = found.end()
+    sentence = before[start:]
+    short = re.sub(r"\s+Handbook$", "", title)
+    return short.lower() in sentence.lower() or f"{{{key}:" in sentence
+
+
+def reference_label(number: str, key: str, before: str, titles: dict[str, str]) -> str:
+    """``Section 5.2``, followed by the book's name where the sentence does not give it:
+    ``Section 5.2 of the *Software Architecture Handbook*`` (0.54.1). Without a title (a lock
+    written before 0.54.1) the label is the number alone, as before."""
+    label = _label(number)
+    title = titles.get(key, "")
+    if title and not _named(before, key, title):
+        return f"{label} of the *{title}*"
+    return label
+
+
+def plain_references(text: str, titles: dict[str, str] | None = None) -> str:
     """Keyed references written as the reader sees them, without the link: ``{SW:5.2}`` reads
-    ``Section 5.2``. A reference to a named anchor, whose number only the lock knows, is dropped.
+    ``Section 5.2``, with the book's name when the sentence lacks it (``titles`` or
+    ``BOOK_TITLES``). A reference to a named anchor, whose number only the lock knows, is dropped.
     A library span keeps only its words."""
 
     from .library import plain
 
+    titles = BOOK_TITLES.get() if titles is None else titles
     text = plain(text)  # library spans ([ISO/IEC 42001]{source=...}) read as their words (HF-DEC-022)
-    return REFERENCE.sub(lambda m: _label(m[2]) if re.fullmatch(r"\d+(?:\.\d+)*|[A-Z](?:\.\d+)*", m[2]) else "", text)
+
+    def label(m: re.Match[str]) -> str:
+        if not re.fullmatch(r"\d+(?:\.\d+)*|[A-Z](?:\.\d+)*", m[2]):
+            return ""
+        line_start = text.rfind("\n", 0, m.start()) + 1
+        return reference_label(m[2], m[1], text[line_start:m.start()], titles)
+
+    return REFERENCE.sub(label, text)
 
 
 def render_references(text: str, lock: dict[str, Any] | None, entry: str = "") -> str:
     """Replace keyed references with Markdown links from the lock; code is left as written."""
     targets = (lock or {}).get("targets", {})
+    titles = book_titles(lock)
     lines = text.split("\n")
 
     def target_of(key: str, target: str, line_number: int) -> dict[str, str]:
@@ -536,7 +596,8 @@ def render_references(text: str, lock: dict[str, Any] | None, entry: str = "") -
             if any(start <= match.start() < end for start, end, _ in spans):
                 continue
             found = target_of(match[1], match[2], index + 1)
-            spans.append((match.start(), match.end(), f"[{_label(found['number'])}]({found['url']})"))
+            label = reference_label(found["number"], match[1], masked[:match.start()], titles)
+            spans.append((match.start(), match.end(), f"[{label}]({found['url']})"))
         for start, end, replacement in sorted(spans):
             pieces.append(line[cursor:start])
             pieces.append(replacement)

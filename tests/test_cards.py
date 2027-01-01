@@ -423,3 +423,43 @@ def test_sheet_layout_is_a_known_cards_key(tmp_path):
 
     with pytest.raises(CardError):
         read_config(tmp_path)
+
+
+def test_sheet_books_keep_the_classic_video_card(tmp_path):
+    """The video copy of a sheet keeps the parts the chapter videos reveal (HF-DEC-017, 0.54.1)."""
+    from handbookforge.cards import build_cards
+
+    chapter = tmp_path / "manuscript" / "chapters" / "ch02.qmd"
+    chapter.parent.mkdir(parents=True)
+    chapter.write_text(CHAPTER, encoding="utf-8")
+    (tmp_path / "study.yaml").write_text("cards:\n  chapters: all\n  layout: sheet\n", encoding="utf-8")
+    study = {"book": {"title": "Handbook"}, "chapters": [dict(STUDY_CHAPTER, pitfalls=[], review_checklist=[])]}
+    cards = build_cards(tmp_path, study, edition="1.0.0")
+    assert cards["ch2"]["portrait"]["look"] == "book"
+    video = cards["ch2"]["video"]
+    assert video["orientation"] == "landscape" and video.get("look", "classic") == "classic"
+    assert [p["kind"] for p in video["panels"]] == ["info", "takeaways", "when"]
+    svg = write_video_card("ch2", video, tmp_path).read_text(encoding="utf-8")
+    for part in ("main", "panel-info", "panel-takeaways", "panel-when"):
+        assert f'data-part="{part}"' in svg
+
+
+def test_video_scripts_are_checked_against_the_card_parts(tmp_path):
+    """``check`` reports a part a chapter video reveals that its card lacks (0.54.1)."""
+    from handbookforge.cards import video_card_problems
+
+    chapter = tmp_path / "manuscript" / "chapters" / "ch02.qmd"
+    chapter.parent.mkdir(parents=True)
+    chapter.write_text(CHAPTER, encoding="utf-8")
+    (tmp_path / "study.yaml").write_text("cards:\n  chapters: all\n  layout: sheet\n", encoding="utf-8")
+    study = {"book": {"title": "Handbook"}, "chapters": [dict(STUDY_CHAPTER, pitfalls=[], review_checklist=[])]}
+    script = tmp_path / "video" / "ch02" / "script.md"
+    script.parent.mkdir(parents=True)
+    script.write_text("- card: ch2\n- reveal: main @a | panel-info panel-takeaways @b | panel-when\n",
+                      encoding="utf-8")
+    assert video_card_problems(tmp_path, study) == []
+    script.write_text("- card: ch2\n- reveal: main | panel-bogus @b\n", encoding="utf-8")
+    (problem,) = video_card_problems(tmp_path, study)
+    assert "has no part panel-bogus" in problem
+    script.write_text("- card: ch9\n- reveal: main\n", encoding="utf-8")
+    assert video_card_problems(tmp_path, study) == ["video/ch02/script.md: the book has no card 'ch9'"]

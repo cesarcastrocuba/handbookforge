@@ -330,7 +330,20 @@ def _reading_order(root: Path) -> tuple[Path, dict[str, Any]]:
 
 
 def study_data(root: Path, *, edition: str | None = None, seed: int = 1) -> dict[str, Any]:
-    """The study data of the book at ``root``, with each chapter's cards, questions and infographic."""
+    """The study data of the book at ``root``, with each chapter's cards, questions and infographic.
+
+    A reference to another book reads with that book's name, from the book's lock (0.54.1).
+    """
+    from .crossbook import BOOK_TITLES, titles_of
+
+    token = BOOK_TITLES.set(titles_of(root))
+    try:
+        return _study_data(root, edition=edition, seed=seed)
+    finally:
+        BOOK_TITLES.reset(token)
+
+
+def _study_data(root: Path, *, edition: str | None, seed: int) -> dict[str, Any]:
     from .infographic import add_infographics
     from .poster import PosterError, add_posters, read_authored
     from .practice import add_practice

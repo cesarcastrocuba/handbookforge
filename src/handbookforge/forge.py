@@ -436,7 +436,7 @@ def release(
 
 def check(root: Path) -> tuple[Result, list[Result]]:
     """``validate-book --full``, ``validate-references``, the cross-book lock, the context, the
-    diagram manifest, figure facts, the study data, table captions, review dates and the catalog appendices as one result.
+    diagram manifest, figure facts, the study data, the video cards, table captions, review dates and the catalog appendices as one result.
 
     Returns the combined ``check`` result and one result per step for the CI summary table.
     """
@@ -493,6 +493,17 @@ def check(root: Path) -> tuple[Result, list[Result]]:
                 step.add("study", str(exc).splitlines()[0])
     steps.append(step)
     combined.extend(step.problems)
+    # The videos reveal a chapter card part by part (MediaForge): every part a script names must
+    # be on the book's video copy of that card.
+    step = Result(command="video-cards", product=PRODUCT)
+    if steps[-1].ok and (root / "study.yaml").is_file() and any(root.glob("video/*/script.md")):
+        from .cards import video_card_problems
+        from .study import study_data
+
+        for line in video_card_problems(root, study_data(root)):
+            step.add("video-cards", line)
+    steps.append(step)
+    combined.extend(step.problems)
     step = Result(command="figures", product=PRODUCT)
     if steps[0].ok:
         step.extend(figure_check_problems(root))
@@ -531,14 +542,19 @@ def figure_check_problems(root: Path) -> list[Problem]:
 
 
 def table_check_problems(root: Path) -> list[Problem]:
-    """Tables of the text without a caption: unnumbered and missing from the list of tables."""
+    """Tables of the text without a caption (unnumbered and missing from the list of tables), and
+    "Table N.M" references that the build does not number that way."""
 
     from .crossbook import _book_entries
-    from .table_captions import table_problems
+    from .table_captions import table_problems, table_reference_problems
 
     _book, _groups, entries = _book_entries(root)
-    return [Problem("tables", message, Severity.ERROR, file=entry, line=line)
-            for entry, line, message in table_problems(root, entries)]
+    found = [Problem("tables", message, Severity.ERROR, file=entry, line=line)
+             for entry, line, message in table_problems(root, entries)]
+    # "Table N.M" written in the text against the numbers the build gives (0.54.1).
+    return found + [Problem("table-references", message, Severity.ERROR if severity == "error" else Severity.WARNING,
+                            file=entry, line=line)
+                    for entry, line, severity, message in table_reference_problems(root, entries)]
 
 
 def catalog_check_problems(root: Path) -> list[Problem]:

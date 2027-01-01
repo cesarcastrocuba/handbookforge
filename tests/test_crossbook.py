@@ -127,6 +127,21 @@ class CrossBookTests(unittest.TestCase):
         self.assertEqual(crossbook.check_drift(root, registry=str(self.registry),
                                                catalog=str(self.catalog)), [])
 
+    def test_a_reference_names_its_book_unless_the_sentence_does(self) -> None:
+        root = self._citing_book("Ports are in {TG:1.2}. The *Target Guide* covers drivers in {TG:1}, "
+                                 "and {TG:1.1} too.")
+        lock, problems = crossbook.write_lock(root, registry=str(self.registry), catalog=str(self.catalog))
+        self.assertEqual(problems, [])
+        lock["books"]["TG"]["title"] = "Target Guide Handbook"
+        rendered = crossbook.render_references((root / "manuscript/chapters/ch01.qmd").read_text(), lock)
+        self.assertIn("Ports are in [Section 1.2 of the *Target Guide Handbook*](", rendered)
+        self.assertIn("covers drivers in [Chapter 1](", rendered)
+        self.assertIn("and [Section 1.1](", rendered)
+        titles = crossbook.book_titles(lock)
+        self.assertEqual(crossbook.plain_references("{TG:1.2} starts it. Then {TG:1.1} and {TG:2}.", titles),
+                         "Section 1.2 of the *Target Guide Handbook* starts it. Then Section 1.1 of the "
+                         "*Target Guide Handbook* and Chapter 2.")
+
     def test_missing_section_and_unknown_key_fail_the_lock(self) -> None:
         root = self._citing_book("See {TG:7.4} and {ZZ:1.1}.")
         lock, problems = crossbook.write_lock(root, registry=str(self.registry), catalog=str(self.catalog))

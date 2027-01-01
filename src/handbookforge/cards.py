@@ -659,7 +659,10 @@ def chapter_sheet(chapter: dict[str, Any], source: str, *, book: str, edition: s
     for pitfall in chapter.get("pitfalls", [])[:6]:
         fix = [p for p in SENTENCE.split(_clean(pitfall.get("fix", ""))) if p.strip()]
         name = _clean(pitfall["name"])
-        pitfalls.append({"title": name if name.endswith((".", "?", "!")) else f"{name}.", **({"text": fix[-1]} if fix else {})})
+        # The name keeps its full stop where the chapter writes one after it ("The god event.");
+        # a name that ends in a quotation keeps the chapter's own punctuation.
+        dotted = f"{name}." if not name.endswith((".", "?", "!")) else name
+        pitfalls.append({"title": dotted if re.sub(r"\s+", " ", dotted.replace("’", "'")) in flat else name, **({"text": fix[-1]} if fix else {})})
     checklist = [_clean(item) for item in chapter.get("review_checklist", [])][:9]
     if pitfalls:
         panels.append({"kind": "pitfalls", "title": SHEET_LABELS["pitfalls"], "entries": pitfalls, "half": bool(checklist)})
@@ -811,6 +814,19 @@ def build_cards(root: Path, study: dict[str, Any], *, edition: str, chapter_page
     card; ``intro`` is the Introduction's path and text, for the book card; ``sources`` holds the
     pages' text as written, when the files on disk already carry build marks.
     """
+    from .crossbook import BOOK_TITLES, titles_of
+
+    token = BOOK_TITLES.set(titles_of(root))
+    try:
+        return _build_cards(root, study, edition=edition, chapter_pages=chapter_pages, intro=intro,
+                            sources=sources)
+    finally:
+        BOOK_TITLES.reset(token)
+
+
+def _build_cards(root: Path, study: dict[str, Any], *, edition: str, chapter_pages: dict[int, str] | None,
+                 intro: tuple[str, str] | None,
+                 sources: dict[str, str] | None) -> dict[str, dict[str, dict[str, Any]]]:
 
     config = read_config(root)
     if not config:
@@ -830,6 +846,7 @@ def build_cards(root: Path, study: dict[str, Any], *, edition: str, chapter_page
         # A sheet keeps the card's drawing where it is one the rest of the page does not say (a
         # pyramid, a timeline, figures, a cycle); a path of sections, a table, a decision, the
         # checklist or the worked example are already on the page.
+        card_shapes = shapes  # the classic card's shapes, for the video copy
         shapes = {n: s for n, s in shapes.items() if s in SHEET_SHAPES}
     lock_path = root / "xrefs.lock.json"
     lock = None
@@ -852,6 +869,14 @@ def build_cards(root: Path, study: dict[str, Any], *, edition: str, chapter_page
                                                        lock=lock, shape=shapes.get(number, ""),
                                                        config=shapes_config.get(number))
                                       for o in ("landscape", "portrait")}
+                # The video copy stays the classic wide card, with the parts the chapter videos
+                # reveal (main, panel-info, panel-takeaways, panel-when, sections): a sheet's parts
+                # differ, and MediaForge refuses a script that names a part the card lacks.
+                if number in card_shapes:
+                    out[f"ch{number}"]["video"] = chapter_card(
+                        chapters[number], sources[number], card_shapes[number], book=book, edition=edition,
+                        orientation="landscape", config=shapes_config.get(number),
+                        page=(chapter_pages or {}).get(number, ""))
             except CardError as exc:
                 raise CardError(f"chapter {number}: {exc}") from exc
             continue
@@ -899,6 +924,64 @@ def write_video_card(key: str, card: dict[str, Any], folder: Path) -> Path:
     path = folder / f"{key}-landscape-light.svg"
     path.write_text(svg, encoding="utf-8")
     return path
+
+
+VIDEO_SCRIPTS = "video/*/script.md"
+_VIDEO_CARD = re.compile(r"^- card:\s*(\S+)\s*$", re.MULTILINE)
+_VIDEO_REVEAL = re.compile(r"^- reveal:\s*(.*)$", re.MULTILINE)
+
+
+def video_card_problems(root: Path, study: dict[str, Any]) -> list[str]:
+    """Each part a video script reveals (``- card: ch3`` then ``- reveal: main @cue | panel-info``)
+    against the parts of the book's video copy of that card, as MediaForge reads them.
+
+    A video names the card's parts; when a part is missing MediaForge stops with ``no part``. A
+    book without ``video/`` scripts that name a card has nothing to check.
+    """
+
+    plans: list[tuple[Path, str, list[str]]] = []
+    for script in sorted(root.glob(VIDEO_SCRIPTS)):
+        text = script.read_text(encoding="utf-8")
+        card = _VIDEO_CARD.search(text)
+        if not card:
+            continue
+        names: list[str] = []
+        for line in _VIDEO_REVEAL.findall(text):
+            for step in line.split("|"):
+                names += step.partition("@")[0].split()
+        plans.append((script, card.group(1), names))
+    if not plans:
+        return []
+    # The book card, when asked for, is drawn from the Introduction (the page with Objectives).
+    intro = None
+    for path in sorted((root / "manuscript").rglob("*.qmd")):
+        text = path.read_text(encoding="utf-8")
+        if re.search(r"^##\s+Objectives\b", text, re.MULTILINE):
+            intro = (str(path.relative_to(root)), text)
+            break
+    try:
+        cards = build_cards(root, study, edition="check", intro=intro)
+    except CardError as exc:
+        return [f"reference cards: {exc}"]
+    from diagramforge.card import render_card_svg, validate_card_data
+
+    problems = []
+    found: dict[str, set[str]] = {}
+    for script, key, names in plans:
+        where = script.relative_to(root).as_posix()
+        if key not in cards:
+            problems.append(f"{where}: the book has no card {key!r}")
+            continue
+        if key not in found:
+            both = cards[key]
+            svg = render_card_svg(validate_card_data(both.get("video", both["landscape"])), "light",
+                                  id_prefix=key, background=False, parts=True)
+            found[key] = set(re.findall(r'data-part="([^"]+)"', svg))
+        missing = [name for name in names if name not in found[key]]
+        if missing:
+            problems.append(f"{where}: card {key} has no part {', '.join(missing)}; "
+                            f"it has {', '.join(sorted(found[key]))}")
+    return problems
 
 
 def _web_block(key: str, card: dict[str, Any], folder: Path, link: str) -> str:
@@ -1181,7 +1264,7 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
         size = _print_size(svg, config, SHEET_SHARE if sheet else PAGE_SHARE)
         relative = os.path.relpath(folder, page.parent).replace(os.sep, "/")
         alt = describe(portrait).replace('"', "'")
-        write_video_card(key, both["landscape"], web)
+        write_video_card(key, both.get("video", both["landscape"]), web)
         # The Word drawing is large; it joins the document after Quarto (docx_post), so the
         # manuscript Quarto holds in memory for every format carries only a marker.
         (folder / f"{key}{WORD_SUFFIX}").write_text(render_card_drawing(portrait, *box), encoding="utf-8")

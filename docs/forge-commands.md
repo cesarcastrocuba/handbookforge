@@ -40,7 +40,7 @@ The book's fast gate in one command and one short report: `validate-book --full`
 cross-book lock, plus a `context` step that only warns when a chapter summary would come out empty
 ([book-context.md](book-context.md)) a `diagrams` step that checks the Graphviz figures against
 their manifest ([book-diagrams.md](book-diagrams.md)) and a `catalogs` step that checks the generated
-catalog appendices of a book with a `catalogs.yaml` ([book-catalogs.md](book-catalogs.md)). With `--github`, the job summary gets one row per step and at most twenty problem
+catalog appendices of a book with a `catalogs.yaml` ([book-catalogs.md](book-catalogs.md)), and a `video-cards` step that checks every part a chapter video reveals (`- card:` and `- reveal:` in `video/*/script.md`) against the video copy of that card ([book-study.md](book-study.md)). With `--github`, the job summary gets one row per step and at most twenty problem
 lines, and each problem is an annotation on its file. It checks the same things as the template's
 `make check`.
 
