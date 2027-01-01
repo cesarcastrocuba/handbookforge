@@ -331,3 +331,95 @@ def test_word_card_marker_is_replaced_by_its_drawing(tmp_path):
 
     with pytest.raises(ValueError):
         insert_card_drawings(word_mark("ch2").encode(), tmp_path)
+
+
+SHEET_CHAPTER = CHAPTER.replace("## 2.3 Delivery", """::: {.callout-warning appearance="simple" icon=false title="Common Pitfall"}
+The god event. One event carries every field. Split events by the fact they state.
+:::
+
+::: {.callout-important appearance="simple" icon=false title="Decision & Trade-off"}
+Choose how strict a schema is.
+
+| Option | Choose when | Consequences |
+| :--- | :--- | :--- |
+| Loose | Internal streams | Fast to change |
+| Strict | Public streams | Safe for consumers |
+:::
+
+Teams follow [ISO/IEC 27001]{source=iso-iec-27001} and the design in {EA:5.2}.
+
+## 2.3 Delivery""").replace("## 2.4 Chapter Review", """## 2.4 Worked Example — Rolling Out Events
+
+**Context.** The retailer had many streams.
+
+**Costs and measures.** The programme tracked two measures: the share of events with a schema (from 20% to 95%) and the number of broken consumers (from 12 to 1).
+
+## 2.5 Chapter Review""").replace("### 2.4.1 Key Takeaways", "### 2.5.1 Key Takeaways").replace("### 2.4.2 Review", "### 2.5.2 Review")
+
+
+def _sheet_study():
+    return dict(STUDY_CHAPTER, sections=STUDY_CHAPTER["sections"][:3] + [
+        {"section": "2.4", "title": "Worked Example — Rolling Out Events", "level": 2, "text": []}],
+        pitfalls=[{"name": "The god event", "fix": "One event carries every field. Split events by the fact they state."}],
+        decisions=[{"question": "Choose how strict a schema is.", "where": {"section": "2.2.1", "id": "sec-schemas"},
+                    "options": [{"option": "Loose"}, {"option": "Strict"}]}],
+        review_checklist=["Every event has an owner."])
+
+
+def test_sheet_quotes_the_chapter_in_the_book_look():
+    from handbookforge.cards import chapter_sheet
+
+    source = SHEET_CHAPTER + "\n::: {.callout-note appearance=\"simple\" icon=false title=\"Review Checklist — Event Design\"}\n- [ ] Every event has an owner.\n:::\n"
+    lock = {"targets": {"EA:5.2": {"title": "5.2 Event Storming", "url": "https://example.org/ea#s"}},
+            "companions": [{"cases": [{"sections": ["2.2"], "title": "Schemas at the retailer", "url": "https://example.org/c"}]}]}
+    card = chapter_sheet(_sheet_study(), source, book="Handbook", edition="1.0.0", orientation="portrait",
+                         page="ch02.html", lock=lock, shape="levels")
+    kinds = [p["kind"] for p in card["panels"]]
+    assert card["look"] == "book" and "levels" in card
+    assert kinds == ["key", "takeaways", "decisions", "pitfalls", "checklist", "results", "links"]
+    decisions = card["panels"][2]["entries"][0]
+    assert decisions == {"title": "Choose how strict a schema is.", "items": ["Loose", "Strict"], "note": "2.2",
+                         "link": "ch02.html#sec-schemas"}
+    assert card["panels"][3]["entries"][0] == {"title": "The god event.", "text": "Split events by the fact they state."}
+    assert card["panels"][5]["title"] == "In the worked example (2.4)"
+    assert card["panels"][5]["entries"][0] == {"title": "from 20% to 95%", "text": "the share of events with a schema"}
+    links = card["panels"][6]["entries"]
+    assert links[0] == {"title": "ISO/IEC 27001"}
+    assert {"note": "Case", "title": "Schemas at the retailer", "link": "https://example.org/c"} in links
+    assert {"note": "EA", "title": "5.2 Event Storming", "link": "https://example.org/ea#s"} in links
+
+
+def test_sheet_refuses_text_the_chapter_does_not_hold():
+    from handbookforge.cards import chapter_sheet
+
+    study = dict(_sheet_study(), review_checklist=["Every event is perfect."])
+    try:
+        chapter_sheet(study, SHEET_CHAPTER, book="Handbook", edition="1.0.0", orientation="portrait")
+    except CardError as exc:
+        assert "Every event is perfect." in str(exc)
+    else:
+        raise AssertionError("a checklist item the chapter does not hold was accepted")
+
+
+def test_sheet_fits_its_page_by_cutting_in_order():
+    from handbookforge.cards import chapter_sheet, fit_sheet
+
+    source = SHEET_CHAPTER + "\n::: {.callout-note appearance=\"simple\" icon=false title=\"Review Checklist — Event Design\"}\n- [ ] Every event has an owner.\n:::\n"
+    card = chapter_sheet(_sheet_study(), source, book="Handbook", edition="1.0.0", orientation="portrait", shape="levels")
+    model, svg = fit_sheet(card, (470.0, 900.0), "t")
+    assert len(model.panels) == len(card["panels"]) and (model.width or 640) == 640
+    small, _ = fit_sheet(card, (470.0, 330.0), "t")
+    assert [p.kind for p in small.panels] != [p["kind"] for p in card["panels"]]
+    assert small.panels[0].kind == "key"
+
+
+def test_sheet_layout_is_a_known_cards_key(tmp_path):
+    from handbookforge.cards import read_config
+
+    (tmp_path / "study.yaml").write_text("cards:\n  chapters: all\n  layout: sheet\n", encoding="utf-8")
+    assert read_config(tmp_path)["layout"] == "sheet"
+    (tmp_path / "study.yaml").write_text("cards:\n  layout: poster\n", encoding="utf-8")
+    import pytest
+
+    with pytest.raises(CardError):
+        read_config(tmp_path)
