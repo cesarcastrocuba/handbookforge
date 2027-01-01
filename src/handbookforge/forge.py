@@ -436,7 +436,7 @@ def release(
 
 def check(root: Path) -> tuple[Result, list[Result]]:
     """``validate-book --full``, ``validate-references``, the cross-book lock, the context, the
-    diagram manifest and the catalog appendices as one result.
+    diagram manifest, the study data, table captions and the catalog appendices as one result.
 
     Returns the combined ``check`` result and one result per step for the CI summary table.
     """
@@ -493,6 +493,13 @@ def check(root: Path) -> tuple[Result, list[Result]]:
                 step.add("study", str(exc).splitlines()[0])
     steps.append(step)
     combined.extend(step.problems)
+    step = Result(command="tables", product=PRODUCT)
+    if steps[0].ok:
+        step.extend(table_check_problems(root))
+    else:
+        step.add("skipped", "not run: the descriptor or reading order has errors", Severity.INFO)
+    steps.append(step)
+    combined.extend(step.problems)
     step = Result(command="catalogs", product=PRODUCT)
     step.extend(catalog_check_problems(root))
     steps.append(step)
@@ -503,6 +510,17 @@ def check(root: Path) -> tuple[Result, list[Result]]:
     combined.extend(step.problems)
     combined.data["checks"] = [{"command": s.command, "ok": s.ok, "counts": s.counts()} for s in steps]
     return combined, steps
+
+
+def table_check_problems(root: Path) -> list[Problem]:
+    """Tables of the text without a caption: unnumbered and missing from the list of tables."""
+
+    from .crossbook import _book_entries
+    from .table_captions import table_problems
+
+    _book, _groups, entries = _book_entries(root)
+    return [Problem("tables", message, Severity.ERROR, file=entry, line=line)
+            for entry, line, message in table_problems(root, entries)]
 
 
 def catalog_check_problems(root: Path) -> list[Problem]:
