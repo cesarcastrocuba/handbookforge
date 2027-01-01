@@ -533,6 +533,7 @@ def _named(before: str, key: str, title: str) -> bool:
     for found in SENTENCE_END.finditer(before):
         start = found.end()
     sentence = before[start:]
+    sentence = sentence[sentence.rfind("|") + 1:]  # a table cell is a context of its own
     short = re.sub(r"\s+Handbook$", "", title)
     return short.lower() in sentence.lower() or f"{{{key}:" in sentence
 
