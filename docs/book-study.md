@@ -144,6 +144,7 @@ DiagramForge's `reference-card` and `process` types (`DG-DEC-009`). The book ask
 cards:
   book: true            # the book card, first on the Reference Cards page
   chapters: all         # or a list such as [1, 2, 3]
+  layout: sheet         # optional: each chapter on a full page (below); default `card`
   shapes:               # optional: fix a chapter's shape, table or row icons
     2: {shape: table, table: "Recurring principle conflicts and their guardrails",
         icons: {"Least privilege versus operability": lock}}
@@ -186,6 +187,38 @@ A chapter leaves out the shapes of the three chapters before it (then two, then 
 the rest, the one the book has used least so far, the rarer shape first on a tie; so every shape a
 book can take turns up, spread out, and the same manuscript always gives the same shapes. A shape fixed in
 `study.yaml` wins.
+
+### Full-page chapter sheets
+
+With `layout: sheet` (owner request 2027-01-01) a chapter card fills its printed page in the sober
+look of the book's figures (DiagramForge `look: book`, `DG-DEC-015`): a slate header, greys, and
+blue only for the one key box. Under the header come, in this order:
+
+- the **Key Takeaway** in the blue box;
+- the card's drawing, when the chapter's shape is one the rest of the page does not say (`levels`,
+  `timeline`, `stats` or `cycle`), with near-white shapes and a thin grey edge; a caption that
+  points at the chapter's table or figure ("as the table shows") is left out, and a cycle, which is
+  the Key Takeaway split round a ring, takes the blue box's place;
+- **Remember**: the Chapter Review's Key Takeaways, numbered, in two columns;
+- **The decisions this chapter helps you take**: each Decision & Trade-off's question with its
+  options, beside the section it sits in (a link on the web);
+- **Avoid** (each Common Pitfall's name and the last sentence of its fix) and **Before you sign
+  off** (the Review Checklist) side by side;
+- **In the worked example (N.N)**: two to four measures from the worked example's labelled
+  paragraph on costs, measures or results, each a value (`from 38% to 91%`, `64%`, `6 working
+  days`) and the words it measures;
+- **Standards, other books and cases**: the standards the chapter cites as library spans, the
+  worked cases of its sections and the sections of other books it points to, from
+  `xrefs.lock.json` (each a link on the web).
+
+Every text but the panels' labels and the lock's titles is quoted from the chapter and checked.
+The printed sheet is at most 92 % of the text height, under its heading. When it is taller it is
+first printed a little smaller (down to 640/700 of its size); then, one at a time and only when
+the cut makes the page shorter, the links keep only the standards, the checklist its first seven
+items, the measures three, the pitfalls only their names, the checklist five items, and the
+measures and the Remember list go. Whatever room is then left gives back, in part or whole, the
+Remember list, the measures, the pitfalls' fixes and the checklist. The web page shows the whole
+sheet, light and dark, and Word the printed one as native shapes.
 
 The book card reads the Introduction: the chapter groups of its structure list
 (`- **Label (Chapters 1–8):** text`) become phases with their chapters as numbered tiles (each a

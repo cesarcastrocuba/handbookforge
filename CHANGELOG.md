@@ -6,13 +6,26 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.54.0] - 2027-01-01
+
 ### Added
 
+- Full-page chapter sheets (`HF-DEC-017`, owner request 2027-01-01): `study.yaml` `cards.layout: sheet` draws each chapter card as a page in the book look (DiagramForge `look: book`, `DG-DEC-015`): Key Takeaway, the chapter's pyramid, timeline, figures or cycle when it has one, Remember, the decisions with their options, pitfalls with their fixes beside the review checklist, measures of the worked example, and the standards, cases and other books' sections it points to (`cards.chapter_sheet`, `cards.fit_sheet`). Every text is quoted and checked; the printed sheet fits its page by fixed cuts and gives back what fits. Books without `layout` are unchanged. Needs DiagramForge with `DG-DEC-015`.
+- Review dates (owner decision 2027-01-01, books to be "systematized and up to date"): the `library` step of `handbookforge check` warns about every source, term and product the book uses whose hub record has no `reviewed` date or one older than its limit (products 3 months; documentation and web pages 6; standards, laws, frameworks, guidelines, specifications, reports and terms 12; books and articles 24; `library.yaml` `review:` may change them), naming the sections that cite it, and about every market table whose "as of" month is older than the product limit (`library.review_problems`). A market table is dated by its bold "Market examples (as of Month YYYY)." lead-in or by a caption `: Market examples of ... (Month YYYY)`; a record's `review_every` (months) overrides its kind's limit.
+- `handbookforge check` gains a `figures` step: every number a figure source shows, and every standard, law, framework or product of the library it names, must appear in the section that holds the figure, or in sections that `assets/diagrams/facts.yaml` lists for it (`figure_facts`). Numbers written as words count; numeric YAML values that only draw a chart are not checked.
+- `handbookforge check` gains a `tables` step (owner report 2027-01-01: chapter tables had no number and were missing from the list of tables): a pipe table outside a callout must be followed by a caption line (`: Caption`), because the build numbers and lists only captioned tables. Tables inside callouts, such as the Decision & Trade-off boxes, are titled by their box and stay unnumbered. This is an error: a book that moves to this release captions its tables in the same edition.
 - Origin seal (`HF-DEC-023`): the template's `release.yml` signs a GitHub build-provenance
   attestation for every release file (PDF, Word, EPUB, Markdown, HTML and source archives, manifest,
   checksums and extras) and its release notes print the `gh attestation verify` command. The build
   job gains `id-token: write` and `attestations: write`. A book takes it by copying the template's
   `release.yml` in its next edition.
+- Book figures in the book look: `handbookforge diagrams render|check --style book` draws a book's Graphviz and DiagramForge YAML figures (`assets/diagrams/src/*.yaml`) in one look (DiagramForge `DG-DEC-014`); `docs/book-diagrams.md` explains it.
+
+### Changed
+
+- `handbookforge check` gains a `study` step and `build-book` stops on an invalid `study.yaml`. Before, an invalid file was skipped and the build silently left out the reference cards and the study material (this is how Security Architecture 1.14.1 and 1.14.2 shipped without their cards).
+- `catalogs`: an appendix may hold several `blocks` and an `outro` (`{next}` is its section number); callout tables can be grouped by `part`; `entry: name-rest` gives the name and the next sentence; pattern tables take an optional `solution` column and a comma-separated `section`; chapter anchors no longer leak into catalog headings.
+- Pins DiagramForge `v0.13.0` (book figures from YAML types, the `book` style, full-page chapter cards) and DesignForge `v0.23.2` (scaled figures of Typst books centred).
 
 ## [0.53.0] - 2026-12-28
 

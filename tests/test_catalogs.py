@@ -110,6 +110,44 @@ class CatalogTests(unittest.TestCase):
         self.assertIsNone(load_config(self.root))
         self.assertEqual(generate(self.root), ({}, []))
 
+    def test_blocks_parts_name_rest_solutions_and_outro(self) -> None:
+        chapter = self.root / "manuscript/chapters/ch02-integration.qmd"
+        chapter.write_text(CHAPTER.replace("# Chapter 2: Integration", "# Chapter 2: Integration {#sec-integration}"), encoding="utf-8")
+        (self.root / "patterns.yaml").write_text(
+            "Data Patterns:\n  - {name: Event sourcing, problem: Lost history, solution: Store events, section: '2.1, 2.2',"
+            " match: Event sourcing}\n",
+            encoding="utf-8",
+        )
+        (self.root / "catalogs.yaml").write_text(
+            """appendices:
+  - output: appendices/both.qmd
+    heading: "Appendix E — Patterns and Anti-Patterns"
+    prefix: E
+    blocks:
+      - patterns: patterns.yaml
+        columns: [Pattern, Problem it solves, Solution in brief, Section]
+        caption: "Patterns for {group}"
+      - callout: Common Pitfall
+        entry: name-rest
+        columns: [Anti-pattern, Why it hurts, Section]
+        group: part
+        parts: [{title: "Part I — Basics", chapters: [1, 3]}]
+        title: "Anti-Patterns in {part}"
+        caption: "Anti-patterns from Chapters {first}–{last}"
+    outro: "## {next} Using this catalog\n\nRead it by part."
+""",
+            encoding="utf-8",
+        )
+        texts, errors = generate(self.root)
+        self.assertEqual(errors, [])
+        text = texts[self.root / "appendices/both.qmd"]
+        self.assertIn("| Event sourcing | Lost history | Store events | 2.1, 2.2 |", text)
+        self.assertIn("## E.2 Anti-Patterns in Part I — Basics", text)
+        self.assertIn("| Shared databases couple teams | They also hide contracts. | 2.1 |", text)
+        self.assertIn(": Anti-patterns from Chapters 1–3", text)
+        self.assertIn("## E.3 Using this catalog", text)
+        self.assertNotIn("{#sec-integration}", text)
+
     def test_check_step_reports_stale_appendices(self) -> None:
         problems = catalog_check_problems(self.root)
         self.assertEqual({p.file for p in problems}, {"appendices/anti.qmd", "appendices/decisions.qmd", "appendices/patterns.qmd"})

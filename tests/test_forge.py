@@ -295,8 +295,32 @@ class CheckTests(unittest.TestCase):
             table = summary.read_text(encoding="utf-8")
         self.assertEqual(code, 0)
         self.assertEqual([s.command for s in steps],
-                         ["validate-book", "validate-references", "xref", "context", "diagrams", "catalogs", "library"])
-        self.assertEqual(table.count("✅ OK"), 7)
+                         ["validate-book", "validate-references", "xref", "context", "diagrams", "study", "figures",
+                          "tables", "catalogs", "library"])
+        self.assertEqual(table.count("✅ OK"), 10)
+
+    def test_a_study_yaml_that_no_longer_quotes_the_text_fails_the_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_book(root)
+            (root / "study.yaml").write_text("posters: [unclosed\n", encoding="utf-8")
+            result, steps = forge.check(root)
+        study = next(s for s in steps if s.command == "study")
+        self.assertFalse(study.ok)
+        self.assertFalse(result.ok)
+
+    def test_a_chapter_table_without_a_caption_fails_the_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_book(root)
+            chapter = root / "manuscript/chapters/01-example.qmd"
+            chapter.write_text(chapter.read_text(encoding="utf-8")
+                               + "\n| A | B |\n| :--- | :--- |\n| 1 | 2 |\n", encoding="utf-8")
+            result, steps = forge.check(root)
+        tables = next(s for s in steps if s.command == "tables")
+        self.assertFalse(tables.ok)
+        self.assertFalse(result.ok)
+        self.assertEqual(tables.problems[0].file, "manuscript/chapters/01-example.qmd")
 
     def test_a_broken_reading_order_skips_the_reference_check(self):
         with tempfile.TemporaryDirectory() as tmp:

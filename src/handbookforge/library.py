@@ -396,6 +396,104 @@ def check(root: Path) -> list[tuple[str, str, str]]:
     return problems
 
 
+# --- review dates -------------------------------------------------------------------------------
+
+# Months after which a record the book uses must be checked again at its origin (owner decision
+# 2027-01-01): products change fastest; documentation and web pages next; standards, laws,
+# frameworks and the terms defined from them yearly; books and articles only for a new edition.
+# A book may change them in library.yaml under ``review``.
+REVIEW_MONTHS: dict[str, int] = {
+    "products": 3,
+    "terms": 12,
+    "standard": 12, "law": 12, "framework": 12, "guideline": 12, "specification": 12,
+    "documentation": 6, "web": 6, "report": 12, "dataset": 12,
+    "book": 24, "article": 24,
+}
+AS_OF = re.compile(r"\*\*Market examples \(as of ([A-Z][a-z]+) (\d{4})\)\.\*\*"
+                   r"|^: Market examples\b.*\(([A-Z][a-z]+) (\d{4})\)\s*$")
+MONTHS = ("January February March April May June July August September October November December").split()
+
+
+def _months_between(earlier: _dt.date, later: _dt.date) -> int:
+    return (later.year - earlier.year) * 12 + later.month - earlier.month - (later.day < earlier.day)
+
+
+def _review_limits(config: Mapping[str, Any]) -> dict[str, int]:
+    limits = dict(REVIEW_MONTHS)
+    extra = config.get("review") or {}
+    if not isinstance(extra, Mapping) or not all(isinstance(v, int) and v > 0 for v in extra.values()):
+        raise LibraryError(f"{CONFIG}: review maps a kind to a whole number of months")
+    limits.update({str(k): int(v) for k, v in extra.items()})
+    return limits
+
+
+def _as_date(value: Any) -> _dt.date | None:
+    if isinstance(value, _dt.date):
+        return value
+    try:
+        return _dt.date.fromisoformat(str(value))
+    except ValueError:
+        return None
+
+
+def review_problems(root: Path, today: _dt.date | None = None) -> list[tuple[str, str, str]]:
+    """Records the book uses whose review date is missing or older than their limit, and market
+    tables whose "as of" month is older than the product limit: (severity, location, message).
+
+    One line per record, at the first place the book cites it, naming every section that does.
+    """
+    config = load_config(root)
+    lock = read_lock(root)
+    if config is None or lock is None:
+        return []
+    today = today or _dt.date.today()
+    limits = _review_limits(config)
+    where = places(root)
+    regions = _regions(root)
+    listed: dict[tuple[str, str], list[Place]] = {}
+    for part in PARTS:
+        for group, items in ((config.get(part) or {}).get("groups") or {}).items():
+            place = regions.get((part, group))
+            if place is None:
+                continue
+            kind = "terms" if part == "glossary" else "sources"
+            keys = (items or {}).get("terms", {}) if part == "glossary" else [_item(i)[0] for i in items or []]
+            for key in keys:
+                listed.setdefault((kind, str(key)), []).append(place)
+    problems: list[tuple[str, str, str]] = []
+    for kind in KINDS:
+        for key, record in sorted((lock.get(kind) or {}).items()):
+            cited = where.get((kind, key), []) + listed.get((kind, key), [])
+            if not cited:
+                continue
+            limit_key = str(record.get("kind")) if kind == "sources" else kind
+            limit = limits.get(limit_key, 12)
+            if isinstance(record.get("review_every"), int) and record["review_every"] > 0:
+                limit = record["review_every"]
+            sections = sorted({f"{p.file.rsplit('/', 1)[-1]} ({p.section})" for p in cited})
+            shown = "; ".join(sections[:3]) + (f" and {len(sections) - 3} more" if len(sections) > 3 else "")
+            location = f"{cited[0].file}:{cited[0].line}"
+            reviewed = _as_date(record.get("reviewed"))
+            if reviewed is None:
+                problems.append(("warning", location, f"{kind}.{key} has no review date: check it at its origin "
+                                 f"and record `reviewed` in the hub (cited in {shown})"))
+            elif _months_between(reviewed, today) >= limit:
+                problems.append(("warning", location, f"{kind}.{key} was last reviewed {reviewed.isoformat()}, "
+                                 f"over {limit} months ago: check it again (cited in {shown})"))
+    for path in _documents(root):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            match = AS_OF.search(line)
+            month, year = (match[1] or match[3], match[2] or match[4]) if match else (None, None)
+            if month not in MONTHS:
+                continue
+            as_of = _dt.date(int(year), MONTHS.index(month) + 1, 1)
+            if _months_between(as_of, today) >= limits["products"]:
+                problems.append(("warning", f"{path.relative_to(root).as_posix()}:{number}",
+                                 f"market table as of {month} {year} is over {limits['products']} months old: "
+                                 "review its products and update the date"))
+    return problems
+
+
 def status(root: Path, hub: str | None = None) -> list[dict[str, Any]]:
     """What changed in the hub since the lock, with every section that cites each changed record."""
     config = load_config(root)
@@ -430,10 +528,10 @@ def status(root: Path, hub: str | None = None) -> list[dict[str, Any]]:
     return changes
 
 
-def problems_for_check(root: Path) -> Iterable[tuple[str, str, str]]:
+def problems_for_check(root: Path, today: _dt.date | None = None) -> Iterable[tuple[str, str, str]]:
     """``handbookforge check`` step; nothing without ``library.yaml``."""
     try:
-        return check(root)
+        return check(root) + review_problems(root, today)
     except (LibraryError, OSError, KeyError, ValueError) as exc:
         return [("error", CONFIG, str(exc))]
 

@@ -521,6 +521,168 @@ def chapter_card(chapter: dict[str, Any], source: str, shape: str, *, book: str,
     return card
 
 
+# -- the full-page sheet (HF-DEC-017, owner request 2027-01-01) ----------------------------------
+
+SHEET_LABELS = {
+    "key": "Key Takeaway", "takeaways": "Remember", "decisions": "The decisions this chapter helps you take",
+    "pitfalls": "Avoid", "checklist": "Before you sign off", "results": "In the worked example",
+    "links": "Standards, other books and cases",
+}
+RESULT_LABEL = re.compile(r"measure|cost|result", re.IGNORECASE)
+FROM_TO = re.compile(r"(?:^|: |, |and )(?P<what>the [^,(:;]+?) \((?P<value>from [^)]+)\)")
+VALUE = re.compile(r"from \S+ to [^\s,;]+|\d[\d,.]*\s?%|\d[\d,.]*(?: (?:million|working days|days|hours|months|weeks|"
+                   r"per account|euros|applications|positions|teams|stores|people))?|\b(?:none|no) [a-z-]+")
+SPAN = re.compile(r"\[(?P<text>[^\]]+)\]\{source=(?P<id>[^}]+)\}")
+KEYED = re.compile(r"\{(?P<key>[A-Z]{2,4}):(?P<target>[^}\s]+)\}")
+SHEET_RESULTS = 4
+REFERS = re.compile(r"\b(?:table|figure|below|following|above)\b", re.IGNORECASE)
+SHEET_LINKS = 10
+
+
+def _worked_measures(lines: list[str]) -> tuple[str, list[dict[str, str]]]:
+    """The worked example's section number and two to four of its measures, each a value and the
+    clause it comes from, quoted from the labelled paragraph on costs, measures or results."""
+
+    for index, line in enumerate(lines):
+        match = WORKED.match(line)
+        if not match:
+            continue
+        number = line.split()[1]
+        end = next((k for k in range(index + 1, len(lines)) if lines[k].startswith("## ")), len(lines))
+        for k in range(index + 1, end):
+            part = PART.match(lines[k])
+            if not part or not RESULT_LABEL.search(part.group("label")):
+                continue
+            paragraph = [lines[k]]
+            for nxt in lines[k + 1:end]:
+                if not nxt.strip():
+                    break
+                paragraph.append(nxt)
+            text = _clean(PART.match(" ".join(paragraph)).group("text"))  # type: ignore[union-attr]
+            pairs = [{"title": m.group("value"), "text": m.group("what")} for m in FROM_TO.finditer(text)]
+            if len(pairs) >= 2:
+                return number, pairs[:SHEET_RESULTS]
+            clauses = []
+            for sentence in SENTENCE.split(text):
+                for clause in re.split(r";\s|:\s|,\s(?=(?:and\s)?(?!compared)(?:[a-z0-9]|No\b))", sentence.rstrip(".")):
+                    clause = re.sub(r"^and ", "", clause.strip())
+                    if 25 <= len(clause) <= 140 and not re.search(r"Chapter|Section|^After|^as ", clause):
+                        value = VALUE.search(clause)
+                        if value and re.search(r"\d|none|no ", value.group(0)):
+                            clauses.append({"title": value.group(0).strip(), "text": clause})
+            clauses.sort(key=lambda c: 0 if c["title"].startswith("from") or "%" in c["title"] else 1)
+            if len(clauses) >= 2:
+                return number, clauses[:SHEET_RESULTS]
+        return number, []
+    return "", []
+
+
+def _sheet_links(source: str, chapter: dict[str, Any], lock: dict[str, Any] | None) -> tuple[list[dict[str, str]], set[str]]:
+    """Chips: the standards the chapter cites (as it writes them), the sections of other books it
+    points to and the worked cases of its sections (from the cross-reference lock). Returns the
+    chips and the texts that come from the lock rather than the chapter."""
+
+    chips: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for match in SPAN.finditer(source):
+        text = _clean(match.group("text"))
+        if match.group("id") not in seen and text not in {c["title"] for c in chips}:
+            seen.add(match.group("id"))
+            chips.append({"title": text})
+    standards = chips[:6]
+    outside: list[dict[str, str]] = []
+    from_lock: set[str] = set()
+    targets = (lock or {}).get("targets", {})
+    for match in KEYED.finditer(source):
+        reference = f"{match.group('key')}:{match.group('target')}"
+        target = targets.get(reference)
+        if target and reference not in seen:
+            seen.add(reference)
+            title = target.get("title", "")
+            outside.append({"note": match.group("key"), "title": title, **({"link": target["url"]} if target.get("url") else {})})
+            from_lock |= {title, match.group("key"), f"{match.group('key')} · {title}"}
+    numbers = {s["section"] for s in _sections(chapter)}
+    cases = []
+    for companion in (lock or {}).get("companions", []):
+        for case in companion.get("cases", []):
+            if any(".".join(n.split(".")[:2]) in numbers for n in case.get("sections", [])):
+                cases.append({"note": "Case", "title": case["title"], **({"link": case["url"]} if case.get("url") else {})})
+                from_lock |= {case["title"], f"Case · {case['title']}"}
+    chosen = standards + cases[:2] + outside[:max(0, SHEET_LINKS - len(standards) - len(cases[:2]))]
+    return chosen, from_lock
+
+
+SHEET_SHAPES = ("levels", "timeline", "stats", "cycle")  # drawings the rest of the sheet does not repeat
+
+
+def chapter_sheet(chapter: dict[str, Any], source: str, *, book: str, edition: str, orientation: str,
+                  page: str = "", lock: dict[str, Any] | None = None, shape: str = "",
+                  config: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The chapter on a full page in the book look: its Key Takeaway, the review takeaways, the
+    decisions with their options, the pitfalls with their fixes, the review checklist, measures of
+    the worked example and the standards, other books and cases it points to. Every text but the
+    panels' labels and the lock's titles is checked against the chapter's own words."""
+
+    from diagramforge.card import auto_icon
+
+    lines = source.splitlines()
+    number = chapter["number"]
+    flat = re.sub(r"\s+", " ", _flat(source))
+    panels: list[dict[str, Any]] = []
+    # A drawing the chapter holds (a pyramid, a timeline, figures, the Key Takeaway as a cycle) stays,
+    # under the Key Takeaway; the cycle is the Key Takeaway, so it takes the blue box's place.
+    main = _main_block(shape, chapter, lines, config or {}, page) if shape in SHEET_SHAPES else {}
+    for block in main.values():
+        # A caption that points at the chapter's table or figure ("as the table shows") would point
+        # at nothing on the sheet.
+        if REFERS.search(block.get("caption") or ""):
+            block.pop("caption")
+    if chapter.get("key_takeaway") and shape != "cycle":
+        panels.append({"kind": "key", "title": SHEET_LABELS["key"], "text": _clean(chapter["key_takeaway"])})
+    takeaways = _review_takeaways(lines, number)
+    if takeaways:
+        panels.append({"kind": "takeaways", "title": SHEET_LABELS["takeaways"], "items": takeaways[:8], "columns": 2})
+    decisions = []
+    for decision in chapter.get("decisions", [])[:6]:
+        question = decision["question"]
+        if re.sub(r"\s+", " ", question.replace("’", "'")) not in flat:
+            question = first_sentence(question)[0]
+        where = decision.get("where") or {}
+        section = ".".join(str(where.get("section", "")).split(".")[:2])
+        options = [o["option"] for o in decision.get("options", [])][:6]
+        if options:
+            decisions.append({"title": question, "items": options, **({"note": section} if section else {}),
+                              **({"link": f"{page}#{where['id']}"} if page and where.get("id") else {})})
+    if decisions:
+        panels.append({"kind": "decisions", "title": SHEET_LABELS["decisions"], "entries": decisions})
+    pitfalls = []
+    for pitfall in chapter.get("pitfalls", [])[:6]:
+        fix = [p for p in SENTENCE.split(_clean(pitfall.get("fix", ""))) if p.strip()]
+        name = _clean(pitfall["name"])
+        pitfalls.append({"title": name if name.endswith((".", "?", "!")) else f"{name}.", **({"text": fix[-1]} if fix else {})})
+    checklist = [_clean(item) for item in chapter.get("review_checklist", [])][:9]
+    if pitfalls:
+        panels.append({"kind": "pitfalls", "title": SHEET_LABELS["pitfalls"], "entries": pitfalls, "half": bool(checklist)})
+    if checklist:
+        panels.append({"kind": "checklist", "title": SHEET_LABELS["checklist"], "items": checklist, "half": bool(pitfalls)})
+    worked, measures = _worked_measures(lines)
+    if measures:
+        panels.append({"kind": "results", "title": f"{SHEET_LABELS['results']} ({worked})", "entries": measures})
+    links, from_lock = _sheet_links(source, chapter, lock)
+    if links:
+        panels.append({"kind": "links", "title": SHEET_LABELS["links"], "entries": links})
+    card = {
+        "type": "reference-card", "orientation": orientation, "look": "book",
+        "icon": auto_icon(chapter["title"]) or "book-half",
+        "eyebrow": f"{book} · Chapter {number} at a glance", "title": chapter["title"],
+        **main, "panels": panels,
+        "footer": f"Edition {edition} · every text quoted from the chapter",
+    }
+    skip = {card["eyebrow"], card["footer"], "Key Takeaway"} | {p["title"] for p in panels} | from_lock | {"Case", *{k for k in (lock or {}).get("books", {})}}
+    _check_quotes(card, source, skip=skip)
+    return card
+
+
 def book_card(intro: str, chapters: dict[int, tuple[str, str]], *, book: str, edition: str,
               orientation: str) -> dict[str, Any]:
     """The book card from the Introduction: its chapter groups, Objectives and readers' table.
@@ -628,9 +790,11 @@ def read_config(root: Path) -> dict[str, Any]:
     cards = document.get("cards") or {}
     if not isinstance(cards, dict):
         raise CardError("study.yaml: cards must be a mapping")
-    unknown = set(cards) - {"book", "chapters", "shapes"}
+    unknown = set(cards) - {"book", "chapters", "shapes", "layout"}
     if unknown:
         raise CardError(f"study.yaml: unknown cards keys {sorted(unknown)}")
+    if cards.get("layout", "card") not in ("card", "sheet"):
+        raise CardError("study.yaml: cards.layout must be card (one shape and the sections) or sheet (a full page)")
     shapes = cards.get("shapes") or {}
     for number, entry in shapes.items():
         if not isinstance(entry, dict) or (entry.get("shape") and entry["shape"] not in SHAPES):
@@ -662,14 +826,35 @@ def build_cards(root: Path, study: dict[str, Any], *, edition: str, chapter_page
         if v.get("table") and n not in fixed:
             fixed[n] = "table"
     shapes = choose_shapes({n: candidates(c, sources[n].splitlines()) for n, c in chapters.items()}, fixed)
+    if config.get("layout") == "sheet":
+        # A sheet keeps the card's drawing where it is one the rest of the page does not say (a
+        # pyramid, a timeline, figures, a cycle); a path of sections, a table, a decision, the
+        # checklist or the worked example are already on the page.
+        shapes = {n: s for n, s in shapes.items() if s in SHEET_SHAPES}
+    lock_path = root / "xrefs.lock.json"
+    lock = None
+    if config.get("layout") == "sheet" and lock_path.is_file():
+        import json
+
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
     wanted = config.get("chapters") or []
     numbers = sorted(chapters) if wanted == "all" else [int(n) for n in wanted]
     out: dict[str, dict[str, dict[str, Any]]] = {}
     for number in numbers:
         if number not in chapters:
             raise CardError(f"study.yaml: cards.chapters names chapter {number}, which does not exist")
-        if number not in shapes:
+        if number not in shapes and config.get("layout") != "sheet":
             raise CardError(f"chapter {number}: no card shape fits (no table, decision or sections)")
+        if config.get("layout") == "sheet":
+            try:
+                out[f"ch{number}"] = {o: chapter_sheet(chapters[number], sources[number], book=book, edition=edition,
+                                                       orientation=o, page=(chapter_pages or {}).get(number, ""),
+                                                       lock=lock, shape=shapes.get(number, ""),
+                                                       config=shapes_config.get(number))
+                                      for o in ("landscape", "portrait")}
+            except CardError as exc:
+                raise CardError(f"chapter {number}: {exc}") from exc
+            continue
         try:
             out[f"ch{number}"] = {o: chapter_card(chapters[number], sources[number], shapes[number], book=book,
                                                   edition=edition, orientation=o, config=shapes_config.get(number),
@@ -685,6 +870,9 @@ def build_cards(root: Path, study: dict[str, Any], *, edition: str, chapter_page
         try:
             out["book"] = {o: book_card(intro[1], titles, book=book, edition=edition, orientation=o)
                            for o in ("landscape", "portrait")}
+            if config.get("layout") == "sheet":
+                # The book card takes the same sober look as the chapter sheets.
+                out["book"] = {o: dict(card, look="book") for o, card in out["book"].items()}
         except CardError as exc:
             raise CardError(f"book card ({intro[0]}): {exc}") from exc
     return out
@@ -795,6 +983,87 @@ def _typst_picture(key: str, alt: str, size: str) -> str:
 
 
 PORTRAIT_WIDTH, MAX_PRINT_WIDTH = 640, 1000
+SHEET_SHARE = 0.92  # a sheet fills its page: only the card's heading sits above it
+SHEET_MAX_WIDTH = 700  # a sheet's text is printed at no less than 640/700 of its size
+
+
+
+SHEET_CUTS = (
+    ("links", lambda p: dict(p, entries=[e for e in p["entries"] if "note" not in e])),
+    ("checklist", lambda p: dict(p, items=p["items"][:7])),
+    ("results", lambda p: dict(p, entries=p["entries"][:3])),
+    ("pitfalls", lambda p: dict(p, entries=[{"title": e["title"]} for e in p["entries"]])),
+    ("checklist", lambda p: dict(p, items=p["items"][:5])),
+    ("results", lambda p: None),
+    ("takeaways", lambda p: None),
+)
+
+
+def _cut(card: dict[str, Any], kind: str, change) -> dict[str, Any]:
+    changed = [change(p) if p["kind"] == kind else p for p in card["panels"]]
+    return dict(card, panels=[p for p in changed if p and (p.get("entries") or p.get("items") or p.get("text") or p.get("rows"))])
+
+
+def fit_sheet(card: dict[str, Any], box: tuple[float, float], id_prefix: str) -> tuple[Any, str]:
+    """The sheet that fits ``box`` (points). The whole sheet is tried first, printed down to
+    640/``SHEET_MAX_WIDTH`` of its size; then, in the order of ``SHEET_CUTS``, the links keep only
+    the standards, the checklist its first seven items, the measures three, the pitfalls only their
+    names, the checklist five items, and the measures and the review takeaways go. A cut that does
+    not make the page shorter (it shortens the lower of two half panels) is not made."""
+
+    from diagramforge.card import render_card_svg, validate_card_data
+
+    def draw(version: dict[str, Any], width: int) -> tuple[Any, str]:
+        model = validate_card_data(dict(version, width=width) if width != PORTRAIT_WIDTH else version)
+        return model, render_card_svg(model, "light", id_prefix=id_prefix, background=False)
+
+    def height(svg: str) -> float:
+        return float(re.search(r'height="([\d.]+)"', svg).group(1))
+
+    def fits(version: dict[str, Any]) -> tuple[Any, str] | None:
+        for width in range(PORTRAIT_WIDTH, SHEET_MAX_WIDTH + 1, 10):
+            model, svg = draw(version, width)
+            if not _too_tall(svg, box):
+                return model, svg
+        return None
+
+    version = card
+    found = fits(version)
+    for cut in SHEET_CUTS:
+        if found:
+            break
+        shorter = _cut(version, *cut)
+        if shorter == version or height(draw(shorter, PORTRAIT_WIDTH)[1]) >= height(draw(version, PORTRAIT_WIDTH)[1]) - 1:
+            continue
+        version = shorter
+        found = fits(version)
+    if not found:
+        return draw(version, SHEET_MAX_WIDTH)
+    # Room left under a cut: give back what fits, the most useful first (the review takeaways,
+    # the measures, the pitfalls' fixes, the checklist), in part when not whole.
+    original = {p["kind"]: p for p in card["panels"]}
+    for kind, field in (("takeaways", "items"), ("results", "entries"), ("pitfalls", "entries"), ("checklist", "items")):
+        full = original.get(kind)
+        if not full:
+            continue
+        current = next((p for p in version["panels"] if p["kind"] == kind), None)
+        have = len(current[field]) if current else 0
+        options = [full] if kind == "pitfalls" else [dict(full, **{field: full[field][:k]})
+                                                     for k in range(len(full[field]), max(have, 1), -1)]
+        if kind == "pitfalls" and current == full:
+            continue
+        for option in options:
+            if kind != "pitfalls" and len(option[field]) <= have:
+                break
+            order = [p["kind"] for p in card["panels"]]
+            panels = [p for p in version["panels"] if p["kind"] != kind] + [option]
+            panels.sort(key=lambda p: order.index(p["kind"]))
+            trial = dict(version, panels=panels)
+            better = fits(trial)
+            if better:
+                version, found = trial, better
+                break
+    return found
 
 
 def _too_tall(svg: str, box: tuple[float, float]) -> bool:
@@ -804,14 +1073,14 @@ def _too_tall(svg: str, box: tuple[float, float]) -> bool:
     return height / width * box[0] > box[1]
 
 
-def _print_size(svg: str, config: dict[str, Any]) -> str:
+def _print_size(svg: str, config: dict[str, Any], share: float = 0.86) -> str:
     """The card's size on the printed page: the text width, or less when it would be taller than
     the page, so that it always fits on one page (neither Typst nor Word splits a picture)."""
 
     from .page_geometry import text_height_inches, text_width_inches
 
     width, height = (float(v) for v in re.search(r'width="([\d.]+)" height="([\d.]+)"', svg).groups())
-    text_w, text_h = text_width_inches(config), text_height_inches(config) * PAGE_SHARE
+    text_w, text_h = text_width_inches(config), text_height_inches(config) * share
     if height / width * text_w <= text_h:
         return 'width="100%"'
     return f'height="{text_h:.2f}in"'
@@ -891,25 +1160,31 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
     for key, both in ordered:
         # The picture holds the header, the main shape and the chips; the boxes would repeat the
         # chapter, so the book's card leaves them out.
-        picture = dict(both["portrait"], panels=[])
+        # A sheet (the book look) is the full page: its panels are the card.
+        sheet = both["portrait"].get("look") == "book" and both["portrait"]["type"] == "reference-card"
+        picture = both["portrait"] if sheet else dict(both["portrait"], panels=[])
         portrait = validate_card_data(picture)
         svg = render_card_svg(portrait, "light", id_prefix=f"{key}-print", background=False)
+        box = (word_box[0], word_box[1] / PAGE_SHARE * SHEET_SHARE) if sheet else word_box
+        if sheet:
+            # The printed page may drop a block to fit (fit_sheet); the web page has room for all.
+            portrait, svg = fit_sheet(picture, box, f"{key}-print")
         # A card too tall for the page at the text width (the book's process card) is laid out on a
         # wider page, so that it prints at the full text width like every chapter card.
         width = PORTRAIT_WIDTH
-        while _too_tall(svg, word_box) and width < MAX_PRINT_WIDTH:
+        while not sheet and _too_tall(svg, word_box) and width < MAX_PRINT_WIDTH:
             width += 20
             portrait = validate_card_data(dict(picture, width=width))
             svg = render_card_svg(portrait, "light", id_prefix=f"{key}-print", background=False)
         (folder / f"{key}.svg").write_text(svg, encoding="utf-8")
         write_png(quarto, folder / f"{key}.svg", folder / f"{key}.png", font_dir)
-        size = _print_size(svg, config)
+        size = _print_size(svg, config, SHEET_SHARE if sheet else PAGE_SHARE)
         relative = os.path.relpath(folder, page.parent).replace(os.sep, "/")
         alt = describe(portrait).replace('"', "'")
         write_video_card(key, both["landscape"], web)
         # The Word drawing is large; it joins the document after Quarto (docx_post), so the
         # manuscript Quarto holds in memory for every format carries only a marker.
-        (folder / f"{key}{WORD_SUFFIX}").write_text(render_card_drawing(portrait, *word_box), encoding="utf-8")
+        (folder / f"{key}{WORD_SUFFIX}").write_text(render_card_drawing(portrait, *box), encoding="utf-8")
         heading = "The Handbook at a Glance" if key == "book" else f"Chapter {key[2:]}: {titles.get(key, '')}".rstrip(": ")
         # The first card shares its page with the page title; each other card starts a page.
         breaks = "" if inserted == 0 else (f'::: {{.content-visible when-format="typst"}}\n{TYPST_BREAK}\n:::\n\n'
