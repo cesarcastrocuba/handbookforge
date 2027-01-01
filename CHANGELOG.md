@@ -6,6 +6,8 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+- `catalogs`: an appendix may hold several `blocks` and an `outro` (`{next}` is its section number); callout tables can be grouped by `part`; `entry: name-rest` gives the name and the next sentence; pattern tables take an optional `solution` column and a comma-separated `section`; chapter anchors no longer leak into catalog headings.
+
 ### Added
 
 - Full-page chapter sheets (`HF-DEC-017`, owner request 2027-01-01): `study.yaml` `cards.layout: sheet` draws each chapter card as a page in the book look (DiagramForge `look: book`, `DG-DEC-015`): Key Takeaway, the chapter's pyramid, timeline, figures or cycle when it has one, Remember, the decisions with their options, pitfalls with their fixes beside the review checklist, measures of the worked example, and the standards, cases and other books' sections it points to (`cards.chapter_sheet`, `cards.fit_sheet`). Every text is quoted and checked; the printed sheet fits its page by fixed cuts and gives back what fits. Books without `layout` are unchanged. Needs DiagramForge with `DG-DEC-015`.

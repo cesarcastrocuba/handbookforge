@@ -48,7 +48,7 @@ H1 = re.compile(r"^# (?:Chapter )?(\d+)[.:—\s]+(.+)$")
 H2 = re.compile(r"^## (\d+\.\d+) ")
 SECTION = re.compile(r"^(#{2,4}) (\d+\.\d+(?:\.\d+)?) ")
 SENTENCE_END = re.compile(r"(?:(?<=[.!?])|(?<=[.!?][”\"’]))\s+(?=[A-Z“\"‘])")
-ENTRIES = ("first-sentence", "decision")
+ENTRIES = ("first-sentence", "decision", "name-rest")
 
 
 class CatalogError(ValueError):
@@ -84,7 +84,7 @@ def read_chapter(path: Path, titles: Sequence[str]) -> Chapter | None:
             else:
                 current[2].append(line)
         elif number is None and (match := H1.match(line)):
-            number, title = int(match[1]), match[2].strip()
+            number, title = int(match[1]), re.sub(r"\s*\{[^}]*\}\s*$", "", match[2]).strip()
         elif match := H2.match(line):
             section = match[1]
         elif match := callout.match(line):
@@ -98,6 +98,14 @@ def cell(text: str) -> str:
 
 def first_sentence(lines: Sequence[str]) -> str:
     return SENTENCE_END.split(" ".join(x.strip() for x in lines if x.strip()), maxsplit=1)[0]
+
+
+def name_rest(lines: Sequence[str]) -> tuple[str, str]:
+    """The name (first sentence, without its full stop) and the second sentence of a callout."""
+
+    parts = SENTENCE_END.split(" ".join(x.strip() for x in lines if x.strip()), maxsplit=2)
+    name = parts[0].rstrip(".")
+    return name, parts[1] if len(parts) > 1 else ""
 
 
 def decision(lines: Sequence[str]) -> tuple[str, str]:
@@ -119,24 +127,48 @@ def _table_head(columns: Sequence[str]) -> list[str]:
     return ["| " + " | ".join(columns) + " |", "| " + " | ".join(":---" for _ in columns) + " |"]
 
 
-def render_callouts(chapters: Sequence[Chapter], spec: Mapping[str, Any]) -> str:
-    """One section per chapter with a table of its callouts of the configured title."""
+def _callout_row(entry: str, body: Sequence[str], section: str | None) -> str:
+    if entry == "decision":
+        question, options = decision(body)
+        return f"| {cell(question)} | {cell(options)} | {section} |"
+    if entry == "name-rest":
+        name, rest = name_rest(body)
+        return f"| {cell(name)} | {cell(rest)} | {section} |"
+    return f"| {cell(first_sentence(body))} | {section} |"
+
+
+def _callout_sections(chapters: Sequence[Chapter], spec: Mapping[str, Any], start: int) -> tuple[list[str], int]:
+    """One section per chapter, or per part with ``group: part``, each with a table of callouts."""
 
     kind, entry = spec["callout"], spec.get("entry", "first-sentence")
     columns = spec.get("columns") or (["Entry", "Section"] if entry == "first-sentence" else ["Decision", "Options compared", "Section"])
-    out = _header(spec)
-    for index, chapter in enumerate(chapters, 1):
-        out += [f"## {spec['prefix']}.{index} Chapter {chapter.number}: {chapter.title}", ""]
-        out += _table_head(columns)
-        for found, section, body in chapter.callouts:
-            if found != kind:
-                continue
-            if entry == "decision":
-                question, options = decision(body)
-                out.append(f"| {cell(question)} | {cell(options)} | {section} |")
-            else:
-                out.append(f"| {cell(first_sentence(body))} | {section} |")
-        out += ["", ": " + str(spec["caption"]).format(number=chapter.number, title=chapter.title), ""]
+    if spec.get("group") == "part":
+        by_number = {chapter.number: chapter for chapter in chapters}
+        groups = []
+        for part in spec["parts"]:
+            first, last = (int(n) for n in part["chapters"])
+            members = [by_number[n] for n in range(first, last + 1) if n in by_number]
+            title = str(spec.get("title", "{part}")).format(part=part["title"])
+            caption = str(spec["caption"]).format(first=first, last=last, part=part["title"])
+            groups.append((title, caption, members))
+    else:
+        groups = [(f"Chapter {c.number}: {c.title}", str(spec["caption"]).format(number=c.number, title=c.title), [c])
+                  for c in chapters]
+    out: list[str] = []
+    index = start
+    for title, caption, members in groups:
+        out += [f"## {spec['prefix']}.{index} {title}", ""] + _table_head(columns)
+        out += [_callout_row(entry, body, section) for chapter in members
+                for found, section, body in chapter.callouts if found == kind]
+        out += ["", ": " + caption, ""]
+        index += 1
+    return out, index
+
+
+def render_callouts(chapters: Sequence[Chapter], spec: Mapping[str, Any]) -> str:
+    """One section per chapter with a table of its callouts of the configured title."""
+
+    out = _header(spec) + _callout_sections(chapters, spec, 1)[0]
     return "\n".join(out).rstrip("\n") + "\n"
 
 
@@ -161,16 +193,19 @@ def load_patterns(path: Path) -> dict[str, list[dict[str, Any]]]:
 
 
 def pattern_errors(catalog: Mapping[str, Sequence[Mapping[str, Any]]], bodies: Mapping[str, str]) -> list[str]:
-    """Patterns whose section is missing or no longer discusses them."""
+    """Patterns whose sections are missing or no longer discuss them (``section`` may list several,
+    ``6.1.2, 6.3``: each must exist and one must name the pattern)."""
 
     errors = []
     for entries in catalog.values():
         for entry in entries:
-            section, term = str(entry["section"]), str(entry.get("match", entry["name"]))
-            if section not in bodies:
-                errors.append(f'{entry["name"]}: section {section} does not exist')
-            elif term.casefold() not in bodies[section].casefold():
-                errors.append(f'{entry["name"]}: "{term}" not found in section {section}')
+            sections = [s.strip() for s in str(entry["section"]).split(",") if s.strip()]
+            term = str(entry.get("match", entry["name"]))
+            missing = [s for s in sections if s not in bodies]
+            if missing:
+                errors.append(f'{entry["name"]}: section {", ".join(missing)} does not exist')
+            elif not any(term.casefold() in bodies[s].casefold() for s in sections):
+                errors.append(f'{entry["name"]}: "{term}" not found in section {", ".join(sections)}')
     return errors
 
 
@@ -178,13 +213,23 @@ def _group(category: str) -> str:
     return " ".join(w if w.isupper() else w.lower() for w in category.split())
 
 
-def render_patterns(catalog: Mapping[str, Sequence[Mapping[str, Any]]], spec: Mapping[str, Any]) -> str:
+def _pattern_sections(catalog: Mapping[str, Sequence[Mapping[str, Any]]], spec: Mapping[str, Any],
+                      start: int) -> tuple[list[str], int]:
     columns = spec.get("columns") or ["Pattern", "Problem it addresses", "Section"]
-    out = _header(spec)
-    for index, (category, entries) in enumerate(catalog.items(), 1):
+    out: list[str] = []
+    index = start
+    for category, entries in catalog.items():
         out += [f"## {spec['prefix']}.{index} {category}", ""] + _table_head(columns)
-        out += [f'| {cell(str(e["name"]))} | {cell(str(e["problem"]))} | {e["section"]} |' for e in entries]
+        for e in entries:
+            middle = [cell(str(e["problem"]))] + ([cell(str(e["solution"]))] if len(columns) == 4 else [])
+            out.append(f'| {cell(str(e["name"]))} | {" | ".join(middle)} | {e["section"]} |')
         out += ["", ": " + str(spec["caption"]).format(group=_group(category), category=category), ""]
+        index += 1
+    return out, index
+
+
+def render_patterns(catalog: Mapping[str, Sequence[Mapping[str, Any]]], spec: Mapping[str, Any]) -> str:
+    out = _header(spec) + _pattern_sections(catalog, spec, 1)[0]
     return "\n".join(out).rstrip("\n") + "\n"
 
 
@@ -197,11 +242,23 @@ def load_config(root: Path) -> dict[str, Any] | None:
     if not isinstance(appendices, list) or not appendices:
         raise CatalogError(f"{CONFIG}: 'appendices' must be a non-empty list")
     for spec in appendices:
-        missing = [key for key in ("output", "heading", "prefix", "caption") if key not in spec]
-        if ("callout" in spec) == ("patterns" in spec):
-            missing.append("exactly one of callout or patterns")
-        if spec.get("entry", "first-sentence") not in ENTRIES:
-            missing.append(f"entry in {ENTRIES}")
+        blocks = spec.get("blocks")
+        missing = [key for key in ("output", "heading", "prefix") if key not in spec]
+        if blocks is None:
+            missing += ["caption"] if "caption" not in spec else []
+            blocks = [spec]
+        elif "callout" in spec or "patterns" in spec:
+            missing.append("blocks or one callout or patterns, not both")
+        for block in blocks:
+            if ("callout" in block) == ("patterns" in block):
+                missing.append("exactly one of callout or patterns")
+            if "caption" not in block:
+                missing.append("caption")
+            if block.get("entry", "first-sentence") not in ENTRIES:
+                missing.append(f"entry in {ENTRIES}")
+            if block.get("group", "chapter") not in {"chapter", "part"} or (block.get("group") == "part"
+                                                                          and not block.get("parts")):
+                missing.append("group chapter, or part with parts")
         if missing:
             raise CatalogError(f"{CONFIG}: appendix {spec.get('output', '?')} needs {', '.join(missing)}")
     return data
@@ -215,20 +272,28 @@ def generate(root: Path) -> tuple[dict[Path, str], list[str]]:
         return {}, []
     paths = sorted(root.glob(config.get("chapters", DEFAULT_CHAPTERS)))
     appendices = config["appendices"]
-    titles = [spec["callout"] for spec in appendices if "callout" in spec]
+    titles = [block["callout"] for spec in appendices for block in spec.get("blocks", [spec]) if "callout" in block]
     chapters = [chapter for path in paths if (chapter := read_chapter(path, titles)) is not None]
     texts: dict[Path, str] = {}
     errors: list[str] = []
     bodies: dict[str, str] | None = None
     for spec in appendices:
         target = root / spec["output"]
-        if "callout" in spec:
-            texts[target] = render_callouts(chapters, spec)
-        else:
-            catalog = load_patterns(root / spec["patterns"])
-            bodies = bodies if bodies is not None else section_bodies(paths)
-            errors += pattern_errors(catalog, bodies)
-            texts[target] = render_patterns(catalog, spec)
+        out = _header(spec)
+        index = 1
+        for block in spec.get("blocks", [spec]):
+            block = {"prefix": spec["prefix"], **block}
+            if "callout" in block:
+                lines, index = _callout_sections(chapters, block, index)
+            else:
+                catalog = load_patterns(root / block["patterns"])
+                bodies = bodies if bodies is not None else section_bodies(paths)
+                errors += pattern_errors(catalog, bodies)
+                lines, index = _pattern_sections(catalog, block, index)
+            out += lines
+        if spec.get("outro"):
+            out += [str(spec["outro"]).strip().replace("{next}", f"{spec['prefix']}.{index}"), ""]
+        texts[target] = "\n".join(out).rstrip("\n") + "\n"
     return texts, errors
 
 
