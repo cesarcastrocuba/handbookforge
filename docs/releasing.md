@@ -113,6 +113,29 @@ token cannot write to. The mirror's own `template-release` workflow creates it (
 
 ---
 
+## Origin seal
+
+A book's `release.yml` (template) signs a GitHub build-provenance attestation for every file it
+publishes (`HF-DEC-023`): the PDF, Word, EPUB and Markdown editions, the HTML and source archives,
+`publication-manifest.json`, `SHA256SUMS.txt` and, when present, the extras. The seal records the
+repository, the workflow and the commit that built each file, and it is stored with GitHub's
+attestations for the repository, so the files themselves do not change. It needs no key or
+certificate: the run's OpenID Connect identity signs it through Sigstore, which is why the `build`
+job has `id-token: write` and `attestations: write`.
+
+A reader checks a downloaded file with the GitHub CLI:
+
+```bash
+gh attestation verify book.pdf --repo cesarcastrocuba/handbook-security-architecture
+```
+
+The command fails when the file was changed or did not come from that repository's workflow. The
+seal proves origin and integrity; it is not an approval or a legal signature, and it does not stop
+copying, which the CC BY-SA licence allows. Checksums in `SHA256SUMS.txt` stay: they let a reader
+check the bytes without the GitHub CLI.
+
+---
+
 ## Take a release into a book
 
 Books pin exact versions of `handbookforge` and editorial profiles. Upgrades are deliberate,
