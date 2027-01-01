@@ -423,3 +423,22 @@ def test_sheet_layout_is_a_known_cards_key(tmp_path):
 
     with pytest.raises(CardError):
         read_config(tmp_path)
+
+
+def test_sheet_books_keep_the_classic_video_card(tmp_path):
+    """The video copy of a sheet keeps the parts the chapter videos reveal (HF-DEC-017, 0.54.1)."""
+    from handbookforge.cards import build_cards
+
+    chapter = tmp_path / "manuscript" / "chapters" / "ch02.qmd"
+    chapter.parent.mkdir(parents=True)
+    chapter.write_text(CHAPTER, encoding="utf-8")
+    (tmp_path / "study.yaml").write_text("cards:\n  chapters: all\n  layout: sheet\n", encoding="utf-8")
+    study = {"book": {"title": "Handbook"}, "chapters": [dict(STUDY_CHAPTER, pitfalls=[], review_checklist=[])]}
+    cards = build_cards(tmp_path, study, edition="1.0.0")
+    assert cards["ch2"]["portrait"]["look"] == "book"
+    video = cards["ch2"]["video"]
+    assert video["orientation"] == "landscape" and video.get("look", "classic") == "classic"
+    assert [p["kind"] for p in video["panels"]] == ["info", "takeaways", "when"]
+    svg = write_video_card("ch2", video, tmp_path).read_text(encoding="utf-8")
+    for part in ("main", "panel-info", "panel-takeaways", "panel-when"):
+        assert f'data-part="{part}"' in svg

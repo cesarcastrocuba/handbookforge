@@ -659,7 +659,10 @@ def chapter_sheet(chapter: dict[str, Any], source: str, *, book: str, edition: s
     for pitfall in chapter.get("pitfalls", [])[:6]:
         fix = [p for p in SENTENCE.split(_clean(pitfall.get("fix", ""))) if p.strip()]
         name = _clean(pitfall["name"])
-        pitfalls.append({"title": name if name.endswith((".", "?", "!")) else f"{name}.", **({"text": fix[-1]} if fix else {})})
+        # The name keeps its full stop where the chapter writes one after it ("The god event.");
+        # a name that ends in a quotation keeps the chapter's own punctuation.
+        dotted = f"{name}." if not name.endswith((".", "?", "!")) else name
+        pitfalls.append({"title": dotted if re.sub(r"\s+", " ", dotted.replace("’", "'")) in flat else name, **({"text": fix[-1]} if fix else {})})
     checklist = [_clean(item) for item in chapter.get("review_checklist", [])][:9]
     if pitfalls:
         panels.append({"kind": "pitfalls", "title": SHEET_LABELS["pitfalls"], "entries": pitfalls, "half": bool(checklist)})
@@ -830,6 +833,7 @@ def build_cards(root: Path, study: dict[str, Any], *, edition: str, chapter_page
         # A sheet keeps the card's drawing where it is one the rest of the page does not say (a
         # pyramid, a timeline, figures, a cycle); a path of sections, a table, a decision, the
         # checklist or the worked example are already on the page.
+        card_shapes = shapes  # the classic card's shapes, for the video copy
         shapes = {n: s for n, s in shapes.items() if s in SHEET_SHAPES}
     lock_path = root / "xrefs.lock.json"
     lock = None
@@ -852,6 +856,14 @@ def build_cards(root: Path, study: dict[str, Any], *, edition: str, chapter_page
                                                        lock=lock, shape=shapes.get(number, ""),
                                                        config=shapes_config.get(number))
                                       for o in ("landscape", "portrait")}
+                # The video copy stays the classic wide card, with the parts the chapter videos
+                # reveal (main, panel-info, panel-takeaways, panel-when, sections): a sheet's parts
+                # differ, and MediaForge refuses a script that names a part the card lacks.
+                if number in card_shapes:
+                    out[f"ch{number}"]["video"] = chapter_card(
+                        chapters[number], sources[number], card_shapes[number], book=book, edition=edition,
+                        orientation="landscape", config=shapes_config.get(number),
+                        page=(chapter_pages or {}).get(number, ""))
             except CardError as exc:
                 raise CardError(f"chapter {number}: {exc}") from exc
             continue
@@ -1181,7 +1193,7 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
         size = _print_size(svg, config, SHEET_SHARE if sheet else PAGE_SHARE)
         relative = os.path.relpath(folder, page.parent).replace(os.sep, "/")
         alt = describe(portrait).replace('"', "'")
-        write_video_card(key, both["landscape"], web)
+        write_video_card(key, both.get("video", both["landscape"]), web)
         # The Word drawing is large; it joins the document after Quarto (docx_post), so the
         # manuscript Quarto holds in memory for every format carries only a marker.
         (folder / f"{key}{WORD_SUFFIX}").write_text(render_card_drawing(portrait, *box), encoding="utf-8")

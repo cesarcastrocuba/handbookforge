@@ -6,6 +6,13 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.54.1] - 2027-01-01
+
+### Fixed
+
+- Chapter videos with full-page sheets (`HF-DEC-017`): with `cards.layout: sheet`, the video copy of each chapter card (`handbook-render/cards/web/<key>-landscape-light.svg`, for MediaForge) is again the classic wide card with its parts `main`, `panel-info`, `panel-takeaways`, `panel-when` and `sections`, in the shape the chapter had before. In 0.54.0 it was the sheet, whose parts differ, so every chapter video that reveals those parts stopped with "no part". Print, Word and web keep the sheet. Checked against the video scripts of six books (656 parts named, none missing).
+- A full-page sheet no longer adds a full stop after a pitfall whose name ends in a quotation ("... shall display an order summary page."), which the quote check refused, so Solutions Architecture and Secure Software Delivery can use `layout: sheet`.
+
 ## [0.54.0] - 2027-01-01
 
 ### Added
