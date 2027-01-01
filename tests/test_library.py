@@ -138,6 +138,18 @@ class LibraryTests(unittest.TestCase):
         assert old and "as of December 2026" in old[0]
         assert not [m for _s, _l, m in library.review_problems(root, dt.date(2027, 2, 28)) if "market table" in m]
 
+    def test_market_table_date_from_its_caption(self) -> None:
+        import datetime as dt
+        hub = _hub(self.tmp / "hub")
+        root = _book(self.tmp / "book")
+        chapter = root / "manuscript/chapters/ch01.qmd"
+        chapter.write_text(chapter.read_text(encoding="utf-8")
+                           + "\n| Kind | Examples |\n| --- | --- |\n| A | B |\n\n: Market examples of gateways (December 2026)\n",
+                           encoding="utf-8")
+        library.write_lock(root, str(hub))
+        old = [m for _s, _l, m in library.review_problems(root, dt.date(2027, 3, 2)) if "market table" in m]
+        assert old and "as of December 2026" in old[0]
+
     def test_check_reports_unknown_keys_and_other_words(self) -> None:
         tmp_path = self.tmp
         hub = _hub(tmp_path / "hub")

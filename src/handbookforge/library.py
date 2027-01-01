@@ -409,7 +409,8 @@ REVIEW_MONTHS: dict[str, int] = {
     "documentation": 6, "web": 6, "report": 12, "dataset": 12,
     "book": 24, "article": 24,
 }
-AS_OF = re.compile(r"\*\*Market examples \(as of ([A-Z][a-z]+) (\d{4})\)\.\*\*")
+AS_OF = re.compile(r"\*\*Market examples \(as of ([A-Z][a-z]+) (\d{4})\)\.\*\*"
+                   r"|^: Market examples\b.*\(([A-Z][a-z]+) (\d{4})\)\s*$")
 MONTHS = ("January February March April May June July August September October November December").split()
 
 
@@ -467,6 +468,8 @@ def review_problems(root: Path, today: _dt.date | None = None) -> list[tuple[str
                 continue
             limit_key = str(record.get("kind")) if kind == "sources" else kind
             limit = limits.get(limit_key, 12)
+            if isinstance(record.get("review_every"), int) and record["review_every"] > 0:
+                limit = record["review_every"]
             sections = sorted({f"{p.file.rsplit('/', 1)[-1]} ({p.section})" for p in cited})
             shown = "; ".join(sections[:3]) + (f" and {len(sections) - 3} more" if len(sections) > 3 else "")
             location = f"{cited[0].file}:{cited[0].line}"
@@ -480,12 +483,13 @@ def review_problems(root: Path, today: _dt.date | None = None) -> list[tuple[str
     for path in _documents(root):
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             match = AS_OF.search(line)
-            if not match or match[1] not in MONTHS:
+            month, year = (match[1] or match[3], match[2] or match[4]) if match else (None, None)
+            if month not in MONTHS:
                 continue
-            as_of = _dt.date(int(match[2]), MONTHS.index(match[1]) + 1, 1)
+            as_of = _dt.date(int(year), MONTHS.index(month) + 1, 1)
             if _months_between(as_of, today) >= limits["products"]:
                 problems.append(("warning", f"{path.relative_to(root).as_posix()}:{number}",
-                                 f"market table as of {match[1]} {match[2]} is over {limits['products']} months old: "
+                                 f"market table as of {month} {year} is over {limits['products']} months old: "
                                  "review its products and update the date"))
     return problems
 
