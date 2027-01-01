@@ -542,14 +542,19 @@ def figure_check_problems(root: Path) -> list[Problem]:
 
 
 def table_check_problems(root: Path) -> list[Problem]:
-    """Tables of the text without a caption: unnumbered and missing from the list of tables."""
+    """Tables of the text without a caption (unnumbered and missing from the list of tables), and
+    "Table N.M" references that the build does not number that way."""
 
     from .crossbook import _book_entries
-    from .table_captions import table_problems
+    from .table_captions import table_problems, table_reference_problems
 
     _book, _groups, entries = _book_entries(root)
-    return [Problem("tables", message, Severity.ERROR, file=entry, line=line)
-            for entry, line, message in table_problems(root, entries)]
+    found = [Problem("tables", message, Severity.ERROR, file=entry, line=line)
+             for entry, line, message in table_problems(root, entries)]
+    # "Table N.M" written in the text against the numbers the build gives (0.54.1).
+    return found + [Problem("table-references", message, Severity.ERROR if severity == "error" else Severity.WARNING,
+                            file=entry, line=line)
+                    for entry, line, severity, message in table_reference_problems(root, entries)]
 
 
 def catalog_check_problems(root: Path) -> list[Problem]:

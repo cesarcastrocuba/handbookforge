@@ -814,6 +814,19 @@ def build_cards(root: Path, study: dict[str, Any], *, edition: str, chapter_page
     card; ``intro`` is the Introduction's path and text, for the book card; ``sources`` holds the
     pages' text as written, when the files on disk already carry build marks.
     """
+    from .crossbook import BOOK_TITLES, titles_of
+
+    token = BOOK_TITLES.set(titles_of(root))
+    try:
+        return _build_cards(root, study, edition=edition, chapter_pages=chapter_pages, intro=intro,
+                            sources=sources)
+    finally:
+        BOOK_TITLES.reset(token)
+
+
+def _build_cards(root: Path, study: dict[str, Any], *, edition: str, chapter_pages: dict[int, str] | None,
+                 intro: tuple[str, str] | None,
+                 sources: dict[str, str] | None) -> dict[str, dict[str, dict[str, Any]]]:
 
     config = read_config(root)
     if not config:

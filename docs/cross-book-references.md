@@ -22,6 +22,14 @@ Write the sentence as the editorial rule asks: own content first, then a pointer
 blocks and HTML comments are left alone. A reference by id (`#…`) survives a renumbering of the
 target book; a reference by number reads better in the source. Both are checked.
 
+Since 0.54.1 a reference names its book when its sentence does not: `{SA:5.1}` alone renders
+"Section 5.1 of the *Solutions Architecture Handbook*", while in "The *Solutions Architecture
+Handbook* covers … in {SA:5.1}" it stays "Section 5.1", and so does a second reference to the same
+book in one sentence. The name counts as given when the sentence before the reference holds the
+book's title, with or without "Handbook". The title comes from the lock, so run
+`handbookforge xref lock` once with 0.54.1 (an earlier lock has no titles and keeps the number
+alone). The study data and the reference cards read references the same way.
+
 ## Keys and the registry
 
 The library (`handbooks-hub`) keeps the registry in `catalog/xref-books.yaml`:

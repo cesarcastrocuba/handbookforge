@@ -11,9 +11,11 @@ semantic versioning once the toolkit is published.
 ### Added
 
 - `handbookforge check` (and so `make check`) has a `video-cards` step: every part a chapter video reveals (`- card: ch3` and `- reveal: ...` in `video/*/script.md`, as MediaForge reads them) must be on the video copy of that card, or the step fails with the script, the missing parts and the parts the card has. A book without video scripts that name a card has nothing to check. On the nine books with video scripts it finds no problem with this release and 23 in Security Architecture with 0.54.0.
+- `handbookforge check`: the `tables` step also reads "Table N.M" written in the text against the numbers the build gives. A table number that chapter N lacks is an error. A sentence just before a table that names another number of the same chapter is a warning, because captions added before a table shift the numbers after it. On the Software Architecture branch from before its renumbering fix, it finds 36 problems, and none after the fix.
 
 ### Fixed
 
+- Cross-book references name their book: `{SEC:22.5}` rendered "Section 22.5", which reads as a section of the same book (14 of 21 in an Enterprise AI Governance sample). It now renders "Section 22.5 of the *Security Architecture Handbook*" unless its sentence already names that book or cites it earlier. `xref lock` records each book's title, so a book runs `handbookforge xref lock` once with this version. Study data and cards use the same text. The quote check and the sheets still pass in SEC, AIG and SW.
 - Chapter videos with full-page sheets (`HF-DEC-017`): with `cards.layout: sheet`, the video copy of each chapter card (`handbook-render/cards/web/<key>-landscape-light.svg`, for MediaForge) is again the classic wide card with its parts `main`, `panel-info`, `panel-takeaways`, `panel-when` and `sections`, in the shape the chapter had before. In 0.54.0 it was the sheet, whose parts differ, so every chapter video that reveals those parts stopped with "no part". Print, Word and web keep the sheet. Checked against the video scripts of six books (656 parts named, none missing).
 - A full-page sheet no longer adds a full stop after a pitfall whose name ends in a quotation ("... shall display an order summary page."), which the quote check refused, so Solutions Architecture and Secure Software Delivery can use `layout: sheet`.
 
