@@ -295,9 +295,9 @@ class CheckTests(unittest.TestCase):
             table = summary.read_text(encoding="utf-8")
         self.assertEqual(code, 0)
         self.assertEqual([s.command for s in steps],
-                         ["validate-book", "validate-references", "xref", "context", "diagrams", "study", "tables",
-                          "catalogs", "library"])
-        self.assertEqual(table.count("✅ OK"), 9)
+                         ["validate-book", "validate-references", "xref", "context", "diagrams", "study", "figures",
+                          "tables", "catalogs", "library"])
+        self.assertEqual(table.count("✅ OK"), 10)
 
     def test_a_study_yaml_that_no_longer_quotes_the_text_fails_the_check(self):
         with tempfile.TemporaryDirectory() as tmp:

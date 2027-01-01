@@ -104,6 +104,40 @@ class LibraryTests(unittest.TestCase):
         assert "| Agent | An AI system that takes steps through tools. | 1.2.4 |\n\n: Terms\n\n<!-- /library -->" in glossary
         assert library.check(root) == []
 
+    def test_review_dates_missing_and_old(self) -> None:
+        import datetime as dt
+        sources = json.loads(json.dumps(SOURCES))
+        sources["sources"]["iso-iec-42001"]["reviewed"] = dt.date(2026, 1, 10)
+        sources["sources"]["rumelt-2011"]["reviewed"] = dt.date(2026, 1, 10)
+        hub = _hub(self.tmp / "hub", sources)
+        root = _book(self.tmp / "book")
+        library.write_lock(root, str(hub))
+        library.generate(root, write=True)
+        found = library.review_problems(root, dt.date(2027, 1, 15))
+        messages = " ".join(message for _s, _l, message in found)
+        # A standard is checked every 12 months; a book every 24; a term without a date is reported.
+        assert "sources.iso-iec-42001 was last reviewed 2026-01-10" in messages
+        assert "rumelt-2011" not in messages
+        assert "terms.agent has no review date" in messages
+        assert all(severity == "warning" for severity, _l, _m in found)
+        assert [m for _s, _l, m in library.review_problems(root, dt.date(2026, 6, 1)) if "iso-iec" in m] == []
+        config = yaml.safe_load((root / library.CONFIG).read_text(encoding="utf-8"))
+        config["review"] = {"standard": 3}
+        (root / library.CONFIG).write_text(yaml.safe_dump(config), encoding="utf-8")
+        assert [m for _s, _l, m in library.review_problems(root, dt.date(2026, 6, 1)) if "iso-iec" in m]
+
+    def test_market_table_date(self) -> None:
+        import datetime as dt
+        hub = _hub(self.tmp / "hub")
+        root = _book(self.tmp / "book")
+        chapter = root / "manuscript/chapters/ch01.qmd"
+        chapter.write_text(chapter.read_text(encoding="utf-8") + "\n**Market examples (as of December 2026).**\n",
+                           encoding="utf-8")
+        library.write_lock(root, str(hub))
+        old = [m for _s, _l, m in library.review_problems(root, dt.date(2027, 3, 2)) if "market table" in m]
+        assert old and "as of December 2026" in old[0]
+        assert not [m for _s, _l, m in library.review_problems(root, dt.date(2027, 2, 28)) if "market table" in m]
+
     def test_check_reports_unknown_keys_and_other_words(self) -> None:
         tmp_path = self.tmp
         hub = _hub(tmp_path / "hub")

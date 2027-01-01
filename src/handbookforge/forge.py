@@ -436,7 +436,7 @@ def release(
 
 def check(root: Path) -> tuple[Result, list[Result]]:
     """``validate-book --full``, ``validate-references``, the cross-book lock, the context, the
-    diagram manifest, the study data, table captions and the catalog appendices as one result.
+    diagram manifest, figure facts, the study data, table captions, review dates and the catalog appendices as one result.
 
     Returns the combined ``check`` result and one result per step for the CI summary table.
     """
@@ -493,6 +493,13 @@ def check(root: Path) -> tuple[Result, list[Result]]:
                 step.add("study", str(exc).splitlines()[0])
     steps.append(step)
     combined.extend(step.problems)
+    step = Result(command="figures", product=PRODUCT)
+    if steps[0].ok:
+        step.extend(figure_check_problems(root))
+    else:
+        step.add("skipped", "not run: the descriptor or reading order has errors", Severity.INFO)
+    steps.append(step)
+    combined.extend(step.problems)
     step = Result(command="tables", product=PRODUCT)
     if steps[0].ok:
         step.extend(table_check_problems(root))
@@ -510,6 +517,17 @@ def check(root: Path) -> tuple[Result, list[Result]]:
     combined.extend(step.problems)
     combined.data["checks"] = [{"command": s.command, "ok": s.ok, "counts": s.counts()} for s in steps]
     return combined, steps
+
+
+def figure_check_problems(root: Path) -> list[Problem]:
+    """Numbers and library names a figure shows that the section holding it does not say."""
+
+    from .crossbook import _book_entries
+    from .figure_facts import figure_problems
+
+    _book, groups, _entries = _book_entries(root)
+    return [Problem("figures", message, Severity.ERROR, file=location)
+            for location, message in figure_problems(root, groups["chapters"])]
 
 
 def table_check_problems(root: Path) -> list[Problem]:
