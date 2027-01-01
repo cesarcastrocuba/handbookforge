@@ -6,8 +6,11 @@ semantic versioning once the toolkit is published.
 
 ## [Unreleased]
 
+## [0.54.2] - 2027-01-01
+
 ### Fixed
 
+- A cross-book reference looks for its book's name in the whole paragraph before it, not only its own source line. A sentence wrapped over two lines ("The *Software Architecture Handbook*" on one line, "({SW:10.1})" on the next) printed the name twice in 0.54.1: 22 times in Data Engineering, 63 in Data Architecture. List items, headings, table rows and callout lines still start a paragraph of their own. Books rebuild with 0.54.2; their locks from 0.54.1 still work.
 - The quote check of cards and study data no longer removes underscores inside a word when it cleans a text a second time. `prompt_v2_final_new.txt` in a code span became "promptv2finalnew.txt" and was reported as "card text not found in the manuscript" (AI Software Engineering). As in Pandoc, an underscore inside a word is not emphasis. The study data of ten books is unchanged.
 
 ## [0.54.1] - 2027-01-01

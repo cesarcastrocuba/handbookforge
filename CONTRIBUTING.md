@@ -126,7 +126,7 @@ the Documentation check fails when they drift (`PLAT-DEC-008`).
 
 | Product | Version |
 | --- | --- |
-| HandbookForge (this repository) | 0.54.1 |
+| HandbookForge (this repository) | 0.54.2 |
 | CoreForge | v0.27.0 |
 | DesignForge | v0.23.2 |
 | DiagramForge | v0.14.0 |
