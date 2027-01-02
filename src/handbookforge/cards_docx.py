@@ -19,8 +19,15 @@ from xml.sax.saxutils import escape
 
 EXTERNAL = "hbcard:"  # r:id="hbcard:<url>" until docx_post writes the relationship
 
-INK, MUTED, LINE, TILE, CHIP, HEAD = "1F2933", "52606D", "CBD2D9", "F5F7FA", "EEF0F3", "1F2933"
-KEY_EDGE, KEY_FILL, LINK = "1D5FA8", "EAF2FB", "1D5FA8"
+def _colours() -> dict[str, str]:
+    from diagramforge.card_sheet import SHEET  # the printed sheet's own colours
+
+    return {k: v.lstrip("#").upper() for k, v in SHEET["light"].items() if v.startswith("#")}
+
+
+_S = _colours()
+INK, MUTED, LINE, TILE, CHIP, HEAD = _S["ink"], _S["muted"], _S["line"], _S["panel"], _S["chip"], _S["head"]
+KEY_EDGE, KEY_FILL, LINK, EDGE, HEAD_INK = _S["accent"], _S["accent_light"], _S["accent"], _S["border"], _S["head_ink"]
 BODY = 7.0  # points, as printed
 
 
@@ -113,7 +120,7 @@ def _label(title: str, width: int, *, before: float = 5) -> str:
 
 
 def _number(text: str, *, boxed: bool = False) -> str:
-    edge = (f'<w:bdr w:val="single" w:sz="4" w:space="0" w:color="7B8794"/>'
+    edge = (f'<w:bdr w:val="single" w:sz="4" w:space="0" w:color=EDGE/>'
             f'<w:shd w:val="clear" w:color="auto" w:fill="{TILE}"/>') if boxed else ""
     return _run(f"\u00a0{text}\u00a0" if boxed else text, 6.5 if not boxed else 7, bold=True, colour=INK, extra=edge)
 
@@ -121,12 +128,12 @@ def _number(text: str, *, boxed: bool = False) -> str:
 def _header(card: dict[str, Any], width: int) -> str:
     from diagramforge.card_word import _icon_run
 
-    icon = _icon_run(card.get("icon"), 20.0, "#FFFFFF") if card.get("icon") else ""
+    icon = _icon_run(card.get("icon"), 20.0, "#" + HEAD_INK) if card.get("icon") else ""
     icon = icon.rsplit("<w:r>", 1)[0] if icon else ""  # the icon without its trailing space
-    text = _p(_run(card.get("eyebrow"), 6.5, bold=True, colour="FFFFFF", caps=True), after=1)
-    text += _p(_run(card.get("title"), 13, bold=True, colour="FFFFFF"), after=0)
+    text = _p(_run(card.get("eyebrow"), 6.5, bold=True, colour=HEAD_INK, caps=True), after=1)
+    text += _p(_run(card.get("title"), 13, bold=True, colour=HEAD_INK), after=0)
     if card.get("subtitle") and card.get("phases"):
-        text += _p(_run(card["subtitle"], BODY, colour="E4E7EB"), before=3)
+        text += _p(_run(card["subtitle"], BODY, colour=CHIP), before=3)
     cells = [_tc(_p(icon, align="center"), 700, fill=HEAD, margin=(110, 160, 110, 0), valign="center"),
              _tc(text, width - 700, fill=HEAD, margin=(110, 120, 110, 200), valign="center")]
     if not icon:
@@ -286,7 +293,7 @@ def _phases(card: dict[str, Any], width: int) -> str:
             body += "".join(_p([_run(str(s.get("number")), bold=True, colour=MUTED), _run("\u2002"),
                                 _link(_run(s.get("label")), s.get("link"))], after=2, indent=12, hanging=12)
                             for s in phase.get("steps", []))
-            row.append(_tc(body, cell, fill=TILE, edge="7B8794", margin=(100, 120, 100, 120)))
+            row.append(_tc(body, cell, fill=TILE, edge=EDGE, margin=(100, 120, 100, 120)))
         row += [_tc("", cell) for _ in range(columns - len(row))]
         rows.append(row)
     return _table(rows, [cell] * columns, spacing=gap)
