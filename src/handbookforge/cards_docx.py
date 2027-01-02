@@ -120,7 +120,7 @@ def _label(title: str, width: int, *, before: float = 5) -> str:
 
 
 def _number(text: str, *, boxed: bool = False) -> str:
-    edge = (f'<w:bdr w:val="single" w:sz="4" w:space="0" w:color=EDGE/>'
+    edge = (f'<w:bdr w:val="single" w:sz="4" w:space="0" w:color="{EDGE}"/>'
             f'<w:shd w:val="clear" w:color="auto" w:fill="{TILE}"/>') if boxed else ""
     return _run(f"\u00a0{text}\u00a0" if boxed else text, 6.5 if not boxed else 7, bold=True, colour=INK, extra=edge)
 
