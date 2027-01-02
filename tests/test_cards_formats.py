@@ -10,7 +10,7 @@ from xml.etree import ElementTree as ET
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from test_cards import SHEET_CHAPTER, _sheet_study  # noqa: E402
+from test_cards import SHEET_CHAPTER, _sheet_study
 
 LOCK = {"targets": {"EA:5.2": {"title": "5.2 Event Storming", "url": "https://example.org/ea#s"}}}
 NS = ('xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '

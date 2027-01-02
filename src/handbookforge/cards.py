@@ -1293,7 +1293,6 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
     from diagramforge.card import describe, render_card_svg, validate_card_data
 
     from .cards_docx import card_openxml
-
     from .page_geometry import text_height_inches, text_width_inches
 
     word_box = (text_width_inches(config) * 72, text_height_inches(config) * PAGE_SHARE * 72)

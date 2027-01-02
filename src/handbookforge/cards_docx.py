@@ -13,7 +13,8 @@ book an external hyperlink, whose relationship ``docx_post`` adds (``EXTERNAL`` 
 
 from __future__ import annotations
 
-from typing import Any, Iterable, Sequence
+from collections.abc import Iterable, Sequence
+from typing import Any
 from xml.sax.saxutils import escape
 
 EXTERNAL = "hbcard:"  # r:id="hbcard:<url>" until docx_post writes the relationship
@@ -30,7 +31,7 @@ def _x(text: Any) -> str:
 def _run(text: str, size: float = BODY, *, bold: bool = False, colour: str = INK, caps: bool = False,
          extra: str = "") -> str:
     props = ("<w:b/><w:bCs/>" if bold else "") + ("<w:caps/>" if caps else "") + extra
-    half = int(round(size * 2))
+    half = round(size * 2)
     return (f'<w:r><w:rPr>{props}<w:color w:val="{colour}"/><w:sz w:val="{half}"/><w:szCs w:val="{half}"/></w:rPr>'
             f'<w:t xml:space="preserve">{_x(text)}</w:t></w:r>')
 
@@ -140,10 +141,9 @@ def _crop_drawing(card: dict[str, Any], width_pt: float, *, circle: bool = False
     import re
     import zlib
 
-    from lxml import etree
-
-    from diagramforge.card import render_card_svg, validate_card_data
     from diagramforge import card_word as cw
+    from diagramforge.card import render_card_svg, validate_card_data
+    from lxml import etree
 
     model = validate_card_data(dict(card, panels=[], footer=" "))
     svg = render_card_svg(model, "light", id_prefix="wordmain", background=False, parts=True)
@@ -154,7 +154,7 @@ def _crop_drawing(card: dict[str, Any], width_pt: float, *, circle: bool = False
         return ""
     for group in [g for g in root if g is not main and g.tag == ns + "g"]:
         root.remove(group)
-    header = re.search(r'data-part="header">.*?<rect[^>]*\by="([\d.]+)"[^>]*\bheight="([\d.]+)"', svg, re.S)
+    header = re.search(r'data-part="header">.*?<rect[^>]*\by="([\d.]+)"[^>]*\bheight="([\d.]+)"', svg, re.DOTALL)
     top = float(header.group(1)) + float(header.group(2)) if header else 0.0
     full = cw._number(root.get("width"))
     left, right, bottom = 0.0, full, cw._number(root.get("height")) - 30

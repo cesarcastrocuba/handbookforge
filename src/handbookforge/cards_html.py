@@ -8,9 +8,10 @@ and its order are the drawing's; nothing here adds or rewords text.
 
 from __future__ import annotations
 
-from html import escape
 import posixpath
-from typing import Any, Callable
+from collections.abc import Callable
+from html import escape
+from typing import Any
 
 PANEL_ORDER = ("key", "takeaways", "decisions", "pitfalls", "checklist", "results", "links",
                "info", "when", "outcomes", "routes")
@@ -42,11 +43,11 @@ def _drawing(key: str, card: dict[str, Any]) -> str:
     out = []
     for scheme in ("light", "dark"):
         svg = render_card_svg(model, scheme, id_prefix=f"{key}-web-{scheme}", background=False, parts=True)
-        header = re.search(r'data-part="header">.*?<rect[^>]*\by="([\d.]+)"[^>]*\bheight="([\d.]+)"', svg, re.S)
+        header = re.search(r'data-part="header">.*?<rect[^>]*\by="([\d.]+)"[^>]*\bheight="([\d.]+)"', svg, re.DOTALL)
         top = float(header.group(1)) + float(header.group(2)) if header else 0.0
         width, height = (float(v) for v in re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', svg).groups())
         bottom = height - 30  # the footer line
-        svg = re.sub(r'<g id="[^"]*" data-part="(header|footer)">.*?</g>(?=<g id|</svg>)', "", svg, flags=re.S)
+        svg = re.sub(r'<g id="[^"]*" data-part="(header|footer)">.*?</g>(?=<g id|</svg>)', "", svg, flags=re.DOTALL)
         svg = re.sub(r'viewBox="0 0 [\d.]+ [\d.]+" width="[\d.]+" height="[\d.]+"',
                      f'viewBox="0 {top:.1f} {width:.0f} {bottom - top:.1f}" width="100%"', svg, count=1)
         svg = re.sub(r'\srole="img" aria-label="[^"]*"', ' aria-hidden="true"', svg, count=1)
