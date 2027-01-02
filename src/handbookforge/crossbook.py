@@ -533,6 +533,7 @@ def _named(before: str, key: str, title: str) -> bool:
     for found in SENTENCE_END.finditer(before):
         start = found.end()
     sentence = before[start:]
+    sentence = sentence[sentence.rfind("|") + 1:]  # a table cell is a context of its own
     short = re.sub(r"\s+Handbook$", "", title)
     return short.lower() in sentence.lower() or f"{{{key}:" in sentence
 
@@ -562,10 +563,25 @@ def plain_references(text: str, titles: dict[str, str] | None = None) -> str:
     def label(m: re.Match[str]) -> str:
         if not re.fullmatch(r"\d+(?:\.\d+)*|[A-Z](?:\.\d+)*", m[2]):
             return ""
-        line_start = text.rfind("\n", 0, m.start()) + 1
-        return reference_label(m[2], m[1], text[line_start:m.start()], titles)
+        # The paragraph up to the reference: a wrapped sentence may name the book a line earlier.
+        start = text.rfind("\n\n", 0, m.start())
+        start = 0 if start < 0 else start + 2
+        return reference_label(m[2], m[1], text[start:m.start()].replace("\n", " "), titles)
 
     return REFERENCE.sub(label, text)
+
+
+# A line that opens its own block: a list item, a heading, a table row, a callout or quote line.
+BLOCK_START = re.compile(r"^\s*(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|\||:::|>)")
+
+
+def _paragraph_before(lines: list[str], index: int) -> str:
+    """The lines of the paragraph before line ``index``, joined (a wrapped sentence names the book a
+    line earlier); empty at a paragraph's first line."""
+    start = index
+    while start > 0 and lines[start - 1].strip() and not BLOCK_START.match(lines[start]):
+        start -= 1
+    return "".join(_without_code(line) + " " for line in lines[start:index])
 
 
 def render_references(text: str, lock: dict[str, Any] | None, entry: str = "") -> str:
@@ -596,7 +612,8 @@ def render_references(text: str, lock: dict[str, Any] | None, entry: str = "") -
             if any(start <= match.start() < end for start, end, _ in spans):
                 continue
             found = target_of(match[1], match[2], index + 1)
-            label = reference_label(found["number"], match[1], masked[:match.start()], titles)
+            label = reference_label(found["number"], match[1], _paragraph_before(lines, index) + masked[:match.start()],
+                                    titles)
             spans.append((match.start(), match.end(), f"[{label}]({found['url']})"))
         for start, end, replacement in sorted(spans):
             pieces.append(line[cursor:start])

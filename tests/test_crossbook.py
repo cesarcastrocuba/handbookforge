@@ -137,7 +137,12 @@ class CrossBookTests(unittest.TestCase):
         self.assertIn("Ports are in [Section 1.2 of the *Target Guide Handbook*](", rendered)
         self.assertIn("covers drivers in [Chapter 1](", rendered)
         self.assertIn("and [Section 1.1](", rendered)
+        wrapped = crossbook.render_references("The *Target Guide* covers the drivers\n(see {TG:1.1}).\n\n{TG:1}.\n", lock)
+        self.assertIn("(see [Section 1.1](", wrapped)
+        self.assertIn("[Chapter 1 of the *Target Guide Handbook*](", wrapped)
         titles = crossbook.book_titles(lock)
+        self.assertEqual(crossbook.plain_references("The *Target Guide*\ncovers {TG:1.1}.\n\n{TG:1}.", titles),
+                         "The *Target Guide*\ncovers Section 1.1.\n\nChapter 1 of the *Target Guide Handbook*.")
         self.assertEqual(crossbook.plain_references("{TG:1.2} starts it. Then {TG:1.1} and {TG:2}.", titles),
                          "Section 1.2 of the *Target Guide Handbook* starts it. Then Section 1.1 of the "
                          "*Target Guide Handbook* and Chapter 2.")
