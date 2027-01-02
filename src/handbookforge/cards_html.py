@@ -51,7 +51,17 @@ def _drawing(key: str, card: dict[str, Any]) -> str:
                      f'viewBox="0 {top:.1f} {width:.0f} {bottom - top:.1f}" width="100%"', svg, count=1)
         svg = re.sub(r'\srole="img" aria-label="[^"]*"', ' aria-hidden="true"', svg, count=1)
         out.append(f'<div class="hb-card-drawing hb-card-{scheme}">{svg}</div>')
-    return f'<figure class="hb-card-main" data-part="main">{"".join(out)}</figure>'
+    return "".join(out)
+
+
+def _circle(key: str, card: dict[str, Any]) -> str:
+    """A cycle's circle alone, for a phone: its steps follow as a list."""
+    import re
+
+    drawing = _drawing(key + "-phone", card)
+    drawing = re.sub(r'viewBox="0 ([\d.]+) [\d.]+ ([\d.]+)" width="100%"',
+                     lambda m: f'viewBox="20 {m.group(1)} 150 {m.group(2)}" width="100%"', drawing)
+    return f'<div class="hb-card-circle">{drawing}</div>'
 
 
 def _main(card: dict[str, Any], resolve: Callable[[str], str]) -> str:
@@ -65,8 +75,7 @@ def _main(card: dict[str, Any], resolve: Callable[[str], str]) -> str:
         return f'<figure class="hb-card-main hb-card-levels">{caption}<ol>{rows}</ol></figure>'
     if cycle := card.get("cycle"):
         rows = "".join(f"<li>{_e(item)}</li>" for item in cycle.get("items", []))
-        return (f'<figure class="hb-card-main hb-card-cycle"><figcaption>{_e(cycle.get("centre"))}</figcaption>'
-                f'<ol>{rows}</ol><p class="hb-card-cycle-back" aria-hidden="true">↻</p></figure>')
+        return f'<figure class="hb-card-main hb-card-cycle"><ol>{rows}</ol></figure>'
     if stats := card.get("stats"):
         tiles = "".join(
             f'<div><strong>{_e(item.get("value"))}</strong> <b>{_e(item.get("label"))}</b>'
@@ -152,13 +161,23 @@ def card_html(key: str, card: dict[str, Any], *, link_base: str, sections: list[
             return link
         return posixpath.normpath(posixpath.join(link_base, link))
 
-    head = (f'<header class="hb-card-head" data-part="header"><p class="hb-card-eyebrow">{_e(card.get("eyebrow"))}</p>'
+    from diagramforge.card import _icon
+
+    icon = _icon(card.get("icon"), 0, 0, 30, "currentColor") if card.get("icon") else ""
+    icon = icon.replace('x="0" y="0" ', 'class="hb-card-icon" ', 1)
+    head = (f'<header class="hb-card-head" data-part="header">{icon}<div><p class="hb-card-eyebrow">{_e(card.get("eyebrow"))}</p>'
             f'<p class="hb-card-title">{_e(card.get("title"))}</p>'
             + (f'<p class="hb-card-sub">{_e(card["subtitle"])}</p>' if card.get("subtitle") and card.get("phases") else "")
-            + "</header>")
+            + "</div></header>")
     panels = sorted(card.get("panels") or [], key=lambda p: PANEL_ORDER.index(p["kind"]) if p["kind"] in PANEL_ORDER else 99)
     drawn = any(card.get(k) for k in ("levels", "cycle", "stats", "timeline"))
-    body = [_drawing(key, card) if drawn else "", _phases(card, resolve)]
+    main = ""
+    if drawn:
+        phone = _main(card, resolve).replace('class="hb-card-main ', 'class="hb-card-phone ', 1)
+        circle = _circle(key, card) if card.get("cycle") else ""
+        main = (f'<figure class="hb-card-main" data-part="main"><div class="hb-card-wide">{_drawing(key, card)}</div>'
+                f'{circle}{phone}</figure>')
+    body = [main, _phases(card, resolve)]
     body += [_panel(p, resolve) for p in panels]
     if sections:
         chips = "".join(f'<li>{_a(_e(s.get("text")), s.get("link"), resolve)}</li>' for s in sections)
@@ -170,20 +189,23 @@ def card_html(key: str, card: dict[str, Any], *, link_base: str, sections: list[
 
 
 CARD_HTML_CSS = (
-    ".hb-card{margin:1rem 0 2rem;font-size:0.95rem;line-height:1.5}"
+    ".hb-card{margin:1rem 0 2rem;font-size:0.95rem;line-height:1.5;text-align:left}"
     ".hb-card-drawing svg{display:block;max-width:100%;height:auto}.hb-card-dark{display:none}"
     "body.quarto-dark .hb-card-light{display:none}body.quarto-dark .hb-card-dark{display:block}"
     ".hb-card p{margin:0}"
-    ".hb-card-head{background:#1f2933;color:#fff;padding:0.9rem 1.1rem;border-radius:10px}"
+    ".hb-card-head{background:#1f2933;color:#fff;padding:0.9rem 1.1rem;border-radius:10px;display:flex;gap:0.9rem;align-items:center}"
+    ".hb-card-icon{flex:0 0 auto;width:2rem;height:2rem}"
+    ".hb-card-phone,.hb-card-circle{display:none}.hb-card-circle svg{max-width:11rem;margin:0 auto}"
     ".hb-card-eyebrow{font-size:0.72rem;letter-spacing:0.04em;text-transform:uppercase;opacity:0.85}"
     ".hb-card-title{font-size:1.3rem;font-weight:700;line-height:1.25;margin-top:0.15rem!important}"
     ".hb-card-sub{margin-top:0.4rem!important;opacity:0.9;font-size:0.92rem}"
     ".hb-card-body{display:grid;grid-template-columns:1fr 1fr;gap:1rem 1.5rem;padding:1rem 0}"
     ".hb-card-body>*{grid-column:1/-1;min-width:0}.hb-card-body>.hb-card-half{grid-column:auto}"
-    ".hb-card-label{font-size:0.72rem;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;"
-    "color:var(--muted,#5b6673);border-bottom:1px solid var(--border,#d9dee5);padding-bottom:0.2rem;margin-bottom:0.45rem!important}"
+    ".hb-card-label{display:flex;align-items:center;gap:0.6rem;font-size:0.72rem;font-weight:700;letter-spacing:0.05em;"
+    "text-transform:uppercase;color:var(--muted,#5b6673);margin-bottom:0.45rem!important}"
+    ".hb-card-label::after{content:'';flex:1;height:1px;background:#cbd2d9}"
     ".hb-card-key{border:1.5px solid #1d5fa8;background:#eaf2fb;border-radius:8px;padding:0.7rem 0.9rem}"
-    ".hb-card-key .hb-card-label{color:#1d5fa8;border:0;padding:0;margin-bottom:0.2rem!important}"
+    ".hb-card-key .hb-card-label{color:#1d5fa8;margin-bottom:0.2rem!important}.hb-card-key .hb-card-label::after{display:none}"
     ".hb-card ol,.hb-card ul{margin:0;padding:0;list-style:none}"
     ".hb-card li{margin:0 0 0.4rem}"
     ".hb-card-muted{color:var(--muted,#5b6673)}"
@@ -198,11 +220,11 @@ CARD_HTML_CSS = (
     "border:1.5px solid var(--muted,#5b6673);border-radius:3px}"
     ".hb-card-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:0.6rem}"
     ".hb-card-tiles>div,.hb-card-stats>div>div{border:1px solid var(--border,#d9dee5);border-radius:8px;padding:0.55rem 0.7rem;"
-    "background:var(--canvas,#f7f8fa)}"
+    "background:#f5f7fa;border-color:#cbd2d9}"
     ".hb-card-tiles b{display:block}.hb-card-tiles span{color:var(--muted,#5b6673);font-size:0.88rem}"
     ".hb-card-chips{display:flex;flex-wrap:wrap;gap:0.4rem}"
     ".hb-card-chips li{margin:0;border:1px solid var(--border,#d9dee5);border-radius:999px;padding:0.15rem 0.65rem;"
-    "background:var(--canvas,#f7f8fa);font-size:0.88rem}.hb-card-chips small{font-weight:700;margin-right:0.2rem}"
+    "background:#eef0f3;border-color:#e4e7eb;font-size:0.88rem}.hb-card-chips small{font-weight:700;margin-right:0.2rem}"
     ".hb-card-main{margin:0}.hb-card-main figcaption{font-weight:600;margin-bottom:0.45rem}"
     ".hb-card-levels li{margin:0 auto 0.35rem;padding:0.45rem 0.8rem;border:1px solid #7b8794;background:#f5f7fa;border-radius:6px;"
     "width:calc(62% + var(--hb-level) * 19%);max-width:100%}"
@@ -225,7 +247,10 @@ CARD_HTML_CSS = (
     "body.quarto-dark .hb-card-head{background:#2b3a4a}"
     "body.quarto-dark .hb-card-key{background:#16283d;border-color:#5b9be0}body.quarto-dark .hb-card-key .hb-card-label{color:#8fbdf0}"
     "body.quarto-dark .hb-card-levels li,body.quarto-dark .hb-card-cycle li::before{background:transparent}"
-    "@media (max-width:640px){.hb-card-body{grid-template-columns:1fr}.hb-card-body>.hb-card-half{grid-column:1/-1}"
+    "body.quarto-dark .hb-card-tiles>div,body.quarto-dark .hb-card-stats>div>div{background:#111a2e;border-color:#3e4c59}"
+    "body.quarto-dark .hb-card-chips li{background:#1f2933;border-color:#323f4b}body.quarto-dark .hb-card-label::after{background:#3e4c59}"
+    "@media (max-width:640px){.hb-card-wide{display:none}.hb-card-phone,.hb-card-circle{display:block}"
+    ".hb-card-body{grid-template-columns:1fr}.hb-card-body>.hb-card-half{grid-column:1/-1}"
     ".hb-card-two{columns:1}.hb-card-levels li{width:100%}.hb-card-rows{grid-template-columns:1fr}}"
     "@media print{.hb-card{break-inside:auto}}"
 )

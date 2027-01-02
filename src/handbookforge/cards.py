@@ -563,7 +563,8 @@ def _worked_measures(lines: list[str]) -> tuple[str, list[dict[str, str]]]:
                     break
                 paragraph.append(nxt)
             text = _clean(PART.match(" ".join(paragraph)).group("text"))  # type: ignore[union-attr]
-            pairs = [{"title": m.group("value"), "text": m.group("what")} for m in FROM_TO.finditer(text)]
+            pairs = [{"title": m.group("value"), "text": m.group("what")[:1].upper() + m.group("what")[1:]}
+                     for m in FROM_TO.finditer(text)]
             if len(pairs) >= 2:
                 return number, pairs[:SHEET_RESULTS]
             clauses = []
@@ -572,8 +573,10 @@ def _worked_measures(lines: list[str]) -> tuple[str, list[dict[str, str]]]:
                     clause = re.sub(r"^and ", "", clause.strip())
                     if 25 <= len(clause) <= 140 and not re.search(r"Chapter|Section|^After|^as ", clause):
                         value = VALUE.search(clause)
-                        if value and re.search(r"\d|none|no ", value.group(0)):
-                            clauses.append({"title": value.group(0).strip(), "text": clause})
+                        # A number that names a standard ("ISO/IEC 27001", "SP 800-53") is not a result.
+                        standard = value and re.search(r"\b[A-Z]{2,}[A-Za-z/]*[ -]+(?:[A-Z]{2,}\s+)?" + re.escape(value.group(0).strip()) + r"\b", clause)
+                        if value and re.search(r"\d|none|no ", value.group(0)) and not standard:
+                            clauses.append({"title": value.group(0).strip(), "text": clause[:1].upper() + clause[1:]})
             clauses.sort(key=lambda c: 0 if c["title"].startswith("from") or "%" in c["title"] else 1)
             if len(clauses) >= 2:
                 return number, clauses[:SHEET_RESULTS]
