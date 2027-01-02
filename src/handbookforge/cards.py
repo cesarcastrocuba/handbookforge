@@ -1140,6 +1140,7 @@ def _typst_links(svg: str, measure: str, config: dict[str, Any], labels: set[str
 
 PORTRAIT_WIDTH, MAX_PRINT_WIDTH = 640, 1000
 SHEET_SHARE = 0.92  # a sheet fills its page: only the card's heading sits above it
+WORD_DENSITY = 0.9  # Word's sheet is at most this share of the drawing's height (LibreOffice, 48 cards)
 SHEET_MAX_WIDTH = 700  # a sheet's text is printed at no less than 640/700 of its size
 
 
@@ -1204,10 +1205,14 @@ def fit_sheet(card: dict[str, Any], box: tuple[float, float], id_prefix: str) ->
             continue
         current = next((p for p in version["panels"] if p["kind"] == kind), None)
         have = len(current[field]) if current else 0
-        options = [full] if kind == "pitfalls" else [dict(full, **{field: full[field][:k]})
-                                                     for k in range(len(full[field]), max(have, 1), -1)]
-        if kind == "pitfalls" and current == full:
-            continue
+        if kind == "pitfalls":
+            # the fixes come back from the first pitfall on, as many as fit
+            if current == full or not current:
+                continue
+            options = [dict(full, entries=full["entries"][:k] + current["entries"][k:])
+                       for k in range(len(full["entries"]), 0, -1)]
+        else:
+            options = [dict(full, **{field: full[field][:k]}) for k in range(len(full[field]), max(have, 1), -1)]
         for option in options:
             if kind != "pitfalls" and len(option[field]) <= have:
                 break
@@ -1342,10 +1347,12 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
         write_video_card(key, both.get("video", both["landscape"]), web)
         # The Word drawing is large; it joins the document after Quarto (docx_post), so the
         # manuscript Quarto holds in memory for every format carries only a marker.
-        # Word text as the printed page lays it out (owner request 2027-01-02): paragraphs and
-        # tables, only the small drawing as shapes; the page's cuts (fit_sheet) are kept.
+        # Word text laid out as the printed page (owner request 2027-01-02): paragraphs and tables,
+        # only the small drawing as shapes. Word sets the same text tighter than the drawing, so a
+        # sheet is fitted to a taller page and gives back more of what the PDF had to cut.
+        words = fit_sheet(picture, (box[0], box[1] / WORD_DENSITY), f"{key}-word")[0] if sheet else portrait
         (folder / f"{key}{WORD_SUFFIX}").write_text(
-            card_openxml(portrait.model_dump(mode="json", exclude_none=True), box[0]), encoding="utf-8")
+            card_openxml(words.model_dump(mode="json", exclude_none=True), box[0]), encoding="utf-8")
         heading = "The Handbook at a Glance" if key == "book" else f"Chapter {key[2:]}: {titles.get(key, '')}".rstrip(": ")
         # The first card shares its page with the page title; each other card starts a page.
         breaks = "" if inserted == 0 else (f'::: {{.content-visible when-format="typst"}}\n{TYPST_BREAK}\n:::\n\n'

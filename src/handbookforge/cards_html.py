@@ -57,10 +57,14 @@ def _drawing(key: str, card: dict[str, Any]) -> str:
 
 
 def _circle(key: str, card: dict[str, Any]) -> str:
-    """A cycle's circle alone, for a phone: its steps follow as a list."""
+    """A cycle's circle alone: its steps follow as text."""
     import re
 
-    drawing = _drawing(key + "-phone", card)
+    drawing = _drawing(key + "-circle", card)
+    # the steps drawn beside the circle go: the card gives them as text
+    drawing = re.sub(r'<text x="([\d.]+)"[^>]*>[^<]*</text>',
+                     lambda m: "" if float(m.group(1)) >= 170 else m.group(0), drawing)
+    drawing = re.sub(r'<circle cx="([\d.]+)"[^>]*/>', lambda m: "" if float(m.group(1)) >= 170 else m.group(0), drawing)
     drawing = re.sub(r'viewBox="0 ([\d.]+) [\d.]+ ([\d.]+)" width="100%"',
                      lambda m: f'viewBox="20 {m.group(1)} 150 {m.group(2)}" width="100%"', drawing)
     return f'<div class="hb-card-circle">{drawing}</div>'
@@ -174,11 +178,15 @@ def card_html(key: str, card: dict[str, Any], *, link_base: str, sections: list[
     panels = sorted(card.get("panels") or [], key=lambda p: PANEL_ORDER.index(p["kind"]) if p["kind"] in PANEL_ORDER else 99)
     drawn = any(card.get(k) for k in ("levels", "cycle", "stats", "timeline"))
     main = ""
-    if drawn:
+    if card.get("cycle"):
+        # a cycle: its circle, and its steps beside it (under it on a phone) as text, once
+        steps = _main(card, resolve).replace('<figure class="hb-card-main ', '<div class="hb-card-steps ', 1)
+        steps = steps.replace("</figure>", "</div>")
+        main = f'<figure class="hb-card-main hb-card-cyclewrap" data-part="main">{_circle(key, card)}{steps}</figure>'
+    elif drawn:
         phone = _main(card, resolve).replace('class="hb-card-main ', 'class="hb-card-phone ', 1)
-        circle = _circle(key, card) if card.get("cycle") else ""
         main = (f'<figure class="hb-card-main" data-part="main"><div class="hb-card-wide">{_drawing(key, card)}</div>'
-                f'{circle}{phone}</figure>')
+                f'{phone}</figure>')
     body = [main, _phases(card, resolve)]
     body += [_panel(p, resolve) for p in panels]
     if sections:
@@ -197,7 +205,9 @@ _CSS_TEMPLATE = (
     ".hb-card p{margin:0}"
     ".hb-card-head{background:@L.head@;color:@L.head_ink@;padding:0.9rem 1.1rem;border-radius:10px;display:flex;gap:0.9rem;align-items:center}"
     ".hb-card-icon{flex:0 0 auto;width:2rem;height:2rem}"
-    ".hb-card-phone,.hb-card-circle{display:none}.hb-card-circle svg{max-width:11rem;margin:0 auto}"
+    ".hb-card .hb-card-phone{display:none}.hb-card-circle svg{width:11rem;max-width:100%;margin:0 auto}"
+    ".hb-card-cyclewrap{display:flex;gap:1.5rem;align-items:center}.hb-card-cyclewrap>.hb-card-circle{flex:0 0 11rem}"
+    ".hb-card-steps{flex:1;min-width:0}"
     ".hb-card-eyebrow{font-size:0.72rem;letter-spacing:0.04em;text-transform:uppercase;opacity:0.85}"
     ".hb-card-title{font-size:1.3rem;font-weight:700;line-height:1.25;margin-top:0.15rem!important}"
     ".hb-card-sub{margin-top:0.4rem!important;opacity:0.9;font-size:0.92rem}"
@@ -251,7 +261,8 @@ _CSS_TEMPLATE = (
     "body.quarto-dark .hb-card-levels li,body.quarto-dark .hb-card-cycle li::before{background:transparent}"
     "body.quarto-dark .hb-card-tiles>div,body.quarto-dark .hb-card-stats>div>div{background:@D.panel@;border-color:@D.line@}"
     "body.quarto-dark .hb-card-chips li{background:@D.chip@;border-color:@D.line@}body.quarto-dark .hb-card-label::after{background:@D.line@}"
-    "@media (max-width:640px){.hb-card-wide{display:none}.hb-card-phone,.hb-card-circle{display:block}"
+    "@media (max-width:640px){.hb-card-wide{display:none}.hb-card .hb-card-phone{display:block}"
+    ".hb-card-cyclewrap{flex-direction:column;align-items:stretch}.hb-card-cyclewrap>.hb-card-circle{flex:none}"
     ".hb-card-body{grid-template-columns:1fr}.hb-card-body>.hb-card-half{grid-column:1/-1}"
     ".hb-card-two{columns:1}.hb-card-levels li{width:100%}.hb-card-rows{grid-template-columns:1fr}}"
     "@media print{.hb-card{break-inside:auto}}"

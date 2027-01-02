@@ -166,11 +166,23 @@ def _crop_drawing(card: dict[str, Any], width_pt: float, *, circle: bool = False
     full = cw._number(root.get("width"))
     left, right, bottom = 0.0, full, cw._number(root.get("height")) - 30
     if circle:
-        left, right = 20.0, 170.0
+        # the circle alone, cropped to its own box: Word (and LibreOffice) stretch a group's
+        # shapes to fill its frame, so empty room in the frame would make the circle an oval
+        xs, ys = [], []
         for child in list(main):
             x = cw._number(child.get("x") or child.get("cx"), 0.0)
-            if x >= right:
+            if x >= 170.0 or (child.get("points") and min(float(v.split(",")[0]) for v in child.get("points").split()) >= 170.0):
                 main.remove(child)
+                continue
+            if child.get("r"):
+                r = cw._number(child.get("r"))
+                xs += [x - r, x + r]
+                ys += [cw._number(child.get("cy")) - r, cw._number(child.get("cy")) + r]
+            for point in (child.get("points") or "").split():
+                px, py = (float(v) for v in point.split(","))
+                xs.append(px)
+                ys.append(py)
+        left, right, top, bottom = min(xs) - 2, max(xs) + 2, min(ys) - 2, max(ys) + 2
     factor = width_pt / (right - left)
     drawing = cw._Drawing(1 + zlib.crc32((card.get("title") or "").encode("utf-8")) % 9000 * 1000 + 500)
     cw._walk(root, drawing, -left * factor, -top * factor, factor, root.get("fill"))
