@@ -246,15 +246,16 @@ and dark schemes, and on a phone the same blocks one under the other. Its text c
 the site search finds it and a screen reader reads it in order; every decision, standard, other
 book and section is a link, and a chapter's card ends with links to all its sections. Only the
 small drawing (a pyramid, a cycle, figures, a timeline) is inline SVG; on a phone a cycle shows its
-circle and then its steps as a numbered list, and a pyramid, figures or a timeline are a list. Each
+circle and then its steps as a numbered list (beside the circle on a wider screen), and a pyramid, figures or a timeline are a list. Each
 block has a stable id, the same in every book, on `data-part`: `header`, `main`, `panel-key`,
 `panel-takeaways`, `panel-decisions` with `decision-1`, `decision-2`... for each decision,
 `panel-pitfalls`, `panel-checklist`, `panel-results`, `panel-links`, `sections` and `footer`.
 
 Word carries the card as text (`handbookforge.cards_docx`): paragraphs and tables laid out like the
 printed page (the dark header with its icon, the key box, the labelled blocks, the review points in
-two columns, the pitfalls beside the checklist, the worked-example tiles, the standards as tags),
-with the same cuts as the PDF so that it fits one page. Only the small drawing is a drawing of Word
+two columns, the pitfalls beside the checklist, the worked-example tiles, the standards as tags).
+Word sets the text tighter than the drawing, so it keeps more of what the PDF has to cut (the
+pitfalls' fixes, the last checklist items, the other books) and still fits one page. Only the small drawing is a drawing of Word
 shapes (`diagramforge.card_word`). A decision links to its section and another book to its site.
 EPUB carries the picture as a PNG, drawn by Quarto's own Typst. For videos (MediaForge), the site
 also carries the wide card with its panels as

@@ -8,14 +8,15 @@ semantic versioning once the toolkit is published.
 
 ### Changed
 
-- Reference cards are text in every format (owner request 2027-01-02). This changes every published card. On the web a card is HTML with the printed page's header, blocks, columns and colours: it follows the light and dark schemes, reflows to one column on a phone, can be selected and searched and is read in order by a screen reader. Every decision, standard, other book and section is a link, and a chapter's card ends with links to all its sections. Only the small drawing stays inline SVG; on a phone a cycle shows its circle and then its steps as a list. Before, it was two SVG pictures (`<object>`), whose text was tiny on a phone and not found by the search. Each block carries a stable `data-part` id, the same in every book (`header`, `main`, `panel-<kind>`, `decision-N`, `sections`, `footer`). The video copy for MediaForge does not change.
-- Word: a card is paragraphs and tables laid out like the printed page, with the PDF's cuts, so it fits one page (all 24 Security Architecture cards, checked in LibreOffice). Only the small drawing is Word shapes. Decisions link to their section, and other books to their site. Before, the whole card was one drawing of text boxes with no links.
+- Reference cards are text in every format (owner request 2027-01-02). This changes every published card. On the web a card is HTML with the printed page's header, blocks, columns and colours: it follows the light and dark schemes, reflows to one column on a phone, can be selected and searched and is read in order by a screen reader. Every decision, standard, other book and section is a link, and a chapter's card ends with links to all its sections. Only the small drawing stays inline SVG. A cycle's steps are text beside its circle, and under it on a phone. Before, it was two SVG pictures (`<object>`), whose text was tiny on a phone and not found by the search. Each block carries a stable `data-part` id, the same in every book (`header`, `main`, `panel-<kind>`, `decision-N`, `sections`, `footer`). The video copy for MediaForge does not change.
+- Word: a card is paragraphs and tables laid out like the printed page, and fits one page (the 24 cards of Security Architecture and of Data Architecture, checked in LibreOffice). Word sets the text tighter than the drawing, so it keeps more of what the PDF cuts. Only the small drawing is Word shapes. Decisions link to their section, and other books to their site. Before, the whole card was one drawing of text boxes with no links.
 - PDF: each link of a card's picture (a decision's section, another book) is laid over it as a link of the same place and size. The printed picture carried none. A link to a heading the book lacks is left out, so Typst never stops on it.
 
 ### Fixed
 
 - A cycle's steps and a worked example's results no longer start in lowercase ("design controls in layers...", "requests for evidence..."), in every format. A leading "and" is dropped from a cycle's last step.
 - A standard's number is no longer taken for a worked-example result (the "27001" of "ISO 27001").
+- A sheet that has room after a cut gets back its pitfalls' fixes one by one, from the first, instead of all or none.
 
 ## [0.54.2] - 2027-01-01
 
