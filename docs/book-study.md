@@ -232,13 +232,39 @@ the build), the book card first and then one card per chapter, each under its ow
 PDF and the Word file the page comes before the References, each card on a printed page of its own
 at the full text width. On the web it is listed under "Study this book" right after
 "Overview" in a book with a learning section, and before the References in one without; the web
-page opens with an index that jumps to each card, and every card has a full-screen button. A card's
-picture, drawn upright (portrait), holds the header, the main shape and the section chips; on the
-web it is two SVG files, light and dark, that follow the site's colour scheme (the site's font
-applies and every tile and chip is a link). The book's card leaves out the panels ("What it is",
-"Key Takeaways", "When to use this chapter"; the Objectives and "Start with" for the book card),
-since the chapter and the Introduction already say them; the wide video copy keeps them.
-Word carries no picture: DiagramForge writes the card as native Word drawing (shapes and text boxes, laid out as the PDF) content (`diagramforge.card_word`, `DG-DEC-010`), the header a shaded table and the main shape tables and paragraphs, so every word can be selected, searched and edited. EPUB carries the picture as a PNG, drawn by Quarto's own Typst. For videos (MediaForge), the site also carries the wide card with its panels as `handbook-render/cards/web/<key>-landscape-light.svg` (`<key>` is `book`, `ch1`, `ch2`...), each part a named group (`id="<key>-header"`, `<key>-main`, `<key>-panel-<kind>`, `<key>-sections`, `<key>-footer`, with `data-part`) so a video can reveal it part by part; no page links it. With `layout: sheet` the video copy stays the classic wide card, so the parts the videos name do not change, and the `video-cards` step of `handbookforge check` reports any part a script in `video/*/script.md` reveals that its card lacks. The Markdown editions
+page opens with an index that jumps to each card, and every card has a full-screen button. The PDF prints a card's
+picture, drawn upright (portrait): the header, the main shape and the panels. The text of the
+picture selects, searches and copies in order, and each link of the drawing (a decision's section,
+another book) is laid over it as a link of the same place and size. The book's card leaves out the
+panels ("What it is", "Key Takeaways", "When to use this chapter"; the Objectives and "Start with"
+for the book card), since the chapter and the Introduction already say them; the wide video copy
+keeps them.
+
+On the web the card is HTML, not a picture (`handbookforge.cards_html`, owner request
+2027-01-02): the same header, blocks, columns and colours as the printed page, in the site's light
+and dark schemes, and on a phone the same blocks one under the other. Its text can be selected,
+the site search finds it and a screen reader reads it in order; every decision, standard, other
+book and section is a link, and a chapter's card ends with links to all its sections. Only the
+small drawing (a pyramid, a cycle, figures, a timeline) is inline SVG; on a phone a cycle shows its
+circle and then its steps as a numbered list (beside the circle on a wider screen), and a pyramid, figures or a timeline are a list. Each
+block has a stable id, the same in every book, on `data-part`: `header`, `main`, `panel-key`,
+`panel-takeaways`, `panel-decisions` with `decision-1`, `decision-2`... for each decision,
+`panel-pitfalls`, `panel-checklist`, `panel-results`, `panel-links`, `sections` and `footer`.
+
+Word carries the card as text (`handbookforge.cards_docx`): paragraphs and tables laid out like the
+printed page (the dark header with its icon, the key box, the labelled blocks, the review points in
+two columns, the pitfalls beside the checklist, the worked-example tiles, the standards as tags).
+Word sets the text tighter than the drawing, so it keeps more of what the PDF has to cut (the
+pitfalls' fixes, the last checklist items, the other books) and still fits one page. Only the small drawing is a drawing of Word
+shapes (`diagramforge.card_word`). A decision links to its section and another book to its site.
+EPUB carries the picture as a PNG, drawn by Quarto's own Typst. For videos (MediaForge), the site
+also carries the wide card with its panels as
+`handbook-render/cards/web/<key>-landscape-light.svg` (`<key>` is `book`, `ch1`, `ch2`...), each
+part a named group (`id="<key>-header"`, `<key>-main`, `<key>-panel-<kind>`, `<key>-sections`,
+`<key>-footer`, with `data-part`) so a video can reveal it part by part; no page links it. With
+`layout: sheet` the video copy stays the classic wide card, so the parts the videos name do not
+change, and the `video-cards` step of `handbookforge check` reports any part a script in
+`video/*/script.md` reveals that its card lacks. The Markdown editions
 keep the text as written and carry no cards.
 
 ## Study pages and the study index

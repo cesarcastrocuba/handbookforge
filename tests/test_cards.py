@@ -229,7 +229,7 @@ class CardTests(unittest.TestCase):
         # The figures come from the first column of short numbers; the "See" column is a cross-reference.
         assert stats["measure"] == "p99 latency" and [f["value"] for f in stats["items"]] == ["40 ms", "120 ms"]
         assert stats["items"][0] == {"value": "40 ms", "label": "Publish", "note": "Broker in region"}
-        assert card("cycle")["cycle"]["items"] == ["An event is a promise.", "Keep it small", "version it.",
+        assert card("cycle")["cycle"]["items"] == ["An event is a promise.", "Keep it small", "Version it.",
                                                    "Retire it on a date."]
         checklist = card("checklist")["checklist"]
         assert checklist["caption"] == "Review Checklist — Event Design" and len(checklist["items"]) == 3
@@ -382,7 +382,7 @@ def test_sheet_quotes_the_chapter_in_the_book_look():
                          "link": "ch02.html#sec-schemas"}
     assert card["panels"][3]["entries"][0] == {"title": "The god event.", "text": "Split events by the fact they state."}
     assert card["panels"][5]["title"] == "In the worked example (2.4)"
-    assert card["panels"][5]["entries"][0] == {"title": "from 20% to 95%", "text": "the share of events with a schema"}
+    assert card["panels"][5]["entries"][0] == {"title": "from 20% to 95%", "text": "The share of events with a schema"}
     links = card["panels"][6]["entries"]
     assert links[0] == {"title": "ISO/IEC 27001"}
     assert {"note": "Case", "title": "Schemas at the retailer", "link": "https://example.org/c"} in links

@@ -305,6 +305,10 @@ def _clauses(chapter: dict[str, Any]) -> list[str]:
     text = chapter.get("key_takeaway") or ""
     sentences = [p.strip() for p in re.split(r"(?<=[.!?])\s+(?=[A-Z“\"])", text) if p.strip()]
     clauses = [c.strip() for sentence in sentences for c in sentence.split("; ") if c.strip()]
+    # Each clause is one step of the cycle: it reads as a statement of its own, without the
+    # sentence's "and", with a capital letter (the quote check allows that letter).
+    clauses = [re.sub(r"^(?:and|or|but)\s+", "", c) for c in clauses]
+    clauses = [c[:1].upper() + c[1:] for c in clauses]
     return clauses if 3 <= len(clauses) <= 6 else []
 
 
@@ -531,7 +535,7 @@ SHEET_LABELS = {
 RESULT_LABEL = re.compile(r"measure|cost|result", re.IGNORECASE)
 FROM_TO = re.compile(r"(?:^|: |, |and )(?P<what>the [^,(:;]+?) \((?P<value>from [^)]+)\)")
 VALUE = re.compile(r"from \S+ to [^\s,;]+|\d[\d,.]*\s?%|\d[\d,.]*(?: (?:million|working days|days|hours|months|weeks|"
-                   r"per account|euros|applications|positions|teams|stores|people))?|\b(?:none|no) [a-z-]+")
+                   r"per account|euros|applications|positions|teams|stores|people|milliseconds|seconds|minutes|years|instances))?|\b(?:none|no) [a-z-]+")
 SPAN = re.compile(r"\[(?P<text>[^\]]+)\]\{source=(?P<id>[^}]+)\}")
 KEYED = re.compile(r"\{(?P<key>[A-Z]{2,4}):(?P<target>[^}\s]+)\}")
 SHEET_RESULTS = 4
@@ -559,7 +563,8 @@ def _worked_measures(lines: list[str]) -> tuple[str, list[dict[str, str]]]:
                     break
                 paragraph.append(nxt)
             text = _clean(PART.match(" ".join(paragraph)).group("text"))  # type: ignore[union-attr]
-            pairs = [{"title": m.group("value"), "text": m.group("what")} for m in FROM_TO.finditer(text)]
+            pairs = [{"title": m.group("value"), "text": m.group("what")[:1].upper() + m.group("what")[1:]}
+                     for m in FROM_TO.finditer(text)]
             if len(pairs) >= 2:
                 return number, pairs[:SHEET_RESULTS]
             clauses = []
@@ -567,9 +572,12 @@ def _worked_measures(lines: list[str]) -> tuple[str, list[dict[str, str]]]:
                 for clause in re.split(r";\s|:\s|,\s(?=(?:and\s)?(?!compared)(?:[a-z0-9]|No\b))", sentence.rstrip(".")):
                     clause = re.sub(r"^and ", "", clause.strip())
                     if 25 <= len(clause) <= 140 and not re.search(r"Chapter|Section|^After|^as ", clause):
-                        value = VALUE.search(clause)
-                        if value and re.search(r"\d|none|no ", value.group(0)):
-                            clauses.append({"title": value.group(0).strip(), "text": clause})
+                        # a figure or table number ("(Figure 1.6)") is not a result either
+                        value = VALUE.search(re.sub(r"\b(?:Figure|Table|Appendix)\s+[A-Z]?[\d.]+", "", clause))
+                        # A number that names a standard ("ISO/IEC 27001", "SP 800-53") is not a result.
+                        standard = value and re.search(r"\b[A-Z]{2,}[A-Za-z/]*[ -]+(?:[A-Z]{2,}\s+)?" + re.escape(value.group(0).strip()) + r"\b", clause)
+                        if value and re.search(r"\d|none|no ", value.group(0)) and not standard:
+                            clauses.append({"title": value.group(0).strip(), "text": clause[:1].upper() + clause[1:]})
             clauses.sort(key=lambda c: 0 if c["title"].startswith("from") or "%" in c["title"] else 1)
             if len(clauses) >= 2:
                 return number, clauses[:SHEET_RESULTS]
@@ -773,7 +781,8 @@ def _check_quotes(card: dict[str, Any], source: str, skip: set[str]) -> None:
             continue
         if re.fullmatch(r"[\d.]+ .+", text) and text.split(" ", 1)[1] in flat:
             continue  # a chip or a step: its number and the section's title
-        if re.sub(r"\s+", " ", text.replace("’", "'")) not in flat:
+        quote = re.sub(r"\s+", " ", text.replace("’", "'"))
+        if quote not in flat and quote[:1].lower() + quote[1:] not in flat:
             missing.append(text)
     if missing:
         raise CardError("card text not found in the manuscript: " + "; ".join(repr(m) for m in missing[:5]))
@@ -984,6 +993,17 @@ def video_card_problems(root: Path, study: dict[str, Any]) -> list[str]:
     return problems
 
 
+def _web_html(key: str, both: dict[str, Any], card: dict[str, Any], link_base: str, labels: dict[str, str]) -> str:
+    """The card for the web as HTML, laid out as the printed sheet (``cards_html``): text that can
+    be selected and searched, one column on a phone. A chapter card adds its sections' links."""
+    from .cards_html import CARD_HTML_CSS, card_html
+
+    sections = (both.get("video") or both.get("landscape") or {}).get("chips") if key != "book" else None
+    return (f"<style>{CARD_HTML_CSS}</style>"
+            + card_html(key, card, link_base=link_base, sections=sections,
+                        sections_label=labels.get("cardsSections", "Sections")))
+
+
 def _web_block(key: str, card: dict[str, Any], folder: Path, link: str) -> str:
     """The card's picture for the web: two SVG files (light and dark) shown by the site's scheme.
 
@@ -1054,19 +1074,74 @@ def word_mark(key: str) -> str:
 WORD_BREAK = '```{=openxml}\n<w:p><w:r><w:br w:type="page"/></w:r></w:p>\n```'
 
 
-def _typst_picture(key: str, alt: str, size: str) -> str:
+def _typst_picture(key: str, alt: str, size: str, svg: str = "", config: dict[str, Any] | None = None,
+                   labels: set[str] | None = None) -> str:
     """The printed card as raw Typst: a Markdown image would be a figure, which the book prints at
     85 % of its width (``handbook-print-scale``); the card takes the full text width, or the page
-    height when it is taller. The path is from the project root, where Quarto writes the book."""
+    height when it is taller. The path is from the project root, where Quarto writes the book.
+
+    A picture carries no links, so each link of the drawing (a decision's section, another book)
+    is laid over it as a link box of the same place and size (owner request 2027-01-02). A link to
+    a section of this book needs its heading's label in ``labels``, or Typst would stop."""
 
     measure = size.split("=", 1)[1].strip('"')
     argument = "width: 100%" if measure.endswith("%") else f"height: {measure}"
     text = alt.replace("\\", "\\\\").replace('"', '\\"')
-    return f'#align(center, image("{CARDS_DIRECTORY}/{key}.svg", {argument}, alt: "{text}"))'
+    printed, boxes = _typst_links(svg, measure, config, labels or set()) if svg and config else (0.0, [])
+    if boxes:  # the links are placed in points, so the picture is too
+        argument = f"width: {printed:.1f}pt"
+    image = f'image("{CARDS_DIRECTORY}/{key}.svg", {argument}, alt: "{text}")'
+    if not boxes:
+        return f"#align(center, {image})"
+    return f"#align(center, box({{\n  {image}\n" + "".join(f"  {b}\n" for b in boxes) + "}))"
+
+
+def _typst_links(svg: str, measure: str, config: dict[str, Any], labels: set[str]) -> tuple[float, list[str]]:
+    from xml.etree import ElementTree as ET
+
+    from diagramforge.card import text_width
+
+    from .page_geometry import text_width_inches
+
+    root = ET.fromstring(svg)
+    width, height = float(root.get("width")), float(root.get("height"))
+    printed = text_width_inches(config) * 72 if measure.endswith("%") else float(measure[:-2]) * 72 * width / height
+    scale = printed / width
+    ns = "{http://www.w3.org/2000/svg}"
+    weights = {"600": "semibold", "700": "bold", "bold": "bold"}
+    out = []
+    for anchor in root.iter(ns + "a"):
+        href = anchor.get("href") or anchor.get("{http://www.w3.org/1999/xlink}href") or ""
+        if href.startswith(("http://", "https://")):
+            destination = '"' + href.replace("\\", "\\\\").replace('"', '\\"') + '"'
+        elif "#" in href and href.split("#", 1)[1] in labels:
+            destination = f'label("{href.split("#", 1)[1]}")'
+        else:
+            continue
+        boxes = []
+        for node in anchor.iter():
+            tag = node.tag.replace(ns, "")
+            if tag == "rect":
+                x, y = float(node.get("x", 0)), float(node.get("y", 0))
+                boxes.append((x, y, x + float(node.get("width", 0)), y + float(node.get("height", 0))))
+            elif tag == "text" and (node.text or "").strip():
+                size = float(node.get("font-size", 10))
+                run = text_width(node.text, size, weights.get(node.get("font-weight", ""), "regular"))
+                x, y = float(node.get("x", 0)), float(node.get("y", 0))
+                x -= {"middle": run / 2, "end": run}.get(node.get("text-anchor", "start"), 0)
+                boxes.append((x, y - size * 0.8, x + run, y + size * 0.25))
+        if not boxes:
+            continue
+        x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+        x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
+        out.append(f"place(top + left, dx: {x0 * scale:.1f}pt, dy: {y0 * scale:.1f}pt, link({destination}, "
+                   f"box(width: {(x1 - x0) * scale:.1f}pt, height: {(y1 - y0) * scale:.1f}pt)))")
+    return printed, out
 
 
 PORTRAIT_WIDTH, MAX_PRINT_WIDTH = 640, 1000
 SHEET_SHARE = 0.92  # a sheet fills its page: only the card's heading sits above it
+WORD_DENSITY = 0.9  # Word's sheet is at most this share of the drawing's height (LibreOffice, 48 cards)
 SHEET_MAX_WIDTH = 700  # a sheet's text is printed at no less than 640/700 of its size
 
 
@@ -1131,10 +1206,14 @@ def fit_sheet(card: dict[str, Any], box: tuple[float, float], id_prefix: str) ->
             continue
         current = next((p for p in version["panels"] if p["kind"] == kind), None)
         have = len(current[field]) if current else 0
-        options = [full] if kind == "pitfalls" else [dict(full, **{field: full[field][:k]})
-                                                     for k in range(len(full[field]), max(have, 1), -1)]
-        if kind == "pitfalls" and current == full:
-            continue
+        if kind == "pitfalls":
+            # the fixes come back from the first pitfall on, as many as fit
+            if current == full or not current:
+                continue
+            options = [dict(full, entries=full["entries"][:k] + current["entries"][k:])
+                       for k in range(len(full["entries"]), 0, -1)]
+        else:
+            options = [dict(full, **{field: full[field][:k]}) for k in range(len(full[field]), max(have, 1), -1)]
         for option in options:
             if kind != "pitfalls" and len(option[field]) <= have:
                 break
@@ -1218,8 +1297,8 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
     except CardError as exc:
         raise BuildError(f"reference cards: {exc}") from exc
     from diagramforge.card import describe, render_card_svg, validate_card_data
-    from diagramforge.card_word import render_card_drawing
 
+    from .cards_docx import card_openxml
     from .page_geometry import text_height_inches, text_width_inches
 
     word_box = (text_width_inches(config) * 72, text_height_inches(config) * PAGE_SHARE * 72)
@@ -1236,6 +1315,8 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
 
     folder = workspace / CARDS_DIRECTORY
     web = workspace / WEB_DIRECTORY
+    # Headings a printed card may link to: Typst stops on a link to a label it lacks.
+    section_labels = set(re.findall(r"\{#(sec-[\w-]+)", "\n".join(sources.values())))
     web.mkdir(parents=True, exist_ok=True)
     inserted = 0
     # The book card opens the page, then the chapters in order.
@@ -1267,7 +1348,12 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
         write_video_card(key, both.get("video", both["landscape"]), web)
         # The Word drawing is large; it joins the document after Quarto (docx_post), so the
         # manuscript Quarto holds in memory for every format carries only a marker.
-        (folder / f"{key}{WORD_SUFFIX}").write_text(render_card_drawing(portrait, *box), encoding="utf-8")
+        # Word text laid out as the printed page (owner request 2027-01-02): paragraphs and tables,
+        # only the small drawing as shapes. Word sets the same text tighter than the drawing, so a
+        # sheet is fitted to a taller page and gives back more of what the PDF had to cut.
+        words = fit_sheet(picture, (box[0], box[1] / WORD_DENSITY), f"{key}-word")[0] if sheet else portrait
+        (folder / f"{key}{WORD_SUFFIX}").write_text(
+            card_openxml(words.model_dump(mode="json", exclude_none=True), box[0]), encoding="utf-8")
         heading = "The Handbook at a Glance" if key == "book" else f"Chapter {key[2:]}: {titles.get(key, '')}".rstrip(": ")
         # The first card shares its page with the page title; each other card starts a page.
         breaks = "" if inserted == 0 else (f'::: {{.content-visible when-format="typst"}}\n{TYPST_BREAK}\n:::\n\n'
@@ -1276,9 +1362,9 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
             breaks
             + f"## {heading} {{.unnumbered #sec-card-{key}}}\n\n"
             '::: {.content-visible when-format="html:js"}\n```{=html}\n'
-            + _web_block(key, picture, web, os.path.relpath(web, page.parent).replace(os.sep, "/"))
+            + _web_html(key, both, picture, os.path.relpath(web, page.parent).replace(os.sep, "/"), labels)
             + "\n```\n:::\n\n"
-            + f'::: {{.content-visible when-format="typst"}}\n```{{=typst}}\n{_typst_picture(key, alt, size)}\n```\n:::\n\n'
+            + f'::: {{.content-visible when-format="typst"}}\n```{{=typst}}\n{_typst_picture(key, alt, size, svg, config, section_labels)}\n```\n:::\n\n'
             + f'::: {{.content-visible when-format="docx"}}\n```{{=openxml}}\n{word_mark(key)}\n```\n:::\n\n'
             + f'::: {{.content-visible when-format="epub"}}\n![]({relative}/{key}.png){{fig-alt="{alt}" width="100%"}}\n:::\n'
         )

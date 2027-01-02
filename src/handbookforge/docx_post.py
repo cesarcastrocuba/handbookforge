@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
+from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from designforge.docx import embed_fonts, name_fonts
@@ -471,6 +471,32 @@ def insert_card_drawings(document: bytes, cards: Path) -> bytes:
     return CARD_MARK.sub(drawing, text).encode("utf-8") if "HANDBOOKFORGE-CARD:" in text else document
 
 
+def card_link_relations(members: dict[str, bytes]) -> None:
+    """The external hyperlinks of the reference cards (``cards_docx.EXTERNAL``) get their
+    relationships: one per address, numbered after the document's own."""
+    from .cards_docx import EXTERNAL
+
+    text = members["word/document.xml"].decode("utf-8")
+    if EXTERNAL not in text:
+        return
+    rels_name = "word/_rels/document.xml.rels"
+    rels = members[rels_name].decode("utf-8")
+    ids: dict[str, str] = {}
+
+    def relation(match: re.Match[str]) -> str:
+        address = match.group(1)
+        if address not in ids:
+            ids[address] = f"rIdHbCard{len(ids) + 1}"
+        return f'r:id="{ids[address]}"'
+
+    text = re.sub(r'r:id="' + re.escape(EXTERNAL) + r'([^"]*)"', relation, text)
+    added = "".join(
+        f'<Relationship Id="{rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" '
+        f'Target="{address}" TargetMode="External"/>' for address, rid in ids.items())
+    members[rels_name] = rels.replace("</Relationships>", added + "</Relationships>").encode("utf-8")
+    members["word/document.xml"] = text.encode("utf-8")
+
+
 def prepare_docx(path: Path, compresslevel: int | None = 9, cards: Path | None = None) -> None:
     """Prepare native fields and valid, deterministic Word layout properties; with ``cards``, put
     each reference card's Word drawing in place of its marker."""
@@ -479,6 +505,7 @@ def prepare_docx(path: Path, compresslevel: int | None = 9, cards: Path | None =
         members = {name: archive.read(name) for name in archive.namelist()}
     if cards is not None:
         members["word/document.xml"] = insert_card_drawings(members["word/document.xml"], cards)
+        card_link_relations(members)
     root = ET.fromstring(members["word/document.xml"])
     members["word/fontTable.xml"] = font_table(members.get("word/fontTable.xml"))
     embed_fonts(members, salt=FONT_KEY_SALT)
