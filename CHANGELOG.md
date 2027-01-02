@@ -16,6 +16,7 @@ semantic versioning once the toolkit is published.
 
 - A cycle's steps and a worked example's results no longer start in lowercase ("design controls in layers...", "requests for evidence..."), in every format. A leading "and" is dropped from a cycle's last step.
 - A standard's number is no longer taken for a worked-example result (the "27001" of "ISO 27001").
+- A figure or table number is no longer taken for a worked-example result: "(Figure 1.6)" gave a "1.6" tile in 12 chapters of Data Architecture. Values in seconds, milliseconds, minutes, years and instances keep their unit ("30 seconds", not "30").
 - A sheet that has room after a cut gets back its pitfalls' fixes one by one, from the first, instead of all or none.
 
 ## [0.54.2] - 2027-01-01

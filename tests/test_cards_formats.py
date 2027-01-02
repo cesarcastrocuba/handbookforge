@@ -107,3 +107,14 @@ def test_a_standard_number_is_not_a_worked_example_result():
     results = next(p for p in card["panels"] if p["kind"] == "results")["entries"]
     assert all("27001" not in e["title"] for e in results)
     assert all(e["text"][:1].isupper() for e in results)
+
+
+def test_a_figure_number_is_not_a_worked_example_result():
+    from handbookforge.cards import _worked_measures
+
+    lines = ["## 2.4 Worked Example — Rolling Out Events", "",
+             "**Results.** The interviews took 31 working days across the domains; their data went to the "
+             "archive tier (Figure 2.4); search lagged by at most 30 seconds."]
+    number, results = _worked_measures(lines)
+    assert number == "2.4"
+    assert [r["title"] for r in results] == ["31 working days", "30 seconds"]

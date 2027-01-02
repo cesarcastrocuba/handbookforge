@@ -535,7 +535,7 @@ SHEET_LABELS = {
 RESULT_LABEL = re.compile(r"measure|cost|result", re.IGNORECASE)
 FROM_TO = re.compile(r"(?:^|: |, |and )(?P<what>the [^,(:;]+?) \((?P<value>from [^)]+)\)")
 VALUE = re.compile(r"from \S+ to [^\s,;]+|\d[\d,.]*\s?%|\d[\d,.]*(?: (?:million|working days|days|hours|months|weeks|"
-                   r"per account|euros|applications|positions|teams|stores|people))?|\b(?:none|no) [a-z-]+")
+                   r"per account|euros|applications|positions|teams|stores|people|milliseconds|seconds|minutes|years|instances))?|\b(?:none|no) [a-z-]+")
 SPAN = re.compile(r"\[(?P<text>[^\]]+)\]\{source=(?P<id>[^}]+)\}")
 KEYED = re.compile(r"\{(?P<key>[A-Z]{2,4}):(?P<target>[^}\s]+)\}")
 SHEET_RESULTS = 4
@@ -572,7 +572,8 @@ def _worked_measures(lines: list[str]) -> tuple[str, list[dict[str, str]]]:
                 for clause in re.split(r";\s|:\s|,\s(?=(?:and\s)?(?!compared)(?:[a-z0-9]|No\b))", sentence.rstrip(".")):
                     clause = re.sub(r"^and ", "", clause.strip())
                     if 25 <= len(clause) <= 140 and not re.search(r"Chapter|Section|^After|^as ", clause):
-                        value = VALUE.search(clause)
+                        # a figure or table number ("(Figure 1.6)") is not a result either
+                        value = VALUE.search(re.sub(r"\b(?:Figure|Table|Appendix)\s+[A-Z]?[\d.]+", "", clause))
                         # A number that names a standard ("ISO/IEC 27001", "SP 800-53") is not a result.
                         standard = value and re.search(r"\b[A-Z]{2,}[A-Za-z/]*[ -]+(?:[A-Z]{2,}\s+)?" + re.escape(value.group(0).strip()) + r"\b", clause)
                         if value and re.search(r"\d|none|no ", value.group(0)) and not standard:
