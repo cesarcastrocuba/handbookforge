@@ -227,7 +227,7 @@ _CSS_TEMPLATE = (
     ".hb-card-chips{display:flex;flex-wrap:wrap;gap:0.4rem}"
     ".hb-card-chips li{margin:0;border:1px solid var(--border,@L.line@);border-radius:999px;padding:0.15rem 0.65rem;"
     "background:@L.chip@;border-color:@L.chip@;font-size:0.88rem}.hb-card-chips small{font-weight:700;margin-right:0.2rem}"
-    ".hb-card-main{margin:0}.hb-card-main figcaption{font-weight:600;margin-bottom:0.45rem}"
+    ".hb-card figure,.hb-card figcaption{text-align:left}.hb-card-main{margin:0}.hb-card-main figcaption{font-weight:600;margin-bottom:0.45rem}"
     ".hb-card-levels li{margin:0 auto 0.35rem;padding:0.45rem 0.8rem;border:1px solid @L.border@;background:@L.panel@;border-radius:6px;"
     "width:calc(62% + var(--hb-level) * 19%);max-width:100%}"
     ".hb-card-levels li em{display:block;font-style:normal;color:var(--muted,@L.muted@);font-size:0.88rem}"
