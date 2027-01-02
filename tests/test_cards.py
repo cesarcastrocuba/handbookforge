@@ -382,7 +382,7 @@ def test_sheet_quotes_the_chapter_in_the_book_look():
                          "link": "ch02.html#sec-schemas"}
     assert card["panels"][3]["entries"][0] == {"title": "The god event.", "text": "Split events by the fact they state."}
     assert card["panels"][5]["title"] == "In the worked example (2.4)"
-    assert card["panels"][5]["entries"][0] == {"title": "from 20% to 95%", "text": "the share of events with a schema"}
+    assert card["panels"][5]["entries"][0] == {"title": "from 20% to 95%", "text": "The share of events with a schema"}
     links = card["panels"][6]["entries"]
     assert links[0] == {"title": "ISO/IEC 27001"}
     assert {"note": "Case", "title": "Schemas at the retailer", "link": "https://example.org/c"} in links
