@@ -305,6 +305,10 @@ def _clauses(chapter: dict[str, Any]) -> list[str]:
     text = chapter.get("key_takeaway") or ""
     sentences = [p.strip() for p in re.split(r"(?<=[.!?])\s+(?=[A-Z“\"])", text) if p.strip()]
     clauses = [c.strip() for sentence in sentences for c in sentence.split("; ") if c.strip()]
+    # Each clause is one step of the cycle: it reads as a statement of its own, without the
+    # sentence's "and", with a capital letter (the quote check allows that letter).
+    clauses = [re.sub(r"^(?:and|or|but)\s+", "", c) for c in clauses]
+    clauses = [c[:1].upper() + c[1:] for c in clauses]
     return clauses if 3 <= len(clauses) <= 6 else []
 
 
@@ -773,7 +777,8 @@ def _check_quotes(card: dict[str, Any], source: str, skip: set[str]) -> None:
             continue
         if re.fullmatch(r"[\d.]+ .+", text) and text.split(" ", 1)[1] in flat:
             continue  # a chip or a step: its number and the section's title
-        if re.sub(r"\s+", " ", text.replace("’", "'")) not in flat:
+        quote = re.sub(r"\s+", " ", text.replace("’", "'"))
+        if quote not in flat and quote[:1].lower() + quote[1:] not in flat:
             missing.append(text)
     if missing:
         raise CardError("card text not found in the manuscript: " + "; ".join(repr(m) for m in missing[:5]))
@@ -982,6 +987,17 @@ def video_card_problems(root: Path, study: dict[str, Any]) -> list[str]:
             problems.append(f"{where}: card {key} has no part {', '.join(missing)}; "
                             f"it has {', '.join(sorted(found[key]))}")
     return problems
+
+
+def _web_html(key: str, both: dict[str, Any], card: dict[str, Any], link_base: str, labels: dict[str, str]) -> str:
+    """The card for the web as HTML, laid out as the printed sheet (``cards_html``): text that can
+    be selected and searched, one column on a phone. A chapter card adds its sections' links."""
+    from .cards_html import CARD_HTML_CSS, card_html
+
+    sections = (both.get("video") or both.get("landscape") or {}).get("chips") if key != "book" else None
+    return (f"<style>{CARD_HTML_CSS}</style>"
+            + card_html(key, card, link_base=link_base, sections=sections,
+                        sections_label=labels.get("cardsSections", "Sections")))
 
 
 def _web_block(key: str, card: dict[str, Any], folder: Path, link: str) -> str:
@@ -1276,7 +1292,7 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
             breaks
             + f"## {heading} {{.unnumbered #sec-card-{key}}}\n\n"
             '::: {.content-visible when-format="html:js"}\n```{=html}\n'
-            + _web_block(key, picture, web, os.path.relpath(web, page.parent).replace(os.sep, "/"))
+            + _web_html(key, both, picture, os.path.relpath(web, page.parent).replace(os.sep, "/"), labels)
             + "\n```\n:::\n\n"
             + f'::: {{.content-visible when-format="typst"}}\n```{{=typst}}\n{_typst_picture(key, alt, size)}\n```\n:::\n\n'
             + f'::: {{.content-visible when-format="docx"}}\n```{{=openxml}}\n{word_mark(key)}\n```\n:::\n\n'

@@ -229,7 +229,7 @@ class CardTests(unittest.TestCase):
         # The figures come from the first column of short numbers; the "See" column is a cross-reference.
         assert stats["measure"] == "p99 latency" and [f["value"] for f in stats["items"]] == ["40 ms", "120 ms"]
         assert stats["items"][0] == {"value": "40 ms", "label": "Publish", "note": "Broker in region"}
-        assert card("cycle")["cycle"]["items"] == ["An event is a promise.", "Keep it small", "version it.",
+        assert card("cycle")["cycle"]["items"] == ["An event is a promise.", "Keep it small", "Version it.",
                                                    "Retire it on a date."]
         checklist = card("checklist")["checklist"]
         assert checklist["caption"] == "Review Checklist — Event Design" and len(checklist["items"]) == 3
