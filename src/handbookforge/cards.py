@@ -1073,15 +1073,69 @@ def word_mark(key: str) -> str:
 WORD_BREAK = '```{=openxml}\n<w:p><w:r><w:br w:type="page"/></w:r></w:p>\n```'
 
 
-def _typst_picture(key: str, alt: str, size: str) -> str:
+def _typst_picture(key: str, alt: str, size: str, svg: str = "", config: dict[str, Any] | None = None,
+                   labels: set[str] | None = None) -> str:
     """The printed card as raw Typst: a Markdown image would be a figure, which the book prints at
     85 % of its width (``handbook-print-scale``); the card takes the full text width, or the page
-    height when it is taller. The path is from the project root, where Quarto writes the book."""
+    height when it is taller. The path is from the project root, where Quarto writes the book.
+
+    A picture carries no links, so each link of the drawing (a decision's section, another book)
+    is laid over it as a link box of the same place and size (owner request 2027-01-02). A link to
+    a section of this book needs its heading's label in ``labels``, or Typst would stop."""
 
     measure = size.split("=", 1)[1].strip('"')
     argument = "width: 100%" if measure.endswith("%") else f"height: {measure}"
     text = alt.replace("\\", "\\\\").replace('"', '\\"')
-    return f'#align(center, image("{CARDS_DIRECTORY}/{key}.svg", {argument}, alt: "{text}"))'
+    printed, boxes = _typst_links(svg, measure, config, labels or set()) if svg and config else (0.0, [])
+    if boxes:  # the links are placed in points, so the picture is too
+        argument = f"width: {printed:.1f}pt"
+    image = f'image("{CARDS_DIRECTORY}/{key}.svg", {argument}, alt: "{text}")'
+    if not boxes:
+        return f"#align(center, {image})"
+    return f"#align(center, box({{\n  {image}\n" + "".join(f"  {b}\n" for b in boxes) + "}))"
+
+
+def _typst_links(svg: str, measure: str, config: dict[str, Any], labels: set[str]) -> tuple[float, list[str]]:
+    from xml.etree import ElementTree as ET
+
+    from diagramforge.card import text_width
+
+    from .page_geometry import text_width_inches
+
+    root = ET.fromstring(svg)
+    width, height = float(root.get("width")), float(root.get("height"))
+    printed = text_width_inches(config) * 72 if measure.endswith("%") else float(measure[:-2]) * 72 * width / height
+    scale = printed / width
+    ns = "{http://www.w3.org/2000/svg}"
+    weights = {"600": "semibold", "700": "bold", "bold": "bold"}
+    out = []
+    for anchor in root.iter(ns + "a"):
+        href = anchor.get("href") or anchor.get("{http://www.w3.org/1999/xlink}href") or ""
+        if href.startswith(("http://", "https://")):
+            destination = '"' + href.replace("\\", "\\\\").replace('"', '\\"') + '"'
+        elif "#" in href and href.split("#", 1)[1] in labels:
+            destination = f'label("{href.split("#", 1)[1]}")'
+        else:
+            continue
+        boxes = []
+        for node in anchor.iter():
+            tag = node.tag.replace(ns, "")
+            if tag == "rect":
+                x, y = float(node.get("x", 0)), float(node.get("y", 0))
+                boxes.append((x, y, x + float(node.get("width", 0)), y + float(node.get("height", 0))))
+            elif tag == "text" and (node.text or "").strip():
+                size = float(node.get("font-size", 10))
+                run = text_width(node.text, size, weights.get(node.get("font-weight", ""), "regular"))
+                x, y = float(node.get("x", 0)), float(node.get("y", 0))
+                x -= {"middle": run / 2, "end": run}.get(node.get("text-anchor", "start"), 0)
+                boxes.append((x, y - size * 0.8, x + run, y + size * 0.25))
+        if not boxes:
+            continue
+        x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+        x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
+        out.append(f"place(top + left, dx: {x0 * scale:.1f}pt, dy: {y0 * scale:.1f}pt, link({destination}, "
+                   f"box(width: {(x1 - x0) * scale:.1f}pt, height: {(y1 - y0) * scale:.1f}pt)))")
+    return printed, out
 
 
 PORTRAIT_WIDTH, MAX_PRINT_WIDTH = 640, 1000
@@ -1237,7 +1291,8 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
     except CardError as exc:
         raise BuildError(f"reference cards: {exc}") from exc
     from diagramforge.card import describe, render_card_svg, validate_card_data
-    from diagramforge.card_word import render_card_drawing
+
+    from .cards_docx import card_openxml
 
     from .page_geometry import text_height_inches, text_width_inches
 
@@ -1255,6 +1310,8 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
 
     folder = workspace / CARDS_DIRECTORY
     web = workspace / WEB_DIRECTORY
+    # Headings a printed card may link to: Typst stops on a link to a label it lacks.
+    section_labels = set(re.findall(r"\{#(sec-[\w-]+)", "\n".join(sources.values())))
     web.mkdir(parents=True, exist_ok=True)
     inserted = 0
     # The book card opens the page, then the chapters in order.
@@ -1286,7 +1343,10 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
         write_video_card(key, both.get("video", both["landscape"]), web)
         # The Word drawing is large; it joins the document after Quarto (docx_post), so the
         # manuscript Quarto holds in memory for every format carries only a marker.
-        (folder / f"{key}{WORD_SUFFIX}").write_text(render_card_drawing(portrait, *box), encoding="utf-8")
+        # Word text as the printed page lays it out (owner request 2027-01-02): paragraphs and
+        # tables, only the small drawing as shapes; the page's cuts (fit_sheet) are kept.
+        (folder / f"{key}{WORD_SUFFIX}").write_text(
+            card_openxml(portrait.model_dump(mode="json", exclude_none=True), box[0]), encoding="utf-8")
         heading = "The Handbook at a Glance" if key == "book" else f"Chapter {key[2:]}: {titles.get(key, '')}".rstrip(": ")
         # The first card shares its page with the page title; each other card starts a page.
         breaks = "" if inserted == 0 else (f'::: {{.content-visible when-format="typst"}}\n{TYPST_BREAK}\n:::\n\n'
@@ -1297,7 +1357,7 @@ def stage_cards(workspace: Path, entries: list[str], study: dict[str, Any] | Non
             '::: {.content-visible when-format="html:js"}\n```{=html}\n'
             + _web_html(key, both, picture, os.path.relpath(web, page.parent).replace(os.sep, "/"), labels)
             + "\n```\n:::\n\n"
-            + f'::: {{.content-visible when-format="typst"}}\n```{{=typst}}\n{_typst_picture(key, alt, size)}\n```\n:::\n\n'
+            + f'::: {{.content-visible when-format="typst"}}\n```{{=typst}}\n{_typst_picture(key, alt, size, svg, config, section_labels)}\n```\n:::\n\n'
             + f'::: {{.content-visible when-format="docx"}}\n```{{=openxml}}\n{word_mark(key)}\n```\n:::\n\n'
             + f'::: {{.content-visible when-format="epub"}}\n![]({relative}/{key}.png){{fig-alt="{alt}" width="100%"}}\n:::\n'
         )

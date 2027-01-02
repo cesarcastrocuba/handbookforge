@@ -50,6 +50,7 @@ def _drawing(key: str, card: dict[str, Any]) -> str:
         svg = re.sub(r'viewBox="0 0 [\d.]+ [\d.]+" width="[\d.]+" height="[\d.]+"',
                      f'viewBox="0 {top:.1f} {width:.0f} {bottom - top:.1f}" width="100%"', svg, count=1)
         svg = re.sub(r'\srole="img" aria-label="[^"]*"', ' aria-hidden="true"', svg, count=1)
+        svg = re.sub(r'\sdata-part="[^"]*"', "", svg)  # the blocks' ids belong to the HTML card
         out.append(f'<div class="hb-card-drawing hb-card-{scheme}">{svg}</div>')
     return "".join(out)
 
